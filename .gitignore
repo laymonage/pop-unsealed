@@ -1,3 +1,6 @@
+__pycache__
 assets
 generated
 out
+*.dll
+*.lib
