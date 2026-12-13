@@ -120,8 +120,13 @@ where `packed & 0x3fff` = count and `(packed >> 14) & 0x3fff` = capacity. std::s
   would also mount it as a normal forge `PC_lod_dlc` (inferred: the crash happened first).
   `DataPC_DLCWorld_Ext.forge` is excluded and nothing else opens it.
 * Streamed sounds use a separate system: `0xAC7610` builds `"DataPC_StreamedSounds%s.forge"` with the
-  language code, and `0xAC7B40` gives "DataPC_StreamedSounds.forge" / "...1.forge". There is no `_dlc`
-  variant, so a hook is needed for those.
+  language code, and `0xAC7B40` gives "DataPC_StreamedSounds.forge" / "...1.forge". Stream manager
+  `[0xF954F8]` (ctor `0xAC8AD0`): +0 BigFile*[3], +0xC file[3]; slot 0 = common, 2 = language, 1 (…1.forge) is
+  never opened. `0xAC7880` thiscall(slots, slot, path) opens one. Open by name `0xCDE730`: id = hex tail of
+  "<Language>_BAO_0x<id>", localized = first 3 letters equal the language code -> slot 2, else slot [mgr+0x8C].
+  Lookup is **by id** only: `0x509BD0` cdecl(bf, id, u64* off, u32* size) from `0xAC8740` (request; slot in ebp
+  -> request+4) and `0xAC7500` (exists). Read `0xAC84A0` takes the file as [mgr+0xC+request.slot*4]; otherwise the
+  slot is only compared for equality. src_pc/streams.cpp opens the `_dlc` forges as extra slots 3/4 (see there).
 
 ## 4. Command line / scimitar.ini
 

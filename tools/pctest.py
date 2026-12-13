@@ -3,7 +3,8 @@
 Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR]
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
-  repop_dlc.log is copied to out/pctest/ and printed.  dlc: hard-links out/pc/DataPC_DLCWorld*.forge + DataPC_lod_dlc.forge into the
+  repop_dlc.log is copied to out/pctest/ and printed.  dlc: hard-links out/pc/DataPC_DLCWorld*.forge, DataPC_lod_dlc.forge and the
+  DataPC_StreamedSounds*_dlc.forge into the
   game dir and writes scimitar.ini ([PC] COMMANDLINE=/world:DLCWorld + env PCTEST_EXTRA); the loader then
   starts the Epilogue by itself (no click needed); everything
   added is removed again afterwards.  Every 2 s prints the BigFile manager forge list (mgr=[0xf3335c],
@@ -20,7 +21,8 @@ DLL = os.path.join(ROOT, "out", "build", "pc", "dinput8.dll")
 k32 = C.WinDLL("kernel32", use_last_error=True)
 k32.OpenProcess.restype = W.HANDLE
 k32.ReadProcessMemory.argtypes = [W.HANDLE, C.c_void_p, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t)]
-FILES = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge"]
+FILES = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge",
+         "DataPC_StreamedSounds_dlc.forge"] + ["DataPC_StreamedSounds%s_dlc.forge" % l for l in ("Eng", "Fre", "Ger", "Ita", "Spa")]
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 if "--keys" in sys.argv: args.remove(sys.argv[sys.argv.index("--keys") + 1])
 if "--until" in sys.argv: args.remove(sys.argv[sys.argv.index("--until") + 1])
@@ -105,6 +107,8 @@ def dump_stacks(h, pid):
 
 added = []
 LOG = os.path.join(GAME, "repop_dlc.log")
+LOGDIR = os.path.join(GAME, "repop_logs")  # rotated logs + crash dumps (moved to out/pctest/ afterwards)
+assert not os.path.exists(LOGDIR), LOGDIR
 try:
     if mode in ("dll", "dlc"):
         dst = os.path.join(GAME, "dinput8.dll")
@@ -170,6 +174,10 @@ finally:
         time.sleep(1)
         shutil.copyfile(LOG, keep)
         print("---- loader log (" + keep + ")"); print(open(keep, errors="replace").read()[-6000:])
+    if os.path.isdir(LOGDIR):
+        keep = os.path.join(ROOT, "out", "pctest", "repop_logs_" + time.strftime("%Y%m%d_%H%M%S"))
+        shutil.move(LOGDIR, keep)
+        print("repop_logs ->", keep, os.listdir(keep))
     for f in added:
         for _ in range(10):
             try:

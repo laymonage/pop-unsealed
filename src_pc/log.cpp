@@ -6,13 +6,37 @@
 static FILE* g_log;
 static CRITICAL_SECTION g_cs;
 
+static char g_dir[MAX_PATH];
+
+const char* LogDir() {
+  CreateDirectoryA(g_dir, nullptr);
+  return g_dir;
+}
+
 void LogOpen() {
   InitializeCriticalSection(&g_cs);
   char path[MAX_PATH];
   GetModuleFileNameA(nullptr, path, MAX_PATH);
   char* slash = strrchr(path, '\\');
+  strcpy(slash ? slash + 1 : path, "repop_logs");
+  strcpy(g_dir, path);
   strcpy(slash ? slash + 1 : path, "repop_dlc.log");
+  // Keep the last 9 sessions' logs: repop_logs\repop_dlc.N.log, 1 = newest.
+  if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) {
+    char from[MAX_PATH], to[MAX_PATH];
+    for (int i = 8; i >= 1; i--) {
+      sprintf(from, "%s\\repop_dlc.%d.log", g_dir, i);
+      sprintf(to, "%s\\repop_dlc.%d.log", g_dir, i + 1);
+      MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING);
+    }
+    sprintf(to, "%s\\repop_dlc.1.log", LogDir());
+    MoveFileExA(path, to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED);
+  }
   g_log = fopen(path, "w");
+  SYSTEMTIME t;
+  GetLocalTime(&t);
+  if (g_log) fprintf(g_log, "repop loader log, session started %04d-%02d-%02d %02d:%02d:%02d\n", t.wYear, t.wMonth, t.wDay,
+                     t.wHour, t.wMinute, t.wSecond);
 }
 
 void Log(const char* fmt, ...) {

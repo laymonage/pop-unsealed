@@ -28,5 +28,12 @@
  "ObjMgrFind": "0x534F20",
  "MenuFindHandler": "0xAB99D0",
  "MovieMgr_Get": "0x4015B0",
- "MovieMgr_StopAll": "0x416710"
+ "MovieMgr_StopAll": "0x416710",
+ "StreamMgrCtor": "0xAC8AD0",
+ "StreamOpenSlot": "0xAC7880",
+ "StreamLangPath": "0xAC7610",
+ "StreamRequest": "0xAC8740",
+ "StreamExists": "0xAC7500",
+ "StreamRead": "0xAC84A0",
+ "BigFileFindId": "0x509BD0"
 }

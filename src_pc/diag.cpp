@@ -3,6 +3,7 @@
 #include "log.h"
 #include "patch.h"
 #include <windows.h>
+#include <intrin.h>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -55,6 +56,33 @@ const char* GuessClass(uint32_t v) {
   } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
 }
 
+// Minidump of the faulting process into repop_logs\crash_<time>.dmp (stacks, exe .data, memory referenced from
+// stacks/registers). dbghelp is loaded on demand. At most 2 per session (first-chance: the game may handle some).
+typedef BOOL(WINAPI* MiniDumpWriteDumpFn)(HANDLE, DWORD, HANDLE, int, const void*, const void*, const void*);
+volatile LONG g_dumpCount;
+void WriteCrashDump(EXCEPTION_POINTERS* ep) {
+  if (InterlockedIncrement(&g_dumpCount) > 2) return;
+  static MiniDumpWriteDumpFn write;
+  if (!write) {
+    HMODULE dbghelp = LoadLibraryA("dbghelp.dll");
+    write = dbghelp ? (MiniDumpWriteDumpFn)GetProcAddress(dbghelp, "MiniDumpWriteDump") : nullptr;
+  }
+  if (!write) { Log("  crash dump: dbghelp unavailable"); return; }
+  SYSTEMTIME t;
+  GetLocalTime(&t);
+  char path[MAX_PATH];
+  sprintf(path, "%s\\crash_%04d%02d%02d_%02d%02d%02d_%ld.dmp", LogDir(), t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute,
+          t.wSecond, g_dumpCount);
+  HANDLE f = CreateFileA(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (f == INVALID_HANDLE_VALUE) { Log("  crash dump: cannot create %s", path); return; }
+  struct { DWORD tid; EXCEPTION_POINTERS* ep; BOOL client; } info = {GetCurrentThreadId(), ep, FALSE};
+  // MiniDumpWithDataSegs | WithIndirectlyReferencedMemory | WithUnloadedModules | WithThreadInfo | WithProcessThreadData
+  const int type = 0x1 | 0x40 | 0x20 | 0x1000 | 0x100;
+  BOOL ok = write(GetCurrentProcess(), GetCurrentProcessId(), f, type, &info, nullptr, nullptr);
+  CloseHandle(f);
+  Log("  crash dump: %s %s", path, ok ? "written" : "FAILED");
+}
+
 LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
   auto* er = ep->ExceptionRecord;
   if (er->ExceptionCode != EXCEPTION_ACCESS_VIOLATION && er->ExceptionCode != EXCEPTION_INT_DIVIDE_BY_ZERO && er->ExceptionCode != EXCEPTION_ILLEGAL_INSTRUCTION) return EXCEPTION_CONTINUE_SEARCH;
@@ -64,6 +92,9 @@ LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
       (unsigned)(uintptr_t)er->ExceptionAddress, er->ExceptionInformation[0] ? "write" : "read",
       (unsigned)er->ExceptionInformation[1], c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
   auto* sp = (uint32_t*)c->Esp;
+  // Dwords readable above esp (the faulting thread's own stack: TEB StackBase at fs:[4]).
+  const int avail = (int)(((uint32_t)__readfsdword(4) - c->Esp) / 4);
+  if (avail < 64) { WriteCrashDump(ep); return EXCEPTION_CONTINUE_SEARCH; }  // foreign/odd stack: dump only
   if ((uintptr_t)er->ExceptionAddress == 0x4da414) {  // mesh instance record fill: dump the compiled-mesh header
     __try {
       auto* q = (uint32_t*)(c->Esi - 0x10);
@@ -84,10 +115,10 @@ LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
     Log("  stack+%02x: %08x %08x %08x %08x %08x %08x %08x %08x", i * 4, sp[i], sp[i + 1], sp[i + 2], sp[i + 3],
         sp[i + 4], sp[i + 5], sp[i + 6], sp[i + 7]);
   {
-    char buf[512];
+    char buf[512] = "";
     int n = 0, k = 0;
     Section text = ExeSection(".text");
-    for (int i = 0; i < 256 && k < 24; i++) {
+    for (int i = 0; i < 256 && i < avail && k < 24; i++) {
       uint32_t v = sp[i];
       if (v >= text.start && v < text.end) {
         n += sprintf(buf + n, " %x", v);
@@ -118,6 +149,7 @@ LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
     Rec& r = g_ring[(p - k + kRing * 4) % kRing];
     if (r.classId) Log("  recent create: %08x %-28s obj %08x -> %p", r.classId, ClassName(r.classId), r.objId, r.obj);
   }
+  WriteCrashDump(ep);
   return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -190,6 +222,10 @@ void InstallDiag() {
   static const uint8_t kCreateProlog[] = {0x51, 0x8B, 0x54, 0x24, 0x08, 0x53};
   g_createTramp = (CreateObjectFn)Detour(E.CreateObject, (void*)&CreateObjectHook, 6, kCreateProlog);
   AddVectoredExceptionHandler(0, Veh);
+  if (getenv("REPOP_TEST_CRASH")) {  // test hook for the crash log + dump: AV on a worker thread after N ms
+    static DWORD ms = atoi(getenv("REPOP_TEST_CRASH"));
+    CreateThread(nullptr, 0, [](void*) -> DWORD { Sleep(ms); *(volatile int*)0 = 1; return 0; }, nullptr, 0, nullptr);
+  }
   static const uint8_t kOpenProlog[] = {0x83, 0xEC, 0x0C, 0x53, 0x55};
   g_openForgeTramp = (OpenForgeFn)Detour(Sym("OpenForge"), (void*)&OpenForgeHook, 5, kOpenProlog);
   if (const char* path = getenv("REPOP_OBJTRACE")) {

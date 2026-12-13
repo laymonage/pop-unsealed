@@ -10,6 +10,7 @@
 #include "engine.h"
 #include "log.h"
 #include "patch.h"
+#include "streams.h"
 #include <windows.h>
 #include <cstring>
 #include <cstdlib>
@@ -305,6 +306,7 @@ void InstallWorldHooks() {
   static const uint8_t kOrProlog[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
   g_objReq = (ObjReqFn)Detour(Sym("ObjLoadReq"), (void*)&ObjReqHook, 6, kOrProlog);
   g_lodMount = (LodMountFn)Detour(Sym("LodMount"), (void*)&LodMountHook, 7, nullptr);
+  InstallStreamHooks();
   Log("LodMount hook %s", g_lodMount ? "ok" : "FAILED");
   Log("world hooks: LoadWorlds %s, RegionMount %s, ForgeClose %s", g_loadWorlds ? "ok" : "FAILED",
       g_regionMount ? "ok" : "FAILED", g_forgeClose ? "ok" : "FAILED");
