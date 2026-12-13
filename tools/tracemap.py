@@ -7,6 +7,7 @@ src/serial_trace.cpp).  Records are 16 bytes, little-endian:
   2 OBJ_END    a=object id, b=bytes filled, c=final read offset
   3 LOAD       width, a=body offset, b=first 4 raw bytes at the address, c=guest function
   4 ARRAY      width=scalar size, aux=components, a=body offset, b=count, c=caller
+  5 NEST_BEGIN / 6 NEST_END  nested object extents; ignored here (see tools/nestmap.py)
 
 For every traced object a width map over its body (body = last bodySize bytes of
 the forge object; offsets are body relative) is built, in trace order, first
@@ -236,6 +237,10 @@ def load_forges(x360_dir, dlc_dir, pc_dir, need, jobs, want_pc):
 
 # ---------------------------------------------------------------- swapinfer programs
 
+U64_READER = 0x829E8458
+NAME_READER = 0x8217EDD8
+
+
 class SwapProgs:
     """Walks swapinfer programs over a big-endian body -> (widths, covered) bytearrays."""
 
@@ -369,7 +374,7 @@ def pc_units(body, pc, a, ln):
 class Obj:
     __slots__ = ("id", "n", "cls", "hdr_cls", "body", "pc", "pc_note", "src", "dlc", "W", "C", "K",
                  "occ", "ended", "fin", "filled", "conf", "dup", "oob", "bad_arr", "res", "agree",
-                 "defaulted", "sw", "arrs")
+                 "defaulted", "sw", "arrs", "tw", "lastld")
 
     def __init__(self, oid, n, hdr_cls):
         self.id, self.n, self.hdr_cls = oid, n, hdr_cls
@@ -381,6 +386,8 @@ class Obj:
         self.agree = [0, 0]
         self.sw = None
         self.arrs = []
+        self.tw = None
+        self.lastld = None
 
 
 def add(st, a, w):
@@ -458,10 +465,25 @@ class Pass2:
             st.sw = (self.swp.widths(st.body) if st.body is not None else None) or False
         return st.sw
 
-    def wide(self, st, a, ln):
-        if a + ln > st.n:
-            st.oob += 1
-            return
+    def wide(self, st, a, ln, fn=0):
+        if ln == 8 and fn == U64_READER:
+            # Dyn-prop stream: [u32 name via 8217EDD8][u64 type word via 829E8458][value].  The type word is one BE
+            # u64 (the PC reads it as one LE u64); values of type 8/9 are u64/double.  Other u64-reader loads
+            # (type 11 = two floats) fall through to the usual resolution.
+            unit8 = False
+            if st.tw is not None and st.tw[0] == a:
+                unit8 = st.tw[1] in (8, 9)
+                st.tw = None
+            elif st.lastld == (a - 4, 4, NAME_READER) and st.body is not None and a + 8 <= st.n:
+                unit8 = True
+                st.tw = (a + 8, (int.from_bytes(st.body[a:a + 8], "big") >> 48) & 0x3F)
+            if unit8:
+                if a + ln > st.n:
+                    st.oob += 1
+                    return
+                st.res["q8:u64reader"] += 1
+                add(st, a, 8)
+                return
         kind = "v16" if ln == 16 else "q8"
         units = src = None
         sw = self.sw_of(st) if st.body is not None else False
@@ -515,7 +537,8 @@ class Pass2:
                         if w <= 4:
                             add(cur, a, w)
                         elif w == 8 or w == 16:
-                            self.wide(cur, a, w)
+                            self.wide(cur, a, w, fnaddr)
+                        cur.lastld = (a, w, fnaddr)
                     elif t == 4:
                         if cur is not None:
                             add_array(cur, a, w, aux, b, fnaddr)

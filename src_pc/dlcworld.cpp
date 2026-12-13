@@ -1,0 +1,249 @@
+// Epilogue world registration + forge-lifetime diagnostics. See notes/pc_engine_map.md section 6.
+//  * WorldList_Add: appends {"DLCWorld", 0x60ae0000} to the WorldManager's world list ([0xF0E868]+0x1C,
+//    packed count at +0x20) just before LoadWorlds, so /world:DLCWorld resolves by name.
+//  * ForgeClose hook: logs every forge close (name, refcount before) since auto-mount opens each forge
+//    and then closes it again (refcount 1 -> 0 drops it from the open list).
+//  * WorldRegionMount hook: logs the id given to PC%s_%s forge mounting and the name 0x96AE00 returns.
+#include "dlcworld.h"
+#include "engine.h"
+#include "log.h"
+#include "patch.h"
+#include <windows.h>
+#include <cstring>
+#include <cstdlib>
+#include <intrin.h>
+#include <cstdio>
+
+namespace {
+
+constexpr uint32_t kDlcWorldId = 0x60ae0000;
+constexpr uint32_t kDlcWorldIdAlt = 0x60ae0000;
+const char kDlcWorldName[] = "DLCWorld";
+
+struct WorldEntry { const char* name; uint32_t id; };
+
+void WorldListAdd() {
+  uint8_t* wm = *(uint8_t**)Sym("g_WorldManagerPtr");
+  if (!wm) { Log("worldlist: WorldManager not created yet"); return; }
+  auto** data = (WorldEntry**)(wm + 0x1C);
+  uint32_t* packed = (uint32_t*)(wm + 0x20);
+  uint32_t n = *packed & 0x3fff;
+  for (uint32_t i = 0; i < n; i++)
+    if ((*data)[i].id == kDlcWorldId) { Log("worldlist: already present"); return; }
+  auto* nd = (WorldEntry*)HeapAlloc(GetProcessHeap(), 0, (n + 1) * sizeof(WorldEntry));
+  memcpy(nd, *data, n * sizeof(WorldEntry));
+  nd[n] = {kDlcWorldName, kDlcWorldId};
+  *data = nd;  // old block leaks (engine only frees it at shutdown)
+  *packed = (n + 1) | ((n + 1) << 14) | (*packed & 0xF0000000);
+  Log("worldlist: added %s %08x (count %u -> %u)", kDlcWorldName, kDlcWorldId, n, n + 1);
+}
+
+void HoldDlcMissionHandle();
+typedef void(__cdecl* LoadWorldsFn)(void* settings, int flag);
+LoadWorldsFn g_loadWorlds;
+void __cdecl LoadWorldsHook(void* settings, int flag) {
+  WorldListAdd();
+  HoldDlcMissionHandle();
+  g_loadWorlds(settings, flag);
+}
+
+typedef void(__thiscall* ForgeCloseFn)(uint8_t* mgr, uint32_t handle);
+ForgeCloseFn g_forgeClose;
+void __fastcall ForgeCloseHook(uint8_t* mgr, void*, uint32_t handle) {
+  const char* name = "?";
+  int rc = -1;
+  uint32_t n = *(uint32_t*)(mgr + 0xA4) & 0x3fff;
+  auto** ents = *(uint8_t***)(mgr + 0xA0);
+  for (uint32_t i = 0; i < n; i++)
+    if (*(uint32_t*)(ents[i] + 4) == handle) {
+      name = *(const char**)ents[i] ? *(const char**)ents[i] : "?";
+      rc = *(int*)(ents[i] + 0x28);
+    }
+  Log("ForgeClose(handle %u = %s) rc %d -> %d  ret=%08x", handle, name, rc, rc - 1,
+      (unsigned)(uintptr_t)_ReturnAddress());
+  g_forgeClose(mgr, handle);
+}
+
+typedef int(__cdecl* RegionMountFn)(uint32_t id);
+RegionMountFn g_regionMount;
+typedef const char*(__thiscall* RegionNameFn)(void* wm, uint32_t id);
+int __cdecl RegionMountHook(uint32_t id) {
+  void* wm = *(void**)Sym("g_WorldManagerPtr");
+  Log("RegionMount(id %08x) name=%s", id, wm ? ((RegionNameFn)Sym("RegionName"))(wm, id) : "?");
+  return g_regionMount(id);
+}
+
+// 0x95C3A0 mounts "PC_lod" (Data%s_lod.forge); mount the DLC lod forge right after it, the same way
+// (vtbl+0x38 ForgeAvailable, then vtbl+0x3C OpenForge with the same flags/arguments).
+typedef void(__thiscall* LodMountFn)(void* self);
+LodMountFn g_lodMount;
+typedef uint32_t(__thiscall* AvailFn)(void* mgr, const char* name);
+typedef uint32_t(__thiscall* OpenFn)(void* mgr, const char* name, uint32_t a, uint32_t b, uint32_t* handle, uint32_t c, uint32_t d);
+void __fastcall LodMountHook(void* self, void*) {
+  g_lodMount(self);
+  void* mgr = *(void**)Sym("g_BigFileMgrPtr");
+  if (!mgr) return;
+  void** vt = *(void***)mgr;
+  static const char kName[] = "PC_lod_dlc";
+  if (!(((AvailFn)vt[0x38 / 4])(mgr, kName) & 0xff)) { Log("lod_dlc: forge not available"); return; }
+  uint32_t handle = 0;
+  uint32_t r = ((OpenFn)vt[0x3C / 4])(mgr, kName, 1, *(uint8_t*)Sym("g_ForgeFlag"), &handle, 0, 0);
+  Log("lod_dlc: mounted %s -> %u handle %u", kName, r & 0xff, handle);
+}
+
+// Diagnostic: forge entry loads (0x526380, cdecl, 4 args).
+typedef void(__cdecl* LoadEntryFn)(uint32_t a, uint32_t b, uint32_t c, uint32_t d);
+LoadEntryFn g_loadEntry;
+int g_entryLog;
+void __cdecl LoadEntryHook(uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
+  if (++g_entryLog <= 300) Log("LoadEntry #%d: %08x %08x %08x %08x", g_entryLog, a, b, c, d);
+  if (g_entryLog > 20 && g_entryLog <= 30) {
+    uint32_t* sp = (uint32_t*)&a;
+    char buf[400]; int n = 0, k = 0;
+    Section text = ExeSection(".text");
+    for (int i = 0; i < 400 && k < 30; i++)
+      if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+    Log("  stack:%s", buf);
+  }
+  g_loadEntry(a, b, c, d);
+}
+
+// Diagnostic: mission slot assignment (0xA88F30, thiscall(slot, Handle**), ret 4).
+typedef void(__thiscall* SetMissionFn)(void* slot, void** h);
+SetMissionFn g_setMission;
+void __fastcall SetMissionHook(void* slot, void*, void** h) {
+  uint8_t* mgr = *(uint8_t**)Sym("g_MissionMgrPtr");
+  uint32_t* hp = h ? (uint32_t*)*h : nullptr;
+  Log("SetMission slot=%p (mgr+%x) handle=%p [%08x %08x %08x %08x] ret=%08x", slot, mgr ? (unsigned)((uint8_t*)slot - mgr) : 0,
+      hp, hp ? hp[0] : 0, hp ? hp[1] : 0, hp ? hp[2] : 0, hp ? hp[3] : 0, (unsigned)(uintptr_t)_ReturnAddress());
+  g_setMission(slot, h);
+}
+
+// Diagnostic: load requests (0x516810, cdecl 7 args).
+typedef void(__cdecl* RequestLoadFn)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+RequestLoadFn g_requestLoad;
+int g_reqLog;
+void __cdecl RequestLoadHook(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f, uint32_t g) {
+  if (++g_reqLog > 400) { g_requestLoad(a, b, c, d, e, f, g); return; }
+  uint32_t* sp = (uint32_t*)&a;
+  char buf[400]; int n = 0, k = 0;
+  Section text = ExeSection(".text");
+  for (int i = -1; i < 300 && k < 14; i++)
+    if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+  Log("RequestLoad #%d: %08x %08x %08x %08x %08x %08x %08x stack:%s", g_reqLog, a, b, c, d, e, f, g, buf);
+  g_requestLoad(a, b, c, d, e, f, g);
+}
+
+// 0xA97E80 (vtbl 0xD99F20 slot 119, ctor 0xAA7350): the mission-flow object's "start/restart mission" method.
+// It unloads the mission slot (mission manager +0x28), re-reads the slot's mission handle (+0x48), sets it
+// again and starts it. New Game goes through it.
+typedef void(__thiscall* StartFlowFn)(void* self);
+StartFlowFn g_startFlow;
+void* g_flowObj;
+void __fastcall StartFlowHook(void* self, void*) {
+  g_flowObj = self;
+  uint32_t* sp = (uint32_t*)&self;
+  char buf[300]; int n = 0, k = 0;
+  Section text = ExeSection(".text");
+  for (int i = -1; i < 200 && k < 12; i++)
+    if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+  Log("StartMissionFlow this=%p stack:%s", self, buf);
+  g_startFlow(self);
+}
+
+// Mission slot "start" virtual (slot vtbl +0x58, 0xAA7D80).
+typedef void(__thiscall* SlotStartFn)(void* self);
+SlotStartFn g_slotStart;
+void __fastcall SlotStartHook(void* self, void*) {
+  uint32_t* sp = (uint32_t*)&self;
+  char buf[300]; int n = 0, k = 0;
+  Section text = ExeSection(".text");
+  for (int i = -1; i < 200 && k < 14; i++)
+    if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+  Log("SlotStart this=%p stack:%s", self, buf);
+  g_slotStart(self);
+}
+
+// Diagnostic: 0x5154A0 thiscall(this, a1, a2, a3) ret 0xC, the producer for the loader queue.
+typedef uint8_t(__thiscall* ObjReqFn)(void* self, void* a1, void* a2, void* a3);
+ObjReqFn g_objReq;
+int g_objReqLog;
+uint8_t __fastcall ObjReqHook(void* self, void*, void* a1, void* a2, void* a3) {
+  if (++g_objReqLog <= 600) {
+    uint32_t v1 = 0, v2 = 0, v3 = 0;
+    __try { v1 = *(uint32_t*)a1; v2 = *(uint32_t*)a2; v3 = *(uint32_t*)a3; } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    Log("ObjReq #%d this=%p a1=%p[%08x] a2=%p[%08x] a3=%p[%08x] ret=%08x", g_objReqLog, self, a1, v1, a2, v2, a3, v3,
+        (unsigned)(uintptr_t)_ReturnAddress());
+  }
+  return g_objReq(self, a1, a2, a3);
+}
+
+// ---- DLC start trigger (env REPOP_DLC_START=1) ----
+// The mission object DLC_Root lives inside the DLCWorld forge entry, so /mission: at startup cannot resolve it
+// (406EE0 asks for it before that entry has loaded). Instead, once the object exists in memory, do what 406EE0 does
+// for /mission: build a handle for the id and assign it to the mission manager's slot (+0x28), whose
+// SetMission (0xA88F30) calls the slot's start virtual.
+constexpr uint32_t kDlcMissionId = 0xd3258002;
+typedef int(WINAPI* PeekFn)(void*, void*, UINT, UINT, UINT);
+PeekFn g_peek;
+bool g_startDone;
+int g_frames;
+typedef void*(__thiscall* FindObjFn)(void* mgr, uint32_t id);
+typedef void*(__thiscall* HandleByIdFn)(void* registry, uint32_t id, uint32_t flag);
+
+uint32_t* g_dlcHandle;  // strong handle for the mission id, created before its entry loads so the object stays alive
+
+void HoldDlcMissionHandle() {
+  if (!getenv("REPOP_DLC_START") || g_dlcHandle) return;
+  g_dlcHandle = (uint32_t*)((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), kDlcMissionId, 0);
+  Log("dlc start: holding handle %p for %08x", g_dlcHandle, kDlcMissionId);
+}
+
+void TryStartDlc() {
+  if (g_startDone || !g_setMission || !g_dlcHandle) return;
+  uint8_t* mm = *(uint8_t**)Sym("g_MissionMgrPtr");
+  if (!mm) return;
+  ++g_frames;
+  bool loaded = (g_dlcHandle[2] & 0x10000000) && g_dlcHandle[0];
+  if (!loaded) {
+    if (g_frames % 300 == 0) Log("dlc start: mission %08x not loaded yet (handle [%08x %08x %08x %08x])", kDlcMissionId,
+                                 g_dlcHandle[0], g_dlcHandle[1], g_dlcHandle[2], g_dlcHandle[3]);
+    return;
+  }
+  if (g_frames < 120) return;  // front end settled
+  g_startDone = true;
+  void* h = g_dlcHandle;
+  Log("dlc start: SetMission(slot %p, handle %p for %08x)", mm + 0x28, h, kDlcMissionId);
+  g_setMission(mm + 0x28, &h);
+  Log("dlc start: SetMission returned");
+}
+
+int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
+  TryStartDlc();
+  return g_peek(msg, wnd, a, b, c);
+}
+
+}  // namespace
+
+void InstallWorldHooks() {
+  g_loadWorlds = (LoadWorldsFn)RedirectCall(Sym("LoadWorlds_Call"), (void*)&LoadWorldsHook);
+  g_regionMount = (RegionMountFn)RedirectCall(Sym("WorldRegionMount_Call"), (void*)&RegionMountHook);
+  static const uint8_t kCloseProlog[] = {0x53, 0x56, 0x8B, 0xF1, 0x8D, 0x9E, 0xA8, 0x00, 0x00, 0x00};
+  g_forgeClose = (ForgeCloseFn)Detour(Sym("ForgeClose"), (void*)&ForgeCloseHook, 10, kCloseProlog);
+  g_loadEntry = (LoadEntryFn)Detour(Sym("LoadEntry"), (void*)&LoadEntryHook, 5, nullptr);
+  static const uint8_t kSmProlog[] = {0x51, 0x53, 0x56, 0x8B, 0xF1, 0x8D, 0x5E, 0x2C};
+  g_setMission = (SetMissionFn)Detour(Sym("SetMissionSlot"), (void*)&SetMissionHook, 8, kSmProlog);
+  g_requestLoad = (RequestLoadFn)Detour(Sym("RequestLoad"), (void*)&RequestLoadHook, 8, nullptr);
+  g_startFlow = (StartFlowFn)Detour(Sym("StartMissionFlow"), (void*)&StartFlowHook, 5, nullptr);
+  g_slotStart = (SlotStartFn)Detour(Sym("SlotStart"), (void*)&SlotStartHook, 9, nullptr);
+  static const uint8_t kOrProlog[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
+  g_objReq = (ObjReqFn)Detour(Sym("ObjLoadReq"), (void*)&ObjReqHook, 6, kOrProlog);
+  if (getenv("REPOP_DLC_START")) {
+    g_peek = (PeekFn)HookIat("USER32.dll", "PeekMessageA", (void*)&PeekHook, nullptr);
+    Log("dlc start trigger %s", g_peek ? "armed" : "FAILED (no PeekMessageA)");
+  }
+  g_lodMount = (LodMountFn)Detour(Sym("LodMount"), (void*)&LodMountHook, 7, nullptr);
+  Log("LodMount hook %s", g_lodMount ? "ok" : "FAILED");
+  Log("world hooks: LoadWorlds %s, RegionMount %s, ForgeClose %s", g_loadWorlds ? "ok" : "FAILED",
+      g_regionMount ? "ok" : "FAILED", g_forgeClose ? "ok" : "FAILED");
+}

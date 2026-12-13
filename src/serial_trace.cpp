@@ -20,6 +20,15 @@
 //   2 OBJ_END    a=object id  b=bytes filled c=final read offset
 //   3 LOAD       width, a=body offset, b=first 4 bytes at address (as in memory), c=guest function
 //   4 ARRAY      width=scalar size, aux=components, a=body offset, b=count, c=caller (lr)
+//   5 NEST_BEGIN a=body offset of the nested object's objId  b=class id  c=object id
+//   6 NEST_END   a=body offset just past the nested object's last byte
+// Nested objects are those instantiated while a top-level window is open, by
+//   sub_82A0E350 (non-top), sub_82A0E278 (internal link, tag 0) and sub_82A0E418
+//   (inline link, tag 0). All three read u32 objId, u32 classId through
+//   sub_8217EDD8 and then run the new object's Serialize; the 2nd such read inside
+//   a frame marks the instantiation (tag 2/3 paths do fewer reads). Records nest
+//   properly (BEGIN/END pairs, depth = open BEGINs).
+// Env REPOP_TRACE_LIGHT=1 emits only types 1, 2, 5, 6 (no LOAD/ARRAY).
 
 #include "generated/default/repop_funcs.h"
 
@@ -32,6 +41,7 @@
 #include <mutex>
 #include <thread>
 #include <unordered_map>
+#include <vector>
 
 extern "C" {
 u32 g_repop_trace_lo = 0;
@@ -57,6 +67,20 @@ bool g_active = false;
 u32 g_ser = 0, g_buf = 0, g_filled = 0, g_q = 0, g_obj = 0;
 u32 g_pending_id = 0, g_pending_class = 0;
 std::unordered_map<const char*, u32> g_fn_cache;
+
+bool Light() {
+  static const bool v = [] {
+    const char* e = std::getenv("REPOP_TRACE_LIGHT");
+    return e && *e == '1';
+  }();
+  return v;
+}
+
+struct Frame {
+  u32 reads = 0, obj = 0;
+  bool began = false;
+};
+std::vector<Frame> g_frames;
 
 // Tracing is opt-in: nothing is written unless REPOP_TRACE names an output file.
 void Emit(const Rec& r) {
@@ -89,10 +113,16 @@ u32 Be32(u8* base, u32 addr) {
 
 u32 Offset(u32 addr) { return g_q + (addr - g_buf); }
 
+void EndFrame(u8* base, u32 ser) {
+  Frame f = g_frames.back();
+  g_frames.pop_back();
+  if (f.began) Emit({6, 0, 0, Offset(Be32(base, ser + 16)), 0, f.obj});
+}
+
 }  // namespace
 
 extern "C" void repop_trace_hit(u32 addr, u32 width, const char* fn) {
-  if (!g_active || std::this_thread::get_id() != g_thread) return;
+  if (Light() || !g_active || std::this_thread::get_id() != g_thread) return;
   Rec r{3, static_cast<u8>(width), 0, Offset(addr), 0, FnAddr(fn)};
   std::memcpy(&r.b, g_base + addr, 4);
   Emit(r);
@@ -125,10 +155,14 @@ REX_HOOK_RAW(sub_82A0E350) {
       g_obj = g_pending_id;
       Emit({1, 0, 0, g_obj, Be32(base, ser + 28), g_pending_class});
       g_repop_trace_lo = g_buf;
-      g_repop_trace_span = kBufSize;
+      g_repop_trace_span = Light() ? 0 : kBufSize;
+      g_frames.clear();
     }
   }
+  bool nest = !top && g_active && std::this_thread::get_id() == g_thread;
+  if (nest) g_frames.emplace_back();
   __imp__sub_82A0E350(ctx, base);
+  if (nest) EndFrame(base, ser);
   if (top) {
     std::lock_guard lock(g_mutex);
     g_repop_trace_span = 0;
@@ -157,10 +191,38 @@ REX_HOOK_RAW(sub_829EA450) {
 
 // Bulk array/string read: the one place that knows the element width.
 REX_HOOK_RAW(sub_829E2B70) {
-  if (g_active && std::this_thread::get_id() == g_thread) {
+  if (!Light() && g_active && std::this_thread::get_id() == g_thread) {
     u32 cur = Be32(base, ctx.r3.u32 + 16);
     Emit({4, static_cast<u8>(ctx.r5.u32), static_cast<u16>(ctx.r6.u32), Offset(cur),
           ctx.r7.u32, static_cast<u32>(ctx.lr)});
   }
   __imp__sub_829E2B70(ctx, base);
+}
+
+// Nested object instantiators other than sub_82A0E350: each pushes a frame.
+#define NEST_HOOK(sym)                                                                       \
+  REX_HOOK_RAW(sym) {                                                                        \
+    u32 ser = ctx.r3.u32;                                                                    \
+    bool nest = g_active && std::this_thread::get_id() == g_thread;                          \
+    if (nest) g_frames.emplace_back();                                                       \
+    __imp__##sym(ctx, base);                                                                 \
+    if (nest) EndFrame(base, ser);                                                           \
+  }
+NEST_HOOK(sub_82A0E278)
+NEST_HOOK(sub_82A0E418)
+
+// u32 read (objId / classId of an instantiator, and many other fields).
+REX_HOOK_RAW(sub_8217EDD8) {
+  u32 ser = ctx.r3.u32, dst = ctx.r4.u32;
+  bool nest = g_active && !g_frames.empty() && g_frames.back().reads < 2 && std::this_thread::get_id() == g_thread;
+  __imp__sub_8217EDD8(ctx, base);
+  if (!nest) return;
+  Frame& f = g_frames.back();
+  u32 val = Be32(base, dst);
+  if (f.reads++ == 0) {
+    f.obj = val;
+  } else {
+    f.began = true;
+    Emit({5, 0, 0, Offset(Be32(base, ser + 16)) - 8, val, f.obj});
+  }
 }

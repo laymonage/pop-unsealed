@@ -33,6 +33,14 @@ Object conversion:
              ids and the u32 id fields the game reads through sub_8217EDD8
              (tools/idfields.py) are rewritten.
 
+  wrapping   (--wrap-absent, default on) objects whose class the PC exe lacks
+             (out/pcexe/pc_class_ids.json) get a length prefix so the PC loader can skip
+             them without a Serialize: objId, classId, u32 len, rest (len bytes).  Top-level
+             and nested objects (extents from tools/nestmap.py), innermost first, so an
+             absent class inside an absent class sits inside its parent's blob.  Writes
+             out/pc/wrapped_classes.json and out/pc/extents.jsonl (per top-level object:
+             converted body length and nested extents in converted offsets).
+
 Inputs: out/traces/o_all/objmap.jsonl (tracemap.py), out/index (objindex.py),
 out/traces/idfields.json (idfields.py).
 
@@ -42,6 +50,7 @@ from __future__ import annotations
 
 import argparse
 import array
+import bisect
 import json
 import os
 import struct
@@ -51,10 +60,11 @@ import zlib
 from collections import Counter, defaultdict
 
 import audio
+import nestmap
 import datafile
 import forge
 import objindex
-from convert_handlers import BLOB, HANDLERS, convert_blobs, swap_runs
+from convert_handlers import BLOB, HANDLERS, convert_blobs, convert_env_object, swap_runs
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DLC_DIR = os.path.join(ROOT, "assets", "epilogue")
@@ -124,14 +134,14 @@ class Maps:
         return v[1]
 
 
-def build_remap(index_dir: str) -> dict:
+def build_remap(index_dir: str, tag: str | None = None) -> dict:
     """360 object id -> PC object id for base-game objects whose generated id
     differs between platforms (SoundBao above all; paired by class + object
     name, only where the name is unique on both sides).  DLC objects keep their
     id unless it is one of these base ids (the DLC carries copies of them)."""
     pc, x = defaultdict(set), defaultdict(set)
     for side, dst in (("pc", pc), ("base", x)):
-        for r in objindex.load(index_dir, side):
+        for r in objindex.load(index_dir, side, tag):
             if "id" in r:
                 dst[r["c"], r["name"]].add(r["id"])
     remap = {}
@@ -173,6 +183,11 @@ class Converter:
         self.remapped = Counter()            # class -> remapped u32 fields
         self.problems = []
         self.sounds = None                   # audio.Sounds (body + stream overrides)
+        self.nest = None                     # wrap mode: object id -> nest list (360 offsets); None = off
+        self.absent = set()                  # class ids missing from the PC exe
+        self.wrapped = Counter()             # class -> objects wrapped
+        self.extents = []                    # extents.jsonl rows
+        self.forge_name = ""
 
     def problem(self, msg):
         self.stats["problems"] += 1
@@ -225,6 +240,9 @@ class Converter:
                 out, m = HANDLERS[cid](self, oid, body, m)
                 out = bytearray(out)
                 self.stats["handled"] += 1
+            elif (env := convert_env_object(body, m)) is not None:
+                out = bytearray(env)
+                self.stats["env_blob"] += 1
             else:
                 out = swap_runs(body, m)
                 if BLOB in m[::2]:
@@ -235,9 +253,35 @@ class Converter:
                 if m[i] in CODE_NAMES and m[i] != BLOB:
                     self.left[cid][CODE_NAMES[m[i]]] += m[i + 1]
             self.apply_remap(oid, cid, out)
+        if self.nest is not None:
+            out = self.wrap(oid, cid, body, out)
         if len(out) != size:
             struct.pack_into("<I", head, 4, len(out))
         return bytes(head) + bytes(out)
+
+    def wrap(self, oid, cid, body, out: bytearray) -> bytearray:
+        """Length-prefix every PC-absent object (innermost first) and record the extents."""
+        nest = [tuple(x) for x in self.nest.get(oid, ())]
+        nodes = [(0, len(body), cid, oid)] + [(s, e, c, o) for s, e, c, o, _ in nest]
+        todo = [n for n in nodes if n[2] in self.absent]
+        if todo and len(out) != len(body):
+            self.problem(f"{oid:#x} class {cid:#x}: handler changed the body size ({len(body)} -> {len(out)}); not wrapped")
+            todo = []
+        out = bytearray(out)
+        ins = []   # original offsets of the inserted length fields
+        for s, e, c, o in sorted(todo, reverse=True):
+            end = e + 4 * sum(1 for p in ins if s < p <= e)
+            out[s + 8:s + 8] = struct.pack("<I", end - (s + 8))
+            ins.append(s + 8)
+            self.wrapped[c] += 1
+        if cid in self.absent and (0, len(body)) not in [(n[0], n[1]) for n in todo]:
+            self.stats["absent_not_wrapped"] += 1
+        ins.sort()
+        sh = lambda x: x + 4 * bisect.bisect_right(ins, x)
+        self.extents.append({"forge": self.forge_name, "id": self.remap.get(oid, oid), "c": cid, "n": len(out),
+                             "nest": [[sh(s), sh(e), c, o, d] for s, e, c, o, d in
+                                      sorted(nest, key=lambda x: (x[0], -x[1]))]})
+        return out
 
     def entry(self, raw: bytes) -> bytes:
         df = datafile.DataFile.parse(raw)
@@ -254,6 +298,7 @@ def pc_name(name: str) -> str:
 
 
 def convert_forge(conv: Converter, src: str, dst: str):
+    conv.forge_name = pc_name(os.path.basename(src))
     fg = forge.Forge.open(src)
     if len(fg.blocks) != 1:
         raise ValueError(f"{src}: {len(fg.blocks)} index blocks (only 1 supported)")
@@ -311,25 +356,44 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dlc-dir", default=DLC_DIR)
     ap.add_argument("--forge", action="append", help="360 forge file name(s); default: all in --dlc-dir")
-    ap.add_argument("--out", default=OUT_DIR)
+    ap.add_argument("--out", default=OUT_DIR, help="output dir (default out/pc)")
+    ap.add_argument("--pc-dir", default=PC_DIR, help="PC install used as the reference (default: Steam)")
+    ap.add_argument("--pc-tag", help="suffix of the PC index/cache files (default: derived from --pc-dir)")
     ap.add_argument("--objmap", default=OBJMAP)
     ap.add_argument("--index", default=INDEX_DIR, help="tools/objindex.py output (for the id remap)")
     ap.add_argument("--idfields", default=IDFIELDS, help="tools/idfields.py output")
+    ap.add_argument("--wrap-absent", action=argparse.BooleanOptionalAction, default=True,
+                    help="length-prefix objects of classes the PC exe lacks (needs out/traces/nest.jsonl)")
+    ap.add_argument("--nest", default=nestmap.OUT, help="tools/nestmap.py output")
+    ap.add_argument("--pc-classes", default=nestmap.PC_IDS)
     ap.add_argument("--no-remap", action="store_true")
     ap.add_argument("--no-audio", action="store_true", help="leave SoundBaos and stream files as they are")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 2), help="ffmpeg processes")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
+    tag = a.pc_tag or objindex.pc_tag(a.pc_dir)
+    log(f"PC reference: {a.pc_dir} (tag {tag})")
+    for need in (objindex.index_path(a.index, "pc", tag),):
+        if not os.path.exists(need) and not a.no_remap:
+            sys.exit(f"missing {need}: run tools/objindex.py --only pc --pc-dir \"{a.pc_dir}\" --pc-tag {tag}")
     names = a.forge or sorted(n for n in os.listdir(a.dlc_dir) if n.startswith("Data360") and n.endswith(".forge"))
     remap = fields = None
     if not a.no_remap:
-        remap = build_remap(a.index)
+        remap = build_remap(a.index, tag)
         with open(a.idfields) as fh:
             fields = {int(k): sorted({o for o, _ in v}) for k, v in json.load(fh)["fields"].items()}
     conv = Converter(Maps(a.objmap), remap, fields)
+    if a.wrap_absent:
+        pcids = set(json.load(open(a.pc_classes)))
+        with open(os.path.join(ROOT, "out", "x360", "classes_tu.json")) as fh:
+            cls_names = {int(v["id"], 16): k for k, v in json.load(fh).items()}
+        nests = nestmap.load(a.nest)
+        conv.nest = nests
+        conv.absent = {c for c in cls_names if c not in pcids}
+        log(f"wrap-absent: {len(conv.absent)} absent classes, nest data for {len(nests)} objects")
     t = time.time()
     if not a.no_audio:
-        snd = audio.Sounds(conv, ROOT, a.index, PC_DIR, X360_DIR, CACHE_DIR)
+        snd = audio.Sounds(conv, ROOT, a.index, a.pc_dir, X360_DIR, CACHE_DIR, tag)
         snd.collect(a.dlc_dir, names)
         snd.use_pc_originals()
         snd.convert_rest(a.jobs)
@@ -337,9 +401,18 @@ def main(argv):
     for n in names:
         log(f"{n} -> {pc_name(n)}")
         convert_forge(conv, os.path.join(a.dlc_dir, n), os.path.join(a.out, pc_name(n)))
+    if a.wrap_absent:
+        with open(os.path.join(a.out, "wrapped_classes.json"), "w") as fh:
+            json.dump({f"{c:#010x}": {"name": cls_names.get(c, "?"), "objects": n} for c, n in sorted(conv.wrapped.items())},
+                      fh, indent=1)
+        with open(os.path.join(a.out, "extents.jsonl"), "w") as fh:
+            for r in conv.extents:
+                fh.write(json.dumps(r, separators=(",", ":")) + "\n")
+        log(f"wrapped {sum(conv.wrapped.values())} objects of {len(conv.wrapped)} classes")
     rep = {"seconds": round(time.time() - t, 1), "stats": dict(conv.stats),
            "left_by_class": {f"{c:#010x}": dict(v) for c, v in sorted(conv.left.items(), key=lambda kv: -sum(kv[1].values()))},
            "remapped_by_class": {f"{c:#010x}": v for c, v in conv.remapped.most_common()},
+           "wrapped_by_class": {f"{c:#010x}": n for c, n in conv.wrapped.most_common()},
            "problems": conv.problems}
     with open(os.path.join(a.out, "convert_report.json"), "w") as fh:
         json.dump(rep, fh, indent=1)

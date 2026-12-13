@@ -1,22 +1,34 @@
 """Launch the PC game (optionally with DLC forges hard-linked in + a scimitar.ini) and poll live state.
 
-Usage: python tools/pctest.py base|dlc [SECONDS]
-  base: plain launch.  dlc: hard-links out/pc/DataPC_DLCWorld*.forge + DataPC_lod_dlc.forge into the
+Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR]
+  base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
+  --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
+  repop_dlc.log is copied to out/pctest/ and printed.  dlc: hard-links out/pc/DataPC_DLCWorld*.forge + DataPC_lod_dlc.forge into the
   game dir and writes scimitar.ini ([PC] COMMANDLINE=/world:DLCWorld /mission:DLC_Root); everything
   added is removed again afterwards.  Every 2 s prints the BigFile manager forge list (mgr=[0xf3335c],
   names at mgr+0xa0/+0xa4), class count, settings world/mission, and the exit code if the game dies.
   Only the PID it started is killed.  See notes/pc_engine_map.md.
 """
-import ctypes as C, ctypes.wintypes as W, os, struct, subprocess, sys, time
-GAME = r"D:\Games\Steam\steamapps\common\Prince of Persia"
-SRC = r"D:\Games\Modding\pop\repop\out\pc"
-EXE = "PrinceOfPersia_Launcher.exe"
+import ctypes as C, ctypes.wintypes as W, os, shutil, struct, subprocess, sys, time
+ROOT = r"D:\Games\Modding\pop\repop"
+GOG = "--gog" in sys.argv
+GAME = r"D:\Games\Non-Steam\Prince of Persia" if GOG else r"D:\Games\Steam\steamapps\common\Prince of Persia"
+EXE = "Prince of Persia.exe" if GOG else "PrinceOfPersia_Launcher.exe"
+SRC = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else os.path.join(ROOT, "out", "pc")
+DLL = os.path.join(ROOT, "out", "build", "pc", "dinput8.dll")
 k32 = C.WinDLL("kernel32", use_last_error=True)
 k32.OpenProcess.restype = W.HANDLE
 k32.ReadProcessMemory.argtypes = [W.HANDLE, C.c_void_p, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t)]
 FILES = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge"]
-mode = sys.argv[1]  # base | dlc
-WAIT = int(sys.argv[2]) if len(sys.argv) > 2 else 30
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+if "--keys" in sys.argv: args.remove(sys.argv[sys.argv.index("--keys") + 1])
+if "--until" in sys.argv: args.remove(sys.argv[sys.argv.index("--until") + 1])
+if "--click" in sys.argv:
+    args.remove(sys.argv[sys.argv.index("--click") + 1]); args.remove(sys.argv[sys.argv.index("--click") + 2])
+if "--src" in sys.argv: args.remove(SRC)
+if "--world" in sys.argv: args.remove(sys.argv[sys.argv.index("--world") + 1])
+mode = args[0]  # base | dll | dlc
+WAIT = int(args[1]) if len(args) > 1 else 30
 
 
 def rpm(h, a, n):
@@ -48,6 +60,10 @@ def snapshot(h):
         out["forges"] = names
     out["classcount"] = (u32(h, 0xe4838c) or 0) & 0x3fff
     out["mainforge"] = hex(u32(h, 0xe46938) or 0)
+    wm = u32(h, 0xf0e868)
+    if wm:
+        arr = u32(h, wm + 0x1c); cnt = (u32(h, wm + 0x20) or 0) & 0x3fff
+        out["worlds"] = [(cstr(h, u32(h, arr + 8 * i)), hex(u32(h, arr + 8 * i + 4))) for i in range(min(cnt, 32))]
     s = u32(h, 0xf0e824)
     if s:
         out["world0"] = cstr(h, s + 0x79c); out["nworld"] = u32(h, s + 0x798)
@@ -55,8 +71,44 @@ def snapshot(h):
     return out
 
 
+class CONTEXT32(C.Structure):  # WOW64_CONTEXT (x86)
+    _fields_ = [("ContextFlags", W.DWORD), ("Dr", W.DWORD * 6), ("FloatSave", C.c_byte * 112),
+                ("Seg", W.DWORD * 4), ("Edi", W.DWORD), ("Esi", W.DWORD), ("Ebx", W.DWORD), ("Edx", W.DWORD),
+                ("Ecx", W.DWORD), ("Eax", W.DWORD), ("Ebp", W.DWORD), ("Eip", W.DWORD), ("SegCs", W.DWORD),
+                ("EFlags", W.DWORD), ("Esp", W.DWORD), ("SegSs", W.DWORD), ("Ext", C.c_byte * 512)]
+
+
+def dump_stacks(h, pid):
+    """Per thread: eip and the exe-range dwords on the top of the stack (likely return addresses)."""
+    class TE(C.Structure):
+        _fields_ = [("dwSize", W.DWORD), ("cntUsage", W.DWORD), ("th32ThreadID", W.DWORD),
+                    ("th32OwnerProcessID", W.DWORD), ("tpBasePri", W.LONG), ("tpDeltaPri", W.LONG), ("dwFlags", W.DWORD)]
+    k32.CreateToolhelp32Snapshot.restype = W.HANDLE
+    k32.OpenThread.restype = W.HANDLE
+    snap = k32.CreateToolhelp32Snapshot(4, 0)
+    te = TE(); te.dwSize = C.sizeof(TE)
+    ok = k32.Thread32First(snap, C.byref(te))
+    while ok:
+        if te.th32OwnerProcessID == pid:
+            th = k32.OpenThread(0x1FFFFF, False, te.th32ThreadID)
+            k32.Wow64SuspendThread(th)
+            ctx = CONTEXT32(); ctx.ContextFlags = 0x10007
+            if k32.Wow64GetThreadContext(th, C.byref(ctx)):
+                stk = rpm(h, ctx.Esp, 0x400) or b""
+                rets = [v for v in struct.unpack("<%dI" % (len(stk) // 4), stk) if 0x401000 <= v < 0xd30000][:14]
+                print("tid %5d eip %08x  %s" % (te.th32ThreadID, ctx.Eip, " ".join("%x" % v for v in rets)))
+            k32.ResumeThread(th); k32.CloseHandle(th)
+        ok = k32.Thread32Next(snap, C.byref(te))
+    k32.CloseHandle(snap)
+
+
 added = []
+LOG = os.path.join(GAME, "repop_dlc.log")
 try:
+    if mode in ("dll", "dlc"):
+        dst = os.path.join(GAME, "dinput8.dll")
+        assert not os.path.exists(dst)
+        shutil.copyfile(DLL, dst); added.append(dst); added.append(LOG)
     if mode == "dlc":
         for f in FILES:
             dst = os.path.join(GAME, f)
@@ -64,7 +116,7 @@ try:
             os.link(os.path.join(SRC, f), dst); added.append(dst)
         ini = os.path.join(GAME, "scimitar.ini")
         assert not os.path.exists(ini)
-        open(ini, "w").write("[PC]\nCOMMANDLINE=/world:DLCWorld /mission:DLC_Root\n"); added.append(ini)
+        open(ini, "w").write("[PC]\nCOMMANDLINE=/world:%s /mission:DLC_Root %s\n" % (sys.argv[sys.argv.index("--world") + 1] if "--world" in sys.argv else "DLCWorld", os.environ.get("PCTEST_EXTRA", ""))); added.append(ini)
     env = dict(os.environ, SteamAppId="19980", SteamGameId="19980")
     p = subprocess.Popen([os.path.join(GAME, EXE)], cwd=GAME, env=env)
     print("pid", p.pid)
@@ -74,6 +126,22 @@ try:
         time.sleep(2)
         if p.poll() is not None:
             print("EXITED after %.1fs code 0x%08x" % (time.time() - t0, p.returncode & 0xffffffff)); break
+        if "--keys" in sys.argv and time.time() - t0 > int(sys.argv[sys.argv.index("--keys") + 1]):
+            for vk in (0x0D, 0x20):  # Enter, Space via keybd_event (game must have focus)
+                C.windll.user32.keybd_event(vk, 0, 0, 0); time.sleep(0.1); C.windll.user32.keybd_event(vk, 0, 2, 0)
+        if "--until" in sys.argv:
+            try:
+                if sys.argv[sys.argv.index("--until") + 1] in open(LOG, errors="replace").read():
+                    print("--until matched, stopping"); break
+            except OSError:
+                pass
+        if "--click" in sys.argv and time.time() - t0 > int(sys.argv[sys.argv.index("--click") + 1]):
+            fx, fy = [float(v) for v in sys.argv[sys.argv.index("--click") + 2].split(",")]
+            u = C.windll.user32; u.SetProcessDPIAware()
+            u.SetCursorPos(int(u.GetSystemMetrics(0) * fx), int(u.GetSystemMetrics(1) * fy))
+            u.mouse_event(2, 0, 0, 0, 0); time.sleep(0.1); u.mouse_event(4, 0, 0, 0, 0)
+        if GOG:
+            continue
         try:
             s = snapshot(h)
             if s != last:
@@ -81,9 +149,26 @@ try:
         except Exception as e:
             print("snap err", e)
     if p.poll() is None:
+        if "--shot" in sys.argv:
+            shot = os.path.join(ROOT, "out", "pctest", ("gog" if GOG else "steam") + "_" + mode + ".png")
+            os.makedirs(os.path.dirname(shot), exist_ok=True)
+            ps = ("Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
+                  "$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;"
+                  "$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;"
+                  "$g=[System.Drawing.Graphics]::FromImage($i);$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size);"
+                  "$s=New-Object System.Drawing.Bitmap $i,960,540;$s.Save('%s')" % shot)
+            subprocess.run(["powershell", "-NoProfile", "-Command", ps]); print("screenshot", shot)
+        if "--stacks" in sys.argv:
+            dump_stacks(h, p.pid)
         print("alive at end; killing", p.pid)
         p.kill(); p.wait()
 finally:
+    if os.path.exists(LOG):
+        os.makedirs(os.path.join(ROOT, "out", "pctest"), exist_ok=True)
+        keep = os.path.join(ROOT, "out", "pctest", ("gog" if GOG else "steam") + "_" + mode + ".log")
+        time.sleep(1)
+        shutil.copyfile(LOG, keep)
+        print("---- loader log (" + keep + ")"); print(open(keep, errors="replace").read()[-6000:])
     for f in added:
         for _ in range(10):
             try:

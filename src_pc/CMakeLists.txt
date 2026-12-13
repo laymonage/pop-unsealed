@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.20)
+project(repop_pc CXX)
+
+# 32-bit PC loader for the Epilogue port. Built as dinput8.dll (proxy) so it can be dropped
+# into the game folder of either the Steam or the GOG build without touching game files.
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+  message(FATAL_ERROR "src_pc must be built for x86 (use tools/build_pc.bat)")
+endif()
+
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+add_library(dinput8 SHARED
+  main.cpp log.cpp patch.cpp engine.cpp classes.cpp classes_ser.cpp diag.cpp dlcworld.cpp
+  dinput8.def)
+target_compile_features(dinput8 PRIVATE cxx_std_20)
+target_compile_options(dinput8 PRIVATE /W3 /GS- /utf-8 /Zi)
+target_link_options(dinput8 PRIVATE /DEBUG /OPT:REF /SAFESEH:NO)
+target_compile_definitions(dinput8 PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)

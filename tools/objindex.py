@@ -9,7 +9,7 @@ convert.py uses to pair 360 base-game objects with their PC counterparts
 decide which DLC objects override base ones.
 
 Usage: python tools/objindex.py [--out out/index] [--jobs N]
-Writes OUT/{pc,base,dlc}.jsonl.gz.
+Writes OUT/{pc_<tag>,base,dlc}.jsonl.gz (tag derived from --pc-dir, or --pc-tag).
 """
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ import glob
 import gzip
 import json
 import os
+import re
 import struct
 import sys
 import zlib
@@ -74,8 +75,21 @@ def forges(pc_dir, x_dir, dlc_dir, sounds):
     return out
 
 
-def load(out_dir: str, side: str):
-    with gzip.open(os.path.join(out_dir, side + ".jsonl.gz"), "rt") as fh:
+def pc_tag(pc_dir: str) -> str:
+    """Short per-install tag (from the install dir) that keys every PC-derived index/cache."""
+    p = os.path.abspath(pc_dir).replace("\\", "/").rstrip("/").split("/")
+    return re.sub(r"[^a-z0-9]+", "_", "_".join(p[-2:]).lower()).strip("_")
+
+
+def index_path(out_dir: str, side: str, tag: str | None = None) -> str:
+    """out/index/pc_<tag>.jsonl.gz for the PC side, <side>.jsonl.gz otherwise."""
+    if side == "pc":
+        return os.path.join(out_dir, f"pc_{tag or pc_tag(PC_DIR)}.jsonl.gz")
+    return os.path.join(out_dir, side + ".jsonl.gz")
+
+
+def load(out_dir: str, side: str, tag: str | None = None):
+    with gzip.open(index_path(out_dir, side, tag), "rt") as fh:
         return [json.loads(line) for line in fh]
 
 
@@ -85,12 +99,18 @@ def main(argv):
     ap.add_argument("--pc-dir", default=PC_DIR)
     ap.add_argument("--x360-dir", default=X360_DIR)
     ap.add_argument("--dlc-dir", default=DLC_DIR)
+    ap.add_argument("--pc-tag", help="index name suffix (default: derived from --pc-dir)")
+    ap.add_argument("--only", choices=("pc", "base", "dlc"), action="append",
+                    help="index only these sides (default: all)")
     ap.add_argument("--sounds", action="store_true", help="include StreamedSounds forges")
     ap.add_argument("--jobs", type=int, default=max(1, min(6, (os.cpu_count() or 2) - 2)))
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
-    tasks = sorted(forges(a.pc_dir, a.x360_dir, a.dlc_dir, a.sounds), key=lambda t: -os.path.getsize(t[1]))
-    sinks = {s: gzip.open(os.path.join(a.out, s + ".jsonl.gz"), "wt") for s in ("pc", "base", "dlc")}
+    sides = a.only or ["pc", "base", "dlc"]
+    tag = a.pc_tag or pc_tag(a.pc_dir)
+    tasks = sorted((t for t in forges(a.pc_dir, a.x360_dir, a.dlc_dir, a.sounds) if t[0] in sides),
+                   key=lambda t: -os.path.getsize(t[1]))
+    sinks = {s: gzip.open(index_path(a.out, s, tag), "wt") for s in sides}
     with cf.ProcessPoolExecutor(max_workers=a.jobs) as ex:
         for f in cf.as_completed([ex.submit(index_forge, t) for t in tasks]):
             side, path, rows = f.result()

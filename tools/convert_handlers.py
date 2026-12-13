@@ -202,3 +202,81 @@ def convert_blobs(conv, cid, body, out: bytearray, m):
         out[p:p + n] = fn(body[p:p + n])
         conv.stats[f"blob_{inner:#010x}"] += 1
     return left
+
+
+# ---------------------------------------------------------------- baked geometry blob (EnvironmentMesh, ...)
+
+# A length-prefixed byte array (the 360 serializer reads it raw) holding baked static geometry:
+#   360: u32 L, then [u32 1, n, m, L-16]
+#   PC : u32 L+4n, then [u32 2, n, m, L-16+4n]
+# followed by n sub-mesh records (u32[4]), m buffer records (u32[3] = vertex bytes, 0, index bytes),
+# n (start vertex, start index) pairs (PC: triples (v, i, v)), per buffer the vertices
+# (32 bytes: s16 x4, u32 x6) and the u16 indices.  Everything is plain 16/32-bit swapping apart
+# from the two sub-mesh table changes.  Following the blob, the object ends with u32 1, u32 7776
+# (PC: 2, 32), the same platform marker as at the end of Mesh and TextureMap.
+# Verified on the 479 paired EnvironmentMesh base objects; PC differs from the swapped 360 data in
+# 224 of ~130k vertices by one float mantissa bit (cooking noise).
+ENV_VERTEX = (2,) * 4 + (4,) * 6
+
+
+def blob_header(body, p, k):
+    """(n, m) when body[p:p+k] is a version-1 baked blob preceded by its own length."""
+    if k < 20 or k % 4 or p < 4 or be32(body, p - 4) != k:
+        return None
+    ver, n, m, dl = struct.unpack_from(">4I", body, p)
+    return (n, m) if ver == 1 and dl == k - 16 and 0 < n < 5000 and 0 < m < 64 else None
+
+
+def env_blob_at(body, p, k):
+    """True for the sub-mesh geometry layout (EnvironmentMesh), see above."""
+    h = blob_header(body, p, k)
+    if not h or k < 16 + 24 * h[0] + 12 * h[1]:
+        return False
+    n, m = h
+    bufs = struct.unpack_from(">%dI" % (3 * m), body, p + 16 + 16 * n)
+    return k == 16 + 24 * n + 12 * m + sum(bufs[0::3]) + sum(bufs[2::3]) and all(v % 32 == 0 for v in bufs[0::3])
+
+
+def convert_env_blob(b: bytes) -> bytes:
+    ver, n, m, dl = struct.unpack_from(">4I", b)
+    p = 16
+    out = bytearray(struct.pack("<4I", 2, n, m, dl + 4 * n))
+    out += swap32(b[p:p + 16 * n + 12 * m])
+    bufs = struct.unpack_from(">%dI" % (3 * m), b, p + 16 * n)
+    p += 16 * n + 12 * m
+    for i in range(n):
+        v, ix = struct.unpack_from(">2I", b, p + 8 * i)
+        out += struct.pack("<3I", v, ix, v)
+    p += 8 * n
+    for j in range(m):
+        vb, ib = bufs[3 * j], bufs[3 * j + 2]
+        out += swap_struct_array(b[p:p + vb], ENV_VERTEX)
+        out += swap16(b[p + vb:p + vb + ib])
+        p += vb + ib
+    if p != len(b):
+        raise ValueError(f"env blob: {len(b) - p} bytes left")
+    return bytes(out)
+
+
+def convert_env_object(body, m):
+    """-> PC body, or None when the object has no baked blob.  Two kinds (see above): the
+    EnvironmentMesh geometry (version 1 -> 2, sub-mesh tables grow) and the per-vertex
+    data stored in the Entity using it (same header, only u32 swapped; the PC keeps version 1)."""
+    r = list(runs(m))
+    for idx, (p, w, k, n) in enumerate(r):
+        if w == 1 and blob_header(body, p, k):
+            break
+    else:
+        return None
+    env = env_blob_at(body, p, k)
+    # u32 fields the tracer saw as 'copied' (ids/hashes) are plain u32s
+    mp = []
+    for i in range(0, 2 * idx, 2):
+        mp += [4, 1] if (m[i] == 255 and m[i + 1] == 4) else [m[i], m[i + 1]]
+    pre = swap_runs(body[:p], mp)
+    blob = convert_env_blob(body[p:p + k]) if env else swap32(body[p:p + k])
+    struct.pack_into("<I", pre, p - 4, len(blob))
+    post = bytearray(swap_runs(body[p + k:], m[2 * (idx + 1):]))
+    if len(post) >= 8 and struct.unpack_from("<II", post) == (1, 7776):
+        struct.pack_into("<II", post, 0, 2 if env else 1, 32)
+    return bytes(pre) + blob + bytes(post)

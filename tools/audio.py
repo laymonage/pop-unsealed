@@ -228,10 +228,11 @@ def is_memory_header(h: bytes) -> bool:
 
 
 class Sounds:
-    def __init__(self, conv, root: str, index_dir: str, pc_dir: str, x360_dir: str, cache_dir: str):
+    def __init__(self, conv, root: str, index_dir: str, pc_dir: str, x360_dir: str, cache_dir: str, tag: str | None = None):
         self.conv = conv
         self.codec = Codec(os.path.join(cache_dir, "audio"))
         self.cache_dir = cache_dir
+        self.tag = tag or objindex.pc_tag(pc_dir)
         self.index_dir, self.pc_dir, self.x360_dir = index_dir, pc_dir, x360_dir
         self.bodies = {}            # DLC SoundBao: object id -> (name, body)
         self.by_bao = {}            # BAO id -> object id
@@ -272,7 +273,7 @@ class Sounds:
     def pc_originals(self):
         want = sorted({name for name, _ in self.bodies.values()})
         key = hashlib.sha1("\n".join(want).encode()).hexdigest()
-        cache = os.path.join(self.cache_dir, "soundbao_variants.pkl")
+        cache = os.path.join(self.cache_dir, f"soundbao_variants_{self.tag}.pkl")
         if os.path.exists(cache):
             with open(cache, "rb") as fh:
                 ck, var = pickle.load(fh)
@@ -287,7 +288,7 @@ class Sounds:
         """{name: {"pc": {(forge, entry): body}, "base": {(forge, entry): normalized body}}}"""
         rows = defaultdict(list)
         for side in ("pc", "base"):
-            for r in objindex.load(self.index_dir, side):
+            for r in objindex.load(self.index_dir, side, self.tag):
                 if r.get("c") == SOUNDBAO and r["name"] in want:
                     rows[side, r["forge"], r["eid"]].append(r)
         var = defaultdict(lambda: {"pc": {}, "base": {}})
@@ -338,12 +339,12 @@ class Sounds:
         """(resource BAO id, language) -> PC subtype-1 header, for every sound
         of the PC game (first object of each name).  Used when a DLC sound
         plays data that only the base game has."""
-        cache = os.path.join(self.cache_dir, "pc_sound_headers.pkl")
+        cache = os.path.join(self.cache_dir, f"pc_sound_headers_{self.tag}.pkl")
         if os.path.exists(cache):
             with open(cache, "rb") as fh:
                 return pickle.load(fh)
         first = {}
-        for r in objindex.load(self.index_dir, "pc"):
+        for r in objindex.load(self.index_dir, "pc", self.tag):
             if r.get("c") == SOUNDBAO and r["name"] not in first:
                 first[r["name"]] = r
         rows = defaultdict(set)

@@ -82,15 +82,15 @@ def scan(path, keys_le):
     return hits
 
 
-def pc_bodies(ids, index_dir):
+def pc_bodies(ids, index_dir, pc_dir=PC_DIR, tag=None):
     """PC bodies (LE) of the given object ids, from the forges the index names."""
     where = defaultdict(set)
-    for r in objindex.load(index_dir, "pc"):
+    for r in objindex.load(index_dir, "pc", tag or objindex.pc_tag(pc_dir)):
         if r.get("id") in ids:
             where[r["forge"]].add(r["entry"])
     out = {}
     for fn, entries in where.items():
-        fg = forge.Forge.open(os.path.join(PC_DIR, fn))
+        fg = forge.Forge.open(os.path.join(pc_dir, fn))
         for e in fg.entries:
             if e.name not in entries:
                 continue
@@ -111,8 +111,11 @@ def main(argv):
     ap.add_argument("traces", nargs="+")
     ap.add_argument("--out", required=True)
     ap.add_argument("--index", default=convert.INDEX_DIR)
+    ap.add_argument("--pc-dir", default=PC_DIR)
+    ap.add_argument("--pc-tag", help="PC index tag (default: derived from --pc-dir)")
     a = ap.parse_args(argv)
-    remap = convert.build_remap(a.index)
+    tag = a.pc_tag or objindex.pc_tag(a.pc_dir)
+    remap = convert.build_remap(a.index, tag)
     keys_le = frozenset(bswap32(k) for k in remap)
     hits = []
     for p in a.traces:
@@ -122,7 +125,7 @@ def main(argv):
     per_obj = defaultdict(set)
     for oid, cls, off, val, fn in hits:
         per_obj[oid].add((off, fn, cls, val))
-    pcb = pc_bodies(set(per_obj), a.index)
+    pcb = pc_bodies(set(per_obj), a.index, a.pc_dir, tag)
     judged = defaultdict(Counter)  # (cls, fn) -> confirm/reject/other
     for oid, fields in per_obj.items():
         body = pcb.get(oid)
