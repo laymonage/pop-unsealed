@@ -9,4 +9,5 @@ hook_sources = ["src"]
 [entrypoint]
 file_path = "assets/base/default.xex"
 out_directory_path = "generated/default"
+template_dir = "templates"
 includes = []

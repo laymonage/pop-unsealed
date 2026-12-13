@@ -16,7 +16,7 @@ endif ()
 rexglue_project(repop OUTPUT_DIR generated/default)
 
 # Host sources. src/main.cpp stays on the executable.
-set(REPOP_HOST_SOURCES src/repop_hooks.cpp)
+set(REPOP_HOST_SOURCES src/repop_hooks.cpp src/serial_trace.cpp src/dlc_boot.cpp src/dlc_entries.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.
 add_library(repop_common OBJECT ${REPOP_HOST_SOURCES})
