@@ -20,9 +20,13 @@ Object conversion:
              returns (PC body, PC map): TextureMap (untile, x360tex.py).
              Embedded Compiled* blobs (map code 254) are dispatched by the class
              id written before them (convert_handlers.BLOB_HANDLERS):
-             CompiledMeshInstance done; CompiledMesh (vertex/index buffers) not yet.
+             CompiledMeshInstance and CompiledMesh (vertex/index buffers + tail).
              Bytes still unconverted (codes 254 blob / 255 copied / 0 unread)
              are reported per class in convert_report.json.
+  SoundBao   audio.py: DLC sounds that exist on PC reuse the PC object; the
+             rest are converted (XMA decoded and re-encoded as PCM / Ogg Vorbis
+             with ffmpeg; cache in out/cache/audio), including their resources
+             and the StreamedSounds forge entries.
   id remap   some generated object ids differ between platforms (SoundBao,
              MissionLU, a few LocalizationPackages).  Base-game 360 ids are
              paired with PC ids by class + object name (build_remap); object
@@ -46,6 +50,7 @@ import time
 import zlib
 from collections import Counter, defaultdict
 
+import audio
 import datafile
 import forge
 import objindex
@@ -56,6 +61,9 @@ DLC_DIR = os.path.join(ROOT, "assets", "epilogue")
 OBJMAP = os.path.join(ROOT, "out", "traces", "o_all", "objmap.jsonl")
 OUT_DIR = os.path.join(ROOT, "out", "pc")
 INDEX_DIR = os.path.join(ROOT, "out", "index")
+CACHE_DIR = os.path.join(ROOT, "out", "cache")
+PC_DIR = objindex.PC_DIR
+X360_DIR = objindex.X360_DIR
 IDFIELDS = os.path.join(ROOT, "out", "traces", "idfields.json")
 
 ALIGN = 0x800
@@ -164,6 +172,7 @@ class Converter:
         self.left = defaultdict(Counter)     # class -> code -> bytes left unconverted
         self.remapped = Counter()            # class -> remapped u32 fields
         self.problems = []
+        self.sounds = None                   # audio.Sounds (body + stream overrides)
 
     def problem(self, msg):
         self.stats["problems"] += 1
@@ -183,6 +192,15 @@ class Converter:
                 struct.pack_into("<I", out, p, self.remap[v])
                 self.remapped[cid] += 1
 
+    def remap_prefix(self, out: bytearray):
+        """SoundBao: object id and linked ids at the start of the body."""
+        n = struct.unpack_from("<I", out, 12)[0]
+        for p in (0, *range(16, 16 + 4 * n, 4)):
+            v = struct.unpack_from("<I", out, p)[0]
+            if v in self.remap:
+                struct.pack_into("<I", out, p, self.remap[v])
+                self.remapped[audio.SOUNDBAO] += 1
+
     def object(self, oid: int, obj: bytes) -> bytes:
         cid, size, nl, flag, bs = split_envelope(obj)
         head = bytearray(struct.pack("<III", cid, size, nl)) + obj[12:13 + nl]
@@ -193,7 +211,12 @@ class Converter:
         body = obj[bs:]
         m = self.maps.get(oid, len(body))
         self.stats["objects"] += 1
-        if m is None:
+        snd = self.sounds.override.get(oid) if self.sounds else None
+        if snd is not None:
+            out = bytearray(snd)
+            if oid not in self.sounds.pc_original:
+                self.remap_prefix(out)
+        elif m is None:
             self.problem(f"{oid:#x} class {cid:#x}: no map for body of {len(body)} bytes")
             self.stats["no_map"] += 1
             out = bytearray(body)
@@ -246,9 +269,16 @@ def convert_forge(conv: Converter, src: str, dst: str):
         for e in sorted(fg.entries, key=lambda e: e.offset):
             raw = fg.read(e)
             try:
-                data = conv.entry(raw) if raw[:8] == b"FILEDATA" and _is_block(raw) else raw
+                so = conv.sounds.stream_override.get((os.path.basename(src), e.name)) if conv.sounds else None
+                if so is not None:
+                    data = so
+                    conv.stats["stream_files_converted"] += 1
+                else:
+                    data = conv.entry(raw) if raw[:8] == b"FILEDATA" and _is_block(raw) else raw
                 if data is raw:
                     conv.stats["entries_copied"] += 1
+                    if raw[0x1B8:0x1BB] == audio.BAO_SIG:
+                        conv.stats["stream_files_left"] += 1
                 else:
                     conv.stats["entries_converted"] += 1
             except Exception as ex:
@@ -286,6 +316,8 @@ def main(argv):
     ap.add_argument("--index", default=INDEX_DIR, help="tools/objindex.py output (for the id remap)")
     ap.add_argument("--idfields", default=IDFIELDS, help="tools/idfields.py output")
     ap.add_argument("--no-remap", action="store_true")
+    ap.add_argument("--no-audio", action="store_true", help="leave SoundBaos and stream files as they are")
+    ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 2), help="ffmpeg processes")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     names = a.forge or sorted(n for n in os.listdir(a.dlc_dir) if n.startswith("Data360") and n.endswith(".forge"))
@@ -296,6 +328,12 @@ def main(argv):
             fields = {int(k): sorted({o for o, _ in v}) for k, v in json.load(fh)["fields"].items()}
     conv = Converter(Maps(a.objmap), remap, fields)
     t = time.time()
+    if not a.no_audio:
+        snd = audio.Sounds(conv, ROOT, a.index, PC_DIR, X360_DIR, CACHE_DIR)
+        snd.collect(a.dlc_dir, names)
+        snd.use_pc_originals()
+        snd.convert_rest(a.jobs)
+        conv.sounds = snd
     for n in names:
         log(f"{n} -> {pc_name(n)}")
         convert_forge(conv, os.path.join(a.dlc_dir, n), os.path.join(a.out, pc_name(n)))

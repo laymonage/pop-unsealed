@@ -130,6 +130,57 @@ def compiled_mesh_instance(blob):
     return swap32(blob)
 
 
+CM_VERTEX = {  # vertex format (header word 7) -> (stride, swap widths in order)
+    1: (40, (4,) * 8 + (1,) * 8),     # skinned: f32/u32 x8, then bone indices + weights (bytes)
+    3: (28, (2,) * 4 + (4,) * 5),     # s16x4 position, u32 x5 (packed normal/tangent/uv/colour)
+    9: (12, (2,) * 4 + (4,)),
+}
+
+
+def swap_struct_array(data: bytes, widths) -> bytes:
+    """Swap an array of structs whose fields have the given widths."""
+    stride = sum(widths)
+    if len(data) % stride:
+        raise ValueError(f"{len(data)} bytes is not a multiple of stride {stride}")
+    fmt = "".join({1: "B", 2: "H", 4: "I"}[w] for w in widths) * (len(data) // stride)
+    return struct.pack("<" + fmt, *struct.unpack(">" + fmt, data))
+
+
+@blob_handler(0xFC9E1595)
+def compiled_mesh(blob):
+    """CompiledMesh (inside Mesh):
+      u32[11] header: 4, stride, vbytes, ibytes, 0, 0, index32, vfmt, nA, nB, ?
+      vertices (vbytes, struct per CM_VERTEX[vfmt]), indices (u16, or u32 if index32)
+      tail: (nA + nB) primitive groups of u32[6]
+              (type 4, base vertex, vertex count, start index, triangle count, ?;
+               the B groups' last word is uninitialised on both platforms)
+            nA records: u8 3, u8, u8 n, u8, u8, u16, n bytes (bone palette)
+            then uninitialised bytes up to 64 * nA + 24 * nB, copied.
+    Verified byte-exact on 381 paired base-game meshes (excluding the junk)."""
+    h = struct.unpack_from(">11I", blob)
+    stride, vb, ib, idx32, vfmt, na, nb = h[1], h[2], h[3], h[6], h[7], h[8], h[9]
+    if h[0] != 4 or vfmt not in CM_VERTEX or CM_VERTEX[vfmt][0] != stride:
+        raise ValueError(f"CompiledMesh: unexpected header {h}")
+    tail_at = 44 + vb + ib
+    if len(blob) - tail_at != 64 * na + 24 * nb:
+        raise ValueError(f"CompiledMesh: tail {len(blob) - tail_at} bytes, expected {64 * na + 24 * nb}")
+    out = bytearray(blob)
+    out[:44] = swap32(blob[:44])
+    out[44:44 + vb] = swap_struct_array(blob[44:44 + vb], CM_VERTEX[vfmt][1])
+    ix = blob[44 + vb:tail_at]
+    out[44 + vb:tail_at] = swap32(ix) if idx32 else swap16(ix)
+    p = tail_at + 24 * (na + nb)
+    out[tail_at:p] = swap32(blob[tail_at:p])
+    for _ in range(na):
+        if blob[p] != 3:
+            raise ValueError(f"CompiledMesh: record tag {blob[p]} at tail +{p - tail_at}")
+        out[p + 5], out[p + 6] = blob[p + 6], blob[p + 5]
+        p += 7 + blob[p + 2]
+    if p > len(blob):
+        raise ValueError("CompiledMesh: records overrun the tail")
+    return bytes(out)
+
+
 def convert_blobs(conv, cid, body, out: bytearray, m):
     """Convert embedded Compiled* blobs in place; returns bytes left unconverted."""
     left = 0
