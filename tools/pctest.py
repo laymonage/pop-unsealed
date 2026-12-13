@@ -4,7 +4,8 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR]
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
   repop_dlc.log is copied to out/pctest/ and printed.  dlc: hard-links out/pc/DataPC_DLCWorld*.forge + DataPC_lod_dlc.forge into the
-  game dir and writes scimitar.ini ([PC] COMMANDLINE=/world:DLCWorld /mission:DLC_Root); everything
+  game dir and writes scimitar.ini ([PC] COMMANDLINE=/world:DLCWorld + env PCTEST_EXTRA); the loader then
+  starts the Epilogue by itself (no click needed); everything
   added is removed again afterwards.  Every 2 s prints the BigFile manager forge list (mgr=[0xf3335c],
   names at mgr+0xa0/+0xa4), class count, settings world/mission, and the exit code if the game dies.
   Only the PID it started is killed.  See notes/pc_engine_map.md.
@@ -116,7 +117,7 @@ try:
             os.link(os.path.join(SRC, f), dst); added.append(dst)
         ini = os.path.join(GAME, "scimitar.ini")
         assert not os.path.exists(ini)
-        open(ini, "w").write("[PC]\nCOMMANDLINE=/world:%s /mission:DLC_Root %s\n" % (sys.argv[sys.argv.index("--world") + 1] if "--world" in sys.argv else "DLCWorld", os.environ.get("PCTEST_EXTRA", ""))); added.append(ini)
+        open(ini, "w").write("[PC]\nCOMMANDLINE=/world:%s %s\n" % (sys.argv[sys.argv.index("--world") + 1] if "--world" in sys.argv else "DLCWorld", os.environ.get("PCTEST_EXTRA", ""))); added.append(ini)
     env = dict(os.environ, SteamAppId="19980", SteamGameId="19980")
     p = subprocess.Popen([os.path.join(GAME, EXE)], cwd=GAME, env=env)
     print("pid", p.pid)

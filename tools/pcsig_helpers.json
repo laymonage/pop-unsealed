@@ -25,5 +25,8 @@
  "SlotStart": "0xAA7D80",
  "ObjLoadReq": "0x5154A0",
  "LoadedObj_GetHandleById": "0x513BC0",
- "ObjMgrFind": "0x534F20"
+ "ObjMgrFind": "0x534F20",
+ "MenuFindHandler": "0xAB99D0",
+ "MovieMgr_Get": "0x4015B0",
+ "MovieMgr_StopAll": "0x416710"
 }

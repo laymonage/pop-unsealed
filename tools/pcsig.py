@@ -199,6 +199,7 @@ GLOBALS = {
     "g_ClassManager": 0xE48380, "g_ObjectManagerPtr": 0xF0E864, "g_LoadedObjRegistry": 0xE483B0,
     "g_BigFileMgrPtr": 0xF3335C, "g_SettingsPtr": 0xF0E824, "g_WorldManagerPtr": 0xF0E868,
     "g_AutoMountExclusions": 0xE8EC74, "g_ObjHeap": 0xF37420, "g_MemTracker": 0xF95598, "g_ForgeFlag": 0xE46324, "g_MissionMgrPtr": 0xF0E86C,
+    "g_MovieHostPtr": 0xF0E820,
 }
 # serializer helpers: filled in after reverse engineering (name -> steam VA)
 HELPERS = {}

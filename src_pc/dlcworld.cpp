@@ -4,6 +4,8 @@
 //  * ForgeClose hook: logs every forge close (name, refcount before) since auto-mount opens each forge
 //    and then closes it again (refcount 1 -> 0 drops it from the open list).
 //  * WorldRegionMount hook: logs the id given to PC%s_%s forge mounting and the name 0x96AE00 returns.
+//  * Epilogue start: with /world:DLCWorld on the command line (scimitar.ini [PC] COMMANDLINE), sets the DLC_Root
+//    mission once it has loaded and presses New Game through the front end (no click). See ArmDlcStart.
 #include "dlcworld.h"
 #include "engine.h"
 #include "log.h"
@@ -38,12 +40,12 @@ void WorldListAdd() {
   Log("worldlist: added %s %08x (count %u -> %u)", kDlcWorldName, kDlcWorldId, n, n + 1);
 }
 
-void HoldDlcMissionHandle();
+void ArmDlcStart(uint8_t* settings);
 typedef void(__cdecl* LoadWorldsFn)(void* settings, int flag);
 LoadWorldsFn g_loadWorlds;
 void __cdecl LoadWorldsHook(void* settings, int flag) {
   WorldListAdd();
-  HoldDlcMissionHandle();
+  ArmDlcStart((uint8_t*)settings);
   g_loadWorlds(settings, flag);
 }
 
@@ -99,9 +101,9 @@ void __cdecl LoadEntryHook(uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
   if (++g_entryLog <= 300) Log("LoadEntry #%d: %08x %08x %08x %08x", g_entryLog, a, b, c, d);
   if (g_entryLog > 20 && g_entryLog <= 30) {
     uint32_t* sp = (uint32_t*)&a;
-    char buf[400]; int n = 0, k = 0;
+    char buf[400] = ""; int n = 0, k = 0;
     Section text = ExeSection(".text");
-    for (int i = 0; i < 400 && k < 30; i++)
+    for (int i = 0; i < 400 && k < 30 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
       if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
     Log("  stack:%s", buf);
   }
@@ -126,9 +128,9 @@ int g_reqLog;
 void __cdecl RequestLoadHook(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f, uint32_t g) {
   if (++g_reqLog > 400) { g_requestLoad(a, b, c, d, e, f, g); return; }
   uint32_t* sp = (uint32_t*)&a;
-  char buf[400]; int n = 0, k = 0;
+  char buf[400] = ""; int n = 0, k = 0;
   Section text = ExeSection(".text");
-  for (int i = -1; i < 300 && k < 14; i++)
+  for (int i = -1; i < 300 && k < 14 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
     if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
   Log("RequestLoad #%d: %08x %08x %08x %08x %08x %08x %08x stack:%s", g_reqLog, a, b, c, d, e, f, g, buf);
   g_requestLoad(a, b, c, d, e, f, g);
@@ -143,9 +145,9 @@ void* g_flowObj;
 void __fastcall StartFlowHook(void* self, void*) {
   g_flowObj = self;
   uint32_t* sp = (uint32_t*)&self;
-  char buf[300]; int n = 0, k = 0;
+  char buf[300] = ""; int n = 0, k = 0;
   Section text = ExeSection(".text");
-  for (int i = -1; i < 200 && k < 12; i++)
+  for (int i = -1; i < 200 && k < 12 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
     if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
   Log("StartMissionFlow this=%p stack:%s", self, buf);
   g_startFlow(self);
@@ -156,9 +158,9 @@ typedef void(__thiscall* SlotStartFn)(void* self);
 SlotStartFn g_slotStart;
 void __fastcall SlotStartHook(void* self, void*) {
   uint32_t* sp = (uint32_t*)&self;
-  char buf[300]; int n = 0, k = 0;
+  char buf[300] = ""; int n = 0, k = 0;
   Section text = ExeSection(".text");
-  for (int i = -1; i < 200 && k < 14; i++)
+  for (int i = -1; i < 200 && k < 14 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
     if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
   Log("SlotStart this=%p stack:%s", self, buf);
   g_slotStart(self);
@@ -178,7 +180,8 @@ uint8_t __fastcall ObjReqHook(void* self, void*, void* a1, void* a2, void* a3) {
   return g_objReq(self, a1, a2, a3);
 }
 
-// ---- DLC start trigger (env REPOP_DLC_START=1) ----
+// ---- DLC start trigger: on when the command line (scimitar.ini [PC] COMMANDLINE, or a real one) names
+// /world:DLCWorld ----
 // The mission object DLC_Root lives inside the DLCWorld forge entry, so /mission: at startup cannot resolve it
 // (406EE0 asks for it before that entry has loaded). Instead, once the object exists in memory, do what 406EE0 does
 // for /mission: build a handle for the id and assign it to the mission manager's slot (+0x28), whose
@@ -193,8 +196,26 @@ typedef void*(__thiscall* HandleByIdFn)(void* registry, uint32_t id, uint32_t fl
 
 uint32_t* g_dlcHandle;  // strong handle for the mission id, created before its entry loads so the object stays alive
 
-void HoldDlcMissionHandle() {
-  if (!getenv("REPOP_DLC_START") || g_dlcHandle) return;
+int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c);
+
+// Called from the LoadWorlds hook: the command line is parsed by then and the missions (/mission:) are read right
+// after it. Settings: world count at +0x798, entries of 0x208 bytes at +0x79C (name first); mission name at +0x450E.
+void ArmDlcStart(uint8_t* settings) {
+  if (g_dlcHandle || !settings) return;
+  uint32_t nworld = *(uint32_t*)(settings + 0x798);
+  bool dlc = false;
+  for (uint32_t i = 0; i < nworld && i < 10; i++)
+    if (!_stricmp((const char*)(settings + 0x79C + i * 0x208), kDlcWorldName)) dlc = true;
+  if (!dlc) return;
+  // DLC_Root only exists once the DLCWorld entry has loaded, so the game cannot resolve it at startup; we start it
+  // ourselves. The front end still needs a valid base mission to run New Game with.
+  char* mission = (char*)(settings + 0x450E);
+  if (!_stricmp(mission, "DLC_Root")) {
+    strcpy(mission, "pop0_root");
+    Log("dlc start: /mission:DLC_Root -> pop0_root (DLC_Root is started by the loader)");
+  }
+  g_peek = (PeekFn)HookIat("USER32.dll", "PeekMessageA", (void*)&PeekHook, nullptr);
+  if (!g_peek) { Log("dlc start: FAILED (no PeekMessageA import)"); return; }
   g_dlcHandle = (uint32_t*)((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), kDlcMissionId, 0);
   Log("dlc start: holding handle %p for %08x", g_dlcHandle, kDlcMissionId);
 }
@@ -218,8 +239,53 @@ void TryStartDlc() {
   Log("dlc start: SetMission returned");
 }
 
+// ---- No-click "New Game" (front end) ----
+// After SetMission the game still sits in the front end; the mission only loads once the menu runs its New Game
+// path. The front end is a state machine owned by PreGameMenuHandler_m; its page handlers are found with
+// MenuFindHandler (0xAB99D0, thiscall, ecx unused, arg = class id). Its active page is at +0x1B8, and the New Game
+// action (0x6E94E0) sets +0x21C = 1. A button press on a page writes page+0x9C = item index and page+0x9A = 1, and
+// stops the menu Bink videos (MovieMgr_StopAll on [g_MovieHostPtr]->MovieMgr_Get). The page states only act on a
+// press once the page's intro video has finished (PreGame +0x10C/+0x110 = video playing). Same as the clicks:
+//   start screen (StartMenuE3Handler_m): item 0 -> state 0x6CC510 fires event 7 -> main menu;
+//   main menu (PreGameMainMenuHandler_m): item 0 = New Game -> state 0x6E97D0 calls 0x6E94E0, event 11 ->
+//   loading screen; the game manager then loads the set mission.
+// The press is repeated every 30 PeekMessage calls (the first stops can come before the video has started).
+constexpr uint32_t kPreGameMenuClass = 0xe9095210;   // PreGameMenuHandler_m
+constexpr uint32_t kStartScreenClass = 0x3d86ec61;   // StartMenuE3Handler_m
+constexpr uint32_t kMainMenuClass = 0x5bd7a72e;      // PreGameMainMenuHandler_m
+typedef uint8_t*(__thiscall* FindMenuFn)(void* unused, uint32_t classId);
+typedef void*(__thiscall* MovieMgrGetFn)(void* host);
+typedef void(__thiscall* MovieStopAllFn)(void* movieMgr);
+bool g_newGameDone;
+int g_newGameFrames;
+
+void TryNewGame() {
+  if (!g_startDone || g_newGameDone) return;
+  if (++g_newGameFrames % 30) return;
+  auto find = (FindMenuFn)Sym("MenuFindHandler");
+  uint8_t* pregame = find(nullptr, kPreGameMenuClass);
+  if (!pregame) return;
+  if (pregame[0x21c]) {
+    Log("dlc start: New Game taken by the front end");
+    g_newGameDone = true;
+    return;
+  }
+  uint8_t* page = *(uint8_t**)(pregame + 0x1b8);
+  if (!page) return;
+  const char* which = page == find(nullptr, kStartScreenClass) ? "start screen"
+                      : page == find(nullptr, kMainMenuClass)  ? "main menu"
+                                                                : nullptr;
+  if (!which) return;
+  if (void* host = *(void**)Sym("g_MovieHostPtr"))
+    if (void* movies = ((MovieMgrGetFn)Sym("MovieMgr_Get"))(host)) ((MovieStopAllFn)Sym("MovieMgr_StopAll"))(movies);
+  *(int32_t*)(page + 0x9c) = 0;
+  page[0x9a] = 1;
+  Log("dlc start: press item 0 on %s", which);
+}
+
 int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
   TryStartDlc();
+  TryNewGame();
   return g_peek(msg, wnd, a, b, c);
 }
 
@@ -238,10 +304,6 @@ void InstallWorldHooks() {
   g_slotStart = (SlotStartFn)Detour(Sym("SlotStart"), (void*)&SlotStartHook, 9, nullptr);
   static const uint8_t kOrProlog[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
   g_objReq = (ObjReqFn)Detour(Sym("ObjLoadReq"), (void*)&ObjReqHook, 6, kOrProlog);
-  if (getenv("REPOP_DLC_START")) {
-    g_peek = (PeekFn)HookIat("USER32.dll", "PeekMessageA", (void*)&PeekHook, nullptr);
-    Log("dlc start trigger %s", g_peek ? "armed" : "FAILED (no PeekMessageA)");
-  }
   g_lodMount = (LodMountFn)Detour(Sym("LodMount"), (void*)&LodMountHook, 7, nullptr);
   Log("LodMount hook %s", g_lodMount ? "ok" : "FAILED");
   Log("world hooks: LoadWorlds %s, RegionMount %s, ForgeClose %s", g_loadWorlds ? "ok" : "FAILED",

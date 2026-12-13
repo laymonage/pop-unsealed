@@ -56,6 +56,9 @@ static const SigDef kSigs[] = {
     { "ObjLoadReq", "55 8B EC 83 E4 F8 81 EC 5C 01 00 00", 0, 0 },
     { "LoadedObj_GetHandleById", "53 8B 5C 24 08 85 DB 57 8B F9 74 39 56 8D 77 54 8B CE E8 ?? ?? ?? ?? 8B 44 24 14 50 53 8B CF E8 ?? ?? ?? ?? 8B F8 8D 4F 08", 0, 0 },
     { "ObjMgrFind", "85 FF 8B F1 74 38 B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 0, -6 },
+    { "MenuFindHandler", "53 55 56 57 50 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B E8", 0, -4 },
+    { "MovieMgr_Get", "56 8B F1 83 7E 28 00 75 05", 0, 0 },
+    { "MovieMgr_StopAll", "E8 ?? ?? ?? ?? 8B 44 24 0C 89 47 70", 3, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -70,8 +73,9 @@ static const SigDef kSigs[] = {
     { "g_MemTracker", "83 F0 FF FF A1 ?? ?? ?? ?? 8B 08 8B 11", 1, 5 },
     { "g_ForgeFlag", "15 ?? ?? ?? ?? 52 8B 54 24 1C 6A 01", 1, 1 },
     { "g_MissionMgrPtr", "0D ?? ?? ?? ?? 53 8B 5C 24 10 55 56", 1, 1 },
+    { "g_MovieHostPtr", "15 ?? ?? ?? ?? 8D 8E E4 00 00 00 83 C2 2C", 1, 1 },
 };
-static const int kSigCount = 61;
+static const int kSigCount = 65;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -121,6 +125,9 @@ static const int kSigCount = 61;
 // ObjLoadReq                         0x5154a0    0x515020
 // LoadedObj_GetHandleById            0x513bc0    0x513740
 // ObjMgrFind                         0x534f20    0x534ab0
+// MenuFindHandler                    0xab99d0    0xab9c70
+// MovieMgr_Get                       0x4015b0    0x4015b0
+// MovieMgr_StopAll                   0x416710    0x416990
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
@@ -135,3 +142,4 @@ static const int kSigCount = 61;
 // g_MemTracker                       0xf95598    0xf95598
 // g_ForgeFlag                        0xe46324    0xe46324
 // g_MissionMgrPtr                    0xf0e86c    0xf0e86c
+// g_MovieHostPtr                     0xf0e820    0xf0e820
