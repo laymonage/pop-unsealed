@@ -1,0 +1,316 @@
+"""Convert Xbox 360 Epilogue DLC forges into PC forges.
+
+Pipeline per forge (Data360_X.forge -> DataPC_X.forge):
+  - the container prefix (headers, index table, name table, up to the first
+    entry) is little-endian on both platforms and copied; index and name
+    entries get the new sizes and offsets.  Entries stay 0x800-aligned.
+  - FILEDATA entries are decompressed (big-endian blocks), every object is
+    converted, and both blocks are written little-endian with stored
+    (uncompressed) chunks, which PC forges also use.  Chunk checksum =
+    Adler-32 with initial value 0 over the stored bytes.
+  - other entries (GlobalMetaFile, streamed BAO files) are copied for now.
+
+Object conversion:
+  envelope   u32 class, u32 body size, u32 name len swapped; name, flag copied;
+             flag==1 extra block: u16, u8, u32 n, n * (u64, u32)
+  body       byte-swap map from the runtime trace (tools/tracemap.py
+             objmap.jsonl, keyed by object id + body size)
+  handlers   classes whose PC layout is not a plain swap register a function in
+             convert_handlers.HANDLERS that gets the 360 body and its map and
+             returns (PC body, PC map): TextureMap (untile, x360tex.py).
+             Embedded Compiled* blobs (map code 254) are dispatched by the class
+             id written before them (convert_handlers.BLOB_HANDLERS):
+             CompiledMeshInstance done; CompiledMesh (vertex/index buffers) not yet.
+             Bytes still unconverted (codes 254 blob / 255 copied / 0 unread)
+             are reported per class in convert_report.json.
+  id remap   some generated object ids differ between platforms (SoundBao,
+             MissionLU, a few LocalizationPackages).  Base-game 360 ids are
+             paired with PC ids by class + object name (build_remap); object
+             ids and the u32 id fields the game reads through sub_8217EDD8
+             (tools/idfields.py) are rewritten.
+
+Inputs: out/traces/o_all/objmap.jsonl (tracemap.py), out/index (objindex.py),
+out/traces/idfields.json (idfields.py).
+
+Usage: python tools/convert.py [--forge NAME ...] [--out out/pc] [--objmap ...]
+"""
+from __future__ import annotations
+
+import argparse
+import array
+import json
+import os
+import struct
+import sys
+import time
+import zlib
+from collections import Counter, defaultdict
+
+import datafile
+import forge
+import objindex
+from convert_handlers import BLOB, HANDLERS, convert_blobs, swap_runs
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+DLC_DIR = os.path.join(ROOT, "assets", "epilogue")
+OBJMAP = os.path.join(ROOT, "out", "traces", "o_all", "objmap.jsonl")
+OUT_DIR = os.path.join(ROOT, "out", "pc")
+INDEX_DIR = os.path.join(ROOT, "out", "index")
+IDFIELDS = os.path.join(ROOT, "out", "traces", "idfields.json")
+
+ALIGN = 0x800
+CHUNK = 0x8000            # max chunk size used by both platforms (mc1 = mc2 = 0x8000)
+CODE_NAMES = {0: "unread", 254: "blob", 255: "copied"}
+
+
+def log(msg):
+    print(msg, file=sys.stderr, flush=True)
+
+
+# ---------------------------------------------------------------- blocks
+
+def adler0(data: bytes) -> int:
+    """Chunk checksum: Adler-32 whose 'a' sum starts at 0 instead of 1."""
+    adl = zlib.adler32(data)
+    a = ((adl & 0xFFFF) - 1) % 65521
+    b = ((adl >> 16) - len(data)) % 65521
+    return (b << 16) | a
+
+
+def write_block(data: bytes, e: str = "<") -> bytes:
+    """Compressed block with stored chunks (usize == csize)."""
+    chunks = [data[i:i + CHUNK] for i in range(0, len(data), CHUNK)] or [b""]
+    out = bytearray(struct.pack(e + "QHBHHH", datafile.MAGIC, 1, 2, CHUNK, CHUNK, len(chunks)))
+    for c in chunks:
+        n = len(c) & 0xFFFF  # 0 encodes 0x10000 (never reached with 0x8000 chunks)
+        out += struct.pack(e + "HH", n, n)
+    for c in chunks:
+        out += struct.pack(e + "I", adler0(c)) + c
+    return bytes(out)
+
+
+def write_filedata(header: bytes, objects, e: str = "<") -> bytes:
+    table = struct.pack(e + "H", len(objects)) + b"".join(struct.pack(e + "II", i, len(b)) for i, b in objects)
+    body = write_block(table, e) + write_block(b"".join(b for _, b in objects), e)
+    hdr = bytearray(header)
+    struct.pack_into("<I", hdr, 0x18B, len(body))  # entry size (excludes the 0x1B8 header)
+    return bytes(hdr) + body
+
+
+# ---------------------------------------------------------------- swap maps
+
+class Maps:
+    def __init__(self, path):
+        self.by_id = {}
+        t = time.time()
+        with open(path) as fh:
+            for line in fh:
+                d = json.loads(line)
+                self.by_id[d["id"]] = (d["n"], d["m"])
+        log(f"objmap: {len(self.by_id)} maps ({time.time() - t:.1f}s)")
+
+    def get(self, oid, n):
+        v = self.by_id.get(oid)
+        if v is None or v[0] != n:
+            return None
+        return v[1]
+
+
+def build_remap(index_dir: str) -> dict:
+    """360 object id -> PC object id for base-game objects whose generated id
+    differs between platforms (SoundBao above all; paired by class + object
+    name, only where the name is unique on both sides).  DLC objects keep their
+    id unless it is one of these base ids (the DLC carries copies of them)."""
+    pc, x = defaultdict(set), defaultdict(set)
+    for side, dst in (("pc", pc), ("base", x)):
+        for r in objindex.load(index_dir, side):
+            if "id" in r:
+                dst[r["c"], r["name"]].add(r["id"])
+    remap = {}
+    for k, ids in x.items():
+        p = pc.get(k)
+        if p and len(ids) == 1 and len(p) == 1 and ids != p:
+            remap[next(iter(ids))] = next(iter(p))
+    log(f"id remap: {len(remap)} base ids differ on PC")
+    return remap
+
+
+# ---------------------------------------------------------------- objects
+
+def split_envelope(obj: bytes, e=">"):
+    cid, size, nl = struct.unpack_from(e + "III", obj)
+    flag = obj[12 + nl]
+    return cid, size, nl, flag, len(obj) - size
+
+
+def swap_extra(x: bytes) -> bytes:
+    """Envelope extra block (flag == 1): u16, u8, u32 n, n * (u64, u32)."""
+    a, b, n = struct.unpack_from(">HBI", x)
+    out = bytearray(struct.pack("<HBI", a, b, n))
+    for i in range(n):
+        q, d = struct.unpack_from(">QI", x, 7 + 12 * i)
+        out += struct.pack("<QI", q, d)
+    if 7 + 12 * n != len(x):
+        raise ValueError(f"extra block {len(x)} bytes, expected {7 + 12 * n}")
+    return bytes(out)
+
+
+class Converter:
+    def __init__(self, maps: Maps, remap: dict | None = None, id_fields: dict | None = None):
+        self.maps = maps
+        self.remap = remap or {}
+        self.id_fields = id_fields or {}     # object id -> body offsets of u32 object-id fields
+        self.stats = Counter()
+        self.left = defaultdict(Counter)     # class -> code -> bytes left unconverted
+        self.remapped = Counter()            # class -> remapped u32 fields
+        self.problems = []
+
+    def problem(self, msg):
+        self.stats["problems"] += 1
+        if len(self.problems) < 200:
+            self.problems.append(msg)
+
+    def apply_remap(self, oid, cid, out: bytearray):
+        """Rewrite the object's own id and the id fields idfields.py found."""
+        if not self.remap:
+            return
+        offs = self.id_fields.get(oid, ())
+        if oid in self.remap:
+            offs = (0, *offs)
+        for p in offs:
+            v = struct.unpack_from("<I", out, p)[0]
+            if v in self.remap:
+                struct.pack_into("<I", out, p, self.remap[v])
+                self.remapped[cid] += 1
+
+    def object(self, oid: int, obj: bytes) -> bytes:
+        cid, size, nl, flag, bs = split_envelope(obj)
+        head = bytearray(struct.pack("<III", cid, size, nl)) + obj[12:13 + nl]
+        if flag == 1:
+            head += swap_extra(obj[13 + nl:bs])
+        elif bs != 13 + nl:
+            raise ValueError(f"{oid:#x}: flag {flag} with {bs - 13 - nl} extra bytes")
+        body = obj[bs:]
+        m = self.maps.get(oid, len(body))
+        self.stats["objects"] += 1
+        if m is None:
+            self.problem(f"{oid:#x} class {cid:#x}: no map for body of {len(body)} bytes")
+            self.stats["no_map"] += 1
+            out = bytearray(body)
+        else:
+            if cid in HANDLERS:
+                out, m = HANDLERS[cid](self, oid, body, m)
+                out = bytearray(out)
+                self.stats["handled"] += 1
+            else:
+                out = swap_runs(body, m)
+                if BLOB in m[::2]:
+                    left = convert_blobs(self, cid, body, out, m)
+                    if left:
+                        self.left[cid]["blob"] += left
+            for i in range(0, len(m), 2):
+                if m[i] in CODE_NAMES and m[i] != BLOB:
+                    self.left[cid][CODE_NAMES[m[i]]] += m[i + 1]
+            self.apply_remap(oid, cid, out)
+        if len(out) != size:
+            struct.pack_into("<I", head, 4, len(out))
+        return bytes(head) + bytes(out)
+
+    def entry(self, raw: bytes) -> bytes:
+        df = datafile.DataFile.parse(raw)
+        if df.endian != ">":
+            raise ValueError("entry is not big-endian")
+        objs = [(self.remap.get(oid, oid), self.object(oid, obj)) for oid, obj in df.objects]
+        return write_filedata(df.header, objs)
+
+
+# ---------------------------------------------------------------- forge writer
+
+def pc_name(name: str) -> str:
+    return name.replace("Data360", "DataPC", 1)
+
+
+def convert_forge(conv: Converter, src: str, dst: str):
+    fg = forge.Forge.open(src)
+    if len(fg.blocks) != 1:
+        raise ValueError(f"{src}: {len(fg.blocks)} index blocks (only 1 supported)")
+    _, (count, _, idx_off, _, _, _, name_off, _) = fg.blocks[0]
+    first = min(e.offset for e in fg.entries)
+    with open(src, "rb") as fh:
+        prefix = bytearray(fh.read(first))
+    tmp = dst + ".part"
+    with open(src, "rb") as fin, open(tmp, "wb") as out:
+        out.write(prefix)
+        pos = first
+        new = {}
+        for e in sorted(fg.entries, key=lambda e: e.offset):
+            raw = fg.read(e)
+            try:
+                data = conv.entry(raw) if raw[:8] == b"FILEDATA" and _is_block(raw) else raw
+                if data is raw:
+                    conv.stats["entries_copied"] += 1
+                else:
+                    conv.stats["entries_converted"] += 1
+            except Exception as ex:
+                conv.problem(f"{os.path.basename(src)} {e.name}: {ex!r}; copied")
+                data = raw
+            pad = (-pos) % ALIGN
+            out.write(b"\0" * pad)
+            pos += pad
+            out.write(data)
+            size = len(data) - (0x1B8 if data[:8] == b"FILEDATA" else 0)
+            new[e.id, e.offset] = (pos, size)
+            pos += len(data)
+            log(f"  {e.name}: {e.size} -> {size}")
+        # index (u64 offset, u32 id, u32 size) and name entries (u32 size first)
+        for i in range(count):
+            off, eid, _ = struct.unpack_from("<QII", prefix, idx_off + 16 * i)
+            npos, size = new[eid, off]
+            struct.pack_into("<QII", prefix, idx_off + 16 * i, npos, eid, size)
+            struct.pack_into("<I", prefix, name_off + 188 * i, size)
+        out.seek(0)
+        out.write(prefix)
+    os.replace(tmp, dst)
+
+
+def _is_block(raw: bytes) -> bool:
+    return len(raw) >= 0x1C0 and struct.unpack_from(">Q", raw, 0x1B8)[0] == datafile.MAGIC
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dlc-dir", default=DLC_DIR)
+    ap.add_argument("--forge", action="append", help="360 forge file name(s); default: all in --dlc-dir")
+    ap.add_argument("--out", default=OUT_DIR)
+    ap.add_argument("--objmap", default=OBJMAP)
+    ap.add_argument("--index", default=INDEX_DIR, help="tools/objindex.py output (for the id remap)")
+    ap.add_argument("--idfields", default=IDFIELDS, help="tools/idfields.py output")
+    ap.add_argument("--no-remap", action="store_true")
+    a = ap.parse_args(argv)
+    os.makedirs(a.out, exist_ok=True)
+    names = a.forge or sorted(n for n in os.listdir(a.dlc_dir) if n.startswith("Data360") and n.endswith(".forge"))
+    remap = fields = None
+    if not a.no_remap:
+        remap = build_remap(a.index)
+        with open(a.idfields) as fh:
+            fields = {int(k): sorted({o for o, _ in v}) for k, v in json.load(fh)["fields"].items()}
+    conv = Converter(Maps(a.objmap), remap, fields)
+    t = time.time()
+    for n in names:
+        log(f"{n} -> {pc_name(n)}")
+        convert_forge(conv, os.path.join(a.dlc_dir, n), os.path.join(a.out, pc_name(n)))
+    rep = {"seconds": round(time.time() - t, 1), "stats": dict(conv.stats),
+           "left_by_class": {f"{c:#010x}": dict(v) for c, v in sorted(conv.left.items(), key=lambda kv: -sum(kv[1].values()))},
+           "remapped_by_class": {f"{c:#010x}": v for c, v in conv.remapped.most_common()},
+           "problems": conv.problems}
+    with open(os.path.join(a.out, "convert_report.json"), "w") as fh:
+        json.dump(rep, fh, indent=1)
+    log(json.dumps(rep["stats"]))
+    for c, v in list(rep["left_by_class"].items())[:20]:
+        log(f"  left {c} {v}")
+    for p in conv.problems[:20]:
+        log(f"  problem: {p}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
