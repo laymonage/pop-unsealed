@@ -38,10 +38,40 @@ void Init() {
   Log("init: done");
 }
 
+// The game reads scimitar.ini [PC] COMMANDLINE only when its own command line is empty (0x402380). The Ubisoft
+// launcher (Launcher\Launcher.exe, what Steam's Play runs) starts the game with arguments, so the ini would be
+// ignored there. When the real command line has arguments, append the ini's switches to them instead.
+const char* SkipProgramName(const char* p) {
+  if (*p == '"') {
+    for (++p; *p && *p != '"'; ++p) {}
+    if (*p) ++p;
+  } else {
+    while (*p > ' ') ++p;
+  }
+  while (*p == ' ' || *p == '\t') ++p;
+  return p;
+}
+
+LPSTR MergeIniCommandLine(LPSTR real) {
+  static char merged[4096];
+  const char* args = SkipProgramName(real);
+  Log("cmdline: %s", real);
+  if (!*args) return real;  // empty: the game reads scimitar.ini itself
+  char exe[MAX_PATH], ini[MAX_PATH + 16], value[1024];
+  GetModuleFileNameA(nullptr, exe, MAX_PATH);
+  if (char* slash = strrchr(exe, '\\')) slash[1] = 0;
+  wsprintfA(ini, "%sscimitar.ini", exe);
+  if (!GetPrivateProfileStringA("PC", "COMMANDLINE", "", value, sizeof value, ini) || !value[0]) return real;
+  if (lstrlenA(real) + 1 + lstrlenA(value) >= (int)sizeof merged) return real;
+  wsprintfA(merged, "%s %s", real, value);
+  Log("cmdline: launched with arguments, which make the game skip scimitar.ini; appended its COMMANDLINE: %s", value);
+  return merged;
+}
+
 LPSTR WINAPI GetCommandLineAHook() {
   WriteMem((uintptr_t)g_cmdSlot, &g_realGetCommandLineA, 4);
   Init();
-  return g_realGetCommandLineA();
+  return MergeIniCommandLine(g_realGetCommandLineA());
 }
 
 HMODULE g_realDinput;
