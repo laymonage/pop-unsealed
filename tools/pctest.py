@@ -1,6 +1,8 @@
 """Launch the PC game (optionally with DLC forges hard-linked in + a scimitar.ini) and poll live state.
 
-Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR]
+Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args "..."] [--quit]
+  --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
+  up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
   repop_dlc.log is copied to out/pctest/ and printed.  dlc: hard-links out/pc/DataPC_DLCWorld*.forge, DataPC_lod_dlc.forge and the
@@ -123,7 +125,9 @@ try:
         assert not os.path.exists(ini)
         open(ini, "w").write("[PC]\nCOMMANDLINE=/world:%s %s\n" % (sys.argv[sys.argv.index("--world") + 1] if "--world" in sys.argv else "DLCWorld", os.environ.get("PCTEST_EXTRA", ""))); added.append(ini)
     env = dict(os.environ, SteamAppId="19980", SteamGameId="19980")
-    p = subprocess.Popen([os.path.join(GAME, EXE)], cwd=GAME, env=env)
+    # --args "..." : start with a real command line (the Ubisoft launcher does; the game then skips scimitar.ini)
+    extra = sys.argv[sys.argv.index("--args") + 1].split() if "--args" in sys.argv else []
+    p = subprocess.Popen([os.path.join(GAME, EXE)] + extra, cwd=GAME, env=env)
     print("pid", p.pid)
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
     t0 = time.time(); last = None
@@ -165,8 +169,21 @@ try:
             subprocess.run(["powershell", "-NoProfile", "-Command", ps]); print("screenshot", shot)
         if "--stacks" in sys.argv:
             dump_stacks(h, p.pid)
-        print("alive at end; killing", p.pid)
-        p.kill(); p.wait()
+        if "--quit" in sys.argv:  # close the window like the user does and watch the shutdown path
+            u = C.windll.user32
+            wins = []
+            cb = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)(lambda hw, _: (wins.append(hw) if u.GetWindowThreadProcessId(hw, C.byref(pid_)) and pid_.value == p.pid and u.IsWindowVisible(hw) else None) or True)
+            pid_ = W.DWORD()
+            u.EnumWindows(cb, 0)
+            print("--quit: WM_CLOSE to", ["%x" % (w or 0) for w in wins])
+            for w in wins: u.PostMessageW(w, 0x10, 0, 0)
+            try:
+                p.wait(30); print("QUIT: exited, code 0x%08x" % (p.returncode & 0xffffffff))
+            except subprocess.TimeoutExpired:
+                print("QUIT: still running 30 s after WM_CLOSE")
+        if p.poll() is None:
+            print("alive at end; killing", p.pid)
+            p.kill(); p.wait()
 finally:
     if os.path.exists(LOG):
         os.makedirs(os.path.join(ROOT, "out", "pctest"), exist_ok=True)
