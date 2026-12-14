@@ -181,3 +181,9 @@ void CheckDlcClasses() {
   }
   Log("after Validate: %u classes, sorted=%d, ours linked %d/%d", n, sorted, ok, kNewClassCount);
 }
+
+bool IsDlcClass(uint32_t id) {
+  for (int i = 0; i < kNewClassCount && i < kMax; i++)
+    if (g_cls[i].def && g_cls[i].size && g_cls[i].id == id) return true;
+  return false;
+}

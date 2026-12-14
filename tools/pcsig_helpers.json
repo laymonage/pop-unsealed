@@ -36,5 +36,10 @@
  "StreamExists": "0xAC7500",
  "StreamRead": "0xAC84A0",
  "BigFileFindId": "0x509BD0",
- "String_Alloc": "0x4F81B0"
+ "String_Alloc": "0x4F81B0",
+ "NameMapFind": "0x4E94A0",
+ "LocMgr_GetString": "0x9914B0",
+ "LocPkg_FindIndex": "0x966050",
+ "OasisMgr_Find": "0x7EB500",
+ "WString_Assign": "0x4F8390"
 }

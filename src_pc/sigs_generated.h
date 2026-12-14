@@ -67,6 +67,11 @@ static const SigDef kSigs[] = {
     { "StreamRead", "83 EC 0C 8B 15 ?? ?? ?? ?? 53 56 57", 0, 0 },
     { "BigFileFindId", "56 8B 74 24 08 8B 46 28 57", 0, -4 },
     { "String_Alloc", "57 8B F9 8B 37 85 F6 74 23 8B 0D ?? ?? ?? ?? 56 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 8B 09 8B 11 6A 00 6A 00 50 8B 42 14 56 6A 04 FF D0 8B 44 24 0C 85 C0 C7 07 00 00 00 00 74 4C", 0, -1 },
+    { "NameMapFind", "53 55 56 8B 71 08 3B 71 0C 57 8D 79 04 76 05 E8 ?? ?? ?? ?? 8B 6C 24 14 8B 5F 08 39 5F 04 76 05 E8 ?? ?? ?? ?? 85 FF 74 04 3B FF 74 05 E8 ?? ?? ?? ?? 3B F3 74 59", 0, 0 },
+    { "LocMgr_GetString", "56 8B 71 10 F7 46 08 00 00 00 10", 0, 0 },
+    { "LocPkg_FindIndex", "85 C0 53 56 57 74 3A 8B 7C 24 14", 0, -4 },
+    { "OasisMgr_Find", "8B 44 24 04 53 8B 5C 24 14", 0, 0 },
+    { "WString_Assign", "53 55 8B E9 56 8B 75 00", 0, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -82,8 +87,11 @@ static const SigDef kSigs[] = {
     { "g_ForgeFlag", "15 ?? ?? ?? ?? 52 8B 54 24 1C 6A 01", 1, 1 },
     { "g_MissionMgrPtr", "0D ?? ?? ?? ?? 53 8B 5C 24 10 55 56", 1, 1 },
     { "g_MovieHostPtr", "15 ?? ?? ?? ?? 8D 8E E4 00 00 00 83 C2 2C", 1, 1 },
+    { "g_LocMgr", "8B 0D ?? ?? ?? ?? 8D 44 24 10 50 56", 1, 2 },
+    { "g_NameMap", "8D 58 04 8D 4E 08 51 8B 0D ?? ?? ?? ??", 1, 9 },
+    { "g_OasisMgr", "8B 0D ?? ?? ?? ?? 85 C9 8B 74 24 20", 1, 2 },
 };
-static const int kSigCount = 73;
+static const int kSigCount = 81;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -144,6 +152,11 @@ static const int kSigCount = 73;
 // StreamRead                         0xac84a0    0xac8710
 // BigFileFindId                      0x509bd0    0x509710
 // String_Alloc                       0x4f81b0    0x4f8320
+// NameMapFind                        0x4e94a0    0x4e93c0
+// LocMgr_GetString                   0x9914b0    0x990fa0
+// LocPkg_FindIndex                   0x966050    0x966060
+// OasisMgr_Find                      0x7eb500    0x7eb0e0
+// WString_Assign                     0x4f8390    0x4f84a0
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
@@ -159,3 +172,6 @@ static const int kSigCount = 73;
 // g_ForgeFlag                        0xe46324    0xe46324
 // g_MissionMgrPtr                    0xf0e86c    0xf0e86c
 // g_MovieHostPtr                     0xf0e820    0xf0e820
+// g_LocMgr                           0xf38280    0xf38280
+// g_NameMap                          0xf0e83c    0xf0e83c
+// g_OasisMgr                         0xf3827c    0xf3827c

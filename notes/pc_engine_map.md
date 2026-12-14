@@ -186,3 +186,28 @@ added scimitar.ini, launched with SteamAppId=19980. At 2 s the forge list was `[
 world=DLCWorld and mission=DLC_Root. At 4 s it **crashed: c0000005 at 0x51777D** (NULL object from
 CreateObject for an unregistered classId) while loading PC_DLCWorld's root object during auto-mount. All added
 files were removed afterwards. The baseline run (no extra files) did not crash in 30 s.
+
+## 7. Localization, subtitles, save names (Steam VAs; GOG: see src_pc/sigs_generated.h)
+
+* **LocalizationManager** (class 0x4a70de43, singleton `[0xF38280]`, ctor 0x9A9980, vtbl 0xD8A6A0): +0x10 = Handle to the
+  *current* LocalizationPackage (handle: +0 object, +8 flags, bit 0x10000000 = loaded); +8 = array of SuppPackagesHandle
+  {u32 language, Handle package} (13 entries, one per language; `0x99FAA0` is the element reader).
+  **`GetString` 0x9914B0** thiscall(mgr, id, std::wstring* out): binary search by id (`0x966050` stdcall(pkg, id) -> index or -1,
+  elements at pkg+0xC are pointers to LocalizedString {u32 id, wchar* text at +4}, sorted by id) then `0x4F8390` assigns
+  the text. A miss leaves `out` untouched. LocalizationPackage: +8 = language enum (English = 1), +0xC = the array.
+* **Subtitles**: `0x7C5A60(soundId, ...)` asks the **ExtraOasisInfoManager** (class 0x3807CDAB, singleton `[0xF3827C]`) for the
+  subtitle string id of a dialogue sound: **`0x7EB500` thiscall(mgr, soundId, u32* stringId, u8* flag, u32* kind)**, defaults
+  -1 / 0 / 6, entries at mgr+8 (pointers to {u32 stringId, u32 soundId, u32 kind, u8 flag}, sorted by sound id). Only when it
+  returns a string id does it call GetString and show the text. The base table has no entry for the DLC dialogue sounds.
+* **360 title update**: `DLCLocalizationAddon` (SuppPackagesHandle array, DLC packages: ids 100000+, not sorted!) and
+  `DLCExtraOasisInfoAddon` (ExtraOasisInfo array) are merged into those two managers when the DLC world loads
+  (TU 0x82441DB8 / 0x82441E98 append the package strings to the manager package and re-sort).
+  On PC both addons are opaque blobs that nothing loads (they are only referenced from the DLCWorldComponent blob).
+* **Area / save names**: the UI string table (MagmaMgbFile objects in DataPC.forge "Game Bootstrap": {crc32 hash, wstring}
+  pairs, e.g. crc("TL") = "Temple") is looked up with **`NameMapFind` 0x4E94A0** thiscall([0xF0E83C], u32 key[2] =
+  {0xBD56F760, crc32(UPPER(code))}) -> entry (+8 std::wstring, +0x24 hash) or NULL. The area code comes from a switch over
+  the area id (TU 0x82659E58: 0x60AE0015.. -> "X01".."X0B", default "X00"). Save names (0x8F8E10) use
+  `L"NAME_ERROR"` on NULL; `src_pc/loc.cpp` answers the X00..X0B keys with a clone of a live entry.
+* The DLL (`src_pc/loc.cpp`, `forgeread.cpp`) reads the DLC package of the game's language from DataPC_lod_dlc.forge and
+  the dialogue table (object 0xE5298007 of the DLCWorld entry) straight from the forges, and answers the lookups that
+  miss in the base tables.
