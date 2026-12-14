@@ -1,4 +1,6 @@
 #include "diag.h"
+#include "loc.h"
+#include "classes.h"
 #include "engine.h"
 #include "log.h"
 #include "patch.h"
@@ -27,6 +29,7 @@ void* __fastcall CreateObjectHook(uintptr_t mgr, void*, uint32_t classId, uint32
   void* obj = g_createTramp(mgr, classId, objId);
   LONG i = InterlockedIncrement(&g_ringPos) % kRing;
   g_ring[i] = {classId, objId, obj};
+  if (obj && (classId == 0x6e3c9c6f || classId == 0x4cf9455e || classId == 0x4a70de43 || IsDlcClass(classId))) LocObjectCreated(classId, objId, obj);
   if (!obj && !FindClass(classId)) {
     bool seen = false;
     for (int k = 0; k < g_unknownCount; k++) seen |= g_unknown[k] == classId;

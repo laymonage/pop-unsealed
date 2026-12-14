@@ -20,3 +20,4 @@ extern const struct NewClassDef {
   bool opaque;  // ser reads the whole wrapped body; the parent Serialize is not called
 } kNewClasses[];
 extern const int kNewClassCount;
+bool IsDlcClass(uint32_t id);  // one of the classes registered by RegisterDlcClasses
