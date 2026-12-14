@@ -66,6 +66,7 @@ static const SigDef kSigs[] = {
     { "StreamExists", "83 EC 08 80 7C 24 10 00 B8 02 00 00 00", 0, 0 },
     { "StreamRead", "83 EC 0C 8B 15 ?? ?? ?? ?? 53 56 57", 0, 0 },
     { "BigFileFindId", "56 8B 74 24 08 8B 46 28 57", 0, -4 },
+    { "String_Alloc", "57 8B F9 8B 37 85 F6 74 23 8B 0D ?? ?? ?? ?? 56 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 8B 09 8B 11 6A 00 6A 00 50 8B 42 14 56 6A 04 FF D0 8B 44 24 0C 85 C0 C7 07 00 00 00 00 74 4C", 0, -1 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -82,7 +83,7 @@ static const SigDef kSigs[] = {
     { "g_MissionMgrPtr", "0D ?? ?? ?? ?? 53 8B 5C 24 10 55 56", 1, 1 },
     { "g_MovieHostPtr", "15 ?? ?? ?? ?? 8D 8E E4 00 00 00 83 C2 2C", 1, 1 },
 };
-static const int kSigCount = 72;
+static const int kSigCount = 73;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -142,6 +143,7 @@ static const int kSigCount = 72;
 // StreamExists                       0xac7500    0xac7760
 // StreamRead                         0xac84a0    0xac8710
 // BigFileFindId                      0x509bd0    0x509710
+// String_Alloc                       0x4f81b0    0x4f8320
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e

@@ -33,10 +33,23 @@ void WorldListAdd() {
   uint32_t n = *packed & 0x3fff;
   for (uint32_t i = 0; i < n; i++)
     if ((*data)[i].id == kDlcWorldId) { Log("worldlist: already present"); return; }
-  auto* nd = (WorldEntry*)HeapAlloc(GetProcessHeap(), 0, (n + 1) * sizeof(WorldEntry));
+  // The WorldManager destructor frees every name and then the array with the engine allocator, so both must come
+  // from it (a DLL string / HeapAlloc block crashed the game on quit). String_Alloc (0x4F81B0, thiscall on a
+  // char* slot: frees the old block, allocates len + 1 bytes) is the engine's plain alloc/free.
+  typedef void(__thiscall* StrAllocFn)(void* slot, uint32_t len);
+  auto strAlloc = (StrAllocFn)Sym("String_Alloc");
+  WorldEntry* nd = nullptr;
+  strAlloc(&nd, (n + 1) * sizeof(WorldEntry) - 1);
+  if (!nd) { Log("worldlist: allocation failed"); return; }
   memcpy(nd, *data, n * sizeof(WorldEntry));
-  nd[n] = {kDlcWorldName, kDlcWorldId};
-  *data = nd;  // old block leaks (engine only frees it at shutdown)
+  char* name = nullptr;
+  strAlloc(&name, sizeof kDlcWorldName - 1);
+  if (!name) { strAlloc(&nd, 0); Log("worldlist: allocation failed"); return; }
+  memcpy(name, kDlcWorldName, sizeof kDlcWorldName);
+  nd[n] = {name, kDlcWorldId};
+  WorldEntry* old = *data;
+  *data = nd;
+  strAlloc(&old, 0);  // frees the old array (len 0: no new block)
   *packed = (n + 1) | ((n + 1) << 14) | (*packed & 0xF0000000);
   Log("worldlist: added %s %08x (count %u -> %u)", kDlcWorldName, kDlcWorldId, n, n + 1);
 }

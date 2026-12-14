@@ -35,5 +35,6 @@
  "StreamRequest": "0xAC8740",
  "StreamExists": "0xAC7500",
  "StreamRead": "0xAC84A0",
- "BigFileFindId": "0x509BD0"
+ "BigFileFindId": "0x509BD0",
+ "String_Alloc": "0x4F81B0"
 }
