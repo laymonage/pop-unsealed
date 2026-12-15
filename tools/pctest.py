@@ -1,6 +1,8 @@
 """Launch the PC game (optionally with DLC forges hard-linked in + a scimitar.ini) and poll live state.
 
-Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args "..."] [--quit]
+Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args "..."] [--quit] [--press "T:VK,.."] [--clicks "T:fx,fy;.."]
+  --press: press a virtual key once at T seconds (0x1B = Escape opens the pause menu); --clicks: left-click once at T seconds at a screen fraction
+  (pause menu: "Quit to main menu" = 0.5,0.71, its confirm dialog "Quit" = 0.43,0.575).
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
@@ -14,7 +16,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   Only the PID it started is killed.  See notes/pc_engine_map.md.
 """
 import ctypes as C, ctypes.wintypes as W, os, shutil, struct, subprocess, sys, time
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this checkout (worktrees have junctions for out\pc)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this checkout (worktrees: own build + out/pctest)
 GOG = "--gog" in sys.argv
 GAME = r"D:\Games\Non-Steam\Prince of Persia" if GOG else r"D:\Games\Steam\steamapps\common\Prince of Persia"
 EXE = "Prince of Persia.exe" if GOG else "PrinceOfPersia_Launcher.exe"
@@ -31,6 +33,14 @@ if "--until" in sys.argv: args.remove(sys.argv[sys.argv.index("--until") + 1])
 if "--click" in sys.argv:
     args.remove(sys.argv[sys.argv.index("--click") + 1]); args.remove(sys.argv[sys.argv.index("--click") + 2])
 if "--src" in sys.argv: args.remove(SRC)
+PRESS = []  # --press "T:VK[,T:VK...]": press virtual key VK (hex ok) once at T seconds (e.g. 100:0x1B = Escape)
+CLICKS = []  # --clicks "T:fx,fy[;T:fx,fy]": left-click once at T seconds at that fraction of the screen
+if "--clicks" in sys.argv:
+    v = sys.argv[sys.argv.index("--clicks") + 1]; args.remove(v)
+    CLICKS = sorted((float(t), tuple(float(c) for c in xy.split(","))) for t, xy in (x.split(":") for x in v.split(";")))
+if "--press" in sys.argv:
+    v = sys.argv[sys.argv.index("--press") + 1]; args.remove(v)
+    PRESS = sorted((float(t), int(k, 0)) for t, k in (x.split(":") for x in v.split(",")))
 if "--world" in sys.argv: args.remove(sys.argv[sys.argv.index("--world") + 1])
 mode = args[0]  # base | dll | dlc
 WAIT = int(args[1]) if len(args) > 1 else 30
@@ -135,6 +145,16 @@ try:
         time.sleep(2)
         if p.poll() is not None:
             print("EXITED after %.1fs code 0x%08x" % (time.time() - t0, p.returncode & 0xffffffff)); break
+        while CLICKS and time.time() - t0 > CLICKS[0][0]:
+            fx, fy = CLICKS.pop(0)[1]; print("%.0fs click %s,%s" % (time.time() - t0, fx, fy))
+            u = C.windll.user32; u.SetProcessDPIAware()
+            u.SetCursorPos(int(u.GetSystemMetrics(0) * fx), int(u.GetSystemMetrics(1) * fy)); time.sleep(0.3)
+            u.mouse_event(2, 0, 0, 0, 0); time.sleep(0.1); u.mouse_event(4, 0, 0, 0, 0)
+        while PRESS and time.time() - t0 > PRESS[0][0]:
+            vk = PRESS.pop(0)[1]; print("%.0fs press vk 0x%x" % (time.time() - t0, vk))
+            sc = C.windll.user32.MapVirtualKeyW(vk, 0)
+            ex = 1 if 0x21 <= vk <= 0x2E else 0  # extended-key flag for arrows/nav keys
+            C.windll.user32.keybd_event(vk, sc, ex, 0); time.sleep(0.15); C.windll.user32.keybd_event(vk, sc, ex | 2, 0)
         if "--keys" in sys.argv and time.time() - t0 > int(sys.argv[sys.argv.index("--keys") + 1]):
             for vk in (0x0D, 0x20):  # Enter, Space via keybd_event (game must have focus)
                 C.windll.user32.keybd_event(vk, 0, 0, 0); time.sleep(0.1); C.windll.user32.keybd_event(vk, 0, 2, 0)
