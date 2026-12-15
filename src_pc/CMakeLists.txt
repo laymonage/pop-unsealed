@@ -9,7 +9,7 @@ endif()
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_library(dinput8 SHARED
-  main.cpp log.cpp patch.cpp engine.cpp classes.cpp classes_ser.cpp diag.cpp dlcworld.cpp streams.cpp
+  main.cpp log.cpp patch.cpp engine.cpp classes.cpp classes_ser.cpp diag.cpp dlcworld.cpp streams.cpp duel.cpp
   dinput8.def)
 target_compile_features(dinput8 PRIVATE cxx_std_20)
 target_compile_options(dinput8 PRIVATE /W3 /GS- /utf-8 /Zi)

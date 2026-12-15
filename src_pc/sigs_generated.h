@@ -67,6 +67,24 @@ static const SigDef kSigs[] = {
     { "StreamRead", "83 EC 0C 8B 15 ?? ?? ?? ?? 53 56 57", 0, 0 },
     { "BigFileFindId", "56 8B 74 24 08 8B 46 28 57", 0, -4 },
     { "String_Alloc", "57 8B F9 8B 37 85 F6 74 23 8B 0D ?? ?? ?? ?? 56 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 8B 09 8B 11 6A 00 6A 00 50 8B 42 14 56 6A 04 FF D0 8B 44 24 0C 85 C0 C7 07 00 00 00 00 74 4C", 0, -1 },
+    { "DuelMgr_ArenaEvent", "8B 44 24 04 85 C0 74 40 8B 50 10", 0, 0 },
+    { "DuelMgr_ActivateArena", "8B 7C 24 0C 8B 47 14 BA 00 00 00 10", 0, -2 },
+    { "DuelMgr_GenericEnemySpawn", "55 56 57 8B F9 E8 ?? ?? ?? ?? 8B 6C 24 10", 0, 0 },
+    { "DuelMgr_GetArenaEnemy", "55 8B 6C 24 08 56 57 8B F9 8B CD", 0, 0 },
+    { "DuelMgr_Stop", "53 56 8B F1 57 8B BE 94 02 00 00", 0, -9 },
+    { "NPCSpawner_RequestSpawn", "FF D2 84 C0 74 06 F6 46 54 01 75 13", 0, -11 },
+    { "NPCSpawner_Reset", "53 8B D9 8B 43 64 56 8D 73 60", 0, 0 },
+    { "Entity_GetComponent", "56 57 8B F1 8B 86 84 00 00 00 8B 8E 80 00 00 00 6A 00 53 25 FF 3F 00 00 8D 54 24 18 52 8D 04 81 50 51 E8 ?? ?? ?? ?? 8B 8E 80 00 00 00 8B F8 8B 86 84 00 00 00 25 FF 3F 00 00 8D 14 81 83 C4 14 3B FA 74 25", 0, -5 },
+    { "SaveMgr_LoadRequest", "53 8B D9 80 BB 7A 01 00 00 00 0F 84 ?? ?? ?? ??", 0, 0 },
+    { "PreGame_LoadPageUpdate", "8B 47 0C 8B B0 ?? ?? ?? ?? 85 F6 74 67", 0, -5 },
+    { "StateMachine_PostEvent", "83 EC 7C 56 8B F1 8B 46 3C", 0, 0 },
+    { "LoadedObj_HandleOf", "85 FF 8B F1 74 6D 53 8D 5E 54", 0, -6 },
+    { "Handle_Release", "51 8B 01 8D 48 04 83 CA FF", 0, 0 },
+    { "DuelMgr_PreStop", "83 B9 3C 09 00 00 00 74 25", 0, 0 },
+    { "DuelArena_SelectSpawner", "51 F7 41 1C FF 3F 00 00", 0, 0 },
+    { "DuelArena_CurrentSpawner", "56 8B F1 80 7E 51 00 75 15", 0, 0 },
+    { "DuelMgr_OnNPCSpawned", "53 55 8B E9 8B 85 64 07 00 00", 0, 0 },
+    { "PreGame_LoadDone", "8B 44 24 04 83 EC 44 85 C0", 0, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -82,8 +100,10 @@ static const SigDef kSigs[] = {
     { "g_ForgeFlag", "15 ?? ?? ?? ?? 52 8B 54 24 1C 6A 01", 1, 1 },
     { "g_MissionMgrPtr", "0D ?? ?? ?? ?? 53 8B 5C 24 10 55 56", 1, 1 },
     { "g_MovieHostPtr", "15 ?? ?? ?? ?? 8D 8E E4 00 00 00 83 C2 2C", 1, 1 },
+    { "g_DuelMgrPtr", "0D ?? ?? ?? ?? 8B 71 24 80 7E 10 00", 1, 1 },
+    { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
 };
-static const int kSigCount = 73;
+static const int kSigCount = 93;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -144,6 +164,24 @@ static const int kSigCount = 73;
 // StreamRead                         0xac84a0    0xac8710
 // BigFileFindId                      0x509bd0    0x509710
 // String_Alloc                       0x4f81b0    0x4f8320
+// DuelMgr_ArenaEvent                 0x817340    0x8170b0
+// DuelMgr_ActivateArena              0x816b30    0x8168a0
+// DuelMgr_GenericEnemySpawn          0x816eb0    0x816c20
+// DuelMgr_GetArenaEnemy              0x7f4a70    0x7f4650
+// DuelMgr_Stop                       0x816450    0x8161c0
+// NPCSpawner_RequestSpawn            0x912060    0x912680
+// NPCSpawner_Reset                   0x940d90    0x940b70
+// Entity_GetComponent                0x85f790    0x85f8f0
+// SaveMgr_LoadRequest                0x8f50a0    0x8f5840
+// PreGame_LoadPageUpdate             0x6cc910    0x6cbed0
+// StateMachine_PostEvent             0x93d790    0x93d5e0
+// LoadedObj_HandleOf                 0x513ad0    0x513650
+// Handle_Release                     0x745430    0x6d2160
+// DuelMgr_PreStop                    0x7cca90    0x7cc460
+// DuelArena_SelectSpawner            0x7194c0    0x719170
+// DuelArena_CurrentSpawner           0x7195a0    0x719250
+// DuelMgr_OnNPCSpawned               0x816a40    0x8167b0
+// PreGame_LoadDone                   0x6d96c0    0x6d8e30
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
@@ -159,3 +197,5 @@ static const int kSigCount = 73;
 // g_ForgeFlag                        0xe46324    0xe46324
 // g_MissionMgrPtr                    0xf0e86c    0xf0e86c
 // g_MovieHostPtr                     0xf0e820    0xf0e820
+// g_DuelMgrPtr                       0xf38130    0xf38130
+// g_SaveMgrPtr                       0xf0e85c    0xf0e85c

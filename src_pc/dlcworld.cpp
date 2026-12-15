@@ -11,6 +11,7 @@
 #include "log.h"
 #include "patch.h"
 #include "streams.h"
+#include "duel.h"
 #include <windows.h>
 #include <cstring>
 #include <cstdlib>
@@ -273,6 +274,75 @@ typedef void(__thiscall* MovieStopAllFn)(void* movieMgr);
 bool g_newGameDone;
 int g_newGameFrames;
 
+// ---- Test only: Load Game instead of New Game (env REPOP_TEST_LOADSAVE = save file name without extension) ----
+constexpr uint32_t kLoadGameClass = 0xa8963292;  // PreGameLoadGameMenuHandler_m
+char g_testLoad[1024];
+
+// Test only (REPOP_TEST_LOADSAVE): load the save named by the variable from the Load Game page.
+// The page's press handler (PreGame_LoadPageUpdate, 0x6CC910) stores a pointer to the selected
+// name (engine string, first dword char*) in pregame+0x1c8 and posts event 9 to the front-end state
+// machine; the loading state then passes the text to SaveMgr_LoadRequest. We do the same after the
+// page has been up for a moment (its own button is gated by a list/busy flag we cannot drive).
+typedef void(__thiscall* LoadPageUpdateFn)(uint8_t* state);
+typedef void(__thiscall* PostEventFn)(void* sm, int ev);
+LoadPageUpdateFn g_loadPageUpdate;
+struct { const char* text; void* wide; } g_testLoadName;
+char g_testLoadCur[512];
+int g_loadPageFrames;
+int g_testLoadTry;  // REPOP_TEST_LOADSAVE may list candidates separated by '|'; one per visit of the page
+void __fastcall LoadPageUpdateHook(uint8_t* state, void*) {
+  if (g_testLoad[0] == '?') {  // diagnostics: watch the page without pressing
+    uint8_t* pregame = *(uint8_t**)(state + 0xc);
+    uint8_t* page = *(uint8_t**)(pregame + 0x1b8);
+    if (++g_loadPageFrames % 60 == 0 && page) {
+      const char* t = *(const char**)(page + 0xa0);
+      Log("test load: page busy %08x sel \"%.200s\" +98 %08x %08x %08x %08x", *(uint32_t*)(pregame + 0x114),
+          t && !IsBadReadPtr(t, 1) ? t : "", *(uint32_t*)(page + 0x98), *(uint32_t*)(page + 0x9c),
+          *(uint32_t*)(page + 0xa8), *(uint32_t*)(page + 0xac));
+    }
+    g_loadPageUpdate(state);
+    return;
+  }
+  if (g_testLoad[0] && ++g_loadPageFrames > 120) {
+    const char* p = g_testLoad;
+    for (int i = 0; i < g_testLoadTry && p; i++) p = strchr(p, '|') ? strchr(p, '|') + 1 : nullptr;
+    if (p) {
+      g_loadPageFrames = -100000;  // reset when the main menu comes back
+      g_testLoadTry++;
+      size_t n = strcspn(p, "|");
+      if (n >= sizeof g_testLoadCur) n = sizeof g_testLoadCur - 1;
+      memcpy(g_testLoadCur, p, n);
+      g_testLoadCur[n] = 0;
+      uint8_t* pregame = *(uint8_t**)(state + 0xc);
+      g_testLoadName.text = g_testLoadCur;
+      *(void**)(pregame + 0x1c8) = &g_testLoadName;
+      Log("test load: loading \"%s\"", g_testLoadCur);
+      ((PostEventFn)Sym("StateMachine_PostEvent"))(*(void**)(state + 4), 9);
+      return;
+    }
+  }
+  g_loadPageUpdate(state);
+}
+
+typedef uint8_t(__thiscall* LoadRequestFn)(void* sm, const char* name, void* cb1, void* cb2);
+LoadRequestFn g_loadRequest;
+uint8_t __fastcall LoadRequestHook(void* sm, void*, const char* name, void* cb1, void* cb2) {
+  Log("save: load request \"%s\" ret=%08x", name ? name : "(null)", (unsigned)(uintptr_t)_ReturnAddress());
+  uint8_t r = g_loadRequest(sm, name, cb1, cb2);
+  Log("save: load request -> %d", r);
+
+  return r;
+}
+
+typedef void(__thiscall* LoadDoneFn)(uint8_t* pregame, uint32_t* res);
+LoadDoneFn g_loadDone;
+void __fastcall LoadDoneHook(uint8_t* pregame, void*, uint32_t* res) {
+  if (res)
+    Log("save: load done: %08x %08x %08x %08x | +40 %08x %08x %08x %08x", res[0], res[1], res[2], res[3], res[16], res[17],
+        res[18], res[19]);
+  g_loadDone(pregame, res);
+}
+
 void TryNewGame() {
   if (!g_startDone || g_newGameDone) return;
   if (++g_newGameFrames % 30) return;
@@ -289,17 +359,22 @@ void TryNewGame() {
   const char* which = page == find(nullptr, kStartScreenClass) ? "start screen"
                       : page == find(nullptr, kMainMenuClass)  ? "main menu"
                                                                 : nullptr;
+  if (page == find(nullptr, kLoadGameClass)) return;
+  if (g_loadPageFrames < 0) g_loadPageFrames = 0;  // test load: back on a menu, allow the next candidate
   if (!which) return;
+  if (g_testLoad[0] != '?')
   if (void* host = *(void**)Sym("g_MovieHostPtr"))
     if (void* movies = ((MovieMgrGetFn)Sym("MovieMgr_Get"))(host)) ((MovieStopAllFn)Sym("MovieMgr_StopAll"))(movies);
-  *(int32_t*)(page + 0x9c) = 0;
+  int item = g_testLoad[0] && page == find(nullptr, kMainMenuClass) ? 1 : 0;  // main menu item 1 = Load Game
+  *(int32_t*)(page + 0x9c) = item;
   page[0x9a] = 1;
-  Log("dlc start: press item 0 on %s", which);
+  Log("dlc start: press item %d on %s", item, which);
 }
 
 int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
   TryStartDlc();
   TryNewGame();
+  DuelTick();
   return g_peek(msg, wnd, a, b, c);
 }
 
@@ -320,6 +395,13 @@ void InstallWorldHooks() {
   g_objReq = (ObjReqFn)Detour(Sym("ObjLoadReq"), (void*)&ObjReqHook, 6, kOrProlog);
   g_lodMount = (LodMountFn)Detour(Sym("LodMount"), (void*)&LodMountHook, 7, nullptr);
   InstallStreamHooks();
+  if (GetEnvironmentVariableA("REPOP_TEST_LOADSAVE", g_testLoad, sizeof g_testLoad) >= sizeof g_testLoad) g_testLoad[0] = 0;
+  if (g_testLoad[0]) Log("test: REPOP_TEST_LOADSAVE=%s (Load Game instead of New Game)", g_testLoad);
+  if (g_testLoad[0]) {
+    g_loadRequest = (LoadRequestFn)Detour(Sym("SaveMgr_LoadRequest"), (void*)&LoadRequestHook, 10, nullptr);
+    g_loadDone = (LoadDoneFn)Detour(Sym("PreGame_LoadDone"), (void*)&LoadDoneHook, 7, nullptr);
+    g_loadPageUpdate = (LoadPageUpdateFn)Detour(Sym("PreGame_LoadPageUpdate"), (void*)&LoadPageUpdateHook, 5, nullptr);
+  }
   Log("LodMount hook %s", g_lodMount ? "ok" : "FAILED");
   Log("world hooks: LoadWorlds %s, RegionMount %s, ForgeClose %s", g_loadWorlds ? "ok" : "FAILED",
       g_regionMount ? "ok" : "FAILED", g_forgeClose ? "ok" : "FAILED");

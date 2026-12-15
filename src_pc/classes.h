@@ -8,6 +8,11 @@
 // native object, in per-class "ext" areas.
 void RegisterDlcClasses(uintptr_t classMgr);
 void CheckDlcClasses();  // after Validate: logs that lookups work
+// Replaces vtable slot `slot` of new class `cls` (call before its first object is created). *native (optional)
+// receives the slot inherited from the native ancestor.
+void OverrideDlcVirtual(const char* cls, int slot, void* fn, void** native);
+// The wrapped body of an object of an opaque new class (convert.py --wrap-absent), or nullptr.
+const uint8_t* DlcOpaqueBlob(void* obj, uint32_t* len);
 
 typedef void (*ExtSerializeFn)(void* obj, uint8_t* ext, Serializer* s);
 

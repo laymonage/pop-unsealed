@@ -6,6 +6,7 @@
 #include "classes.h"
 #include "diag.h"
 #include "dlcworld.h"
+#include "duel.h"
 #include "engine.h"
 #include "log.h"
 #include "patch.h"
@@ -35,6 +36,7 @@ void Init() {
   if (!RedirectCall(E.ValidateCallSite, (void*)&ValidateHook)) Log("init: Validate hook FAILED");
   InstallDiag();
   InstallWorldHooks();
+  InstallDuelHooks();
   Log("init: done");
 }
 
