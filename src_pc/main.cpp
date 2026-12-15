@@ -7,6 +7,7 @@
 #include "diag.h"
 #include "dlcworld.h"
 #include "loc.h"
+#include "duel.h"
 #include "engine.h"
 #include "log.h"
 #include "patch.h"
@@ -37,6 +38,7 @@ void Init() {
   InstallDiag();
   InstallWorldHooks();
   InstallLocHooks();
+  InstallDuelHooks();
   Log("init: done");
 }
 

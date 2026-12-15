@@ -1,0 +1,291 @@
+// Duel arenas and enemy spawning (DLC fights).
+// PC duel manager = [g_DuelMgrPtr] (disc-era layout): +0x34 state, +0x40 player handle, +0x2a0 enemy handle,
+// +0x760 arena entity handle, +0x764 DuelArenaComponent handle. DuelArenaComponent: +0x18 spawner handle array,
+// +0x3c current spawner handle, +0x52 enabled. NPCSpawner: +0x58 spawn request counter, +0x5c spawned NPC handle.
+// Handles are {obj, refcount, flags (0x10000000 = loaded), id}.
+#include "duel.h"
+#include "classes.h"
+#include "engine.h"
+#include "log.h"
+#include "patch.h"
+#include <windows.h>
+#include <intrin.h>
+#include <cstring>
+
+namespace {
+
+uint8_t* DuelMgr() { return *(uint8_t**)Sym("g_DuelMgrPtr"); }
+
+void* HObj(const void* h) {
+  auto* p = (const uint32_t*)h;
+  return p && (p[2] & 0x10000000) ? (void*)p[0] : nullptr;
+}
+void* SlotObj(const uint8_t* slot) { return HObj(*(void* const*)slot); }
+
+// Object id through the loaded-object registry (obj+4 = packed handle index, see 0x513AD0). 0 if unknown.
+uint32_t ObjId(const void* obj) {
+  if (!obj) return 0;
+  __try {
+    uint32_t v = (((const uint32_t*)obj)[1] & 0xe3ffffff) - 1;
+    if (v == 0xffffffff) return 0;
+    uint8_t* reg = (uint8_t*)Sym("g_LoadedObjRegistry");
+    auto* tab = *(uint8_t***)(reg + 0x70);
+    auto* h = (uint32_t*)(tab[(v >> 14) * 3] + (v & 0x3fff) * 16);
+    return h[0] == (uint32_t)(uintptr_t)obj ? h[3] : 0;
+  } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
+
+const char* ClassOf(const void* obj) {
+  if (!obj) return "-";
+  __try {
+    auto* d = ((ClassDesc * (__thiscall*)(const void*))(*(void***)obj)[5])(obj);  // slot 5 = GetClassDesc
+    return (uintptr_t)d > 0x10000 && d->name ? d->name : "?";
+  } __except (EXCEPTION_EXECUTE_HANDLER) { return "?"; }
+}
+
+ClassDesc* DescByName(const char* name, ClassDesc** cache) {
+  if (!*cache) {
+    uint32_t c = 0xFFFFFFFFu;
+    for (const char* s = name; *s; s++) {
+      c ^= (uint8_t)*s;
+      for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1)));
+    }
+    *cache = FindClass(~c);
+  }
+  return *cache;
+}
+
+typedef void*(__thiscall* GetComponentFn)(void* entity, ClassDesc* desc);
+void* ArenaOf(void* entity) {
+  static ClassDesc* d;
+  if (!entity || !DescByName("DuelArenaComponent", &d)) return nullptr;
+  return ((GetComponentFn)Sym("Entity_GetComponent"))(entity, d);
+}
+
+void LogMgr(const char* tag) {
+  uint8_t* m = DuelMgr();
+  if (!m) { Log("duel %s: no manager", tag); return; }
+  void* arena = SlotObj(m + 0x764);
+  void* ent = SlotObj(m + 0x760);
+  void* enemy = SlotObj(m + 0x2a0);
+  Log("duel %s: state=%d arenaEnt=%08x arena=%p enemy=%p(%s %08x)", tag, *(int*)(m + 0x34), ObjId(ent), arena, enemy,
+      ClassOf(enemy), ObjId(enemy));
+}
+
+// ---- diagnostics hooks ----
+typedef void(__thiscall* ArenaEventFn)(uint8_t* mgr, uint8_t* ev);
+ArenaEventFn g_arenaEvent;
+void __fastcall ArenaEventHook(uint8_t* mgr, void*, uint8_t* ev) {
+  void* ent = ev ? SlotObj(ev + 0x14) : nullptr;
+  Log("duel: DuelArenaEvent type %d entity %08x", ev ? *(int*)(ev + 0x10) : -1, ObjId(ent));
+  LogMgr("before");
+  g_arenaEvent(mgr, ev);
+  LogMgr("after");
+}
+
+typedef void(__thiscall* GenericSpawnFn)(uint8_t* mgr, void* entity, float f);
+GenericSpawnFn g_genericSpawn;
+void __fastcall GenericSpawnHook(uint8_t* mgr, void*, void* entity, float f) {
+  Log("duel: GenericEnemySpawn entity %08x %.2f", ObjId(entity), f);
+  LogMgr("before");
+  g_genericSpawn(mgr, entity, f);
+  LogMgr("after");
+}
+
+typedef uint8_t(__thiscall* GetEnemyFn)(uint8_t* mgr, uint8_t* arena, void* out);
+GetEnemyFn g_getEnemy;
+bool Flag(int i, const void* arena);
+uint8_t __fastcall GetEnemyHook(uint8_t* mgr, void*, uint8_t* arena, void* out) {
+  // TU DuelArena activation (82730F88) skips the "enemy present" check in DLC worlds when the arena's
+  // EnemySpawnEvent had f[0] set (the enemy was only just requested from its spawner).
+  uintptr_t ret = (uintptr_t)_ReturnAddress(), act = (uintptr_t)Sym("DuelMgr_ActivateArena");
+  if (ret > act && ret < act + 0x200 && Flag(0, arena)) {
+    Log("duel: arena activation: enemy check skipped (EnemySpawnEvent f0)");
+    return 1;
+  }
+  uint8_t r = g_getEnemy(mgr, arena, out);
+  void* spawner = arena ? SlotObj(arena + 0x3c) : nullptr;
+  Log("duel: GetArenaEnemy arena %p -> %d (spawner %p %s %08x, npc %p) ret=%08x", arena, r, spawner, ClassOf(spawner),
+      ObjId(spawner), spawner ? SlotObj((uint8_t*)spawner + 0x5c) : nullptr, (unsigned)(uintptr_t)_ReturnAddress());
+  return r;
+}
+
+typedef void(__thiscall* VoidFn)(void* self);
+VoidFn g_stop, g_requestSpawn, g_reset;
+int g_stopLog;
+void __fastcall StopHook(void* mgr, void*) {
+  if (++g_stopLog <= 50) Log("duel: Stop (state %d) ret=%08x", *(int*)((uint8_t*)mgr + 0x34), (unsigned)(uintptr_t)_ReturnAddress());
+  g_stop(mgr);
+}
+
+constexpr int kMaxSpawners = 32;
+struct Tracked { uint8_t* sp; uint32_t count; void* npc; };
+Tracked g_spawners[kMaxSpawners];
+int g_spawnerCount;
+void Track(uint8_t* sp) {
+  for (int i = 0; i < g_spawnerCount; i++)
+    if (g_spawners[i].sp == sp) return;
+  if (g_spawnerCount < kMaxSpawners) g_spawners[g_spawnerCount++] = {sp, *(uint32_t*)(sp + 0x58), SlotObj(sp + 0x5c)};
+}
+
+void __fastcall RequestSpawnHook(uint8_t* sp, void*) {
+  Log("duel: NPCSpawner %08x RequestSpawn (count %u, npc %p) ret=%08x", ObjId(sp), *(uint32_t*)(sp + 0x58),
+      SlotObj(sp + 0x5c), (unsigned)(uintptr_t)_ReturnAddress());
+  Track(sp);
+  g_requestSpawn(sp);
+}
+void __fastcall ResetHook(uint8_t* sp, void*) {
+  Log("duel: NPCSpawner %08x Reset ret=%08x", ObjId(sp), (unsigned)(uintptr_t)_ReturnAddress());
+  g_reset(sp);
+}
+
+// ---- TU EnemySpawnEventSeed / EnemySpawnEvent ----
+// Wrapped body of the seed (EventSeed::Serialize: link tag + inline event): u8 tag, then the event as
+// objId, classId, u32 len, blob = EntityEvent fields (12 bytes), u32 arena entity id, u8 flags[6].
+struct SpawnEvent { uint32_t entity; uint8_t f[6]; };
+bool ParseSpawnSeed(void* seed, SpawnEvent* out) {
+  uint32_t len;
+  const uint8_t* b = DlcOpaqueBlob(seed, &len);
+  if (!b || len < 1 + 12 + 12 + 10 || b[0] != 0) return false;
+  uint32_t evLen;
+  memcpy(&evLen, b + 9, 4);
+  if (evLen < 22 || 13 + evLen > len) return false;
+  memcpy(&out->entity, b + 13 + 12, 4);
+  memcpy(out->f, b + 13 + 16, 6);
+  return true;
+}
+
+typedef void*(__thiscall* ObjFindFn)(void* objMgr, uint32_t id);
+void* ObjById(uint32_t id) {
+  void* om = *(void**)Sym("g_ObjectManagerPtr");
+  return om && id ? ((ObjFindFn)Sym("ObjMgrFind"))(om, id) : nullptr;
+}
+
+// slot = handle field; takes a reference on obj's handle and drops the old one (engine 0x5CE260 pattern)
+typedef void*(__thiscall* HandleOfFn)(void* registry, void* obj);
+void SetHandle(uint8_t* slot, void* obj) {
+  void* h = ((HandleOfFn)Sym("LoadedObj_HandleOf"))((void*)Sym("g_LoadedObjRegistry"), obj);
+  void* old = *(void**)slot;
+  *(void**)slot = h;
+  ((VoidFn)Sym("Handle_Release"))(&old);
+}
+
+void* NPCSpawnerOf(void* entity) {
+  static ClassDesc* d;
+  if (!entity || !DescByName("NPCSpawner", &d)) return nullptr;
+  return ((GetComponentFn)Sym("Entity_GetComponent"))(entity, d);
+}
+
+// TU duel manager fields 0xba3..0xba8 (EnemySpawnEvent flags) do not exist on PC; kept here with the arena
+// they were set for. f[0]: spawn the arena's enemy now (and skip the "enemy present" check when the arena
+// is activated), f[1]: register the arena's NPC as the enemy when it spawns while the fight is running.
+uint8_t* g_flagArena;
+uint8_t g_flags[6];
+bool Flag(int i, const void* arena) { return arena && arena == g_flagArena && g_flags[i]; }
+
+typedef void*(__thiscall* SlotFn)(void* self);
+// Port of TU DuelManager::OnEnemySpawnEvent (82731470).
+void EnemySpawn(const SpawnEvent& ev) {
+  uint8_t* m = DuelMgr();
+  if (!m) return;
+  void* entity = ObjById(ev.entity);
+  auto* arena = (uint8_t*)ArenaOf(entity);
+  if (!arena || arena[0xc] != 0xff) {
+    Log("duel: EnemySpawnEvent: arena entity %08x not ready (entity %p arena %p)", ev.entity, entity, arena);
+    return;
+  }
+  void* cur = SlotObj(m + 0x764);
+  if (cur && cur != arena) {
+    ((VoidFn)Sym("DuelMgr_PreStop"))(m);
+    ((VoidFn)Sym("DuelMgr_Stop"))(m);
+  }
+  if (*(int*)(m + 0x34) != 1 || !arena[0x52]) {
+    Log("duel: EnemySpawnEvent ignored (state %d, arena enabled %d)", *(int*)(m + 0x34), arena[0x52]);
+    return;
+  }
+  SetHandle(m + 0x760, entity);
+  SetHandle(m + 0x764, arena);
+  g_flagArena = arena;
+  memcpy(g_flags, ev.f, 6);
+  if (!ev.f[0]) return;
+  void* spEntity = SlotObj((uint8_t*)((SlotFn)Sym("DuelArena_CurrentSpawner"))(arena));
+  auto* sp = (uint8_t*)NPCSpawnerOf(spEntity);
+  if (!sp) { Log("duel: EnemySpawnEvent: arena has no spawner"); return; }
+  if (!SlotObj(sp + 0x5c)) {
+    ((VoidFn)Sym("NPCSpawner_RequestSpawn"))(sp);
+    return;
+  }
+  if (!SlotObj(m + 0x40) || !((GetEnemyFn)Sym("DuelMgr_GetArenaEnemy"))(m, arena, m + 0x2a0)) {
+    ((VoidFn)Sym("DuelMgr_Stop"))(m);
+    return;
+  }
+  // NPC already there: the fight goes on (TU state 3). TU respawns a dead NPC here (Reset + RequestSpawn); not ported.
+  *(int*)(m + 0x34) = 3;
+}
+
+void __fastcall SpawnSeedFire(void* seed, void*, uint32_t, uint32_t, uint32_t) {
+  SpawnEvent ev;
+  if (!ParseSpawnSeed(seed, &ev)) { Log("duel: EnemySpawnEventSeed %08x: bad blob", ObjId(seed)); return; }
+  Log("duel: EnemySpawnEvent seed %08x arena entity %08x flags %u %u %u %u %u %u", ObjId(seed), ev.entity, ev.f[0],
+      ev.f[1], ev.f[2], ev.f[3], ev.f[4], ev.f[5]);
+  LogMgr("before");
+  EnemySpawn(ev);
+  LogMgr("after");
+}
+
+// PC 0x816A40 (TU 82730DC0): a spawner reports its NPC. TU also accepts it in state 4 (arena running) when
+// the arena's EnemySpawnEvent had f[1] set, which registers the NPC as the duel enemy.
+typedef void(__thiscall* NpcSpawnedFn)(uint8_t* mgr, void* ev);
+NpcSpawnedFn g_npcSpawned;
+void __fastcall NpcSpawnedHook(uint8_t* mgr, void*, void* ev) {
+  int st = *(int*)(mgr + 0x34);
+  bool tu = st == 4 && Flag(1, SlotObj(mgr + 0x764));
+  Log("duel: NPC spawned event (state %d%s)", st, tu ? ", EnemySpawnEvent f1" : "");
+  if (tu) *(int*)(mgr + 0x34) = 1;
+  g_npcSpawned(mgr, ev);
+  if (tu && *(int*)(mgr + 0x34) == 3) *(int*)(mgr + 0x34) = 4;
+  LogMgr("after");
+}
+
+int g_tick;
+int g_lastState = -99;
+void* g_lastArena;
+}  // namespace
+
+void DuelTick() {
+  if (++g_tick % 60) return;
+  uint8_t* m = DuelMgr();
+  if (!m) return;
+  int st = *(int*)(m + 0x34);
+  void* arena = SlotObj(m + 0x764);
+  if (st != g_lastState || arena != g_lastArena) {
+    g_lastState = st;
+    g_lastArena = arena;
+    LogMgr("tick");
+  }
+  for (int i = 0; i < g_spawnerCount; i++) {
+    Tracked& t = g_spawners[i];
+    uint32_t c = *(uint32_t*)(t.sp + 0x58);
+    void* npc = SlotObj(t.sp + 0x5c);
+    if (c != t.count || npc != t.npc) {
+      Log("duel: NPCSpawner %08x count %u -> %u, npc %p -> %p (%s %08x)", ObjId(t.sp), t.count, c, t.npc, npc,
+          ClassOf(npc), ObjId(npc));
+      t.count = c;
+      t.npc = npc;
+    }
+  }
+}
+
+void InstallDuelHooks() {
+  g_arenaEvent = (ArenaEventFn)Detour(Sym("DuelMgr_ArenaEvent"), (void*)&ArenaEventHook, 6, nullptr);
+  g_genericSpawn = (GenericSpawnFn)Detour(Sym("DuelMgr_GenericEnemySpawn"), (void*)&GenericSpawnHook, 5, nullptr);
+  g_getEnemy = (GetEnemyFn)Detour(Sym("DuelMgr_GetArenaEnemy"), (void*)&GetEnemyHook, 5, nullptr);
+  g_stop = (VoidFn)Detour(Sym("DuelMgr_Stop"), (void*)&StopHook, 6, nullptr);
+  g_requestSpawn = (VoidFn)Detour(Sym("NPCSpawner_RequestSpawn"), (void*)&RequestSpawnHook, 5, nullptr);
+  g_reset = (VoidFn)Detour(Sym("NPCSpawner_Reset"), (void*)&ResetHook, 6, nullptr);
+  g_npcSpawned = (NpcSpawnedFn)Detour(Sym("DuelMgr_OnNPCSpawned"), (void*)&NpcSpawnedHook, 10, nullptr);
+  OverrideDlcVirtual("EnemySpawnEventSeed", 9, (void*)&SpawnSeedFire, nullptr);
+  Log("duel hooks: %s %s %s %s %s %s %s", g_arenaEvent ? "ok" : "FAIL", g_genericSpawn ? "ok" : "FAIL",
+      g_getEnemy ? "ok" : "FAIL", g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL",
+      g_npcSpawned ? "ok" : "FAIL");
+}

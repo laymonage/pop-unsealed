@@ -34,6 +34,10 @@ struct NewClass {
 NewClass g_cls[kMax];
 int g_count;
 
+struct VirtualOverride { const char* cls; int slot; void* fn; void** native; };
+VirtualOverride g_vover[16];
+int g_vcount;
+
 typedef void*(__cdecl* CreateFn)(uint32_t objId, void* mem);
 typedef void*(__thiscall* AllocFn)(uintptr_t mgr, uint32_t align, uint32_t size);
 typedef void(__thiscall* SerializeFn)(void* obj, Serializer* s);
@@ -81,6 +85,11 @@ template <int I> void* __cdecl CreateThunk(uint32_t objId, void* mem) {
     c.vtable[2] = (void*)&SerializeThunk<I>;
     c.vtable[5] = (void*)&GetDescThunk<I>;
     c.vtable[6] = (void*)&GetIdThunk<I>;
+    for (int k = 0; k < g_vcount; k++)
+      if (!strcmp(g_vover[k].cls, c.def->name)) {
+        if (g_vover[k].native) *g_vover[k].native = c.vtable[g_vover[k].slot];
+        c.vtable[g_vover[k].slot] = g_vover[k].fn;
+      }
     c.vtReady = true;
   }
   *(void***)obj = c.vtable;
@@ -94,6 +103,24 @@ template <int... I> void* const* MakeCreates(std::integer_sequence<int, I...>) {
 void* const* kCreates = MakeCreates(std::make_integer_sequence<int, kMax>{});
 
 }  // namespace
+
+void OverrideDlcVirtual(const char* cls, int slot, void* fn, void** native) {
+  if (g_vcount < (int)(sizeof g_vover / sizeof g_vover[0])) g_vover[g_vcount++] = {cls, slot, fn, native};
+}
+
+const uint8_t* DlcOpaqueBlob(void* obj, uint32_t* len) {
+  void** vt = *(void***)obj;
+  for (int i = 0; i < kNewClassCount && i < kMax; i++) {
+    NewClass& c = g_cls[i];
+    if (c.vtReady && vt == c.vtable && c.def->opaque) {
+      auto* e = (uint32_t*)((uint8_t*)obj + c.extOff);
+      *len = e[0];
+      return (const uint8_t*)e[1];
+    }
+  }
+  *len = 0;
+  return nullptr;
+}
 
 void RegisterDlcClasses(uintptr_t classMgr) {
   for (int i = 0; i < kNewClassCount && i < kMax; i++) {
