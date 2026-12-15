@@ -291,19 +291,24 @@ char g_testLoadCur[512];
 int g_loadPageFrames;
 int g_testLoadTry;  // REPOP_TEST_LOADSAVE may list candidates separated by '|'; one per visit of the page
 void __fastcall LoadPageUpdateHook(uint8_t* state, void*) {
-  if (g_testLoad[0] == '?') {  // diagnostics: watch the page without pressing
+  if (g_testLoad[0] && g_loadPageFrames >= 0) {
     uint8_t* pregame = *(uint8_t**)(state + 0xc);
     uint8_t* page = *(uint8_t**)(pregame + 0x1b8);
-    if (++g_loadPageFrames % 60 == 0 && page) {
-      const char* t = *(const char**)(page + 0xa0);
-      Log("test load: page busy %08x sel \"%.200s\" +98 %08x %08x %08x %08x", *(uint32_t*)(pregame + 0x114),
-          t && !IsBadReadPtr(t, 1) ? t : "", *(uint32_t*)(page + 0x98), *(uint32_t*)(page + 0x9c),
-          *(uint32_t*)(page + 0xa8), *(uint32_t*)(page + 0xac));
+    int f = g_loadPageFrames + 1;
+    // The page waits for its intro movie (pregame+0x114 set while it plays); our movie skipping
+    // leaves it waiting forever, so clear it.
+    if (f == 60 && *(uint32_t*)(pregame + 0x114) == 1) {
+      if (void* host = *(void**)Sym("g_MovieHostPtr"))
+        if (void* movies = ((MovieMgrGetFn)Sym("MovieMgr_Get"))(host)) ((MovieStopAllFn)Sym("MovieMgr_StopAll"))(movies);
+      *(uint32_t*)(pregame + 0x114) = 0;
+      Log("test load: cleared page busy flag");
     }
-    g_loadPageUpdate(state);
-    return;
+    if (f % 60 == 0 && page) {
+      const char* t = *(const char**)(page + 0xa0);
+      Log("test load: page busy %08x sel \"%.200s\"", *(uint32_t*)(pregame + 0x114), t && !IsBadReadPtr(t, 1) ? t : "");
+    }
   }
-  if (g_testLoad[0] && ++g_loadPageFrames > 120) {
+  if (g_testLoad[0] && ++g_loadPageFrames > 400) {
     const char* p = g_testLoad;
     for (int i = 0; i < g_testLoadTry && p; i++) p = strchr(p, '|') ? strchr(p, '|') + 1 : nullptr;
     if (p) {
@@ -362,7 +367,6 @@ void TryNewGame() {
   if (page == find(nullptr, kLoadGameClass)) return;
   if (g_loadPageFrames < 0) g_loadPageFrames = 0;  // test load: back on a menu, allow the next candidate
   if (!which) return;
-  if (g_testLoad[0] != '?')
   if (void* host = *(void**)Sym("g_MovieHostPtr"))
     if (void* movies = ((MovieMgrGetFn)Sym("MovieMgr_Get"))(host)) ((MovieStopAllFn)Sym("MovieMgr_StopAll"))(movies);
   int item = g_testLoad[0] && page == find(nullptr, kMainMenuClass) ? 1 : 0;  // main menu item 1 = Load Game
