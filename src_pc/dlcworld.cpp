@@ -8,6 +8,7 @@
 //    mission once it has loaded and presses New Game through the front end (no click). See ArmDlcStart.
 #include "dlcworld.h"
 #include "engine.h"
+#include "forgeread.h"
 #include "log.h"
 #include "patch.h"
 #include "streams.h"
@@ -16,6 +17,8 @@
 #include <cstdlib>
 #include <intrin.h>
 #include <cstdio>
+#include <vector>
+#include <algorithm>
 
 namespace {
 
@@ -91,6 +94,62 @@ int __cdecl RegionMountHook(uint32_t id) {
 
 // 0x95C3A0 mounts "PC_lod" (Data%s_lod.forge); mount the DLC lod forge right after it, the same way
 // (vtbl+0x38 ForgeAvailable, then vtbl+0x3C OpenForge with the same flags/arguments).
+// ---- LOD requests for DLC entries ----
+// The LOD system knows only one forge: it queues every LOD read on the PC_lod handle. On the 360 the update
+// registers lod_dlc with the LOD system; here the DLL only opens the forge. A read of an entry that exists only in
+// lod_dlc (ACT_King_Cor, Hunter, Big_Defense) was queued against DataPC_lod's file, and the loader then waited
+// forever for its bytes (0x51C0C0 polls every 50 ms with no timeout): the "Please wait" hang after Quit to main
+// menu (ACT_King_Cor is requested there) and likely the arena enemy (Big_Defense) that never appeared.
+// The read is queued by BigFile vtbl+0x80 (0x519320, thiscall(handle, id, slot): forge = 0x4F9CF0(handle), then
+// slot[mgr+0xC8+slot*0x100].Enqueue(id, forge->file)), which also takes a reference on that forge. The reference
+// is dropped by the ForgeClose after LoadEntry, on LoadEntry's handle argument, so LoadEntryHook redirects that
+// argument too: redirecting only the queue left PC_lod one reference short, it closed, and the next LOD read
+// crashed in the forge lookup (0x4F9D30). The vtable slot is replaced at mount.
+uint32_t g_lodDlcHandle = 0xffffffff;
+std::vector<uint32_t> g_lodDlcIds;  // sorted entry ids of DataPC_lod_dlc.forge, minus GlobalMetaFile (0x10)
+
+void RememberLodDlc(uint32_t handle) {
+  g_lodDlcHandle = handle;
+  for (const auto& e : ForgeObjects::List("DataPC_lod_dlc.forge", ""))
+    if (e.id != 0x10) g_lodDlcIds.push_back(e.id);
+  std::sort(g_lodDlcIds.begin(), g_lodDlcIds.end());
+  Log("lod_dlc: %u entries redirected from PC_lod", (unsigned)g_lodDlcIds.size());
+}
+
+const char* ForgeNameOf(uint32_t handle) {
+  auto* mgr = *(uint8_t**)Sym("g_BigFileMgrPtr");
+  if (!mgr) return nullptr;
+  uint32_t n = *(uint32_t*)(mgr + 0xA4) & 0x3fff;
+  auto** ents = *(uint8_t***)(mgr + 0xA0);
+  for (uint32_t i = 0; i < n; i++)
+    if (*(uint32_t*)(ents[i] + 4) == handle) return *(const char**)ents[i];
+  return nullptr;
+}
+
+uint32_t RedirectLodEntry(uint32_t id, uint32_t handle) {
+  if (g_lodDlcHandle == 0xffffffff || handle == g_lodDlcHandle) return handle;
+  if (!std::binary_search(g_lodDlcIds.begin(), g_lodDlcIds.end(), id)) return handle;
+  const char* name = ForgeNameOf(handle);
+  if (!name || _stricmp(name, "PC_lod")) return handle;
+  Log("lod_dlc: entry %08x: %s handle %u -> lod_dlc handle %u", id, name, handle, g_lodDlcHandle);
+  return g_lodDlcHandle;
+}
+
+typedef void(__thiscall* QueueReadFn)(void* mgr, uint32_t handle, uint32_t id, uint32_t slot);
+QueueReadFn g_queueRead;
+void __fastcall QueueReadHook(void* mgr, void*, uint32_t handle, uint32_t id, uint32_t slot) {
+  g_queueRead(mgr, RedirectLodEntry(id, handle), id, slot);
+}
+
+void HookQueueRead(void* mgr) {
+  void** slot = &(*(void***)mgr)[0x80 / 4];
+  if (g_queueRead || *slot == (void*)&QueueReadHook) return;
+  g_queueRead = (QueueReadFn)*slot;
+  void* hook = (void*)&QueueReadHook;
+  WriteMem((uintptr_t)slot, &hook, 4);
+  Log("lod_dlc: BigFile vtbl+0x80 (queue read, %p) hooked", (void*)g_queueRead);
+}
+
 typedef void(__thiscall* LodMountFn)(void* self);
 LodMountFn g_lodMount;
 typedef uint32_t(__thiscall* AvailFn)(void* mgr, const char* name);
@@ -105,6 +164,10 @@ void __fastcall LodMountHook(void* self, void*) {
   uint32_t handle = 0;
   uint32_t r = ((OpenFn)vt[0x3C / 4])(mgr, kName, 1, *(uint8_t*)Sym("g_ForgeFlag"), &handle, 0, 0);
   Log("lod_dlc: mounted %s -> %u handle %u", kName, r & 0xff, handle);
+  if ((r & 0xff) == 0) {
+    RememberLodDlc(handle);
+    HookQueueRead(mgr);
+  }
 }
 
 // Diagnostic: forge entry loads (0x526380, cdecl, 4 args).
@@ -121,6 +184,7 @@ void __cdecl LoadEntryHook(uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
       if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
     Log("  stack:%s", buf);
   }
+  c = RedirectLodEntry(a, c);  // same forge as the queued read (see QueueReadHook)
   g_loadEntry(a, b, c, d);
 }
 
