@@ -6,3 +6,4 @@
 // ...; English when the table has no such language), or nullptr when the key is not one of ours.
 const wchar_t* DlcUiText(uint32_t domain, uint32_t crc, uint32_t lang);
 uint32_t LocDlcLanguage();  // loc.cpp: language enum of the DLC strings (1 until known)
+void InstallHintHooks();  // before the DLC classes are created: the fresco message

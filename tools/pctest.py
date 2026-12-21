@@ -13,6 +13,8 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
     42:-77.4,-356.8,16.5;43:-70,-350,16;44:-65.63,-344.95,15.3;52:-66,-286,15.5" python tools/pctest.py dlc 104
     --until "AV at|DuelArenaEvent type [12]"   (winning the fight makes the game autosave into the real save folder;
     if the duel does not start, the first stop came before the end of the opening cutscene: shift all stops)
+  With REPOP_MANUAL_MENU=1 (save loaded through the menu) REPOP_TEST_TELEPORT works in any area. REPOP_TEST_TRACKALL=1: track all
+  spawners (duel.cpp), to test unloading.  Fresco message: see notes/playtest4_handoff.md.
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
