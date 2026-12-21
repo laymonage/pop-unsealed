@@ -172,3 +172,10 @@ Confirmed by the user: Energize plates work; saving and loading work. Logs and s
 - Not tested by the user yet: a wall staying while you're on it, the early areas on a new game.
 - `LogAddressSpace` (`src_pc/diag.cpp`) logs free address space before the DLC entry and at a crash: about 1 GB free when the Garden loads, so memory
   was not the cause.
+
+## 8th play-through (2026-12-21, Steam): through the Garden and the Tunnels to the Ballroom; blocked at the King fight
+
+The grass/goo fixes are in commit 7e7f8ea (branch `epilogue-energize`, not merged). The user cannot push the King over the ledge in the Ballroom
+boss fight: it needs the clash event (item 5 above), which is not ported. This is now the next item, ahead of the font glyphs and the
+"Bonus content" menu. Starting points: item 5, `src_pc/duel.cpp` (already-ported duel code), the 360 TU (`out/x360/tu.pe`, classes in
+`out/x360/classes_tu.json`). Needs a save from the user just before the King fight for testing.
