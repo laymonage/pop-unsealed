@@ -38,3 +38,16 @@ Decoder: scratch script based on `tools/dlcspec.py` (`duel_pack_addon_tail`).
   `REPOP_MANUAL_MENU=1 REPOP_TEST_DUELLOG=1 REPOP_TEST_TELEPORT="5:@c31249ff" python tools/pctest.py dlc 200 --docs out/pctest/docs --clicks "$C"`
 * `REPOP_TEST_TELEPORT` accepts `seconds:@ENTITYID` (new): c31249ff = `DLC11_TRG_FightIntro_CIN` starts the fight
   (King health 5000/5000, attacks logged with REPOP_TEST_DUELLOG).
+
+## The user's account of the fight (2026-12-21) - changes the target
+* Xbox: when the King is near the ledge, a button-mash sequence starts in which the Prince's and the King's swords clash; passing it
+  kicks the King off the ledge. Sprinting into him may not be required ("it would make it a lot easier").
+* PC today: getting the King close to the ledge gives an attack by the King that downs the Prince at once, as if the button mashing
+  had failed, and no QTE prompt is ever shown.
+* So the first thing to port is the ledge struggle with the King, not the sprint/charge. Lead: the King's TU struggle lists in
+  DuelPackAddon (+2740/+2760: IPT_Ledge/IPT_Wall -> actions e940c01f / e6098637) are opaque on PC, so the PC engine finds no
+  struggle action for the ledge and falls back to a failed struggle. Check first: what the PC code does when the King is projected
+  onto the ledge (DuelSubState_ProjectedOnIngredient, StruggleAction lookup in the DuelPack, DuelEventType_LedgeStruggleDefeat),
+  with REPOP_TEST_DUELLOG on the Ballroom save; then how the TU picks a struggle action (not found yet by offset scans: look for
+  code reaching the lists through StruggleActionAddon vtable 0x82056e60 or slot 8 resolve, 0x826dd870 -> element vtbl+0x20).
+* The sprint/charge clash (states CGST_ComplexCharge_*) stays as a second step.
