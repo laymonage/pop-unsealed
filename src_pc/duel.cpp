@@ -354,6 +354,7 @@ void* g_lastArena;
 // Test only (REPOP_TEST_DUELLOG): enemy health and distance, when they change. DuelActor = mgr+0x2a0 (enemy), +0x40 (Prince);
 // actor+0x254 = health interface (vtbl+0x14: u8 health, see EnemyLifeCondition 0x7EBA10).
 bool g_duelLog;
+bool g_testElikaUp;  // REPOP_TEST_ELIKAUP: Elika does not start the duel knocked down
 int g_testDamage;  // REPOP_TEST_DAMAGE=N: enemy damage times N
 // The enemy's health interface: vtbl+8 = current, +0xc = set, +0x10 = max, +0x20 = subtract.
 typedef void(__thiscall* HpFn)(void* hp, int v);
@@ -432,8 +433,21 @@ void __fastcall SendEventHook(uint8_t* ev, void*, void* target) {
   uint8_t* m = DuelMgr();
   if (m && ev && target && !strcmp(ClassOf(ev), "DuelEvent")) {
     int t = *(int*)(ev + 0x14);
-    Log("test: duel event %d (%g, %d) -> %s", t, *(float*)(ev + 0x18), *(int*)(ev + 0x1c),
-        target == SlotObj(m + 0x2a0) ? "enemy" : target == SlotObj(m + 0x40) ? "Prince" : ClassOf(target));
+    // The Prince's current attack, as 0x7E85D0 gets it: +0x18 = id, +0x1c = stance, +0x34 = DuelDamageType (7, 8 = Elika's).
+    auto* st = *(void**)(m + 0x40 + 0x250);
+    auto* atk = st ? ((uint8_t*(__thiscall*)(void*))(*(void***)st)[5])(st) : nullptr;
+    if (st && !atk) atk = ((uint8_t*(__thiscall*)(void*))(*(void***)st)[6])(st);
+    Log("test: duel event %d (%g, %d) -> %s, Prince attack %08x stance %d damage type %d", t, *(float*)(ev + 0x18), *(int*)(ev + 0x1c),
+        target == SlotObj(m + 0x2a0) ? "enemy" : target == SlotObj(m + 0x40) ? "Prince" : ClassOf(target),
+        atk ? *(uint32_t*)(atk + 0x18) : 0, atk ? *(int*)(atk + 0x1c) : 0, atk ? *(int*)(atk + 0x34) : 0);
+    if (t == 48 || t == 52) {
+      char buf[200] = ""; int n = 0, k = 0;
+      Section text = ExeSection(".text");
+      auto* sp = (uint32_t*)&target;
+      for (int i = 0; i < 400 && k < 12 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
+        if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+      Log("test:   sender stack%s", buf);
+    }
   }
   g_sendEvent(ev, target);
 }
@@ -474,6 +488,7 @@ void DuelLogTick() {
 void DuelTick() {
   TeleportTick();
   if (g_duelLog) DuelLogTick();
+  if (g_testElikaUp && DuelMgr()) DuelMgr()[0x79e] = 0;  // "sidekick starts knocked down" (event +0x31), read by 0x82CE50
   if (++g_tick % 60) return;
   uint8_t* m = DuelMgr();
   if (!m) return;
@@ -499,6 +514,7 @@ void DuelTick() {
 
 void InstallDuelHooks() {
   g_duelLog = GetEnvironmentVariableA("REPOP_TEST_DUELLOG", nullptr, 0) != 0;
+  g_testElikaUp = GetEnvironmentVariableA("REPOP_TEST_ELIKAUP", nullptr, 0) != 0;
   char dmg[16];
   if (g_duelLog) {
     g_sendEvent = (SendEventFn)Detour(Sym("Event_Send"), (void*)&SendEventHook, 7, nullptr);
