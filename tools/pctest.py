@@ -3,8 +3,18 @@
 Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args "..."] [--quit] [--press "T:VK,.."] [--clicks "T:fx,fy;.."]
   --press: press a virtual key once at T seconds (0x1B = Escape opens the pause menu); --clicks: left-click once at T seconds at a screen fraction
   (pause menu: "Quit to main menu" = 0.5,0.71, its confirm dialog "Quit" = 0.43,0.575).
+  Load the newest save through the real menu (Prince in control at ~32 s; a click before ~10 s is lost):
+    REPOP_MANUAL_MENU=1 python tools/pctest.py dlc 60 --clicks "10:0.5,0.6;16:0.5,0.553;21.5:0.2,0.465;23.5:0.86,0.873" --shots "34,45"
+  --shots "T,T": screenshots to out/pctest/shot_<T>.png.
+  --combo "T0-T1:tok tok ..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
+  cursor move), a hex virtual key (0x45 = E), a+b = held together, a*S = hold S seconds, - = wait.
+  New Game -> King's cutscene -> duel without playing (stops must touch the ElikaPursuit triggers, or the intro never starts):
+    REPOP_TEST_SPEED=5 REPOP_TEST_DUELLOG=1 REPOP_TEST_TELEPORT="26:-113.5,-419.4,20;29:-113.5,-382.5,20;34:-73.3,-353.7,16.5;
+    35:-77.4,-356.8,16.5;36:-70,-350,16;37:-65.63,-344.95,15.3;45:-66,-286,15.5" python tools/pctest.py dlc 97
+    --until "AV at|DuelArenaEvent type [12]"   (winning the fight makes the game autosave into the real save folder)
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
+  --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
   repop_dlc.log is copied to out/pctest/ and printed.  dlc: hard-links out/pc/DataPC_DLCWorld*.forge, DataPC_lod_dlc.forge and the
@@ -15,7 +25,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   names at mgr+0xa0/+0xa4), class count, settings world/mission, and the exit code if the game dies.
   Only the PID it started is killed.  See notes/pc_engine_map.md.
 """
-import ctypes as C, ctypes.wintypes as W, os, shutil, struct, subprocess, sys, time
+import atexit, ctypes as C, ctypes.wintypes as W, os, re, shutil, struct, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this checkout (worktrees: own build + out/pctest)
 GOG = "--gog" in sys.argv
 GAME = r"D:\Games\Non-Steam\Prince of Persia" if GOG else r"D:\Games\Steam\steamapps\common\Prince of Persia"
@@ -24,6 +34,7 @@ SRC = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else os.path.
 DLL = os.path.join(ROOT, "out", "build", "pc", "dinput8.dll")
 k32 = C.WinDLL("kernel32", use_last_error=True)
 k32.OpenProcess.restype = W.HANDLE
+k32.GetExitCodeProcess.argtypes = [W.HANDLE, C.POINTER(W.DWORD)]; k32.CloseHandle.argtypes = [W.HANDLE]
 k32.ReadProcessMemory.argtypes = [W.HANDLE, C.c_void_p, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t)]
 FILES = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge",
          "DataPC_StreamedSounds_dlc.forge"] + ["DataPC_StreamedSounds%s_dlc.forge" % l for l in ("Eng", "Fre", "Ger", "Ita", "Spa")]
@@ -33,6 +44,10 @@ if "--until" in sys.argv: args.remove(sys.argv[sys.argv.index("--until") + 1])
 if "--click" in sys.argv:
     args.remove(sys.argv[sys.argv.index("--click") + 1]); args.remove(sys.argv[sys.argv.index("--click") + 2])
 if "--src" in sys.argv: args.remove(SRC)
+SHOTS = []  # --shots "T,T,..": save the screen to out/pctest/shot_<T>.png at T seconds
+if "--shots" in sys.argv:
+    v = sys.argv[sys.argv.index("--shots") + 1]; args.remove(v)
+    SHOTS = sorted(float(t) for t in v.split(","))
 PRESS = []  # --press "T:VK[,T:VK...]": press virtual key VK (hex ok) once at T seconds (e.g. 100:0x1B = Escape)
 CLICKS = []  # --clicks "T:fx,fy[;T:fx,fy]": left-click once at T seconds at that fraction of the screen
 if "--clicks" in sys.argv:
@@ -41,9 +56,34 @@ if "--clicks" in sys.argv:
 if "--press" in sys.argv:
     v = sys.argv[sys.argv.index("--press") + 1]; args.remove(v)
     PRESS = sorted((float(t), int(k, 0)) for t, k in (x.split(":") for x in v.split(",")))
+COMBO = None  # --combo "T0-T1:tok tok"
+if "--combo" in sys.argv:
+    v = sys.argv[sys.argv.index("--combo") + 1]; args.remove(v)
+    r, toks = v.split(":", 1); COMBO = [float(x) for x in r.split("-")] + [toks.split(), 0]
 if "--world" in sys.argv: args.remove(sys.argv[sys.argv.index("--world") + 1])
 mode = args[0]  # base | dll | dlc
 WAIT = int(args[1]) if len(args) > 1 else 30
+
+
+def send(tok):
+    if tok == "-": return
+    tok, _, hold = tok.partition("*")
+    u = C.windll.user32; keys = tok.split("+")
+    for up in (0, 1):
+        for k in keys:
+            if k in "LRM": u.mouse_event({"L": 2, "R": 8, "M": 0x20}[k] << up, 0, 0, 0, 0)
+            else: vk = int(k, 0); u.keybd_event(vk, u.MapVirtualKeyW(vk, 0), (1 if 0x21 <= vk <= 0x2E else 0) | (2 if up else 0), 0)
+        if not up: time.sleep(float(hold or 0.12))
+
+
+def screenshot(path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    ps = ("Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
+          "$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;"
+          "$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;"
+          "$g=[System.Drawing.Graphics]::FromImage($i);$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size);"
+          "$s=New-Object System.Drawing.Bitmap $i,960,540;$s.Save('%s')" % path)
+    return subprocess.Popen(["powershell", "-NoProfile", "-Command", ps])
 
 
 def rpm(h, a, n):
@@ -117,6 +157,35 @@ def dump_stacks(h, pid):
     k32.CloseHandle(snap)
 
 
+# One game run at a time across all checkouts/agents (single screen, mouse and game folder).
+LOCK = os.path.join(tempfile.gettempdir(), "repop_game.lock")
+
+
+def pid_alive(pid):
+    x = k32.OpenProcess(0x1000, False, pid)
+    if not x: return False
+    code = W.DWORD(); k32.GetExitCodeProcess(x, C.byref(code)); k32.CloseHandle(x)
+    return code.value == 259
+
+
+def take_lock(limit=900):
+    t = time.time()
+    while True:
+        try:
+            fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY); os.write(fd, str(os.getpid()).encode()); os.close(fd); return
+        except FileExistsError:
+            try: pid = int(open(LOCK).read() or 0)
+            except (OSError, ValueError): pid = 0
+            if pid and not pid_alive(pid):
+                try: os.remove(LOCK)
+                except OSError: pass
+                continue
+            if time.time() - t > limit: sys.exit("game lock held by pid %d" % pid)
+            time.sleep(1)
+
+
+take_lock()
+atexit.register(lambda: os.path.exists(LOCK) and os.remove(LOCK))
 added = []
 LOG = os.path.join(GAME, "repop_dlc.log")
 LOGDIR = os.path.join(GAME, "repop_logs")  # rotated logs + crash dumps (moved to out/pctest/ afterwards)
@@ -142,7 +211,11 @@ try:
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
     t0 = time.time(); last = None
     while time.time() - t0 < WAIT:
-        time.sleep(2)
+        time.sleep(0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
+        if COMBO and COMBO[0] < time.time() - t0 < COMBO[1]:
+            send(COMBO[2][COMBO[3] % len(COMBO[2])]); COMBO[3] += 1
+        while SHOTS and time.time() - t0 > SHOTS[0]:
+            t = SHOTS.pop(0); screenshot(os.path.join(ROOT, "out", "pctest", "shot_%g.png" % t)); print("shot", t)
         if p.poll() is not None:
             print("EXITED after %.1fs code 0x%08x" % (time.time() - t0, p.returncode & 0xffffffff)); break
         while CLICKS and time.time() - t0 > CLICKS[0][0]:
@@ -160,7 +233,7 @@ try:
                 C.windll.user32.keybd_event(vk, 0, 0, 0); time.sleep(0.1); C.windll.user32.keybd_event(vk, 0, 2, 0)
         if "--until" in sys.argv:
             try:
-                if sys.argv[sys.argv.index("--until") + 1] in open(LOG, errors="replace").read():
+                if re.search(sys.argv[sys.argv.index("--until") + 1], open(LOG, errors="replace").read()):
                     print("--until matched, stopping"); break
             except OSError:
                 pass
@@ -180,13 +253,7 @@ try:
     if p.poll() is None:
         if "--shot" in sys.argv:
             shot = os.path.join(ROOT, "out", "pctest", ("gog" if GOG else "steam") + "_" + mode + ".png")
-            os.makedirs(os.path.dirname(shot), exist_ok=True)
-            ps = ("Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
-                  "$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;"
-                  "$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;"
-                  "$g=[System.Drawing.Graphics]::FromImage($i);$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size);"
-                  "$s=New-Object System.Drawing.Bitmap $i,960,540;$s.Save('%s')" % shot)
-            subprocess.run(["powershell", "-NoProfile", "-Command", ps]); print("screenshot", shot)
+            screenshot(shot).wait(); print("screenshot", shot)
         if "--stacks" in sys.argv:
             dump_stacks(h, p.pid)
         if "--quit" in sys.argv:  # close the window like the user does and watch the shutdown path

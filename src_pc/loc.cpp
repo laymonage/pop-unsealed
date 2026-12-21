@@ -1,5 +1,6 @@
 // Localization diagnostics / DLC string fallback (see notes/pc_engine_map.md section 7).
 #include "loc.h"
+#include "hints.h"
 #include "engine.h"
 #include "forgeread.h"
 #include "log.h"
@@ -50,6 +51,16 @@ const char kWorldForge[] = "DataPC_DLCWorld.forge";
 
 uint32_t U32(const uint8_t* p) { uint32_t v; memcpy(&v, p, 4); return v; }
 
+// The PC text fonts (MagmaFontText/Title) have no curly quotes, which show as a crossed-out box: use the plain ones.
+std::wstring PrintableText(std::wstring s) {
+  for (wchar_t& c : s) {
+    if (c == 0x2018 || c == 0x2019) c = L'\'';
+    else if (c == 0x201C || c == 0x201D) c = L'"';
+    else if (c == 0x2013 || c == 0x2014) c = L'-';
+  }
+  return s;
+}
+
 // LocalizationPackage body: class id, language, count, then per string
 //   {u8 0, u32 objId, u32 classId(LocalizedString), u32 id, u32 chars, wchar text[chars], 7 bytes}
 // (the 5 bytes before each class id are the inline-object header). Returns false when it does not parse.
@@ -64,7 +75,7 @@ bool ParsePackage(const std::vector<uint8_t>& b, uint32_t* lang, std::vector<Dlc
   while (pos + 12 <= b.size() && U32(&b[pos]) == kLocStringClass) {
     uint32_t id = U32(&b[pos + 4]), n = U32(&b[pos + 8]);
     if (n > 0x10000 || pos + 12 + 2ull * n > b.size()) return false;
-    out->push_back({id, std::wstring((const wchar_t*)&b[pos + 12], n)});
+    out->push_back({id, PrintableText(std::wstring((const wchar_t*)&b[pos + 12], n))});
     pos += 12 + 2ull * n + 7;
   }
   return out->size() == count;
@@ -174,15 +185,15 @@ NameFindFn g_nameFind;
 int g_nameLogged;
 
 // Entry layout (class derived from the vtable at 0xD3A1C8): +0 vtable, +8 std::wstring (+0xC buffer or pointer,
-// +0x1C size, +0x20 capacity), +0x24 hash.
-uint8_t g_fakeEntry[0x40];
-wchar_t g_fakeText[32];
+// +0x1C size, +0x20 capacity), +0x24 hash. Answers are clones of a live entry; a small ring keeps several alive.
+struct FakeSlot { uint8_t e[0x40]; wchar_t text[256]; };
+FakeSlot g_fake[8];
+int g_fakeNext;
+uint8_t g_fakeTemplate[0x40];
 bool g_fakeReady;
 
 const wchar_t* EpilogueWord() {
-  uint32_t lang = g_dlcLang;
   const char* name = g_dlcLangName;
-  (void)lang;
   if (!strcmp(name, "French")) return L"\u00C9pilogue";
   if (!strcmp(name, "German") || !strcmp(name, "Czech")) return L"Epilog";
   if (!strcmp(name, "Italian")) return L"Epilogo";
@@ -191,35 +202,65 @@ const wchar_t* EpilogueWord() {
   return L"Epilogue";
 }
 
-void* FakeEntry(void* self, uint32_t hash) {
+// Area id (+0x14C) -> area code (std "TL"-like short code) of the current position; used for the names of saves. The PC
+// code only knows the base game's areas and falls back to the code of the world ("X00" for the Epilogue). The title
+// update (0x82659E58) adds this table.
+typedef void(__thiscall* AreaCodeFn)(void* self, char** out);
+typedef void(__thiscall* AStrAssignFn)(char** slot, const char* s);
+AreaCodeFn g_areaCode;
+void __fastcall AreaCodeHook(uint8_t* self, void*, char** out) {
+  static const uint32_t kAreas[11] = {0x60ae0015, 0x60ae0021, 0x60ae0026, 0x60ae002b, 0x60ae0030, 0x60ae0035,
+                                      0x60ae003a, 0x60ae003f, 0x60ae0044, 0x60ae0049, 0x60ae004e};
+  uint32_t area = *(uint32_t*)(self + 0x14c);
+  static uint32_t last = 1;
+  if (area != last) { last = area; Log("area: id %08x, world %08x", area, *(uint32_t*)(self + 0x150)); }
+  for (int i = 0; i < 11; i++)
+    if (kAreas[i] == area) {
+      char code[8];
+      sprintf(code, "X%02X", i + 1);
+      ((AStrAssignFn)Sym("AString_Assign"))(out, code);
+      return;
+    }
+  g_areaCode(self, out);
+}
+
+void* FakeEntry(void* self, uint32_t hash, const wchar_t* text) {
   if (!g_fakeReady) {
     uint32_t k[2] = {kNameDomain, 0x138e3c0c};  // "Pause menu": a live entry to clone (vtable and layout)
     void* real = g_nameFind(self, k);
     if (!real) return nullptr;
-    memcpy(g_fakeEntry, real, sizeof g_fakeEntry);
+    memcpy(g_fakeTemplate, real, sizeof g_fakeTemplate);
     g_fakeReady = true;
   }
-  DlcReady();  // picks the language of the DLC strings
-  wcsncpy(g_fakeText, EpilogueWord(), 31);
-  size_t n = wcslen(g_fakeText);
-  *(const wchar_t**)(g_fakeEntry + 0xC) = g_fakeText;
-  *(uint32_t*)(g_fakeEntry + 0x1C) = (uint32_t)n;
-  *(uint32_t*)(g_fakeEntry + 0x20) = 31;
-  *(uint32_t*)(g_fakeEntry + 0x24) = hash;
-  return g_fakeEntry;
+  FakeSlot& f = g_fake[g_fakeNext++ & 7];
+  memcpy(f.e, g_fakeTemplate, sizeof f.e);
+  wcsncpy(f.text, PrintableText(text).c_str(), 255);
+  f.text[255] = 0;
+  *(const wchar_t**)(f.e + 0xC) = f.text;
+  *(uint32_t*)(f.e + 0x1C) = (uint32_t)wcslen(f.text);
+  *(uint32_t*)(f.e + 0x20) = 255;
+  *(uint32_t*)(f.e + 0x24) = hash;
+  return f.e;
 }
 
+constexpr uint32_t kTutorialDomain = 0x9f36e49d;  // LocMagmaTutorials: tutorial text by name
+
 void* __fastcall NameFindHook(void* self, void*, const uint32_t* key) {
+  HintsTick();
   void* r = g_nameFind(self, key);
-  if (!r && key[0] == kNameDomain) {
-    for (uint32_t h : g_epilogueKeys)
-      if (h == key[1]) {
-        r = FakeEntry(self, key[1]);
-        if (g_nameLogged < 20 && Seen(key[1] + 1)) { g_nameLogged++; Log("namemap: Epilogue area key %08x -> '%ls'", key[1], r ? g_fakeText : L"(no clone source)"); }
-        return r;
-      }
-    if (g_nameLogged < 60 && Seen(key[1] ^ 0x5555)) { g_nameLogged++; Log("namemap: miss key %08x %08x", key[0], key[1]); }
+  if (r || (key[0] != kNameDomain && key[0] != kTutorialDomain)) return r;
+  bool epilogueArea = false;
+  if (key[0] == kNameDomain)
+    for (uint32_t h : g_epilogueKeys) epilogueArea |= h == key[1];
+  DlcReady();  // picks the language of the DLC strings
+  const wchar_t* text = DlcUiText(key[0], key[1], LocDlcLanguage());
+  if (!text && epilogueArea) text = EpilogueWord();  // X00 (unmapped area)
+  if (text) {
+    r = FakeEntry(self, key[1], text);
+    if (g_nameLogged < 40 && Seen(key[1] + 1)) { g_nameLogged++; Log("namemap: DLC key %08x %08x -> '%ls'", key[0], key[1], r ? text : L"(no clone source)"); }
+    return r;
   }
+  if (key[0] == kNameDomain && g_nameLogged < 60 && Seen(key[1] ^ 0x5555)) { g_nameLogged++; Log("namemap: miss key %08x %08x", key[0], key[1]); }
   return r;
 }
 
@@ -274,6 +315,8 @@ void __fastcall OasisHook(void* self, void*, uint32_t sound, uint32_t* strId, ui
 
 }  // namespace
 
+uint32_t LocDlcLanguage() { return g_dlcLang == 0xFFFFFFFF ? 1 : g_dlcLang; }
+
 void LocObjectCreated(unsigned classId, unsigned objId, void* obj) {
   static int n;
   if (n++ < 150) Log("loc: created class %08x (%s) obj %08x at %p", classId, FindClass(classId) ? FindClass(classId)->name : "?", objId, obj);
@@ -283,7 +326,7 @@ void LocObjectCreated(unsigned classId, unsigned objId, void* obj) {
 // does and logs the results (for tools/pctest.py runs, where nobody saves a game or reads subtitles).
 DWORD WINAPI SelfTest(void* arg) {
   Sleep((DWORD)(uintptr_t)arg * 1000);
-  for (int i : {1, 11, 0}) {
+  for (int i : {1, 5, 11, 0}) {
     char code[8];
     sprintf(code, "X%02X", i);
     uint32_t key[2] = {kNameDomain, Crc32Upper(code)};
@@ -291,6 +334,18 @@ DWORD WINAPI SelfTest(void* arg) {
     uint8_t* o = (uint8_t*)e;
     const wchar_t* w = !o ? L"(null)" : *(uint32_t*)(o + 0x20) >= 8 ? *(const wchar_t**)(o + 0xC) : (const wchar_t*)(o + 0xC);
     Log("selftest: area %s key %08x -> %p '%ls'", code, key[1], e, w);
+  }
+  for (const char* nm : {"DLC_TUT_SPRINT", "DLC_TUT_SPRINT_EXIT", "DLC_TUT_MK_WEAK", "DLC_TUT_MK_WEAK_EXIT", "TUT_FIGHT_ELIKA_KO_EXIT"}) {
+    uint32_t key[2] = {kTutorialDomain, Crc32Upper(nm)};
+    void* e = NameFindHook(*(void**)Sym("g_NameMap"), nullptr, key);
+    uint8_t* o = (uint8_t*)e;
+    const wchar_t* w = !o ? L"(null)" : *(uint32_t*)(o + 0x20) >= 8 ? *(const wchar_t**)(o + 0xC) : (const wchar_t*)(o + 0xC);
+    Log("selftest: tutorial %s -> %p '%ls'", nm, e, w);
+  }
+  {
+    char* code = nullptr;  // leaked, test only
+    ((void(__stdcall*)(char**))Sym("CurrentAreaCode"))(&code);
+    Log("selftest: current area code '%s'", code ? code : "(null)");
   }
   for (uint32_t id : {100179u, 101453u, 25u, 99999999u}) {
     wchar_t* slot = nullptr;
@@ -311,6 +366,8 @@ void InstallLocHooks() {
   g_nameFind = (NameFindFn)Detour(Sym("NameMapFind"), (void*)&NameFindHook, 6, nullptr);
   g_getString = (GetStringFn)Detour(Sym("LocMgr_GetString"), (void*)&GetStringHook, 11, nullptr);
   g_oasis = (OasisFindFn)Detour(Sym("OasisMgr_Find"), (void*)&OasisHook, 5, nullptr);
+  g_areaCode = (AreaCodeFn)Detour(Sym("GameMgr_AreaCode"), (void*)&AreaCodeHook, 9, nullptr);
+  if (!g_areaCode) Log("loc: area code hook FAILED");
   InitializeCriticalSection(&g_dlcCs);
   for (int i = 0; i < 12; i++) {
     char code[8];

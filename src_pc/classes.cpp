@@ -44,6 +44,10 @@ typedef void(__thiscall* SerializeFn)(void* obj, Serializer* s);
 typedef void(__thiscall* RegisterFn)(uintptr_t mgr, ClassDesc* d);
 
 void SerializeChain(NewClass& c, void* obj, Serializer* s) {
+  if (c.def->nativePrefix) {
+    SerializeNativePrefix(obj, (uint8_t*)obj + c.extOff, s, (SerializeFn)c.nativeSerialize, c.def->name);
+    return;
+  }
   if (c.def->opaque) {
     c.def->ser(obj, (uint8_t*)obj + c.extOff, s);
     return;

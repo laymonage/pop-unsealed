@@ -413,7 +413,8 @@ void __fastcall LoadDoneHook(uint8_t* pregame, void*, uint32_t* res) {
 }
 
 void TryNewGame() {
-  if (!g_startDone || g_newGameDone) return;
+  static const bool manual = GetEnvironmentVariableA("REPOP_MANUAL_MENU", nullptr, 0) != 0;  // test: drive the menus by clicks
+  if (!g_startDone || g_newGameDone || manual) return;
   if (++g_newGameFrames % 30) return;
   auto find = (FindMenuFn)Sym("MenuFindHandler");
   uint8_t* pregame = find(nullptr, kPreGameMenuClass);
@@ -439,6 +440,21 @@ void TryNewGame() {
   Log("dlc start: press item %d on %s", item, which);
 }
 
+// Front-end state "in game" (enter 0x6F25B0) sets the load-on-demand manager's active flag ([0xF0E82C]+0x28) to
+// !NewGame: after New Game the base game keeps every on-demand load queued until its opening movie has played. The
+// Epilogue has no such movie, so nothing ever released the queue and actors that spawners load on demand (the Mourning
+// King, entry 8df08066) never appeared unless a save was loaded. Turn loading on, as for a loaded save.
+typedef void(__thiscall* EnterGameFn)(void* state);
+EnterGameFn g_enterGame;
+void __fastcall EnterGameHook(void* state, void*) {
+  g_enterGame(state);
+  uint8_t* mgr = *(uint8_t**)Sym("g_OnDemandMgrPtr");
+  if (!g_dlcHandle || !mgr) return;
+  Log("on-demand: entering the game, loading was %s, %u queued", mgr[0x28] ? "on" : "off (New Game)",
+      *(uint32_t*)(mgr + 0x30) & 0x3fff);
+  mgr[0x28] = 1;
+}
+
 int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
   TryStartDlc();
   TryNewGame();
@@ -462,6 +478,8 @@ void InstallWorldHooks() {
   static const uint8_t kOrProlog[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
   g_objReq = (ObjReqFn)Detour(Sym("ObjLoadReq"), (void*)&ObjReqHook, 6, kOrProlog);
   g_lodMount = (LodMountFn)Detour(Sym("LodMount"), (void*)&LodMountHook, 7, nullptr);
+  g_enterGame = (EnterGameFn)Detour(Sym("PreGame_EnterGame"), (void*)&EnterGameHook, 5, nullptr);
+  if (!g_enterGame) Log("PreGame_EnterGame hook FAILED");
   InstallStreamHooks();
   if (GetEnvironmentVariableA("REPOP_TEST_LOADSAVE", g_testLoad, sizeof g_testLoad) >= sizeof g_testLoad) g_testLoad[0] = 0;
   if (g_testLoad[0]) Log("test: REPOP_TEST_LOADSAVE=%s (Load Game instead of New Game)", g_testLoad);
