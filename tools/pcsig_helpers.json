@@ -71,5 +71,9 @@
  "PreGame_EnterGame": "0x6F25B0",
  "GameMgr_AreaCode": "0x6D5790",
  "CurrentAreaCode": "0x6D5C40",
- "AString_Assign": "0x4048C0"
+ "AString_Assign": "0x4048C0",
+ "ShaderDb_Load": "0x4E6E70",
+ "ShaderMgr_AddBlob": "0x4E6CC0",
+ "ShaderMap_Commit": "0x4CCED0",
+ "PtrArray_Add": "0x430A70"
 }

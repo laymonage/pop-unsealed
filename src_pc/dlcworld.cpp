@@ -8,6 +8,7 @@
 //    mission once it has loaded and presses New Game through the front end (no click). See ArmDlcStart.
 #include "dlcworld.h"
 #include "engine.h"
+#include "graphs.h"
 #include "forgeread.h"
 #include "log.h"
 #include "patch.h"
@@ -297,6 +298,7 @@ void ArmDlcStart(uint8_t* settings) {
   if (!g_peek) { Log("dlc start: FAILED (no PeekMessageA import)"); return; }
   g_dlcHandle = (uint32_t*)((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), kDlcMissionId, 0);
   Log("dlc start: holding handle %p for %08x", g_dlcHandle, kDlcMissionId);
+  ArmGraphAddons();
 }
 
 void TryStartDlc() {

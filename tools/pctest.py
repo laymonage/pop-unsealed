@@ -9,9 +9,10 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   --combo "T0-T1:tok tok ..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
   cursor move), a hex virtual key (0x45 = E), a+b = held together, a*S = hold S seconds, - = wait.
   New Game -> King's cutscene -> duel without playing (stops must touch the ElikaPursuit triggers, or the intro never starts):
-    REPOP_TEST_SPEED=5 REPOP_TEST_DUELLOG=1 REPOP_TEST_TELEPORT="26:-113.5,-419.4,20;29:-113.5,-382.5,20;34:-73.3,-353.7,16.5;
-    35:-77.4,-356.8,16.5;36:-70,-350,16;37:-65.63,-344.95,15.3;45:-66,-286,15.5" python tools/pctest.py dlc 97
-    --until "AV at|DuelArenaEvent type [12]"   (winning the fight makes the game autosave into the real save folder)
+    REPOP_TEST_SPEED=5 REPOP_TEST_DUELLOG=1 REPOP_TEST_TELEPORT="33:-113.5,-419.4,20;36:-113.5,-382.5,20;41:-73.3,-353.7,16.5;
+    42:-77.4,-356.8,16.5;43:-70,-350,16;44:-65.63,-344.95,15.3;52:-66,-286,15.5" python tools/pctest.py dlc 104
+    --until "AV at|DuelArenaEvent type [12]"   (winning the fight makes the game autosave into the real save folder;
+    if the duel does not start, the first stop came before the end of the opening cutscene: shift all stops)
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
@@ -37,7 +38,7 @@ k32.OpenProcess.restype = W.HANDLE
 k32.GetExitCodeProcess.argtypes = [W.HANDLE, C.POINTER(W.DWORD)]; k32.CloseHandle.argtypes = [W.HANDLE]
 k32.ReadProcessMemory.argtypes = [W.HANDLE, C.c_void_p, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t)]
 FILES = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge",
-         "DataPC_StreamedSounds_dlc.forge"] + ["DataPC_StreamedSounds%s_dlc.forge" % l for l in ("Eng", "Fre", "Ger", "Ita", "Spa")]
+         "DataPC_StreamedSounds_dlc.forge"] + ["DataPC_StreamedSounds%s_dlc.forge" % l for l in ("Eng", "Fre", "Ger", "Ita", "Spa")] + ["EKShadersPC_dlc.bin"]
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 if "--keys" in sys.argv: args.remove(sys.argv[sys.argv.index("--keys") + 1])
 if "--until" in sys.argv: args.remove(sys.argv[sys.argv.index("--until") + 1])

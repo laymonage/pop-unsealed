@@ -13,10 +13,7 @@
   component activates (addon vtbl +0x38 = `0x821B0000` -> `Graph::AddRuleBook` `0x82444730`; +0x3C removes). Only 0xE2FD8089
   touches hints: rulebook 0xE2FD808A -> TutorialGraph 0x14A38039; rules `DLC_Sprint_Rule` (GenericRule: Boolean, FightArena,
   PopState conditions -> `TutorialExecution` with `TutorialMenuInfo{"DLC_TUT_SPRINT","DLC_TUT_SPRINT_EXIT"}`) and a
-  `DLC_POP..._Disable_Rule`. The other four addons: 0xAB5D411F (DLC_Audio_Book, 3 inline variables, graph 0xDA22E3A4),
-  0xC2DA006F (Voices_Graph rulebook, 2 variables), 0xD2B90002 (FX graph 0x6FAB4001), 0xE6128005 (DLCAchievementBook ->
-  0x20BBC006). Not applied on PC: variables are inline objects of the opaque blob, achievements would need real
-  `PopAchievement*` conditions.
+  `DLC_POP..._Disable_Rule`. See "Graph addons" below for the others.
 * `DLC_TUT_MK_WEAK*`: no data object references it (no crc, no string in DLCWorld); the TU C++ must start it by enum index
   (Mourning King fight code). Text is provided, the trigger is not ported.
 * `DLCGamePlayAddon` (0xA741C06B) is mostly achievement counters (+0xC mode, +0x14 count, +0x18 float; read by the
@@ -28,10 +25,6 @@
   +0x20 (static, from data) and +0x38 (dynamic); the PC code (`0x9BA8F0` ...) walks both. `AddRuleBook` = `rb+0x18 = handle(graph)`,
   push `handle(rb)` to the array at embedded+0x38 = graph+0x40. Packed array = `{data, count | cap << 14 | flags << 28}`,
   elements are handle records `{object, refcount, flags}`.
-* Objects referenced only from opaque blobs are dropped after the entry loads: `ObjMgrFind(0xE2FD8089)` is null unless a
-  strong handle exists (`LoadedObj_GetHandleById` before the load, as dlcworld.cpp does for the mission). hints.cpp holds
-  handles to the addon and the rulebook and releases them when the DLCWorldComponent (0x8C450373) disappears.
-* `HintsTick` runs from a PeekMessageA IAT hook (every 16 frames, main thread). `REPOP_HINTS=0` disables, `=diag` only logs.
 * Text: `loc.cpp` NameFindHook answers misses for domain 0x9F36E49D (tutorial keys) and 0xBD56F760 (area codes X01..X0B) with a
   clone of a live NameMap entry (`DlcUiText`).
 
@@ -49,3 +42,24 @@ The area names follow the mission order DLC_01..DLC_11. Saves made earlier keep 
 ## Sprint hint in the arena (seen on Steam, 2026-12-21)
 It appears about 0.5 s after the duel starts if the player gives no input. The King stands still while it is shown (18 s
 without moving in one run); tapping SPACE dismisses it and he attacks. The "Clash Event" it promises is not ported.
+
+## Graph addons (src_pc/graphs.cpp)
+| addon | rulebook | graph | variables | content |
+|---|---|---|---|---|
+| E2FD8089 | E2FD808A | 14A38039 TutorialGraph | 0 | sprint hint |
+| C2DA006F Voices_Graph | C2DA0070 | 0D4BC26A VoiceGraph | 2 | REACT (Elika saves, magic dash ..), ODD (150 on-demand dialogue rules by area, talk key T), ONOS (fight sounds) |
+| AB5D411F | AB5D411B DLC_Audio_Book | DA22E3A4 PopAudioGraph | 3 | puzzle music, final section, fresco pickup jingles |
+| D2B90002 | B3244018 | 6FAB4001 FXGraph | 0 | actor effects |
+| E6128005 | E2DE000F DLCAchievementBook | 20BBC006 AchievementSet | - | not applied: its PopAchievement* conditions are stand-ins on PC |
+
+* Hold the addon and rulebook handles **before** the DLCWorld entry loads (`ArmGraphAddons`, called from dlcworld.cpp). They are only
+  referenced from opaque blobs, and the message pump does not run during the first load.
+* A graph reset (load a save, new game, back to the menu) **empties the dynamic rulebook array** (GraphRuleBook slot 13,
+  0x9AC520), so the tick attaches the rulebooks again.
+* Variables: GraphVariable (vtbl, id, f32 value +8, f32 default +C). Rules find them through a handle by object id; the graph's
+  array at +0x54 is for its reset (slot 12) and destructor, which **frees** them. So create them with the class's create
+  function and mem = null (heap). `ClassManager::CreateObject` outside of a load returns the loader's scratch memory.
+  Append with the engine's `PtrArray_Add` 0x430A70, or the graph's destructor crashes at exit.
+* Dialogue conditions: GameMgr (0x6C83E0) +0x138 = current section id, +0x16C = active dialogue tags (crc32 of e.g.
+  "DLC02_ODD_01_START"). The tags are kept in the save.
+* `REPOP_GRAPHS=0` switches the addons off for tests.
