@@ -59,5 +59,8 @@
  "DuelArena_SelectSpawner": "0x7194C0",
  "DuelArena_CurrentSpawner": "0x7195A0",
  "DuelMgr_OnNPCSpawned": "0x816A40",
- "PreGame_LoadDone": "0x6D96C0"
+ "PreGame_LoadDone": "0x6D96C0",
+ "Entity_SetPosition": "0x591590",
+ "Entity_GetPhysComp": "0x87b9e0",
+ "PhysComp_SetPosition": "0x799ff0"
 }

@@ -10,6 +10,8 @@
 #include "patch.h"
 #include <windows.h>
 #include <intrin.h>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 namespace {
@@ -249,12 +251,76 @@ void __fastcall NpcSpawnedHook(uint8_t* mgr, void*, void* ev) {
   LogMgr("after");
 }
 
+// ---- Test only: REPOP_TEST_SPEED=N runs the game clock N times faster from the Prince's first frame to the duel start ----
+typedef BOOL(WINAPI* QpcFn)(LARGE_INTEGER*);
+QpcFn g_qpc;
+int g_speedMax, g_speed = 1;
+CRITICAL_SECTION g_qpcLock;
+LONGLONG g_qpcReal, g_qpcScaled;
+BOOL WINAPI QpcHook(LARGE_INTEGER* out) {
+  LARGE_INTEGER now;
+  BOOL r = g_qpc(&now);
+  EnterCriticalSection(&g_qpcLock);
+  if (!g_qpcReal) g_qpcReal = g_qpcScaled = now.QuadPart;
+  if (now.QuadPart > g_qpcReal) {
+    g_qpcScaled += (now.QuadPart - g_qpcReal) * g_speed;
+    g_qpcReal = now.QuadPart;
+  }
+  out->QuadPart = g_qpcScaled;
+  LeaveCriticalSection(&g_qpcLock);
+  return r;
+}
+void SpeedInit() {
+  char v[16];
+  uint32_t n = GetEnvironmentVariableA("REPOP_TEST_SPEED", v, sizeof v);
+  if (!n || n >= sizeof v || (g_speedMax = atoi(v)) < 2) { g_speedMax = 0; return; }
+  InitializeCriticalSection(&g_qpcLock);
+  g_qpc = QueryPerformanceCounter;
+  Log("test: REPOP_TEST_SPEED=%d %s", g_speedMax, HookIat("KERNEL32.dll", "QueryPerformanceCounter", (void*)&QpcHook, nullptr) ? "ok" : "FAILED");
+}
+
+// ---- Test only: REPOP_TEST_TELEPORT="seconds:x,y,z" moves the Prince there that long after he first exists ----
+struct { bool on, done; float t, pos[3]; ULONGLONG t0; } g_tele;
+void TeleportInit() {
+  char v[128];
+  uint32_t n = GetEnvironmentVariableA("REPOP_TEST_TELEPORT", v, sizeof v);
+  if (!n || n >= sizeof v) return;
+  g_tele.on = sscanf(v, "%f:%f,%f,%f", &g_tele.t, &g_tele.pos[0], &g_tele.pos[1], &g_tele.pos[2]) == 4;
+  Log("test: REPOP_TEST_TELEPORT=%s (%s)", v, g_tele.on ? "on" : "bad value");
+}
+void TeleportTick() {
+  if (!g_tele.on) return;
+  uint8_t* m = DuelMgr();
+  auto* prince = m ? (uint8_t*)SlotObj(m + 0x40) : nullptr;
+  if (!prince || !ObjById(0x6529c01e)) return;
+  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 ? 1 : g_speedMax;
+  if (!g_tele.t0) {
+    g_tele.t0 = GetTickCount64();
+    Log("test: Prince %p at %.2f %.2f %.2f", prince, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
+  }
+  ULONGLONG ms = GetTickCount64() - g_tele.t0;
+  static ULONGLONG lastLog;
+  if (ms - lastLog > 1000) {
+    lastLog = ms;
+    Log("test: %.1fs Prince at %.2f %.2f %.2f", ms / 1000.0, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
+  }
+  if (g_tele.done || ms < (ULONGLONG)(g_tele.t * 1000)) return;
+  g_tele.done = true;
+  alignas(16) float p[4] = {g_tele.pos[0], g_tele.pos[1], g_tele.pos[2], 1.0f};
+  typedef void(__thiscall* SetPosFn)(void*, const float*);
+  void* phys = ((SlotFn)Sym("Entity_GetPhysComp"))(prince);  // same two calls as SetPosClip (0x7C4370), mode 2
+  if (phys) ((SetPosFn)Sym("PhysComp_SetPosition"))(phys, p);
+  ((SetPosFn)Sym("Entity_SetPosition"))(prince, p);
+  Log("test: teleported Prince (phys %p) to %.2f %.2f %.2f", phys, p[0], p[1], p[2]);
+}
+
 int g_tick;
 int g_lastState = -99;
 void* g_lastArena;
 }  // namespace
 
 void DuelTick() {
+  TeleportTick();
   if (++g_tick % 60) return;
   uint8_t* m = DuelMgr();
   if (!m) return;
@@ -279,6 +345,8 @@ void DuelTick() {
 }
 
 void InstallDuelHooks() {
+  SpeedInit();
+  TeleportInit();
   g_arenaEvent = (ArenaEventFn)Detour(Sym("DuelMgr_ArenaEvent"), (void*)&ArenaEventHook, 6, nullptr);
   g_genericSpawn = (GenericSpawnFn)Detour(Sym("DuelMgr_GenericEnemySpawn"), (void*)&GenericSpawnHook, 5, nullptr);
   g_getEnemy = (GetEnemyFn)Detour(Sym("DuelMgr_GetArenaEnemy"), (void*)&GetEnemyHook, 5, nullptr);
