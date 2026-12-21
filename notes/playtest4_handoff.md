@@ -178,4 +178,5 @@ Confirmed by the user: Energize plates work; saving and loading work. Logs and s
 The grass/goo fixes are in commit 7e7f8ea (branch `epilogue-energize`, not merged). The user cannot push the King over the ledge in the Ballroom
 boss fight: it needs the clash event (item 5 above), which is not ported. This is now the next item, ahead of the font glyphs and the
 "Bonus content" menu. Starting points: item 5, `src_pc/duel.cpp` (already-ported duel code), the 360 TU (`out/x360/tu.pe`, classes in
-`out/x360/classes_tu.json`). Needs a save from the user just before the King fight for testing.
+`out/x360/classes_tu.json`). Save just before the King fight (copy of the user's): `out/pctest/user_run8_20261221/2026-12-21 22h48m23s Ballroom.PoPSavedGame`;
+put it in `out/pctest/docs/Prince of Persia/Save` for tests. The user confirmed the Hammam goo looks right.
