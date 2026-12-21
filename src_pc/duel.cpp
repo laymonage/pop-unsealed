@@ -290,13 +290,15 @@ void SpeedInit() {
 }
 
 // ---- Test only: REPOP_TEST_TELEPORT="seconds:x,y,z[;seconds:x,y,z..]" moves the Prince there that long after he first exists ----
-struct { int n, next; float t[8], pos[8][3]; ULONGLONG t0; } g_tele;
+// A stop written "seconds:@ENTITYID" goes to that entity's position (lifted 1 m), looked up when the stop is due.
+struct { int n, next; float t[8], pos[8][3]; uint32_t ent[8]; ULONGLONG t0; } g_tele;
 void TeleportInit() {
   char v[256];
   uint32_t n = GetEnvironmentVariableA("REPOP_TEST_TELEPORT", v, sizeof v);
   if (!n || n >= sizeof v) return;
   for (const char* p = v; p && g_tele.n < 8; p = strchr(p, ';') ? strchr(p, ';') + 1 : nullptr) {
     float* q = g_tele.pos[g_tele.n];
+    if (sscanf(p, "%f:@%x", &g_tele.t[g_tele.n], &g_tele.ent[g_tele.n]) == 2) { g_tele.n++; continue; }
     if (sscanf(p, "%f:%f,%f,%f", &g_tele.t[g_tele.n], &q[0], &q[1], &q[2]) != 4) break;
     g_tele.n++;
   }
@@ -328,7 +330,13 @@ void TeleportTick() {
     Log("test: %.1fs Prince at %.2f %.2f %.2f", ms / 1000.0, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
   }
   if (g_tele.next >= g_tele.n || ms < (ULONGLONG)(g_tele.t[g_tele.next] * 1000)) return;
-  const float* q = g_tele.pos[g_tele.next++];
+  float* q = g_tele.pos[g_tele.next];
+  if (uint32_t id = g_tele.ent[g_tele.next]) {
+    auto* e = (uint8_t*)ObjById(id);
+    if (!e) { Log("test: teleport target %08x not loaded", id); g_tele.next++; return; }
+    q[0] = *(float*)(e + 0x40); q[1] = *(float*)(e + 0x44); q[2] = *(float*)(e + 0x48) + 1;
+  }
+  g_tele.next++;
   alignas(16) float p[4] = {q[0], q[1], q[2], 1.0f};
   void* phys = MoveEntity(prince, p);
   Log("test: teleported Prince (phys %p) to %.2f %.2f %.2f", phys, p[0], p[1], p[2]);
