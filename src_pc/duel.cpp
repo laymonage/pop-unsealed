@@ -282,14 +282,18 @@ void SpeedInit() {
   Log("test: REPOP_TEST_SPEED=%d %s", g_speedMax, HookIat("KERNEL32.dll", "QueryPerformanceCounter", (void*)&QpcHook, nullptr) ? "ok" : "FAILED");
 }
 
-// ---- Test only: REPOP_TEST_TELEPORT="seconds:x,y,z" moves the Prince there that long after he first exists ----
-struct { bool on, done; float t, pos[3]; ULONGLONG t0; } g_tele;
+// ---- Test only: REPOP_TEST_TELEPORT="seconds:x,y,z[;seconds:x,y,z..]" moves the Prince there that long after he first exists ----
+struct { int n, next; float t[8], pos[8][3]; ULONGLONG t0; } g_tele;
 void TeleportInit() {
-  char v[128];
+  char v[256];
   uint32_t n = GetEnvironmentVariableA("REPOP_TEST_TELEPORT", v, sizeof v);
   if (!n || n >= sizeof v) return;
-  g_tele.on = sscanf(v, "%f:%f,%f,%f", &g_tele.t, &g_tele.pos[0], &g_tele.pos[1], &g_tele.pos[2]) == 4;
-  Log("test: REPOP_TEST_TELEPORT=%s (%s)", v, g_tele.on ? "on" : "bad value");
+  for (const char* p = v; p && g_tele.n < 8; p = strchr(p, ';') ? strchr(p, ';') + 1 : nullptr) {
+    float* q = g_tele.pos[g_tele.n];
+    if (sscanf(p, "%f:%f,%f,%f", &g_tele.t[g_tele.n], &q[0], &q[1], &q[2]) != 4) break;
+    g_tele.n++;
+  }
+  Log("test: REPOP_TEST_TELEPORT=%s (%d stops)", v, g_tele.n);
 }
 void* MoveEntity(void* e, const float* p) {
   typedef void(__thiscall* SetPosFn)(void*, const float*);
@@ -299,24 +303,25 @@ void* MoveEntity(void* e, const float* p) {
   return phys;
 }
 void TeleportTick() {
-  if (!g_tele.on) return;
+  if (!g_tele.n) return;
   uint8_t* m = DuelMgr();
   auto* prince = m ? (uint8_t*)SlotObj(m + 0x40) : nullptr;
   if (!prince || !ObjById(0x6529c01e)) return;
-  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 ? 1 : g_speedMax;
   if (!g_tele.t0) {
     g_tele.t0 = GetTickCount64();
     Log("test: Prince %p at %.2f %.2f %.2f", prince, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
   }
   ULONGLONG ms = GetTickCount64() - g_tele.t0;
+  // Normal speed from 2 s before the last stop on: a fast clock changes how the scenes and slides behind it play.
+  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 || ms + 2000 > g_tele.t[g_tele.n - 1] * 1000 ? 1 : g_speedMax;
   static ULONGLONG lastLog;
   if (ms - lastLog > 1000) {
     lastLog = ms;
     Log("test: %.1fs Prince at %.2f %.2f %.2f", ms / 1000.0, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
   }
-  if (g_tele.done || ms < (ULONGLONG)(g_tele.t * 1000)) return;
-  g_tele.done = true;
-  alignas(16) float p[4] = {g_tele.pos[0], g_tele.pos[1], g_tele.pos[2], 1.0f};
+  if (g_tele.next >= g_tele.n || ms < (ULONGLONG)(g_tele.t[g_tele.next] * 1000)) return;
+  const float* q = g_tele.pos[g_tele.next++];
+  alignas(16) float p[4] = {q[0], q[1], q[2], 1.0f};
   void* phys = MoveEntity(prince, p);
   Log("test: teleported Prince (phys %p) to %.2f %.2f %.2f", phys, p[0], p[1], p[2]);
 }
