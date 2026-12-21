@@ -63,5 +63,7 @@
  "Entity_SetPosition": "0x591590",
  "Entity_GetPhysComp": "0x87b9e0",
  "PhysComp_SetPosition": "0x799ff0",
- "Entity_GetBehavior": "0x86a820"
+ "Entity_GetBehavior": "0x86a820",
+ "Event_Send": "0x847690",
+ "DuelGoal_SetAttitude": "0x80fd70"
 }

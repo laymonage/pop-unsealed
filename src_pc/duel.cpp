@@ -391,6 +391,24 @@ void HpWatch(void* entity) {
   AddVectoredExceptionHandler(1, HpWatchVeh);
   CloseHandle(CreateThread(nullptr, 0, HpWatchThread, nullptr, 0, nullptr));
 }
+// Every DuelEvent sent (type = DuelEventType at +0x14) and every change of the enemy's attitude (DuelNpcAttitude).
+typedef void(__thiscall* SendEventFn)(void* ev, void* target);
+SendEventFn g_sendEvent;
+typedef void(__thiscall* SetAttitudeFn)(uint8_t* goal, int attitude);
+SetAttitudeFn g_setAttitude;
+void __fastcall SendEventHook(uint8_t* ev, void*, void* target) {
+  uint8_t* m = DuelMgr();
+  if (m && ev && target && !strcmp(ClassOf(ev), "DuelEvent")) {
+    int t = *(int*)(ev + 0x14);
+    Log("test: duel event %d (%g, %d) -> %s", t, *(float*)(ev + 0x18), *(int*)(ev + 0x1c),
+        target == SlotObj(m + 0x2a0) ? "enemy" : target == SlotObj(m + 0x40) ? "Prince" : ClassOf(target));
+  }
+  g_sendEvent(ev, target);
+}
+void __fastcall SetAttitudeHook(uint8_t* goal, void*, int a) {
+  Log("test: attitude %d -> %d, damage factor %g", *(int*)(goal + 0x62c), a, *(float*)(goal + 0x75c));
+  g_setAttitude(goal, a);
+}
 void DuelLogTick() {
   uint8_t* m = DuelMgr();
   if (!m || *(int*)(m + 0x34) != 0) return;
@@ -450,6 +468,10 @@ void DuelTick() {
 void InstallDuelHooks() {
   g_duelLog = GetEnvironmentVariableA("REPOP_TEST_DUELLOG", nullptr, 0) != 0;
   char dmg[16];
+  if (g_duelLog) {
+    g_sendEvent = (SendEventFn)Detour(Sym("Event_Send"), (void*)&SendEventHook, 7, nullptr);
+    g_setAttitude = (SetAttitudeFn)Detour(Sym("DuelGoal_SetAttitude"), (void*)&SetAttitudeHook, 6, nullptr);
+  }
   if (GetEnvironmentVariableA("REPOP_TEST_DAMAGE", dmg, sizeof dmg)) g_testDamage = atoi(dmg);
   SpeedInit();
   TeleportInit();
