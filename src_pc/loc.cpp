@@ -246,7 +246,6 @@ void* FakeEntry(void* self, uint32_t hash, const wchar_t* text) {
 constexpr uint32_t kTutorialDomain = 0x9f36e49d;  // LocMagmaTutorials: tutorial text by name
 
 void* __fastcall NameFindHook(void* self, void*, const uint32_t* key) {
-  HintsTick();
   void* r = g_nameFind(self, key);
   if (r || (key[0] != kNameDomain && key[0] != kTutorialDomain)) return r;
   bool epilogueArea = false;

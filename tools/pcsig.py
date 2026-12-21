@@ -201,7 +201,7 @@ GLOBALS = {
     "g_AutoMountExclusions": 0xE8EC74, "g_ObjHeap": 0xF37420, "g_MemTracker": 0xF95598, "g_ForgeFlag": 0xE46324, "g_MissionMgrPtr": 0xF0E86C,
     "g_MovieHostPtr": 0xF0E820,
     "g_LocMgr": 0xF38280, "g_NameMap": 0xF0E83C, "g_OasisMgr": 0xF3827C,
-    "g_DuelMgrPtr": 0xF38130, "g_SaveMgrPtr": 0xF0E85C, "g_OnDemandMgrPtr": 0xF0E82C,
+    "g_DuelMgrPtr": 0xF38130, "g_SaveMgrPtr": 0xF0E85C, "g_OnDemandMgrPtr": 0xF0E82C, "g_ShaderMgrPtr": 0xF2F2E8,
 }
 # serializer helpers: filled in after reverse engineering (name -> steam VA)
 HELPERS = {}

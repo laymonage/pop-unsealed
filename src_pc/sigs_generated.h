@@ -102,6 +102,10 @@ static const SigDef kSigs[] = {
     { "GameMgr_AreaCode", "53 8B D9 8B 83 50 01 00 00 85 C0", 0, 0 },
     { "CurrentAreaCode", "56 E8 ?? ?? ?? ?? 85 C0 8B 74 24 08", 0, 0 },
     { "AString_Assign", "53 56 8B D9 8B 33 85 F6", 0, 0 },
+    { "ShaderDb_Load", "53 55 8B E9 8B 8D 70 07 00 00", 0, 0 },
+    { "ShaderMgr_AddBlob", "A1 ?? ?? ?? ?? 53 56 57 50 6A 08 6A 68", 0, 0 },
+    { "ShaderMap_Commit", "83 EC 08 56 8B F1 8B 46 04 8B 0E", 0, 0 },
+    { "PtrArray_Add", "8D 4E 50 89 7C 24 14 E8 ?? ?? ?? ??", 3, 7 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -123,8 +127,9 @@ static const SigDef kSigs[] = {
     { "g_DuelMgrPtr", "0D ?? ?? ?? ?? 8B 71 24 80 7E 10 00", 1, 1 },
     { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
     { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
+    { "g_ShaderMgrPtr", "0D ?? ?? ?? ?? 6A 00 83 C6 10 56 50", 1, 1 },
 };
-static const int kSigCount = 114;
+static const int kSigCount = 119;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -220,6 +225,10 @@ static const int kSigCount = 114;
 // GameMgr_AreaCode                   0x6d5790    0x6d4eb0
 // CurrentAreaCode                    0x6d5c40    0x6d5360
 // AString_Assign                     0x4048c0    0x4048a0
+// ShaderDb_Load                      0x4e6e70    0x4e6d70
+// ShaderMgr_AddBlob                  0x4e6cc0    0x4e6bc0
+// ShaderMap_Commit                   0x4cced0    0x4ccc70
+// PtrArray_Add                       0x430a70    0x863540
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
@@ -241,3 +250,4 @@ static const int kSigCount = 114;
 // g_DuelMgrPtr                       0xf38130    0xf38130
 // g_SaveMgrPtr                       0xf0e85c    0xf0e85c
 // g_OnDemandMgrPtr                   0xf0e82c    0xf0e82c
+// g_ShaderMgrPtr                     0xf2f2e8    0xf2f2e8

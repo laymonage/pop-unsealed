@@ -1,5 +1,7 @@
 # Handoff after the 4th play-through (2026-12-21, Steam)
 
+**Findings 1 (textures) and 2 (banter) are done, see the end of this file. Continue with finding 3 (fresco message).**
+
 Merged to `main` on 2026-12-21 (local only, not pushed). That code is installed in the Steam folder; run
 `python tools/install_pc.py uninstall` before any `pctest` run and reinstall afterwards.
 User's log: `out/pctest/user_run4_20261221/`, copies of the user's saves from this run in its `saves/`. The real save folder
@@ -56,3 +58,29 @@ Saves are named "Alleyway", "Water Tank", "Chimney". Normal combat QTEs work.
 Per-difficulty duel data (`DLCBehaviorAddon` 826c0780, `GoDuelDataAddon`), `DLC_TUT_MK_WEAK` hint (text, no known trigger),
 2 missing dialogue sounds, this session's fight and hints not re-tested by hand on GOG.
 See `epilogue_hints.md`, `pc_engine_map.md`, `dlc_class_serialize.md`.
+
+## Textures: done 2026-12-21 (merged to `main`)
+
+- Cause: the game only looks shaders up in a precompiled cache and draws black on a miss. The DLC's own cache
+  (`ekshadersxenoncompress_dlc.bin`) was never ported.
+- Fix: `tools/shaders.py build` makes `out/pc/EKShadersPC_dlc.bin` (6326 shaders); `src_pc/shaders.cpp` serves them on a
+  miss and compiles any other key at run time (~16-30 ms each). `pctest.py` and `install_pc.py` ship the pack.
+- Checked: `shaders.py verify` 7691/7691 PC blobs identical; 43/43 sampled shaders compiled in game equal the pack. Before /
+  after screenshots: Water Tank save (goo) and the hallway after the first cutscene (black areas behind the gate and the
+  window) on Steam. New game on GOG with `out/pc` runs with the same shaders. The pack built from the GOG cache is
+  byte-identical.
+- Keys 0x1a-0x27 are logged as MISSING at startup. The base game without the pack asks for them too and no cache has them: ignore.
+- Base game with the DLL: only checked up to the main menu and load list.
+- The black tentacle in the Water Tank save (`GFX_Alchimist_Goo_Tantacle_Generic`): material, noise and skeleton equal the PC
+  base game's byte for byte; textures not compared, mesh differs in 58 bytes near its end. sage says it is just black.
+- `out/pc_gog` is stale (old conversion, crashes at load: "opaque: obj 7CAD0104 bad blob length"). Use `out/pc` for GOG too.
+- Test switches: `REPOP_TEST_NOSHADERS=1` (no pack), `REPOP_TEST_SHADERCOMPILE=N` (compile every N-th entry and compare).
+- Fast look at the hallway: `REPOP_TEST_SPEED=5 REPOP_TEST_TELEPORT="999:0,0,0" python tools/pctest.py dlc 54 --shots "48,52"`.
+
+## Banter: done 2026-12-21 (merged to `main`)
+- Cause: the title update attaches the Epilogue's dialogue rules to the base game's VoiceGraph; nothing did so on PC.
+  `src_pc/graphs.cpp` now does it, also for music and effects. Details: "Graph addons" in `epilogue_hints.md`.
+- Checked on Steam: talk key (T) conversations with camera, voice and subtitles; lines on Elika's rescues and boosts; quit to
+  the menu; clean exit; new game to the King's duel with the sprint hint. On GOG: T conversations and clean exit.
+- Not checked: removing the addons when the DLC world unloads (it never does while the game boots into DLCWorld), puzzle music, fresco jingle, added effects, fight sounds, other areas, whether the lines are the same as on the 360.
+- Next: finding 3 (fresco message).
