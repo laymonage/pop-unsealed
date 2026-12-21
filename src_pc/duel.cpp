@@ -317,10 +317,33 @@ void TeleportTick() {
 int g_tick;
 int g_lastState = -99;
 void* g_lastArena;
+
+// Test only (REPOP_TEST_DUELLOG): enemy health and distance, when they change. DuelActor = mgr+0x2a0 (enemy), +0x40 (Prince);
+// actor+0x254 = health interface (vtbl+0x14: u8 health, see EnemyLifeCondition 0x7EBA10).
+bool g_duelLog;
+void DuelLogTick() {
+  uint8_t* m = DuelMgr();
+  if (!m || *(int*)(m + 0x34) != 0) return;
+  static int last = -1;
+  static ULONGLONG lastT;
+  auto* hp = *(void***)(m + 0x2a0 + 0x254);
+  auto* e = (uint8_t*)SlotObj(m + 0x2a0);
+  auto* p = (uint8_t*)SlotObj(m + 0x40);
+  if (!hp || !e || !p) return;
+  int h = ((uint8_t(__thiscall*)(void*))(*(void***)hp)[5])(hp);
+  ULONGLONG t = GetTickCount64();
+  if (h == last && t - lastT < 2000) return;
+  float dx = *(float*)(e + 0x40) - *(float*)(p + 0x40), dy = *(float*)(e + 0x44) - *(float*)(p + 0x44);
+  Log("test: enemy health %d/255 (%p vt %p) pos %.1f %.1f dist2 %.1f", h, hp, *hp, *(float*)(e + 0x40), *(float*)(e + 0x44), dx * dx + dy * dy);
+  last = h;
+  lastT = t;
+}
+
 }  // namespace
 
 void DuelTick() {
   TeleportTick();
+  if (g_duelLog) DuelLogTick();
   if (++g_tick % 60) return;
   uint8_t* m = DuelMgr();
   if (!m) return;
@@ -345,6 +368,7 @@ void DuelTick() {
 }
 
 void InstallDuelHooks() {
+  g_duelLog = GetEnvironmentVariableA("REPOP_TEST_DUELLOG", nullptr, 0) != 0;
   SpeedInit();
   TeleportInit();
   g_arenaEvent = (ArenaEventFn)Detour(Sym("DuelMgr_ArenaEvent"), (void*)&ArenaEventHook, 6, nullptr);

@@ -6,6 +6,8 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   Load the newest save through the real menu (Prince in control at ~32 s; a click before ~10 s is lost):
     REPOP_MANUAL_MENU=1 python tools/pctest.py dlc 60 --clicks "10:0.5,0.6;16:0.5,0.553;21.5:0.2,0.465;23.5:0.86,0.873" --shots "34,45"
   --shots "T,T": screenshots to out/pctest/shot_<T>.png.
+  --combo "T0-T1:tok tok ..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
+  cursor move), a hex virtual key (0x45 = E), a+b = held together, a*S = hold S seconds, - = wait.
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
@@ -50,9 +52,24 @@ if "--clicks" in sys.argv:
 if "--press" in sys.argv:
     v = sys.argv[sys.argv.index("--press") + 1]; args.remove(v)
     PRESS = sorted((float(t), int(k, 0)) for t, k in (x.split(":") for x in v.split(",")))
+COMBO = None  # --combo "T0-T1:tok tok"
+if "--combo" in sys.argv:
+    v = sys.argv[sys.argv.index("--combo") + 1]; args.remove(v)
+    r, toks = v.split(":", 1); COMBO = [float(x) for x in r.split("-")] + [toks.split(), 0]
 if "--world" in sys.argv: args.remove(sys.argv[sys.argv.index("--world") + 1])
 mode = args[0]  # base | dll | dlc
 WAIT = int(args[1]) if len(args) > 1 else 30
+
+
+def send(tok):
+    if tok == "-": return
+    tok, _, hold = tok.partition("*")
+    u = C.windll.user32; keys = tok.split("+")
+    for up in (0, 1):
+        for k in keys:
+            if k in "LRM": u.mouse_event({"L": 2, "R": 8, "M": 0x20}[k] << up, 0, 0, 0, 0)
+            else: vk = int(k, 0); u.keybd_event(vk, u.MapVirtualKeyW(vk, 0), (1 if 0x21 <= vk <= 0x2E else 0) | (2 if up else 0), 0)
+        if not up: time.sleep(float(hold or 0.12))
 
 
 def screenshot(path):
@@ -190,7 +207,9 @@ try:
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
     t0 = time.time(); last = None
     while time.time() - t0 < WAIT:
-        time.sleep(0.5 if SHOTS or CLICKS or PRESS else 2)
+        time.sleep(0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
+        if COMBO and COMBO[0] < time.time() - t0 < COMBO[1]:
+            send(COMBO[2][COMBO[3] % len(COMBO[2])]); COMBO[3] += 1
         while SHOTS and time.time() - t0 > SHOTS[0]:
             t = SHOTS.pop(0); screenshot(os.path.join(ROOT, "out", "pctest", "shot_%g.png" % t)); print("shot", t)
         if p.poll() is not None:
