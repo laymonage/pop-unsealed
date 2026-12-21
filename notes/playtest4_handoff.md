@@ -1,6 +1,6 @@
 # Handoff after the 4th play-through (2026-12-21, Steam)
 
-Branch `epilogue-playtest3` (not merged to main). The build of this branch is installed in the Steam folder; run
+Merged to `main` on 2026-12-21 (local only, not pushed). That code is installed in the Steam folder; run
 `python tools/install_pc.py uninstall` before any `pctest` run and reinstall afterwards.
 User's log: `out/pctest/user_run4_20261221/`, copies of the user's saves from this run in its `saves/`. The real save folder
 is the user's: load only. Test recipes (load a save through the menu, New Game to the duel): docstring of `tools/pctest.py`.
@@ -32,6 +32,25 @@ Saves are named "Alleyway", "Water Tank", "Chimney". Normal combat QTEs work.
 5. **Clash event (later).** It is specific to the Epilogue: `DUELCOMPLEXATTACK_Clash`, `DuelEventType_RequestClash`,
    `DuelEventType_WonClash`, `DuelDamageType_Clash` and `ChargeAction` are in the title update and not in the PC exe. (PC only
    has `ClashWeapon` / `ClashJumpAttack`, weapons meeting.) The arena's sprint hint refers to it. About 210 KB of new or changed duel code.
+
+6. **"Bonus content" menu: start the Epilogue from the base game (user request).** The mod must not replace the normal game:
+   today `scimitar.ini` (`/world:DLCWorld`) makes the exe boot straight into the Epilogue.
+   Wanted, as on the Xbox (described by the user): main menu gets a new entry "Bonus content" above "Extras" -> "Bonus content"
+   screen listing the available DLCs (only the Epilogue was released) -> selecting it opens a pop-up "Select between the two
+   following options, or press (button) to cancel." -> "New game" or "Load game".
+   Facts found:
+   - The title update has the texts in all its languages, as UTF-16BE strings in `out/x360/tu.pe`: "Bonus content" 0x82030558,
+     "Select between the two following options, or press " 0x82030440 + " to cancel." 0x820304A8 (other languages just
+     before them). `tools/gen_dlc_strings.py` shows how such strings were extracted.
+   - The PC menu data already contains a "Bonus content" text: `DataPC.forge` / Game Bootstrap / object 9F4EC01F.
+   - The PC exe has `DownloadableContentMenuHandler_m` (string 0xD5C050, one pointer to it at 0xE74030); the 360 disc exe has it
+     too (0x82048F48), the title update has a changed copy (0x8204D37C).
+   Not known yet: whether the PC handler does anything or its screen is complete; how the TU shows the entry; how the TU
+   switches from the menu to DLCWorld; whether the base game and Epilogue saves share one Load list on the 360.
+   Work: (a) reach the dormant screen on PC; (b) load DLCWorld from the menu without the command line, and return to the
+   base game afterwards; (c) make every DLL hook depend on "Epilogue is running" instead of the command line, and check that
+   the base game (new game, load, saves, area names, hints) is unaffected with the mod installed; (d) drop the scimitar.ini
+   step from `tools/install_pc.py`, keeping it as a test option because `pctest` relies on it.
 
 ## Also open
 Per-difficulty duel data (`DLCBehaviorAddon` 826c0780, `GoDuelDataAddon`), `DLC_TUT_MK_WEAK` hint (text, no known trigger),
