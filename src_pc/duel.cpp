@@ -414,7 +414,7 @@ void DuelLogTick() {
   ULONGLONG t = GetTickCount64();
   if (h == last && t - lastT < 2000) return;
   float dx = *(float*)(e + 0x40) - *(float*)(p + 0x40), dy = *(float*)(e + 0x44) - *(float*)(p + 0x44);
-  Log("test: enemy health %d%% (%p vt %p) pos %.1f %.1f dist2 %.1f", h, hp, *hp, *(float*)(e + 0x40), *(float*)(e + 0x44), dx * dx + dy * dy);
+  Log("test: enemy health %d%% %d/%d (%p vt %p) pos %.1f %.1f dist2 %.1f", h, HpGet(hp, 2), HpGet(hp, 4), hp, *hp, *(float*)(e + 0x40), *(float*)(e + 0x44), dx * dx + dy * dy);
   last = h;
   lastT = t;
 }
