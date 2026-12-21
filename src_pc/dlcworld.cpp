@@ -413,7 +413,8 @@ void __fastcall LoadDoneHook(uint8_t* pregame, void*, uint32_t* res) {
 }
 
 void TryNewGame() {
-  if (!g_startDone || g_newGameDone) return;
+  static const bool manual = GetEnvironmentVariableA("REPOP_MANUAL_MENU", nullptr, 0) != 0;  // test: drive the menus by clicks
+  if (!g_startDone || g_newGameDone || manual) return;
   if (++g_newGameFrames % 30) return;
   auto find = (FindMenuFn)Sym("MenuFindHandler");
   uint8_t* pregame = find(nullptr, kPreGameMenuClass);
