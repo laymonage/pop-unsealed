@@ -14,6 +14,7 @@
 #include "patch.h"
 #include "streams.h"
 #include "duel.h"
+#include "energize.h"
 #include <windows.h>
 #include <cstring>
 #include <cstdlib>
@@ -461,6 +462,7 @@ int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
   TryStartDlc();
   TryNewGame();
   DuelTick();
+  EnergizeTick();
   return g_peek(msg, wnd, a, b, c);
 }
 

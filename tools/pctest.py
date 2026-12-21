@@ -17,6 +17,8 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   spawners (duel.cpp), to test unloading.  Fresco message: see notes/playtest4_handoff.md.
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
+  --docs DIR: the game uses DIR instead of the Documents folder (put a copy of "Documents\\Prince of Persia" in it), so a run that
+  autosaves does not touch the real saves.
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
@@ -47,6 +49,9 @@ if "--until" in sys.argv: args.remove(sys.argv[sys.argv.index("--until") + 1])
 if "--click" in sys.argv:
     args.remove(sys.argv[sys.argv.index("--click") + 1]); args.remove(sys.argv[sys.argv.index("--click") + 2])
 if "--src" in sys.argv: args.remove(SRC)
+if "--docs" in sys.argv:
+    v = sys.argv[sys.argv.index("--docs") + 1]; args.remove(v)
+    os.environ["REPOP_TEST_DOCS"] = os.path.abspath(v); assert os.path.isdir(os.path.join(v, "Prince of Persia"))
 SHOTS = []  # --shots "T,T,..": save the screen to out/pctest/shot_<T>.png at T seconds
 if "--shots" in sys.argv:
     v = sys.argv[sys.argv.index("--shots") + 1]; args.remove(v)

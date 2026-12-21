@@ -77,5 +77,19 @@
  "ShaderMap_Commit": "0x4CCED0",
  "PtrArray_Add": "0x430A70",
  "TutorialInfo_Ctor": "0x7ACFB0",
- "TutorialMenu_Show": "0x7BC370"
+ "TutorialMenu_Show": "0x7BC370",
+ "PowersMgr_Register": "0x6F0240",
+ "Plate_Launch": "0x5CB1E0",
+ "FX_Play": "0x7EE470",
+ "FX_Stop": "0x7EE500",
+ "Entity_GetActor": "0x86A820",
+ "Actor_MoveMode": "0x9D3770",
+ "PopGamePlayMgr_Get": "0x6C83E0",
+ "PowersMgr_Get": "0x6CAE20",
+ "Power_SetEnabled": "0x68E1B0",
+ "PowersMgr_SetEnabled": "0x6E5E40",
+ "TrapsMgr_Get": "0x7A1E10",
+ "Trap_SetEnabled": "0x7B0350",
+ "TrapsMgr_SetEnabled": "0x7AC6B0",
+ "AchievementSeed_Fire": "0xA0E060"
 }

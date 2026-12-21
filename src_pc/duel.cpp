@@ -263,7 +263,7 @@ void __fastcall NpcSpawnedHook(uint8_t* mgr, void*, void* ev) {
 // ---- Test only: REPOP_TEST_SPEED=N runs the game clock N times faster from the Prince's first frame to the duel start ----
 typedef BOOL(WINAPI* QpcFn)(LARGE_INTEGER*);
 QpcFn g_qpc;
-int g_speedMax, g_speed = 1;
+int g_speedMax, g_speed = 1, g_speedSecs;  // REPOP_TEST_SPEEDSECS=N: only for the first N seconds
 CRITICAL_SECTION g_qpcLock;
 LONGLONG g_qpcReal, g_qpcScaled;
 BOOL WINAPI QpcHook(LARGE_INTEGER* out) {
@@ -283,6 +283,7 @@ void SpeedInit() {
   char v[16];
   uint32_t n = GetEnvironmentVariableA("REPOP_TEST_SPEED", v, sizeof v);
   if (!n || n >= sizeof v || (g_speedMax = atoi(v)) < 2) { g_speedMax = 0; return; }
+  if (GetEnvironmentVariableA("REPOP_TEST_SPEEDSECS", v, sizeof v)) g_speedSecs = atoi(v);
   InitializeCriticalSection(&g_qpcLock);
   g_qpc = QueryPerformanceCounter;
   Log("test: REPOP_TEST_SPEED=%d %s", g_speedMax, HookIat("KERNEL32.dll", "QueryPerformanceCounter", (void*)&QpcHook, nullptr) ? "ok" : "FAILED");
@@ -320,7 +321,7 @@ void TeleportTick() {
     Log("test: Prince %p at %.2f %.2f %.2f", prince, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
   }
   ULONGLONG ms = GetTickCount64() - g_tele.t0;
-  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 ? 1 : g_speedMax;
+  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 || (g_speedSecs && ms > g_speedSecs * 1000ull) ? 1 : g_speedMax;
   static ULONGLONG lastLog;
   if (ms - lastLog > 1000) {
     lastLog = ms;

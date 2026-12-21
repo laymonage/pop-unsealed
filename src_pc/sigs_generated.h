@@ -108,6 +108,20 @@ static const SigDef kSigs[] = {
     { "PtrArray_Add", "8D 4E 50 89 7C 24 14 E8 ?? ?? ?? ??", 3, 7 },
     { "TutorialInfo_Ctor", "53 56 33 DB 53 8B F1 53", 0, 0 },
     { "TutorialMenu_Show", "51 53 55 8B E9 56 8D 5D 64", 0, 0 },
+    { "PowersMgr_Register", "55 56 8B F1 57 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 6C 24 14", 0, -1 },
+    { "Plate_Launch", "51 55 56 8B F1 8B 46 60", 0, 0 },
+    { "FX_Play", "8B 54 24 0C 85 D2 74 05", 0, 0 },
+    { "FX_Stop", "8B 44 24 08 85 C0 56 57 74 05", 0, 0 },
+    { "Entity_GetActor", "56 8B F1 80 BE F5 00 00 00 FE", 0, 0 },
+    { "Actor_MoveMode", "8B 44 24 04 69 C0 B8 00 00 00 8D 4C 08 44", 0, 0 },
+    { "PopGamePlayMgr_Get", "E8 ?? ?? ?? ?? 85 C0 74 41 56 57 68 2A 6A A5 C3", 0, 0 },
+    { "PowersMgr_Get", "8B 44 24 04 85 C0 75 09 E8 ?? ?? ?? ?? 85 C0 74 41 56 57 68 B5 B4 90 E8", 0, 0 },
+    { "Power_SetEnabled", "8B 5C 24 08 56 8B F1 38 5E 18", 0, -1 },
+    { "PowersMgr_SetEnabled", "83 EC 10 57 8B F9 8D 4C 24 04", 0, 0 },
+    { "TrapsMgr_Get", "8B 44 24 04 85 C0 75 09 E8 ?? ?? ?? ?? 85 C0 74 41 56 57 68 9D B5 4A A6", 0, 0 },
+    { "Trap_SetEnabled", "53 8B 5C 24 08 55 8B E9 80 7D 0A 00", 0, 0 },
+    { "TrapsMgr_SetEnabled", "51 56 57 8B F9 8B 47 1C", 0, 0 },
+    { "AchievementSeed_Fire", "56 8B F1 8B 46 2C F7 40 08 00 00 00 10", 0, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -127,11 +141,14 @@ static const SigDef kSigs[] = {
     { "g_NameMap", "8D 58 04 8D 4E 08 51 8B 0D ?? ?? ?? ??", 1, 9 },
     { "g_OasisMgr", "8B 0D ?? ?? ?? ?? 85 C9 8B 74 24 20", 1, 2 },
     { "g_DuelMgrPtr", "0D ?? ?? ?? ?? 8B 71 24 80 7E 10 00", 1, 1 },
+    { "g_PrincePtr", "A1 ?? ?? ?? ?? 8B 40 10 81 EC 88 00 00 00", 1, 1 },
+    { "g_ElikaPtr", "C6 86 29 05 00 00 01 8B 0D ?? ?? ?? ??", 1, 9 },
+    { "g_GameClock", "74 3C 8B 0D ?? ?? ?? ?? 89 8E 80 06 00 00", 1, 4 },
     { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
     { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
     { "g_ShaderMgrPtr", "0D ?? ?? ?? ?? 6A 00 83 C6 10 56 50", 1, 1 },
 };
-static const int kSigCount = 121;
+static const int kSigCount = 138;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -233,6 +250,20 @@ static const int kSigCount = 121;
 // PtrArray_Add                       0x430a70    0x863540
 // TutorialInfo_Ctor                  0x7acfb0    0x7acba0
 // TutorialMenu_Show                  0x7bc370    0x7bbdf0
+// PowersMgr_Register                 0x6f0240    0x6efbe0
+// Plate_Launch                       0x5cb1e0    0x5cad70
+// FX_Play                            0x7ee470    0x7ee050
+// FX_Stop                            0x7ee500    0x7ee0e0
+// Entity_GetActor                    0x86a820    0x86a910
+// Actor_MoveMode                     0x9d3770    0x9d3500
+// PopGamePlayMgr_Get                 0x6c83e0    0x6c79a0
+// PowersMgr_Get                      0x6cae20    0x6ca3e0
+// Power_SetEnabled                   0x68e1b0    0x68dbd0
+// PowersMgr_SetEnabled               0x6e5e40    0x6e5840
+// TrapsMgr_Get                       0x7a1e10    0x7a1ab0
+// Trap_SetEnabled                    0x7b0350    0x7b0030
+// TrapsMgr_SetEnabled                0x7ac6b0    0x7ac250
+// AchievementSeed_Fire               0xa0e060    0xa0dd50
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
@@ -252,6 +283,9 @@ static const int kSigCount = 121;
 // g_NameMap                          0xf0e83c    0xf0e83c
 // g_OasisMgr                         0xf3827c    0xf3827c
 // g_DuelMgrPtr                       0xf38130    0xf38130
+// g_PrincePtr                        0xf37f34    0xf37f34
+// g_ElikaPtr                         0xf37f38    0xf37f38
+// g_GameClock                        0xf33318    0xf33318
 // g_SaveMgrPtr                       0xf0e85c    0xf0e85c
 // g_OnDemandMgrPtr                   0xf0e82c    0xf0e82c
 // g_ShaderMgrPtr                     0xf2f2e8    0xf2f2e8
