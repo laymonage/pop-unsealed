@@ -291,6 +291,13 @@ void TeleportInit() {
   g_tele.on = sscanf(v, "%f:%f,%f,%f", &g_tele.t, &g_tele.pos[0], &g_tele.pos[1], &g_tele.pos[2]) == 4;
   Log("test: REPOP_TEST_TELEPORT=%s (%s)", v, g_tele.on ? "on" : "bad value");
 }
+void* MoveEntity(void* e, const float* p) {
+  typedef void(__thiscall* SetPosFn)(void*, const float*);
+  void* phys = ((SlotFn)Sym("Entity_GetPhysComp"))(e);  // same two calls as SetPosClip (0x7C4370), mode 2
+  if (phys) ((SetPosFn)Sym("PhysComp_SetPosition"))(phys, p);
+  ((SetPosFn)Sym("Entity_SetPosition"))(e, p);
+  return phys;
+}
 void TeleportTick() {
   if (!g_tele.on) return;
   uint8_t* m = DuelMgr();
@@ -310,10 +317,7 @@ void TeleportTick() {
   if (g_tele.done || ms < (ULONGLONG)(g_tele.t * 1000)) return;
   g_tele.done = true;
   alignas(16) float p[4] = {g_tele.pos[0], g_tele.pos[1], g_tele.pos[2], 1.0f};
-  typedef void(__thiscall* SetPosFn)(void*, const float*);
-  void* phys = ((SlotFn)Sym("Entity_GetPhysComp"))(prince);  // same two calls as SetPosClip (0x7C4370), mode 2
-  if (phys) ((SetPosFn)Sym("PhysComp_SetPosition"))(phys, p);
-  ((SetPosFn)Sym("Entity_SetPosition"))(prince, p);
+  void* phys = MoveEntity(prince, p);
   Log("test: teleported Prince (phys %p) to %.2f %.2f %.2f", phys, p[0], p[1], p[2]);
 }
 
@@ -440,7 +444,7 @@ void __fastcall SendEventHook(uint8_t* ev, void*, void* target) {
     Log("test: duel event %d (%g, %d) -> %s, Prince attack %08x stance %d damage type %d", t, *(float*)(ev + 0x18), *(int*)(ev + 0x1c),
         target == SlotObj(m + 0x2a0) ? "enemy" : target == SlotObj(m + 0x40) ? "Prince" : ClassOf(target),
         atk ? *(uint32_t*)(atk + 0x18) : 0, atk ? *(int*)(atk + 0x1c) : 0, atk ? *(int*)(atk + 0x34) : 0);
-    if (t == 48 || t == 52) {
+    if (t == 40 || t == 48 || t == 52) {
       char buf[200] = ""; int n = 0, k = 0;
       Section text = ExeSection(".text");
       auto* sp = (uint32_t*)&target;
@@ -483,10 +487,28 @@ void DuelLogTick() {
   lastT = t;
 }
 
+// Test only: REPOP_TEST_GOTOELIKA=seconds: that long after the duel starts, move the Prince 1 m from Elika (mgr+0x500), once.
+float g_gotoElika;
+void GotoElikaTick() {
+  static ULONGLONG t0;
+  uint8_t* m = DuelMgr();
+  if (g_gotoElika <= 0 || !m || *(int*)(m + 0x34) != 0) return;
+  if (!t0) t0 = GetTickCount64();
+  if (GetTickCount64() - t0 < g_gotoElika * 1000) return;
+  auto *e = (uint8_t*)SlotObj(m + 0x500), *p = (uint8_t*)SlotObj(m + 0x40);
+  if (!e || !p) return;
+  g_gotoElika = 0;
+  auto *a = (float*)(e + 0x40), *b = (float*)(p + 0x40);
+  Log("test: Elika at %.1f %.1f %.1f, Prince at %.1f %.1f %.1f: moving him to her", a[0], a[1], a[2], b[0], b[1], b[2]);
+  alignas(16) float q[4] = {a[0] + 1, a[1], a[2] + 0.1f, 1};
+  MoveEntity(p, q);
+}
+
 }  // namespace
 
 void DuelTick() {
   TeleportTick();
+  GotoElikaTick();
   if (g_duelLog) DuelLogTick();
   if (g_testElikaUp && DuelMgr()) DuelMgr()[0x79e] = 0;  // "sidekick starts knocked down" (event +0x31), read by 0x82CE50
   if (++g_tick % 60) return;
@@ -516,6 +538,7 @@ void InstallDuelHooks() {
   g_duelLog = GetEnvironmentVariableA("REPOP_TEST_DUELLOG", nullptr, 0) != 0;
   g_testElikaUp = GetEnvironmentVariableA("REPOP_TEST_ELIKAUP", nullptr, 0) != 0;
   char dmg[16];
+  if (GetEnvironmentVariableA("REPOP_TEST_GOTOELIKA", dmg, sizeof dmg)) g_gotoElika = (float)atof(dmg);
   if (g_duelLog) {
     g_sendEvent = (SendEventFn)Detour(Sym("Event_Send"), (void*)&SendEventHook, 7, nullptr);
     g_setAttitude = (SetAttitudeFn)Detour(Sym("DuelGoal_SetAttitude"), (void*)&SetAttitudeHook, 6, nullptr);
