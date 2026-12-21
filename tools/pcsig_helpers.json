@@ -65,5 +65,11 @@
  "PhysComp_SetPosition": "0x799ff0",
  "Entity_GetBehavior": "0x86a820",
  "Event_Send": "0x847690",
- "DuelGoal_SetAttitude": "0x80fd70"
+ "DuelGoal_SetAttitude": "0x80fd70",
+ "Spawner_Tick": "0x944840",
+ "SpawnerList_Add": "0x87C100",
+ "PreGame_EnterGame": "0x6F25B0",
+ "GameMgr_AreaCode": "0x6D5790",
+ "CurrentAreaCode": "0x6D5C40",
+ "AString_Assign": "0x4048C0"
 }
