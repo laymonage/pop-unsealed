@@ -202,6 +202,28 @@ const wchar_t* EpilogueWord() {
   return L"Epilogue";
 }
 
+// Area id (+0x14C) -> area code (std "TL"-like short code) of the current position; used for the names of saves. The PC
+// code only knows the base game's areas and falls back to the code of the world ("X00" for the Epilogue). The title
+// update (0x82659E58) adds this table.
+typedef void(__thiscall* AreaCodeFn)(void* self, char** out);
+typedef void(__thiscall* AStrAssignFn)(char** slot, const char* s);
+AreaCodeFn g_areaCode;
+void __fastcall AreaCodeHook(uint8_t* self, void*, char** out) {
+  static const uint32_t kAreas[11] = {0x60ae0015, 0x60ae0021, 0x60ae0026, 0x60ae002b, 0x60ae0030, 0x60ae0035,
+                                      0x60ae003a, 0x60ae003f, 0x60ae0044, 0x60ae0049, 0x60ae004e};
+  uint32_t area = *(uint32_t*)(self + 0x14c);
+  static uint32_t last = 1;
+  if (area != last) { last = area; Log("area: id %08x, world %08x", area, *(uint32_t*)(self + 0x150)); }
+  for (int i = 0; i < 11; i++)
+    if (kAreas[i] == area) {
+      char code[8];
+      sprintf(code, "X%02X", i + 1);
+      ((AStrAssignFn)Sym("AString_Assign"))(out, code);
+      return;
+    }
+  g_areaCode(self, out);
+}
+
 void* FakeEntry(void* self, uint32_t hash, const wchar_t* text) {
   if (!g_fakeReady) {
     uint32_t k[2] = {kNameDomain, 0x138e3c0c};  // "Pause menu": a live entry to clone (vtable and layout)
@@ -320,6 +342,11 @@ DWORD WINAPI SelfTest(void* arg) {
     const wchar_t* w = !o ? L"(null)" : *(uint32_t*)(o + 0x20) >= 8 ? *(const wchar_t**)(o + 0xC) : (const wchar_t*)(o + 0xC);
     Log("selftest: tutorial %s -> %p '%ls'", nm, e, w);
   }
+  {
+    char* code = nullptr;  // leaked, test only
+    ((void(__stdcall*)(char**))Sym("CurrentAreaCode"))(&code);
+    Log("selftest: current area code '%s'", code ? code : "(null)");
+  }
   for (uint32_t id : {100179u, 101453u, 25u, 99999999u}) {
     wchar_t* slot = nullptr;
     GetStringHook(*(void**)Sym("g_LocMgr"), nullptr, id, &slot);
@@ -339,6 +366,8 @@ void InstallLocHooks() {
   g_nameFind = (NameFindFn)Detour(Sym("NameMapFind"), (void*)&NameFindHook, 6, nullptr);
   g_getString = (GetStringFn)Detour(Sym("LocMgr_GetString"), (void*)&GetStringHook, 11, nullptr);
   g_oasis = (OasisFindFn)Detour(Sym("OasisMgr_Find"), (void*)&OasisHook, 5, nullptr);
+  g_areaCode = (AreaCodeFn)Detour(Sym("GameMgr_AreaCode"), (void*)&AreaCodeHook, 9, nullptr);
+  if (!g_areaCode) Log("loc: area code hook FAILED");
   InitializeCriticalSection(&g_dlcCs);
   for (int i = 0; i < 12; i++) {
     char code[8];

@@ -39,3 +39,9 @@
 `DLC_DIVISION_*` (13..23) are the area names: ENTRANCE, ALLEYWAY, WATERTANK, CHIMNEY, HAMMAM, AVENUE, GARDEN, TUNNEL,
 TOMB, PROMENADE, BALLROOM. The TU code `0x82659E58` maps area ids 0x60AE0015 + {0,0xC,0x11,...} to "X01".."X0B" in the
 same order; the assignment X0n -> n-th division is **inferred from that order**, not read from code.
+
+## Area codes (save names)
+The PC area code function (`GameMgr_AreaCode` 0x6D5790, area id at +0x14C, world id at +0x150) lacks the title update's
+table (0x82659E58), so every Epilogue save got the world's code "X00". `AreaCodeHook` in loc.cpp adds it: 60AE0015, 21, 26,
+2B, 30, 35, 3A, 3F, 44, 49, 4E -> X01..X0B. Checked in game: the entrance corridor reports 60AE0015 -> X01 -> "Entrance".
+The area names follow the mission order DLC_01..DLC_11. Saves made earlier keep X00 = "Epilogue".

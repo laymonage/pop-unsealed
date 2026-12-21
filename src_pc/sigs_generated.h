@@ -93,6 +93,9 @@ static const SigDef kSigs[] = {
     { "Spawner_Tick", "83 EC 08 56 8B F1 F7 46 14 FF 3F 00 00", 0, 0 },
     { "SpawnerList_Add", "8B 48 74 8B 49 08 56 E8 ?? ?? ?? ?? 8B 16", 3, 7 },
     { "PreGame_EnterGame", "A1 ?? ?? ?? ?? 53 55 56 57 33 DB 53", 0, 0 },
+    { "GameMgr_AreaCode", "53 8B D9 8B 83 50 01 00 00 85 C0", 0, 0 },
+    { "CurrentAreaCode", "56 E8 ?? ?? ?? ?? 85 C0 8B 74 24 08", 0, 0 },
+    { "AString_Assign", "53 56 8B D9 8B 33 85 F6", 0, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -115,7 +118,7 @@ static const SigDef kSigs[] = {
     { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
     { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
 };
-static const int kSigCount = 105;
+static const int kSigCount = 108;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -202,6 +205,9 @@ static const int kSigCount = 105;
 // Spawner_Tick                       0x944840    0x944690
 // SpawnerList_Add                    0x87c100    0x87c190
 // PreGame_EnterGame                  0x6f25b0    0x6f1ee0
+// GameMgr_AreaCode                   0x6d5790    0x6d4eb0
+// CurrentAreaCode                    0x6d5c40    0x6d5360
+// AString_Assign                     0x4048c0    0x4048a0
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
