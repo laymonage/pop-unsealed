@@ -153,3 +153,22 @@ See `epilogue_hints.md`, `pc_engine_map.md`, `dlc_class_serialize.md`.
 - Test: `bash out/pctest/run_plate.sh 66 "54,64" --combo "44-60:0x57+0x20*0.8 0x45 0x45 ..."` (about 40 x `0x45`), with a copy of the save folder in
   `out/pctest/docs` (`--docs`). `REPOP_TEST_SPEEDSECS=N` limits the speed-up to the first N seconds. Prefix `G=` (empty) for Steam.
 - Next: finding 4 (font glyphs), then 6 ("Bonus content" menu).
+
+## 7th play-through (2026-12-21, Steam): goo is a black square, crash when dropping below the Hammam - fixed in the converter
+
+Confirmed by the user: Energize plates work; saving and loading work. Logs and saves: `out/pctest/user_run7_20261221/`.
+
+- Crash: going down from the Hammam loads DLC_07 Garden. Two of its objects were traced as byte arrays and stayed big-endian:
+  - CompiledGrassPattern (in GrassPattern 0xDE0FC01F): `CreateVertexBuffer` got a garbage size (crash at Steam 0x490F0B). Plain u32 swap,
+    handler `grass_pattern` in `tools/convert_handlers.py`.
+  - CompiledGrassInstance (in 5 Garden entities and 1 Ballroom entity): a garbage count overflowed an array of 0x100-byte elements (Steam 0x4DD420,
+    crash in the element constructor). The 360 data has quads, the PC triangles, so the blob grows; `convert_grass_instance`, checked on 4 base-game
+    pairs (LR3, HC6): same length, layout matches.
+- Goo: OB6_GOO_ChallengeGooRising (Mesh 0x2DC38000, Entity 0x2C524A8B) stayed big-endian: `split_compiled_meshes` and `swap16_blob_runs`. Checked on the
+  base twins (OB6_NaturalBowl_LU): 36 and 16 bytes differ, no other object gets worse.
+- Tests (GOG, `out/pctest/docs` copy of the 20h36 Hammam save, teleport to 260.8, 65.25, -124.6): the Garden and then the Tunnel load, no crash.
+  Not seen on screen: the goo (the plate save's cutscene moves the Prince back; the later save has it lowered) and the grass (teleporting deeper
+  leaves the streamed area).
+- Not tested by the user yet: a wall staying while you're on it, the early areas on a new game.
+- `LogAddressSpace` (`src_pc/diag.cpp`) logs free address space before the DLC entry and at a crash: about 1 GB free when the Garden loads, so memory
+  was not the cause.

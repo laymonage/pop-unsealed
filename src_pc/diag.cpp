@@ -114,6 +114,7 @@ LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
       }
     } __except (EXCEPTION_EXECUTE_HANDLER) { Log("  MESHFILL dump failed"); }
   }
+  LogAddressSpace("  at the crash");
   for (int i = 0; i < 24; i += 8)
     Log("  stack+%02x: %08x %08x %08x %08x %08x %08x %08x %08x", i * 4, sp[i], sp[i + 1], sp[i + 2], sp[i + 3],
         sp[i + 4], sp[i + 5], sp[i + 6], sp[i + 7]);
@@ -274,4 +275,15 @@ void InstallDiag() {
     Log("object trace -> %s (%s)", path, g_objTrace && g_readTramp[0] && g_readTramp[1] ? "ok" : "FAILED");
   }
   Log("diag installed (CreateObject hook %s)", g_createTramp ? "ok" : "FAILED");
+}
+
+void LogAddressSpace(const char* tag) {
+  size_t total = 0, largest = 0;
+  MEMORY_BASIC_INFORMATION m;
+  for (uintptr_t a = 0x10000; a < 0x80000000 && VirtualQuery((void*)a, &m, sizeof m); a = (uintptr_t)m.BaseAddress + m.RegionSize)
+    if (m.State == MEM_FREE) {
+      total += m.RegionSize;
+      if (m.RegionSize > largest) largest = m.RegionSize;
+    }
+  Log("%s: address space free %u MB, largest block %u MB", tag, (unsigned)(total >> 20), (unsigned)(largest >> 20));
 }

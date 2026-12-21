@@ -181,6 +181,13 @@ def compiled_mesh(blob):
     return bytes(out)
 
 
+def blob_handled(body, p, n):
+    """True for a blob run that convert_blobs converts (a known embedded class, or CompiledMeshInstance data)."""
+    if p >= 24 and be32(body, p - 24) == 0x4368101B and be32(body, p - 20) == n + 16 and be32(body, p - 8) == n:
+        return True
+    return p >= 8 and be32(body, p - 8) in BLOB_HANDLERS and be32(body, p - 4) == n
+
+
 def convert_blobs(conv, cid, body, out: bytearray, m):
     """Convert embedded Compiled* blobs in place; returns bytes left unconverted."""
     left = 0
@@ -202,6 +209,137 @@ def convert_blobs(conv, cid, body, out: bytearray, m):
         out[p:p + n] = fn(body[p:p + n])
         conv.stats[f"blob_{inner:#010x}"] += 1
     return left
+
+
+# ---------------------------------------------------------------- grass
+
+GRASSPATTERN, COMPILED_GRASS = 0xBDD96F63, 0x2E8A24B5
+ENTITY = 0x0984415E
+PLATFORM_MARKER = (7776, 32)  # u32 after a u32 1 at the end of the body: 360 value -> PC value (as TextureMap, Mesh)
+
+
+@handler(GRASSPATTERN)
+def grass_pattern(conv, oid, body, m):
+    """GrassPattern: the tracer saw the embedded CompiledGrassPattern as a byte array (u32 class id, u32 size, then size
+    bytes): u32 1, u32 n, u32 d, u32 12, u32 4nd, u32 4nd, then n vertices of d u32s (floats and one packed colour, so a
+    u32 swap). The PC reads the same layout (0x490E70 copies 4nd bytes into a vertex buffer); left big-endian, the size
+    is garbage and loading DLC_07 crashed. The body ends with u32 1, u32 7776 -> 1, 32 as in the base game's grass."""
+    out = swap_runs(body, m)
+    for p, w, k, n in runs(m):
+        if w != 1 or n < 24 or p < 8 or be32(body, p - 8) != COMPILED_GRASS or be32(body, p - 4) != n:
+            continue
+        ver, cnt, dw, x, size, size2 = struct.unpack_from(">6I", body, p)
+        if ver != 1 or size != size2 or size != 4 * cnt * dw or n != 24 + size:
+            raise ValueError(f"{oid:#x}: CompiledGrassPattern header {ver, cnt, dw, x, size, size2} for {n} bytes")
+        out[p:p + n] = swap32(body[p:p + n])
+        conv.stats["blob_compiled_grass"] += 1
+    if len(out) >= 8 and struct.unpack_from("<II", out, len(out) - 8) == (1, PLATFORM_MARKER[0]):
+        struct.pack_into("<I", out, len(out) - 4, PLATFORM_MARKER[1])
+    return bytes(out), m
+
+
+COMPILED_GRASS_INSTANCE = 0xF3B66E22
+
+
+def convert_grass_instance(b: bytes) -> bytes:
+    """CompiledGrassInstance (inside an Entity's GrassInstanceData), traced as a byte array:
+      u32 2, u32 nrec, u32 bytes (= blob size - 12), then nrec records:
+      112-byte header of u32/f32 (+0 a value shared by all records, +12 a marker shared too, +16 index bytes),
+      vertices {u32, 2 x f16, u32 packed colour}, then 16-bit indices.
+    The 360 draws quads; the PC gets triangles (q3, q1, q2, q3, q0, q1), so the index bytes grow by half. Checked on 4
+    base-game pairs (LR3, HC6): same length; left are a float per record header (+8, a bound, within 0.5%) and 20% of
+    the f16 pairs, which the PC cooked differently (e.g. 0.64, 0.32 vs 0.36, 0.71) - kept from the 360."""
+    ver, nrec, nbytes, first = struct.unpack_from(">4I", b, 0)
+    if ver != 2 or nbytes != len(b) - 12 or nrec == 0:
+        raise ValueError(f"CompiledGrassInstance header {ver, nrec, nbytes} for {len(b)} bytes")
+    starts, p = [], 12
+    for r in range(nrec):
+        starts.append(p)
+        if r + 1 < nrec:  # the next record starts with the same first word and has the same marker at +12
+            q = p + 112
+            while q + 16 <= len(b) and not (be32(b, q) == first and be32(b, q + 12) == be32(b, p + 12)):
+                q += 4
+            p = q
+    starts.append(len(b))
+    out = bytearray(struct.pack("<3I", ver, nrec, 0))
+    for r in range(nrec):
+        s, e = starts[r], starts[r + 1]
+        ib = be32(b, s + 16)
+        vs, ve = s + 112, e - ib
+        if ve < vs or (ve - vs) % 12 or ib % 8:
+            raise ValueError(f"CompiledGrassInstance record {r}: {ve - vs} vertex bytes, {ib} index bytes")
+        head = bytearray(swap32(b[s:vs]))
+        struct.pack_into("<I", head, 16, ib * 3 // 2)
+        out += head
+        for v in range(vs, ve, 12):
+            out += b[v:v + 4][::-1] + b[v + 4:v + 6][::-1] + b[v + 6:v + 8][::-1] + b[v + 8:v + 12][::-1]
+        idx = struct.unpack_from(">%dH" % (ib // 2), b, ve)
+        tri = []
+        for i in range(0, len(idx), 4):
+            q = idx[i:i + 4]
+            tri += (q[3], q[1], q[2], q[3], q[0], q[1])
+        out += struct.pack("<%dH" % len(tri), *tri)
+    struct.pack_into("<I", out, 8, len(out) - 12)
+    return bytes(out)
+
+
+def grass_instances(conv, body, out: bytearray, m) -> bytearray:
+    """Entity: converts each CompiledGrassInstance byte array (u32 class id, u32 size before it; the size is rewritten)
+    and the platform marker after it (u32 2, u32 7776 -> 2, 32, as in the base game). Offsets after the first one move,
+    so this runs last."""
+    found = [(p, n) for p, w, k, n in runs(m)
+             if w == 1 and n >= 16 and p >= 8 and be32(body, p - 8) == COMPILED_GRASS_INSTANCE and be32(body, p - 4) == n]
+    for p, n in reversed(found):
+        new = convert_grass_instance(body[p:p + n])
+        tail = out[p + n:]
+        if len(tail) >= 8 and struct.unpack_from("<II", tail) == (2, PLATFORM_MARKER[0]):
+            struct.pack_into("<I", tail, 4, PLATFORM_MARKER[1])
+        out = out[:p - 4] + struct.pack("<I", len(new)) + new + tail
+        conv.stats["blob_compiled_grass_instance"] += 1
+    return out
+
+
+# ---------------------------------------------------------------- goo
+
+# The Hammam's rising goo (copies of the base game's OB6_NaturalBowl_LU objects: same ids and layout, other contents) was
+# traced as thousands of small reads, so its data was left big-endian and the goo rendered as a black square.
+# Mesh: one CompiledMesh fills the body, but the map splits it, so convert_blobs never sees it; split_compiled_meshes
+# applies compiled_mesh to it. Checked on the base copy: 181,796 -> 36 differing bytes, all in the trailer, which differs
+# in most converted meshes.
+# Entity: the leftover runs hold 16-bit data, often starting at odd offsets: every 16-bit word at an even offset that
+# touches one is swapped, and so are 4-byte runs read as u32 between two of them. Base copy: 19,578 -> 16 differing bytes
+# (a 64-bit field and a hash). The rule does not fit the other leftover blobs, so it is limited to this object.
+U16_BLOB_OBJECTS = {0x2C524A8B: "OB6_GOO_ChallengeGooRising (Entity)"}
+MESH = 0x415D9568
+
+
+def swap16_blob_runs(body, out: bytearray, m) -> int:
+    """Applies the Entity rule above in place; returns the number of blob bytes it covered."""
+    r = list(runs(m))
+    done = 0
+    for i, (p, w, k, n) in enumerate(r):
+        island = (w == 4 and n == 4 and 0 < i < len(r) - 1 and r[i - 1][1] == BLOB and r[i + 1][1] == BLOB)
+        if (w != BLOB or blob_handled(body, p, n)) and not island:
+            continue
+        for q in range(p & ~1, min((p + n + 1) & ~1, len(body) & ~1)):
+            out[q] = body[q ^ 1]
+        done += n if w == BLOB else 0
+    return done
+
+
+def split_compiled_meshes(body, out: bytearray, m) -> int:
+    """Mesh: converts an embedded CompiledMesh whose map is split into many runs (see above); returns its size, 0 if none."""
+    blobs = {(p, n) for p, w, k, n in runs(m) if w == BLOB}
+    for p in range(0, len(body) - 8, 4):
+        if be32(body, p) != 0xFC9E1595:
+            continue
+        n = be32(body, p + 4)
+        q = p + 8
+        if q + n > len(body) or (q, n) in blobs or not any(q <= s < q + n for s, _ in blobs):  # (q, n): convert_blobs did it
+            continue
+        out[q:q + n] = compiled_mesh(body[q:q + n])
+        return n
+    return 0
 
 
 # ---------------------------------------------------------------- baked geometry blob (EnvironmentMesh, ...)
