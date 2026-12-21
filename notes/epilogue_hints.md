@@ -45,3 +45,7 @@ The PC area code function (`GameMgr_AreaCode` 0x6D5790, area id at +0x14C, world
 table (0x82659E58), so every Epilogue save got the world's code "X00". `AreaCodeHook` in loc.cpp adds it: 60AE0015, 21, 26,
 2B, 30, 35, 3A, 3F, 44, 49, 4E -> X01..X0B. Checked in game: the entrance corridor reports 60AE0015 -> X01 -> "Entrance".
 The area names follow the mission order DLC_01..DLC_11. Saves made earlier keep X00 = "Epilogue".
+
+## Sprint hint in the arena (seen on Steam, 2026-12-21)
+It appears about 0.5 s after the duel starts if the player gives no input. The King stands still while it is shown (18 s
+without moving in one run); tapping SPACE dismisses it and he attacks. The "Clash Event" it promises is not ported.

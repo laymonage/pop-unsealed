@@ -312,8 +312,7 @@ void TeleportTick() {
     Log("test: Prince %p at %.2f %.2f %.2f", prince, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
   }
   ULONGLONG ms = GetTickCount64() - g_tele.t0;
-  // Normal speed from 2 s before the last stop on: a fast clock changes how the scenes and slides behind it play.
-  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 || ms + 2000 > g_tele.t[g_tele.n - 1] * 1000 ? 1 : g_speedMax;
+  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 ? 1 : g_speedMax;
   static ULONGLONG lastLog;
   if (ms - lastLog > 1000) {
     lastLog = ms;
