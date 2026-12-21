@@ -90,6 +90,9 @@ static const SigDef kSigs[] = {
     { "DuelArena_CurrentSpawner", "56 8B F1 80 7E 51 00 75 15", 0, 0 },
     { "DuelMgr_OnNPCSpawned", "53 55 8B E9 8B 85 64 07 00 00", 0, 0 },
     { "PreGame_LoadDone", "8B 44 24 04 83 EC 44 85 C0", 0, 0 },
+    { "Spawner_Tick", "83 EC 08 56 8B F1 F7 46 14 FF 3F 00 00", 0, 0 },
+    { "SpawnerList_Add", "8B 48 74 8B 49 08 56 E8 ?? ?? ?? ?? 8B 16", 3, 7 },
+    { "PreGame_EnterGame", "A1 ?? ?? ?? ?? 53 55 56 57 33 DB 53", 0, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -110,8 +113,9 @@ static const SigDef kSigs[] = {
     { "g_OasisMgr", "8B 0D ?? ?? ?? ?? 85 C9 8B 74 24 20", 1, 2 },
     { "g_DuelMgrPtr", "0D ?? ?? ?? ?? 8B 71 24 80 7E 10 00", 1, 1 },
     { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
+    { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
 };
-static const int kSigCount = 101;
+static const int kSigCount = 105;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -195,6 +199,9 @@ static const int kSigCount = 101;
 // DuelArena_CurrentSpawner           0x7195a0    0x719250
 // DuelMgr_OnNPCSpawned               0x816a40    0x8167b0
 // PreGame_LoadDone                   0x6d96c0    0x6d8e30
+// Spawner_Tick                       0x944840    0x944690
+// SpawnerList_Add                    0x87c100    0x87c190
+// PreGame_EnterGame                  0x6f25b0    0x6f1ee0
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
@@ -215,3 +222,4 @@ static const int kSigCount = 101;
 // g_OasisMgr                         0xf3827c    0xf3827c
 // g_DuelMgrPtr                       0xf38130    0xf38130
 // g_SaveMgrPtr                       0xf0e85c    0xf0e85c
+// g_OnDemandMgrPtr                   0xf0e82c    0xf0e82c

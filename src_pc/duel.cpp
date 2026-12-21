@@ -68,6 +68,8 @@ void* NPCSpawnerOf(void* entity) {
   return ((GetComponentFn)Sym("Entity_GetComponent"))(entity, d);
 }
 
+void LogSpawner(const char* tag, uint8_t* sp);
+
 void LogMgr(const char* tag) {
   uint8_t* m = DuelMgr();
   if (!m) { Log("duel %s: no manager", tag); return; }
@@ -143,7 +145,7 @@ void __fastcall RequestSpawnHook(uint8_t* sp, void*) {
   g_requestSpawn(sp);
 }
 void __fastcall ResetHook(uint8_t* sp, void*) {
-  Log("duel: NPCSpawner %08x Reset ret=%08x", ObjId(sp), (unsigned)(uintptr_t)_ReturnAddress());
+  LogSpawner("reset", sp);
   g_reset(sp);
 }
 
@@ -249,6 +251,36 @@ void __fastcall NpcSpawnedHook(uint8_t* mgr, void*, void* ev) {
   LogMgr("after");
 }
 
+// Spawner tick list (world +0x74 -> +8): a spawner spawns from its tick (0x944840) while enabled (+0xc == 0xff) and
+// pending (+0x55 & 2), automatically when +0x54 & 1, else on request (+0x58).
+struct SpawnerState { uint8_t* sp; uint8_t en, d, f54, f55; uint32_t req; void* npc; };
+SpawnerState g_spState[64];
+int g_spStates, g_spLogged;
+void LogSpawner(const char* tag, uint8_t* sp) {
+  SpawnerState n = {sp, sp[0xc], sp[0xd], (uint8_t)(sp[0x54] & 1), (uint8_t)(sp[0x55] & 2), *(uint32_t*)(sp + 0x58), SlotObj(sp + 0x5c)};  // other bits are junk
+  int i = 0;
+  while (i < g_spStates && g_spState[i].sp != sp) i++;
+  if (i == 64 || g_spLogged > 200) return;
+  bool same = i < g_spStates && !memcmp(&g_spState[i].en, &n.en, 4) && g_spState[i].req == n.req && g_spState[i].npc == n.npc;
+  if (i == g_spStates) g_spStates++;
+  g_spState[i] = n;
+  if (same && tag[0] == 't') return;
+  g_spLogged++;
+  Log("spawner %s: entity %08x (%p) enabled %02x d %02x auto %u pending %u req %u npc %p", tag, ObjId(*(void**)(sp + 8)), sp,
+      n.en, n.d, n.f54, n.f55 >> 1, n.req, n.npc);
+}
+VoidFn g_spTick;
+void __fastcall SpawnerTickHook(uint8_t* sp, void*) {
+  LogSpawner("tick", sp);
+  g_spTick(sp);
+}
+typedef void(__thiscall* ListAddFn)(void* list, uint8_t* sp);
+ListAddFn g_listAdd;
+void __fastcall SpawnerListAddHook(void* list, void*, uint8_t* sp) {
+  LogSpawner("list add", sp);
+  g_listAdd(list, sp);
+}
+
 int g_tick;
 int g_lastState = -99;
 void* g_lastArena;
@@ -286,6 +318,8 @@ void InstallDuelHooks() {
   g_requestSpawn = (VoidFn)Detour(Sym("NPCSpawner_RequestSpawn"), (void*)&RequestSpawnHook, 5, nullptr);
   g_reset = (VoidFn)Detour(Sym("NPCSpawner_Reset"), (void*)&ResetHook, 6, nullptr);
   g_npcSpawned = (NpcSpawnedFn)Detour(Sym("DuelMgr_OnNPCSpawned"), (void*)&NpcSpawnedHook, 10, nullptr);
+  g_spTick = (VoidFn)Detour(Sym("Spawner_Tick"), (void*)&SpawnerTickHook, 6, nullptr);
+  g_listAdd = (ListAddFn)Detour(Sym("SpawnerList_Add"), (void*)&SpawnerListAddHook, 10, nullptr);
   OverrideDlcVirtual("EnemySpawnEventSeed", 9, (void*)&SpawnSeedFire, nullptr);
   Log("duel hooks: %s %s %s %s %s %s %s", g_arenaEvent ? "ok" : "FAIL", g_genericSpawn ? "ok" : "FAIL",
       g_getEnemy ? "ok" : "FAIL", g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL",
