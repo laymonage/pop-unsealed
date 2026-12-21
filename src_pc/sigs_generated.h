@@ -106,6 +106,8 @@ static const SigDef kSigs[] = {
     { "ShaderMgr_AddBlob", "A1 ?? ?? ?? ?? 53 56 57 50 6A 08 6A 68", 0, 0 },
     { "ShaderMap_Commit", "83 EC 08 56 8B F1 8B 46 04 8B 0E", 0, 0 },
     { "PtrArray_Add", "8D 4E 50 89 7C 24 14 E8 ?? ?? ?? ??", 3, 7 },
+    { "TutorialInfo_Ctor", "53 56 33 DB 53 8B F1 53", 0, 0 },
+    { "TutorialMenu_Show", "51 53 55 8B E9 56 8D 5D 64", 0, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -129,7 +131,7 @@ static const SigDef kSigs[] = {
     { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
     { "g_ShaderMgrPtr", "0D ?? ?? ?? ?? 6A 00 83 C6 10 56 50", 1, 1 },
 };
-static const int kSigCount = 119;
+static const int kSigCount = 121;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -229,6 +231,8 @@ static const int kSigCount = 119;
 // ShaderMgr_AddBlob                  0x4e6cc0    0x4e6bc0
 // ShaderMap_Commit                   0x4cced0    0x4ccc70
 // PtrArray_Add                       0x430a70    0x863540
+// TutorialInfo_Ctor                  0x7acfb0    0x7acba0
+// TutorialMenu_Show                  0x7bc370    0x7bbdf0
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e

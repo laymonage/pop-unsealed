@@ -131,14 +131,20 @@ void __fastcall StopHook(void* mgr, void*) {
   g_stop(mgr);
 }
 
-constexpr int kMaxSpawners = 32;
-struct Tracked { uint8_t* sp; uint32_t count; void* npc; };
+constexpr int kMaxSpawners = 64;
+// Diagnostics: spawners that were asked for an NPC. Their level section can unload at any time, so a spawner is looked up
+// again through its entity's id before each read (reading a freed one crashed after the Water Tank fights).
+struct Tracked { uint32_t entity; uint8_t* sp; uint32_t count; void* npc; };
 Tracked g_spawners[kMaxSpawners];
 int g_spawnerCount;
+bool g_trackAll;  // REPOP_TEST_TRACKALL: track every spawner, to test unloading without a fight
 void Track(uint8_t* sp) {
   for (int i = 0; i < g_spawnerCount; i++)
     if (g_spawners[i].sp == sp) return;
-  if (g_spawnerCount < kMaxSpawners) g_spawners[g_spawnerCount++] = {sp, *(uint32_t*)(sp + 0x58), SlotObj(sp + 0x5c)};
+  void* ent = *(void**)(sp + 8);
+  uint32_t entity = ObjId(ent);
+  if (entity && NPCSpawnerOf(ent) == sp && g_spawnerCount < kMaxSpawners)
+    g_spawners[g_spawnerCount++] = {entity, sp, *(uint32_t*)(sp + 0x58), SlotObj(sp + 0x5c)};
 }
 
 void __fastcall RequestSpawnHook(uint8_t* sp, void*) {
@@ -306,7 +312,9 @@ void TeleportTick() {
   if (!g_tele.n) return;
   uint8_t* m = DuelMgr();
   auto* prince = m ? (uint8_t*)SlotObj(m + 0x40) : nullptr;
-  if (!prince || !ObjById(0x6529c01e)) return;
+  // New Game: only once the King's arena is there. With a save loaded through the menu any area will do.
+  static const bool anyArea = GetEnvironmentVariableA("REPOP_MANUAL_MENU", nullptr, 0) != 0;
+  if (!prince || !(anyArea || ObjById(0x6529c01e))) return;
   if (!g_tele.t0) {
     g_tele.t0 = GetTickCount64();
     Log("test: Prince %p at %.2f %.2f %.2f", prince, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
@@ -346,6 +354,7 @@ void LogSpawner(const char* tag, uint8_t* sp) {
 VoidFn g_spTick;
 void __fastcall SpawnerTickHook(uint8_t* sp, void*) {
   LogSpawner("tick", sp);
+  if (g_trackAll) Track(sp);
   g_spTick(sp);
 }
 typedef void(__thiscall* ListAddFn)(void* list, uint8_t* sp);
@@ -527,10 +536,15 @@ void DuelTick() {
   }
   for (int i = 0; i < g_spawnerCount; i++) {
     Tracked& t = g_spawners[i];
+    if (NPCSpawnerOf(ObjById(t.entity)) != t.sp) {
+      Log("duel: spawner of %08x unloaded", t.entity);
+      g_spawners[i--] = g_spawners[--g_spawnerCount];
+      continue;
+    }
     uint32_t c = *(uint32_t*)(t.sp + 0x58);
     void* npc = SlotObj(t.sp + 0x5c);
     if (c != t.count || npc != t.npc) {
-      Log("duel: NPCSpawner %08x count %u -> %u, npc %p -> %p (%s %08x)", ObjId(t.sp), t.count, c, t.npc, npc,
+      Log("duel: NPCSpawner of %08x count %u -> %u, npc %p -> %p (%s %08x)", t.entity, t.count, c, t.npc, npc,
           ClassOf(npc), ObjId(npc));
       t.count = c;
       t.npc = npc;
@@ -541,6 +555,7 @@ void DuelTick() {
 void InstallDuelHooks() {
   g_duelLog = GetEnvironmentVariableA("REPOP_TEST_DUELLOG", nullptr, 0) != 0;
   g_testElikaUp = GetEnvironmentVariableA("REPOP_TEST_ELIKAUP", nullptr, 0) != 0;
+  g_trackAll = GetEnvironmentVariableA("REPOP_TEST_TRACKALL", nullptr, 0) != 0;
   char dmg[16];
   if (GetEnvironmentVariableA("REPOP_TEST_GOTOELIKA", dmg, sizeof dmg)) g_gotoElika = (float)atof(dmg);
   if (g_duelLog) {

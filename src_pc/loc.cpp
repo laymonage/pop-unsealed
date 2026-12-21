@@ -334,7 +334,7 @@ DWORD WINAPI SelfTest(void* arg) {
     const wchar_t* w = !o ? L"(null)" : *(uint32_t*)(o + 0x20) >= 8 ? *(const wchar_t**)(o + 0xC) : (const wchar_t*)(o + 0xC);
     Log("selftest: area %s key %08x -> %p '%ls'", code, key[1], e, w);
   }
-  for (const char* nm : {"DLC_TUT_SPRINT", "DLC_TUT_SPRINT_EXIT", "DLC_TUT_MK_WEAK", "DLC_TUT_MK_WEAK_EXIT", "TUT_FIGHT_ELIKA_KO_EXIT"}) {
+  for (const char* nm : {"DLC_TUT_SPRINT", "DLC_TUT_SPRINT_EXIT", "DLC_TUT_MK_WEAK", "DLC_TUT_MK_WEAK_EXIT", "DLCCollectedFrescoText", "TUT_FIGHT_ELIKA_KO_EXIT"}) {
     uint32_t key[2] = {kTutorialDomain, Crc32Upper(nm)};
     void* e = NameFindHook(*(void**)Sym("g_NameMap"), nullptr, key);
     uint8_t* o = (uint8_t*)e;

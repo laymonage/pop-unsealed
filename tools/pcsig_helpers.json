@@ -75,5 +75,7 @@
  "ShaderDb_Load": "0x4E6E70",
  "ShaderMgr_AddBlob": "0x4E6CC0",
  "ShaderMap_Commit": "0x4CCED0",
- "PtrArray_Add": "0x430A70"
+ "PtrArray_Add": "0x430A70",
+ "TutorialInfo_Ctor": "0x7ACFB0",
+ "TutorialMenu_Show": "0x7BC370"
 }

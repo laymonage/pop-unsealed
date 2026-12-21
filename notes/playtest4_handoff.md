@@ -1,6 +1,6 @@
 # Handoff after the 4th play-through (2026-12-21, Steam)
 
-**Findings 1 (textures) and 2 (banter) are done, see the end of this file. Continue with finding 3 (fresco message).**
+**Findings 1 (textures), 2 (banter) and 3 (fresco message) are done, see the end of this file. Continue with finding 4 (font glyphs).**
 
 Merged to `main` on 2026-12-21 (local only, not pushed). That code is installed in the Steam folder; run
 `python tools/install_pc.py uninstall` before any `pctest` run and reinstall afterwards.
@@ -84,3 +84,29 @@ See `epilogue_hints.md`, `pc_engine_map.md`, `dlc_class_serialize.md`.
   the menu; clean exit; new game to the King's duel with the sprint hint. On GOG: T conversations and clean exit.
 - Not checked: removing the addons when the DLC world unloads (it never does while the game boots into DLCWorld), puzzle music, fresco jingle, added effects, fight sounds, other areas, whether the lines are the same as on the 360.
 - Next: finding 3 (fresco message).
+
+## 5th play-through (2026-12-21, Steam): crash near the end of the Water Tank, fixed
+- Log, dump: `out/pctest/user_run5_20261221/`. User's saves before the tests: `out/pctest/user_saves_before_fresco_20261221/`.
+- Cause: our own diagnostics. `DuelTick` kept raw pointers to the spawners that had been asked for an enemy and read them every 60
+  frames; after a fight, moving on unloads the old area and the pointers dangle. Older builds had it too; it depended on luck.
+- Fix: a tracked spawner is looked up again through its entity's id before each read, and dropped when it is gone (`duel.cpp`).
+- Checked on GOG: with `REPOP_TEST_TRACKALL=1` (track every spawner) quit to the menu: 25 spawners dropped, no crash. Not repeated:
+  the user's exact path (fight in the Water Tank, then walk on to the Chimney); warping there does not unload the old areas.
+- User: dialogue on T and on Elika's help works; goo looks right; more music than before.
+
+## Fresco message: done 2026-12-21
+- 10 frescoes ("Ormazd" plaques), two each in areas 03, 05, 07, 09, 11. Scene `DLC_nn_SCE_Ormazd_0m` fires a `DLCFrescoEventSeed`.
+- TU: `DLCGamePlayAddon` (0xA741C06B) listens (0x82693630), counts at +0x10 and shows its `TutorialMenuInfo` through
+  `TutorialMenuHandler_m`+0x74 (0x82813F28 = PC 0x7BC370). Port: slot 9 (Fire) of the seed in `src_pc/hints.cpp`. The counter is only for
+  the achievements and is not ported.
+- NameMap keys are the crc32 of the **upper-case** name; `DlcUiText` hashed the name as written, which only worked for all-caps names.
+- Checked: message with "Press [SPACE] to continue" on Steam (screenshot; SPACE closes it) and GOG (log), by the plaque's own trigger.
+- Test: `REPOP_MANUAL_MENU=1 REPOP_TEST_TELEPORT="3:-119.97,-71.1,33"` + the load-a-save clicks (second plaque of area 03; the first is at
+  32.99,-96.01,45.3). A plaque already collected in the save stays silent.
+- Jingle (`DLC_Fresque_PickedUp_Jingle` and two more): the plaque's SFX rule sets variable E88CA40B, the music addon's rule stops the
+  platforming music and plays 0x477A66. All classes are native on PC. Heard faintly by the user, not measured.
+- Music: `DLC_Puzzle` belongs to area 07 (Garden). What plays before it is `DLC_Platforming_And_Challenge` and `DLC_Fight`.
+- Black tentacle, settled: material, noise and skeleton are byte-identical to the PC base game; its goo textures match (block
+  colours correlate > 0.995, mean difference < 0.5 of 255). The 58 different mesh bytes are in the tail, which differs in all DLC copies of
+  base meshes.
+- Next: finding 4 (font glyphs), then 6 ("Bonus content" menu).
