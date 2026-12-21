@@ -50,6 +50,16 @@ const char kWorldForge[] = "DataPC_DLCWorld.forge";
 
 uint32_t U32(const uint8_t* p) { uint32_t v; memcpy(&v, p, 4); return v; }
 
+// The PC text fonts (MagmaFontText/Title) have no curly quotes, which show as a crossed-out box: use the plain ones.
+std::wstring PrintableText(std::wstring s) {
+  for (wchar_t& c : s) {
+    if (c == 0x2018 || c == 0x2019) c = L'\'';
+    else if (c == 0x201C || c == 0x201D) c = L'"';
+    else if (c == 0x2013 || c == 0x2014) c = L'-';
+  }
+  return s;
+}
+
 // LocalizationPackage body: class id, language, count, then per string
 //   {u8 0, u32 objId, u32 classId(LocalizedString), u32 id, u32 chars, wchar text[chars], 7 bytes}
 // (the 5 bytes before each class id are the inline-object header). Returns false when it does not parse.
@@ -64,7 +74,7 @@ bool ParsePackage(const std::vector<uint8_t>& b, uint32_t* lang, std::vector<Dlc
   while (pos + 12 <= b.size() && U32(&b[pos]) == kLocStringClass) {
     uint32_t id = U32(&b[pos + 4]), n = U32(&b[pos + 8]);
     if (n > 0x10000 || pos + 12 + 2ull * n > b.size()) return false;
-    out->push_back({id, std::wstring((const wchar_t*)&b[pos + 12], n)});
+    out->push_back({id, PrintableText(std::wstring((const wchar_t*)&b[pos + 12], n))});
     pos += 12 + 2ull * n + 7;
   }
   return out->size() == count;

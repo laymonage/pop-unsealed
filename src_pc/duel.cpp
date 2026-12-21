@@ -1,7 +1,7 @@
 // Duel arenas and enemy spawning (DLC fights).
 // PC duel manager = [g_DuelMgrPtr] (disc-era layout): +0x34 state, +0x40 player handle, +0x2a0 enemy handle,
 // +0x760 arena entity handle, +0x764 DuelArenaComponent handle. DuelArenaComponent: +0x18 spawner handle array,
-// +0x3c current spawner handle, +0x52 enabled. NPCSpawner: +0x58 spawn request counter, +0x5c spawned NPC handle.
+// +0x3c current spawner Entity handle (its NPCSpawner component has the NPC), +0x52 enabled. NPCSpawner: +0x58 spawn request counter, +0x5c spawned NPC handle.
 // Handles are {obj, refcount, flags (0x10000000 = loaded), id}.
 #include "duel.h"
 #include "classes.h"
@@ -62,6 +62,12 @@ void* ArenaOf(void* entity) {
   return ((GetComponentFn)Sym("Entity_GetComponent"))(entity, d);
 }
 
+void* NPCSpawnerOf(void* entity) {
+  static ClassDesc* d;
+  if (!entity || !DescByName("NPCSpawner", &d)) return nullptr;
+  return ((GetComponentFn)Sym("Entity_GetComponent"))(entity, d);
+}
+
 void LogMgr(const char* tag) {
   uint8_t* m = DuelMgr();
   if (!m) { Log("duel %s: no manager", tag); return; }
@@ -104,9 +110,11 @@ uint8_t __fastcall GetEnemyHook(uint8_t* mgr, void*, uint8_t* arena, void* out) 
     return 1;
   }
   uint8_t r = g_getEnemy(mgr, arena, out);
-  void* spawner = arena ? SlotObj(arena + 0x3c) : nullptr;
-  Log("duel: GetArenaEnemy arena %p -> %d (spawner %p %s %08x, npc %p) ret=%08x", arena, r, spawner, ClassOf(spawner),
-      ObjId(spawner), spawner ? SlotObj((uint8_t*)spawner + 0x5c) : nullptr, (unsigned)(uintptr_t)_ReturnAddress());
+  // +0x3c is the spawner's Entity, not its NPCSpawner component (reading +0x5c of the Entity crashed).
+  void* spEntity = arena ? SlotObj(arena + 0x3c) : nullptr;
+  auto* sp = (uint8_t*)NPCSpawnerOf(spEntity);
+  Log("duel: GetArenaEnemy arena %p -> %d (spawner entity %08x, NPCSpawner %p, npc %p) ret=%08x", arena, r,
+      ObjId(spEntity), sp, sp ? SlotObj(sp + 0x5c) : nullptr, (unsigned)ret);
   return r;
 }
 
@@ -168,12 +176,6 @@ void SetHandle(uint8_t* slot, void* obj) {
   void* old = *(void**)slot;
   *(void**)slot = h;
   ((VoidFn)Sym("Handle_Release"))(&old);
-}
-
-void* NPCSpawnerOf(void* entity) {
-  static ClassDesc* d;
-  if (!entity || !DescByName("NPCSpawner", &d)) return nullptr;
-  return ((GetComponentFn)Sym("Entity_GetComponent"))(entity, d);
 }
 
 // TU duel manager fields 0xba3..0xba8 (EnemySpawnEvent flags) do not exist on PC; kept here with the arena
