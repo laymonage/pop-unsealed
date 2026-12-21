@@ -62,5 +62,6 @@
  "PreGame_LoadDone": "0x6D96C0",
  "Entity_SetPosition": "0x591590",
  "Entity_GetPhysComp": "0x87b9e0",
- "PhysComp_SetPosition": "0x799ff0"
+ "PhysComp_SetPosition": "0x799ff0",
+ "Entity_GetBehavior": "0x86a820"
 }

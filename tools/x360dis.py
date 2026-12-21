@@ -30,10 +30,14 @@ def main():
         return ""
     for x in a[1:]:
         f = img.func_of(int(x, 16))
-        if f is None: print(x, "not in a function"); continue
+        leaf = 0
+        if f is None:  # leaf without .pdata: disassemble to the first blr
+            f = int(x, 16)
+            while leaf < 0x400 and img.u32(f + leaf) not in (0x4E800020, 0x4E800420): leaf += 4
+            leaf += 4
         if "--callers" in sys.argv:
             print("callers of %08x:" % f, " ".join("%08x(in %08x)" % (r, img.func_of(r)) for _, r in img.code_refs([f]))); continue
-        n = dict(img.funcs)[f]
+        n = leaf or dict(img.funcs)[f]
         print("func %08x size %d" % (f, n)); hi = {}
         for i in md.disasm(img.d[f - BASE:f - BASE + n], f):
             c = ""; p = [q.strip() for q in i.op_str.split(",")]

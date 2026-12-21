@@ -93,6 +93,7 @@ static const SigDef kSigs[] = {
     { "Entity_SetPosition", "83 EC 1C 56 8B F1 8B 4E 50", 0, -6 },
     { "Entity_GetPhysComp", "33 C9 E8 ?? ?? ?? ?? 0F 28 44 24 10", 3, 2 },
     { "PhysComp_SetPosition", "8B 45 08 0F 57 C0 0F 29 41 40", 0, -6 },
+    { "Entity_GetBehavior", "56 8B F1 80 BE F5 00 00 00 FE", 0, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -114,7 +115,7 @@ static const SigDef kSigs[] = {
     { "g_DuelMgrPtr", "0D ?? ?? ?? ?? 8B 71 24 80 7E 10 00", 1, 1 },
     { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
 };
-static const int kSigCount = 104;
+static const int kSigCount = 105;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -201,6 +202,7 @@ static const int kSigCount = 104;
 // Entity_SetPosition                 0x591590    0x5911e0
 // Entity_GetPhysComp                 0x87b9e0    0x87ba70
 // PhysComp_SetPosition               0x799ff0    0x799c60
+// Entity_GetBehavior                 0x86a820    0x86a910
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e

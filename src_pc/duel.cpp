@@ -9,6 +9,7 @@
 #include "log.h"
 #include "patch.h"
 #include <windows.h>
+#include <tlhelp32.h>
 #include <intrin.h>
 #include <cstdio>
 #include <cstdlib>
@@ -321,6 +322,75 @@ void* g_lastArena;
 // Test only (REPOP_TEST_DUELLOG): enemy health and distance, when they change. DuelActor = mgr+0x2a0 (enemy), +0x40 (Prince);
 // actor+0x254 = health interface (vtbl+0x14: u8 health, see EnemyLifeCondition 0x7EBA10).
 bool g_duelLog;
+int g_testDamage;  // REPOP_TEST_DAMAGE=N: enemy damage times N
+// The enemy's health interface: vtbl+8 = current, +0xc = set, +0x10 = max, +0x20 = subtract.
+typedef void(__thiscall* HpFn)(void* hp, int v);
+HpFn g_hpSet, g_hpSub;
+int HpGet(void* hp, int slot) { return ((int(__thiscall*)(void*))(*(void***)hp)[slot])(hp); }
+void HpLog(const char* what, void* hp, int v, uint32_t* sp) {
+  char buf[200] = ""; int n = 0, k = 0;
+  Section text = ExeSection(".text");
+  for (int i = 0; i < 300 && k < 9 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
+    if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+  Log("test: hp %d %s %d stack:%s", HpGet(hp, 2), what, v, buf);
+}
+void __fastcall HpSetHook(void* hp, void*, int v) {
+  HpLog("set", hp, v, (uint32_t*)&v - 1);
+  int cur = HpGet(hp, 2);
+  if (g_testDamage && v < cur) v = cur - (cur - v) * g_testDamage;
+  g_hpSet(hp, v < 0 ? 0 : v);
+}
+void __fastcall HpSubHook(void* hp, void*, int v) {
+  HpLog("sub", hp, v, (uint32_t*)&v - 1);
+  g_hpSub(hp, g_testDamage ? v * g_testDamage : v);
+}
+// Data breakpoint (DR0, write) on the enemy's current health: logs who changes it.
+uint32_t* g_hpWatch;
+LONG CALLBACK HpWatchVeh(EXCEPTION_POINTERS* x) {
+  if (x->ExceptionRecord->ExceptionCode != EXCEPTION_SINGLE_STEP || !(x->ContextRecord->Dr6 & 1)) return EXCEPTION_CONTINUE_SEARCH;
+  x->ContextRecord->Dr6 = 0;
+  static uint32_t last;
+  if (*g_hpWatch == last) return EXCEPTION_CONTINUE_EXECUTION;
+  char buf[200] = ""; int n = 0, k = 0;
+  Section text = ExeSection(".text");
+  auto* sp = (uint32_t*)x->ContextRecord->Esp;
+  for (int i = 0; i < 600 && k < 14 && !IsBadReadPtr(&sp[i], 4); i++)
+    if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+  Log("test: hp now %u eip=%08x stack:%s", *g_hpWatch, x->ContextRecord->Eip, buf);
+  last = *g_hpWatch;
+  return EXCEPTION_CONTINUE_EXECUTION;
+}
+DWORD WINAPI HpWatchThread(void*) {
+  HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+  THREADENTRY32 te = {sizeof te};
+  int n = 0;
+  for (BOOL ok = Thread32First(snap, &te); ok; ok = Thread32Next(snap, &te)) {
+    if (te.th32OwnerProcessID != GetCurrentProcessId() || te.th32ThreadID == GetCurrentThreadId()) continue;
+    HANDLE th = OpenThread(THREAD_ALL_ACCESS, FALSE, te.th32ThreadID);
+    if (!th) continue;
+    CONTEXT c = {};
+    c.ContextFlags = CONTEXT_DEBUG_REGISTERS;
+    SuspendThread(th);
+    if (GetThreadContext(th, &c)) {
+      c.Dr0 = (DWORD)(uintptr_t)g_hpWatch;
+      c.Dr7 = (c.Dr7 & ~0xf0003u) | 1 | (0xd << 16);  // DR0 local, write, 4 bytes
+      if (SetThreadContext(th, &c)) n++;
+    }
+    ResumeThread(th);
+    CloseHandle(th);
+  }
+  CloseHandle(snap);
+  Log("test: health watch on %p, %d threads", g_hpWatch, n);
+  return 0;
+}
+void HpWatch(void* entity) {
+  void* bhv = ((SlotFn)Sym("Entity_GetBehavior"))(entity);
+  auto* data = bhv ? ((uint8_t*(__thiscall*)(void*))(*(void***)bhv)[0xf0 / 4])(bhv) : nullptr;
+  if (!data) return;
+  g_hpWatch = (uint32_t*)(data + 0x50);
+  AddVectoredExceptionHandler(1, HpWatchVeh);
+  CloseHandle(CreateThread(nullptr, 0, HpWatchThread, nullptr, 0, nullptr));
+}
 void DuelLogTick() {
   uint8_t* m = DuelMgr();
   if (!m || *(int*)(m + 0x34) != 0) return;
@@ -330,11 +400,21 @@ void DuelLogTick() {
   auto* e = (uint8_t*)SlotObj(m + 0x2a0);
   auto* p = (uint8_t*)SlotObj(m + 0x40);
   if (!hp || !e || !p) return;
+  if (!g_hpSet) {
+    void** vt = *(void***)hp;
+    g_hpSet = (HpFn)vt[3];
+    g_hpSub = (HpFn)vt[8];
+    void *a = (void*)&HpSetHook, *b = (void*)&HpSubHook;
+    WriteMem((uintptr_t)&vt[3], &a, 4);
+    WriteMem((uintptr_t)&vt[8], &b, 4);
+    HpWatch(e);
+    Log("test: enemy health %d of %d", HpGet(hp, 2), HpGet(hp, 4));
+  }
   int h = ((uint8_t(__thiscall*)(void*))(*(void***)hp)[5])(hp);
   ULONGLONG t = GetTickCount64();
   if (h == last && t - lastT < 2000) return;
   float dx = *(float*)(e + 0x40) - *(float*)(p + 0x40), dy = *(float*)(e + 0x44) - *(float*)(p + 0x44);
-  Log("test: enemy health %d/255 (%p vt %p) pos %.1f %.1f dist2 %.1f", h, hp, *hp, *(float*)(e + 0x40), *(float*)(e + 0x44), dx * dx + dy * dy);
+  Log("test: enemy health %d%% (%p vt %p) pos %.1f %.1f dist2 %.1f", h, hp, *hp, *(float*)(e + 0x40), *(float*)(e + 0x44), dx * dx + dy * dy);
   last = h;
   lastT = t;
 }
@@ -369,6 +449,8 @@ void DuelTick() {
 
 void InstallDuelHooks() {
   g_duelLog = GetEnvironmentVariableA("REPOP_TEST_DUELLOG", nullptr, 0) != 0;
+  char dmg[16];
+  if (GetEnvironmentVariableA("REPOP_TEST_DAMAGE", dmg, sizeof dmg)) g_testDamage = atoi(dmg);
   SpeedInit();
   TeleportInit();
   g_arenaEvent = (ArenaEventFn)Detour(Sym("DuelMgr_ArenaEvent"), (void*)&ArenaEventHook, 6, nullptr);
