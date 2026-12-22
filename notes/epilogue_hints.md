@@ -63,3 +63,10 @@ without moving in one run); tapping SPACE dismisses it and he attacks. The "Clas
 * Dialogue conditions: GameMgr (0x6C83E0) +0x138 = current section id, +0x16C = active dialogue tags (crc32 of e.g.
   "DLC02_ODD_01_START"). The tags are kept in the save.
 * `REPOP_GRAPHS=0` switches the addons off for tests.
+
+## Talk prompt (key T, bottom left)
+- `TalkPrompt_Allowed` (PC 0x6AE950, called by 0x6B25F0) shows it only when the story progress (GameMgr +0x164) is 2. The Epilogue runs
+  at 4 (set in `energize.cpp`, as the TU does); the TU's version (0x826215B0) accepts 2 or 4. `src_pc/hints.cpp` redirects the call at
+  +0x41 so that the check sees 2 for 4. The conversation on offer is at `[0xF37F6C]`+0x204 (0x6A1FE0 returns its line id).
+- Patch loads on GOG. The user saw the prompt on Steam (2026-12-22). The log line
+  "hints: talk prompt asked for at story progress N" tells.

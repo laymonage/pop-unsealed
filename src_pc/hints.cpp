@@ -85,9 +85,32 @@ void __fastcall AchievementFireHook(uint8_t* seed, void*) {
   Log("hints: achievement %08x is not loaded, ignored", h ? h[3] : 0);
 }
 
+// Talk prompt (key T, bottom left). TalkPrompt_Allowed (0x6AE950) shows it only at story progress 2 (game +0x164). The Epilogue
+// runs at progress 4 (energize.cpp, as on the 360), and the title update's version (0x826215B0) accepts 2 or 4. The function gets
+// the game object with two calls and reads only the progress from the second one, so that call answers 2 for 4.
+uint8_t* __cdecl PromptGame() {
+  auto* game = ((uint8_t*(*)())Sym("PopGamePlayMgr_Get"))();
+  if (!game) return game;
+  static uint8_t accepted[0x168];
+  static uint32_t logged = 0xffffffff;
+  uint32_t progress = *(uint32_t*)(game + 0x164);
+  if (progress != logged) Log("hints: talk prompt asked for at story progress %u", logged = progress);
+  if (progress != 4) return game;
+  *(uint32_t*)(accepted + 0x164) = 2;
+  return accepted;
+}
+
+bool InstallTalkPrompt() {
+  static const uint8_t kCompare[] = {0x83, 0xB8, 0x64, 0x01, 0x00, 0x00, 0x02};  // cmp dword ptr [eax+164h], 2
+  uintptr_t f = Sym("TalkPrompt_Allowed");
+  if (!f || memcmp((void*)(f + 0x46), kCompare, sizeof kCompare)) return false;
+  return RedirectCall(f + 0x41, (void*)&PromptGame) != 0;
+}
+
 }  // namespace
 
 void InstallHintHooks() {
+  if (!InstallTalkPrompt()) Log("hints: talk prompt check NOT patched, the prompt will not show in the Epilogue");
   OverrideDlcVirtual("DLCFrescoEventSeed", 9, (void*)&FrescoSeedFire, nullptr);
   g_achievementFire = (SeedFireFn)Detour(Sym("AchievementSeed_Fire"), (void*)&AchievementFireHook, 6, nullptr);
   if (!g_achievementFire) Log("hints: achievement guard NOT installed");
