@@ -7,7 +7,8 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
     REPOP_MANUAL_MENU=1 python tools/pctest.py dlc 60 --clicks "10:0.5,0.6;16:0.5,0.553;21.5:0.2,0.465;23.5:0.86,0.873" --shots "34,45"
   --shots "T,T": screenshots to out/pctest/shot_<T>.png.
   --shoton REGEX: 10 screenshots (out/pctest/on_<n>.png) from the moment the loader log matches.
-  --mash TOK: after the --shoton match send TOK over and over (e.g. "L*0.05") instead of the --combo tokens.
+  --mash TOK: while a struggle runs (log: "struggle start" .. "struggle end") send TOK over and over (e.g. "L*0.05") instead of
+  the --combo tokens.
   --combo "T0-T1:tok tok ..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
   cursor move), a hex virtual key (0x45 = E), a+b = held together, a*S = hold S seconds, - = wait.
   New Game -> King's cutscene -> duel without playing (stops must touch the ElikaPursuit triggers, or the intro never starts):
@@ -97,6 +98,12 @@ def in_front():
     u.GetForegroundWindow.restype = W.HWND
     u.GetWindowThreadProcessId(W.HWND(u.GetForegroundWindow()), C.byref(pid))
     return pid.value == p.pid
+
+
+def struggling():
+    try: t = open(LOG, errors="replace").read()
+    except OSError: return False
+    return t.rfind("struggle start") > t.rfind("struggle end")
 
 
 SHOTPROCS = []
@@ -238,9 +245,10 @@ try:
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
     t0 = time.time(); last = None
     while time.time() - t0 < WAIT:
-        time.sleep(0.05 if MASH and SHOTON and SHOTON[1] else 0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
+        mashing = MASH and COMBO and time.time() - t0 > COMBO[0] and struggling()
+        time.sleep(0.05 if mashing else 0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
         if COMBO and COMBO[0] < time.time() - t0 < COMBO[1]:
-            if in_front(): send(MASH if MASH and SHOTON and SHOTON[1] else COMBO[2][COMBO[3] % len(COMBO[2])]); COMBO[3] += 1
+            if in_front(): send(MASH if mashing else COMBO[2][COMBO[3] % len(COMBO[2])]); COMBO[3] += 1
         if SHOTON and SHOTON[1] < 10 and in_front() and time.time() - SHOTON[2] > 0.7:
             if SHOTON[1] or (os.path.exists(LOG) and re.search(SHOTON[0], open(LOG, errors="replace").read())):
                 SHOTON[1] += 1; SHOTON[2] = time.time()

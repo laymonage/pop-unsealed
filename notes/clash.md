@@ -51,3 +51,28 @@ Decoder: scratch script based on `tools/dlcspec.py` (`duel_pack_addon_tail`).
   with REPOP_TEST_DUELLOG on the Ballroom save; then how the TU picks a struggle action (not found yet by offset scans: look for
   code reaching the lists through StruggleActionAddon vtable 0x82056e60 or slot 8 resolve, 0x826dd870 -> element vtbl+0x20).
 * The sprint/charge clash (states CGST_ComplexCharge_*) stays as a second step.
+
+## Ledge struggle: result (2026-12-22, `src_pc/struggle.cpp`, `src_pc/actions.cpp`)
+* **Cause of "downed at once, no prompt":** `Struggle_Init` (PC 0x6935C0, TU 825F91B8) asks the struggle data whether this enemy needs
+  Elika (0x7DF320). Without her the Prince's strength (+0x60) is set to 0, so the struggle is lost at once. The TU skips the check when the
+  arena's `EnemySpawnEvent` has f[3] set (TU duel manager +0xba6).
+* `EnemySpawnEvent` flags = TU duel manager +0xba3..+0xba8: f0/f1 enemy spawning (duel.cpp), f2 +0xba5 the King asks for a clash when the
+  fight starts (82746980, not ported), f3 +0xba6 ledge struggle as above, f4 +0xba7 only used together with a new TU field of complex
+  attacks (82720b20, belongs to the clash), f5 +0xba8 enemy counts as immune in the three weak-state checks (all callers of PC 0x7DF010).
+  Ballroom: arena 1 = 0 0 0 1 1 1; arena 2 = 0 0 1 0 68 45 (hex; the 360 file has these stray bytes, the TU tests "not 0"); arena 3 = 0 0 0 0 69 6e.
+* **Struggle lists** (this answers the open question above): 826ec310 (+2740, actor +0xc of the struggle = the pushing side) and 826ec360
+  (+2760, actor +0x10), only called from the struggle start 826354B0 (PC 0x6BC200) when f3 is set and Elika takes no part. Element = {type, DuelAction};
+  the Prince's lists have an alternate for NPC subtype 13 (King, 0x12 counts as 13): e6098639.
+* These are *action ids* inside `ActionBlock`s, not objects. `DLCBehaviorAddon` (opaque on PC) names a pack and blocks per character:
+  Prince b6d04430, Hunter b6d04432, BigDefense b6d04433, King b6d04434, MonsterX b6d04435. The TU adds the blocks to the action kits. On PC they were
+  dropped after loading; now they are held with the DLC world and `ActionKit::Find` (0xA22A50) falls back to them.
+* Struggle object layout: header comment of `struggle.cpp`. Outcomes: the King pushes the Prince and he wins the mash -> he only breaks free;
+  the Prince pushes the King onto the ledge and wins -> arena 1 ends and arena 2 is set up.
+* Not ported: `DLCBehaviorAddon`'s other fields; the f1 case in 825F9E40 / 82635B30 (ledge struggle won against NPC subtype 9 while f1 is set).
+
+## Struggle test recipe
+The mod must not be installed in the game folder (`tools/install_pc.py uninstall`), only the Ballroom save in `out/pctest/docs`. Menu clicks as above, plus
+`REPOP_TEST_LEDGE="1038,42.3,0,3,1050,-1.8"` (King pinned at the ledge, Prince pushes; `"1036,42.3,0,3.5,1050,2.2"` = the King pushes),
+`--combo "80-150:L L 0x10 L 0x10 L L L" --mash "L*0.05" --shoton "struggle start" --until "arena entity c31249d0|AV at"`. Takes 90-130 s, mostly the menu.
+Arena 2 (tested 2026-12-22): append `;1061.5,42.2,0,3,1100,-1.8` to REPOP_TEST_LEDGE and stop at `arena entity c31249d2`. Elika is there, so the normal
+code runs (flag3 0, Elika takes part); winning ends arena 2 and sets up arena 3 (c31249d2). Arena 3 itself has not been played yet.

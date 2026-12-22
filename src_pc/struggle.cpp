@@ -140,6 +140,7 @@ typedef void(__thiscall* EndFn)(uint8_t* s, uint32_t playActions);
 EndFn g_end;
 void __fastcall EndHook(uint8_t* s, void*, uint32_t playActions) {
   LogStruggle("end", s);
+  g_seen = false;
   g_end(s, playActions);
 }
 
@@ -165,7 +166,7 @@ void __fastcall PlayWinnerHook(void* p, void*, uint32_t action, uint32_t a, uint
 
 }  // namespace
 
-bool StruggleSeen() { return g_seen; }
+bool StruggleSeen(bool reset) { return reset ? g_seen = false : g_seen; }
 
 void InstallStruggleHooks() {
   InstallActionHooks();

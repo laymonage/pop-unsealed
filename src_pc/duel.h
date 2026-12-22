@@ -8,4 +8,4 @@ bool DuelEventFlag(int i);
 void* DuelObjById(uint32_t id);  // loaded object or nullptr
 
 void InstallStruggleHooks();  // struggle.cpp
-bool StruggleSeen();  // a struggle started in this session (tests)
+bool StruggleSeen(bool reset);  // tests: a struggle is going on (reset: forget it)
