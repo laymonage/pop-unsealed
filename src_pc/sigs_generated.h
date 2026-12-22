@@ -200,6 +200,14 @@ static const SigDef kSigs[] = {
     { "g_PauseMgrPtr", "8B 45 14 8B 2C B8 74 3F 8B 0D ?? ?? ?? ??", 1, 10 },
     { "FrontEndObjects_Load", "51 8B 41 18 8B 48 0C 85 C9", 0, 0 },
     { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
+    { "DuelMgr_CreateInteraction", "8B 44 24 04 83 E8 01 0F 84 ?? ?? ?? ??", 0, 0 },
+    { "DuelMgr_StartInteraction", "8B 5C 24 08 56 57 53 8B F9 E8 ?? ?? ?? ?? 8B F0", 0, -1 },
+    { "DuelMgr_SendEvent", "56 8B 74 24 0C 85 F6 74 26", 0, 0 },
+    { "Action_IsDone", "8B D8 E8 ?? ?? ?? ?? 84 C0 5E 74 55", 3, 2 },
+    { "Action_Time", "8B 44 24 04 50 E8 ?? ?? ?? ?? 8B 48 04 0F B7 49 20 8B 50 0C 81 E2 FF 3F 00 00 3B CA 73 16 8B 40 08 8B 0C 88 80 79 19 04 75 0A 8B 11 8B 42 30", 0, 0 },
+    { "Action_Ratio", "E8 ?? ?? ?? ?? C3 D9 EE C3 CC CC CC", 3, 0 },
+    { "DuelBehavior_StanceEnter", "8B F1 8B 46 74 85 C0 57 74 10", 0, -1 },
+    { "DuelPack_FindDefence", "51 33 C0 39 44 24 08 89 04 24", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -396,3 +404,11 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_PauseMgrPtr                      0xf0e860    0xf0e860
 // FrontEndObjects_Load               0x9ba100    0x9b9e50
 // g_FrontEndObjectsPtr               0xf0e868    0xf0e868
+// DuelMgr_CreateInteraction          0x7d5980    0x7d51c0
+// DuelMgr_StartInteraction           0x7de130    0x7ddbc0
+// DuelMgr_SendEvent                  0x7e8290    0x7e7e70
+// Action_IsDone                      0xa576f0    0xa57360
+// Action_Time                        0xa57a80    0xa576f0
+// Action_Ratio                       0xa57ec0    0xa57b30
+// DuelBehavior_StanceEnter           0x7cedf0    0x7ce7c0
+// DuelPack_FindDefence               0x7df1b0    0x7dec40

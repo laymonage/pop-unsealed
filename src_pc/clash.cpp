@@ -1,0 +1,444 @@
+// Sprint clash (TU CGST_ComplexCharge_*): the Prince or the enemy sprints at the other and the swords clash; the enemy's "Clash"
+// complex attack (quick-time event) follows. New in the title update (interaction type 0x10, vtable 8205E640).
+// Interactions of the duel manager (+0x778 pending, +0x774 active): vtable slots 0 destroy, 1 Init(mgr), 2 GetFSM, 3 BuildFSM, 4 CanEnter,
+// 5 Enter, 6 CanLeave, 7 Leave. The disc's factory only knows types 1, 2 and 4; for type 0x10 it gets an object of type 4 (0x24 bytes, no
+// state machine, trivial destructor) with its own vtable here, and the states run from ClashTick. Notes: notes/clash.md.
+// Actor (mgr +0x40 Prince, +0x2a0 enemy): +0 entity handle, +0x240 action player, +0x244 interface, +0x250 attack selector, +0x25a valid.
+#include "clash.h"
+#include "actions.h"
+#include "dlcworld.h"
+#include "duel.h"
+#include "engine.h"
+#include "log.h"
+#include "patch.h"
+#include <windows.h>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+
+namespace {
+
+constexpr int kCharge = 0x10;
+constexpr float kContactDist = 6.25f;  // ChargeAction params, the same in all five packs: distance of the contact
+constexpr float kTapTime = 0.25f;      // the Prince stops when the button is not pressed again within this time
+
+// ChargeAction of the DuelPackAddons (action ids) and the AI settings of the DLCBehaviorAddons (GoDuelDataAddon).
+struct Settings { float dist, delay, chance; };  // sprint when farther than dist, chance to do so every `delay` seconds
+struct Enemy {
+  int subType;
+  const char* name;
+  uint32_t start, react, stopped, sprint, reactLoop, stunned;
+  uint32_t princeAttacks, enemyAttacks;  // DuelComplexAttackData used at the contact
+  Settings ai[4];                        // by difficulty (duel manager +0x880, 1..4)
+};
+const Enemy kEnemies[] = {
+    {7, "Hunter", 0xb7394052, 0xb739404f, 0xb7394062, 0xb7394055, 0xb7394050, 0xeb00022b, 0xbf42dcd9, 0xbf42dcda,
+     {{6, 4, .25f}, {6, 3, .5f}, {6, 3, 1}, {6, 5, 1}}},
+    {9, "BigDefense", 0xb739406a, 0xb7394070, 0xb739407c, 0xb739406c, 0xb7394072, 0xeb000234, 0xbf42dcdb, 0xbf42dcdc,
+     {{6, 6, 1}, {6, 6, 1}, {6, 8, 1}, {6, 10, 1}}},
+    {0xd, "King", 0xb7394039, 0xb739403f, 0xb739402f, 0xb739403b, 0xb7394040, 0xb7394042, 0xbf42dcdd, 0xbf42dcde,
+     {{5, 20, .25f}, {6, 8, .25f}, {6, 2.5f, .5f}, {6, 2, 1}}},
+    {8, "MonsterX", 0xb739407e, 0xb7394084, 0xb7394087, 0xb7394080, 0xb7394086, 0xeb00023f, 0xbf42dcdf, 0xea3b0089,
+     {{5, 2, 1}, {5, 1, 1}, {5, 1, 1}, {5, 1, 1}}},
+};
+// Prince: start actions by movement direction (0 none, 1..3).
+const uint32_t kPrinceStart[4] = {0xb7394008, 0xb7394007, 0xb739400a, 0xb7394009};
+const float kStartTime[4] = {0.267f, 0.267f, 0.4f, 0.4f};  // the sprint begins after this much of the start action
+constexpr uint32_t kPrinceReact = 0xb7394014, kPrinceSprint = 0xb7394010, kPrinceReactLoop = 0xb7394015;
+const uint32_t kPrinceStop[2] = {0xb739400c, 0xb739400b};  // [the sprint cycle was in its first half]
+
+uint8_t* DuelMgr() { return *(uint8_t**)Sym("g_DuelMgrPtr"); }
+uint8_t* Prince(uint8_t* m) { return m + 0x40; }
+uint8_t* Foe(uint8_t* m) { return m + 0x2a0; }
+uint8_t* Entity(const uint8_t* actor) {
+  auto* h = *(uint32_t* const*)actor;
+  return h && (h[2] & 0x10000000) ? (uint8_t*)h[0] : nullptr;
+}
+bool Usable(const uint8_t* a) {
+  return Entity(a) && a[0x25a] && *(void* const*)(a + 0x240) && *(void* const*)(a + 0x244) && *(void* const*)(a + 0x248) &&
+         *(void* const*)(a + 0x250);
+}
+float Dist(uint8_t* m) {
+  auto *a = (float*)(Entity(Prince(m)) + 0x40), *b = (float*)(Entity(Foe(m)) + 0x40);
+  float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+  return sqrtf(x * x + y * y + z * z);
+}
+// The interface's virtual functions (offset = PC slot).
+template <class... A> uint32_t Call(const uint8_t* actor, int slot, A... args) {
+  void* i = *(void* const*)(actor + 0x244);
+  return ((uint32_t(__thiscall*)(void*, A...))(*(void***)i)[slot / 4])(i, args...);
+}
+bool Guarding(const uint8_t* a) { return Call(a, 0x18c) & 0xff; }
+int Direction(const uint8_t* a) { return (int)Call(a, 0x1e4); }
+int State(const uint8_t* a) { return *(int*)(*(uint8_t* const*)(a + 0x244) + 0x24); }
+
+// again: start over although this action is the current one (without it a finished action stays finished).
+void Play(const uint8_t* actor, uint32_t action, bool again = false) {
+  ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))Sym("Action_Play"))(*(void* const*)(actor + 0x240), action, again, 0,
+                                                                                          0xffffffff);
+}
+bool Done(const uint8_t* actor) {
+  return ((uint8_t(__thiscall*)(void*, int, int))Sym("Action_IsDone"))(*(void* const*)(actor + 0x240), 0, 1);
+}
+// Only valid while an action runs (Done() false).
+float Time(const uint8_t* actor) { return ((float(__thiscall*)(void*, int))Sym("Action_Time"))(*(void* const*)(actor + 0x240), 0); }
+float Ratio(const uint8_t* actor) { return ((float(__thiscall*)(void*, int))Sym("Action_Ratio"))(*(void* const*)(actor + 0x240), 0); }
+
+double Now() { return *(uint64_t*)Sym("g_GameClock") / 30000.0; }  // game time, stands still in the pause menu
+
+// Test only, REPOP_TEST_CLASH=letters, one for each charge, then from the start again, at most one charge in 10 s: p = the Prince charges
+// on his own and taps, s = he charges but does not tap, e = the enemy charges, k = nothing (one charge with real keys),
+// w = p, and the right button of the quick-time event is pressed for him.
+char g_tests[16];
+int g_testAt;
+char TestMode() { return g_tests[0] ? g_tests[g_testAt % strlen(g_tests)] : 0; }
+bool TestCharge(float dist) {
+  static double next;
+  if (Now() < next || dist < 7) return false;
+  next = Now() + 10;
+  return true;
+}
+
+typedef uint32_t(__thiscall* InputFn)(void* device, int button, int context);
+InputFn g_pressed;
+bool g_answer;       // test w: the quick-time event is waiting
+int g_answerButton;
+uint32_t __fastcall PressedHook(void* device, void*, int button, int context) {
+  return g_answer && button == g_answerButton ? 1 : g_pressed(device, button, context);
+}
+
+bool ButtonPressed() {  // button A (Space, jump), first frame; every input device
+  for (int i = 0; i < 4; i++) {
+    int32_t dev[5] = {0, 0, 0, 0, i};
+    if (((uint32_t(__thiscall*)(void*, int, int))Sym("Input_Pressed"))(dev, 0, 0) & 0xff) return true;
+  }
+  return false;
+}
+
+const Enemy* EnemyOf(uint8_t* m) {
+  int t = *(int*)(Entity(Foe(m)) + 0xc4 + 8);
+  t = t >= 0xf && t <= 0x11 ? 8 : t == 0x12 ? 0xd : t;
+  for (const Enemy& e : kEnemies)
+    if (e.subType == t) return &e;
+  return nullptr;
+}
+
+enum Step { kNone, kWaiting, kStart, kSprint, kStop, kOver };
+struct {
+  uint8_t* obj;  // the interaction, owned by the duel manager
+  Step step;
+  bool byPrince, half;
+  const Enemy* enemy;
+  int dir;
+  double tapEnd, begun;
+} g;
+struct { const Enemy* enemy; int result; } g_after;  // the clash attack that follows a contact
+bool g_byPrince;  // who asked (Init reads it)
+uint8_t* Attacker(uint8_t* m) { return g.byPrince ? Prince(m) : Foe(m); }
+uint8_t* Defender(uint8_t* m) { return g.byPrince ? Foe(m) : Prince(m); }
+void Go(Step s) {
+  static const char* const names[] = {"none", "waiting", "start", "sprint", "stop", "over"};
+  Log("clash: %s", names[s]);
+  g.step = s;
+}
+
+// ---- the interaction's virtual functions ----
+uint8_t __fastcall Init(uint8_t* self, void*, uint8_t* m) {
+  *(uint8_t**)(self + 4) = m;
+  if (!Usable(Prince(m)) || !Usable(Foe(m))) return 0;
+  const Enemy* e = EnemyOf(m);
+  if (!e) return 0;
+  g = {};
+  g.obj = self;
+  g.byPrince = g_byPrince;
+  g.enemy = e;
+  g.begun = Now();
+  typedef void(__thiscall * SendFn)(uint8_t*, int, void*, float, int);
+  ((SendFn)Sym("DuelMgr_SendEvent"))(m, 0x24, Entity(Attacker(m)), 0, 0);
+  ((SendFn)Sym("DuelMgr_SendEvent"))(m, 0x24, Entity(Defender(m)), 0, 0);
+  Log("clash: %s charges %s (distance %.1f, states %d %d)", g.byPrince ? "the Prince" : e->name, g.byPrince ? e->name : "the Prince", Dist(m),
+      State(Prince(m)), State(Foe(m)));
+  Go(kWaiting);
+  return 1;
+}
+uint8_t __fastcall CanEnter(uint8_t* self, void*) {
+  uint8_t* m = *(uint8_t**)(self + 4);
+  return (Call(Attacker(m), 0x88, kCharge) & 0xff) && (Call(Defender(m), 0x88, kCharge) & 0xff) ? 1 : 0;
+}
+
+// The enemy lost the clash attack: it is stunned for a moment (TU: event 9 sets a flag of its goal, new state 0x19, 8272BD60). PC has
+// no such state; interface slot 0x12c plays a given action in a state of its own. The AI asks for the next attack in the frame in
+// which the lost one ends, so the stun takes the place of that attack: slot 0x4c (attack; called at 81EA66), replaced in the
+// vtable.
+typedef void(__thiscall* AttackFn)(uint8_t* iface, uint32_t arg);
+AttackFn g_attack;
+bool Stun(uint8_t* m) {
+  const Enemy* e = g_after.enemy;
+  if (!e || g_after.result != 2 || !(Call(Foe(m), 0x128) & 0xff)) return false;
+  g_after.enemy = nullptr;
+  Log("clash: the Prince won, the enemy is stunned");
+  Call(Foe(m), 0x12c, e->stunned, 0, 0);
+  return true;
+}
+void __fastcall AttackHook(uint8_t* iface, void*, uint32_t arg) {
+  uint8_t* m = DuelMgr();
+  if (g_after.enemy && m && Usable(Foe(m)) && *(uint8_t**)(Foe(m) + 0x244) == iface && g_after.enemy == EnemyOf(m) && Stun(m)) return;
+  g_attack(iface, arg);
+}
+void HookAttack(uint8_t* m) {
+  void** slot = *(void***)*(void**)(Foe(m) + 0x244) + 0x4c / 4;
+  DWORD old;
+  if (g_attack || !VirtualProtect(slot, 4, PAGE_READWRITE, &old)) return;
+  g_attack = (AttackFn)*slot;
+  *slot = (void*)&AttackHook;
+  VirtualProtect(slot, 4, old, &old);
+}
+
+void Contact(uint8_t* m) {
+  uint32_t id = g.byPrince ? g.enemy->princeAttacks : g.enemy->enemyAttacks;
+  void* data = DuelObjById(id);
+  Log("clash: contact at %.1f, attack %08x %s", Dist(m), id, data ? "found" : "NOT FOUND");
+  if (data) {
+    void* sel = *(void**)(Foe(m) + 0x250);
+    ((void(__thiscall*)(void*, void*))(*(void***)sel)[2])(sel, data);
+    Call(Attacker(m), 0, 2);
+    Call(Defender(m), 0, 2);
+    Attacker(m)[0x25f] = Defender(m)[0x25f] = 1;
+    g_after = {g.enemy, 0};
+    HookAttack(m);
+  }
+  g.obj[8] = 1;
+  Go(kOver);
+}
+
+void __fastcall Enter(uint8_t* self, void*) {
+  uint8_t* m = *(uint8_t**)(self + 4);
+  Call(Attacker(m), 0x8c);
+  Call(Defender(m), 0x8c);
+  if (Dist(m) < kContactDist) { Contact(m); return; }
+  g.begun = Now();
+  g.dir = g.byPrince ? Direction(Attacker(m)) & 3 : 0;
+  Play(Attacker(m), g.byPrince ? kPrinceStart[g.dir] : g.enemy->start);
+  Play(Defender(m), g.byPrince ? g.enemy->react : kPrinceReact);
+  Go(kStart);
+}
+uint8_t __fastcall CanLeave(uint8_t* self, void*) {
+  uint8_t* m = *(uint8_t**)(self + 4);
+  return self[8] && (Call(Attacker(m), 0x90) & 0xff) && (Call(Defender(m), 0x90) & 0xff) ? 1 : 0;
+}
+void __fastcall Leave(uint8_t* self, void*) {
+  uint8_t* m = *(uint8_t**)(self + 4);
+  if (*(void**)(Foe(m) + 0x244)) Call(Foe(m), 0x94);
+  if (*(void**)(Prince(m) + 0x244)) Call(Prince(m), 0x94);
+  Log("clash: left");
+  g = {};
+  g_testAt++;
+}
+
+void* g_vtable[10];
+typedef uint8_t*(__cdecl* CreateFn)(int type);
+CreateFn g_create;
+uint8_t* __cdecl CreateHook(int type) {
+  if (type != kCharge) return g_create(type);
+  uint8_t* o = g_create(4);
+  if (!o) return nullptr;
+  if (!g_vtable[0]) {
+    memcpy(g_vtable, *(void**)o, sizeof g_vtable);  // keeps 0 destroy, 2 GetFSM (null), 3 BuildFSM (empty)
+    g_vtable[1] = (void*)&Init;
+    g_vtable[4] = (void*)&CanEnter;
+    g_vtable[5] = (void*)&Enter;
+    g_vtable[6] = (void*)&CanLeave;
+    g_vtable[7] = (void*)&Leave;
+  }
+  *(void***)o = g_vtable;
+  return o;
+}
+
+// Fighter's state machine, start of a fight stance (0x7CEDF0, TU 826D1548): interface slot 0 leaves a value (+0x64 -> +0x38) that selects
+// the first state (+0x6a8). The disc knows 0 (normal) and 1; the TU adds 2 = go on with the complex attack: the targets of the
+// transitions with message 3 (the enemy attacks) and 0x11 (the Prince is attacked) of the normal state.
+typedef void(__thiscall* StanceFn)(uint8_t* self);
+StanceFn g_stance;
+void __fastcall StanceHook(uint8_t* self, void*) {
+  int next = *(int*)(*(uint8_t**)(self + 0x64) + 0x38);
+  g_stance(self);
+  if (next != 2) return;
+  bool prince = *(uint8_t**)(self + 0x6c) == Entity(Prince(DuelMgr()));
+  *(uint8_t**)(self + 0x6a8) = self + (prince ? 0x2808 : 0x1050);
+  Log("clash: %s goes on with the complex attack", prince ? "the Prince" : "the enemy");
+}
+
+// Defence against an attack, in the duel pack at +0x1dc (0x7DF1B0). The Prince keeps his native DuelPack on PC, the TU replaces it with
+// his addon, which knows the clash attacks. Without a defence the quick-time event crashes at its end.
+typedef void*(__thiscall* FindDefenceFn)(uint8_t* list, void* attack);
+FindDefenceFn g_findDefence;
+void* __fastcall FindDefenceHook(uint8_t* list, void*, void* attack) {
+  void* r = g_findDefence(list, attack);
+  uint8_t* m = DuelMgr();
+  if (r || !m || !EpilogueActive() || !*(uint8_t**)(Prince(m) + 0x248) || list != *(uint8_t**)(Prince(m) + 0x248) + 0x1dc) return r;
+  auto* addon = (uint8_t*)DuelObjById(kPrinceDuelPackAddon);
+  return addon ? g_findDefence(addon + 0x1dc, attack) : nullptr;
+}
+
+bool Busy(uint8_t* m) { return *(void**)(m + 0x774) || *(void**)(m + 0x778); }
+void Request(uint8_t* m, bool byPrince) {
+  g_byPrince = byPrince;
+  if (!(((uint32_t(__thiscall*)(uint8_t*, int))Sym("DuelMgr_StartInteraction"))(m, kCharge) & 0xff)) Log("clash: refused");
+}
+
+// Follows the clash attack to its end.
+void AfterContact(uint8_t* m) {
+  int st = State(Foe(m)), r = *(int*)(*(uint8_t**)(Foe(m) + 0x244) + 0x26c);
+  if (g_pressed) {
+    static double since;
+    if (State(Prince(m)) != 5) since = 0; else if (!since) since = Now();
+    int b = *(int*)(*(uint8_t**)(Prince(m) + 0x244) - 0x68 + 0x390);
+    if (b != g_answerButton) Log("test: quick-time event button %d", b);
+    g_answerButton = b;
+    g_answer = since && Now() - since > 0.45 && strchr(g_tests, 'w');
+  }
+  static double ended;
+  if (st == 4) {  // the attack is going on: 1 = the enemy has won, 2 = lost
+    if (r == 1 || r == 2) g_after.result = r;
+    ended = Now();
+    return;
+  }
+  g_answer = false;
+  if (Stun(m)) return;
+  if (g_after.result == 2 && st != 6 && st != 7 && Now() - ended < 3) return;  // still thrown back
+  g_after.enemy = nullptr;
+  Log("clash: result %d (1 = the enemy won, 2 = the Prince won), enemy state %d", g_after.result, st);
+}
+
+// ---- states (TU 827FCE98, 827FD638, 827EDDB0) ----
+void Run(uint8_t* m) {
+  uint8_t *a = Attacker(m), *d = Defender(m);
+  double now = Now();
+  bool pressed = ButtonPressed() || TestMode() == 'p' || TestMode() == 'w';
+  switch (g.step) {
+    case kStart:
+      if (Dist(m) < kContactDist) { Contact(m); return; }
+      if (!Done(a) && !(g.byPrince && Time(a) > kStartTime[g.dir])) return;
+      Play(a, g.byPrince ? kPrinceSprint : g.enemy->sprint);
+      g.tapEnd = now + kTapTime;
+      Go(kSprint);
+      return;
+    case kSprint:
+      if (Dist(m) < kContactDist) { Contact(m); return; }
+      if (pressed) g.tapEnd = now + kTapTime;
+      if (g.byPrince && now > g.tapEnd) {
+        g.half = !Done(a) && Ratio(a) < 0.5f;
+        Play(a, kPrinceStop[g.half]);
+        Play(d, g.enemy->stopped);
+        Go(kStop);
+        return;
+      }
+      if (Done(a)) Play(a, g.byPrince ? kPrinceSprint : g.enemy->sprint, true);
+      if (Done(d)) Play(d, g.byPrince ? g.enemy->reactLoop : kPrinceReactLoop, true);
+      if (now - g.begun > 12) {  // not in the TU: nobody gets closer (something is in the way)
+        Log("clash: no contact, given up at %.1f", Dist(m));
+        g.obj[8] = 1;
+        Go(kOver);
+      }
+      return;
+    case kStop:
+      if (!Done(a) || !Done(d)) return;
+      g.obj[8] = 1;
+      Go(kOver);
+      return;
+    default: return;
+  }
+}
+
+// The Prince: button A while his evade has only just begun, standing still (TU 827C1968, 826DDF20).
+bool PrinceWants(uint8_t* m) {
+  if (TestMode() && TestMode() != 'k') return TestMode() != 'e' && TestCharge(Dist(m));
+  static bool wasPressed;
+  static int lastState;
+  uint8_t* p = Prince(m);
+  int st = State(p);
+  bool pressed = ButtonPressed(), tap = pressed && !wasPressed;  // the game reports a press for more than one of our ticks
+  bool newState = st != lastState;
+  wasPressed = pressed;
+  lastState = st;
+  if (!tap) return false;
+  float dist = Dist(m);
+  int dir = Direction(p);
+  float t = st == 0x10 && !Done(p) ? Time(p) : -1;
+  Log("clash: button: state %d, direction %d, time %.2f, distance %.1f, guard %d", st, dir, t, dist, Guarding(p));
+  // The tap that starts the evade (time 0) is not the one that turns it into a sprint.
+  return st == 0x10 && !newState && t > 0 && t < kStartTime[0] && !dir && !Guarding(p) && dist > kContactDist;
+}
+
+// The enemy: every `delay` seconds it may decide to charge, and does when it is far enough away (TU 82739E20, event 0x48).
+bool EnemyWants(uint8_t* m, const Enemy* e) {
+  static void *who, *arena;
+  static double next;
+  static bool wants;
+  double now = Now();
+  int level = *(int*)(m + 0x880);
+  const Settings& s = e->ai[level < 1 ? 0 : level > 4 ? 3 : level - 1];
+  if (who != Entity(Foe(m)) || arena != *(void**)(m + 0x764) || now + s.delay < next) {
+    who = Entity(Foe(m));
+    arena = *(void**)(m + 0x764);
+    wants = DuelEventFlag(2);  // EnemySpawnEvent f2: the fight starts with a charge
+    next = now + s.delay;
+    Log("clash: %s, difficulty %d, first charge %s", e->name, level, wants ? "at once" : "later");
+  }
+  if (now >= next) {
+    next = now + s.delay;
+    wants = wants || rand() < s.chance * (RAND_MAX + 1.0f);
+  }
+  if (TestMode()) return TestMode() == 'e' && TestCharge(Dist(m));
+  if (!wants || Dist(m) <= s.dist || Guarding(Foe(m))) return false;
+  wants = false;
+  next = now + s.delay;
+  return true;
+}
+
+}  // namespace
+
+void ClashTick() {
+  uint8_t* m = DuelMgr();
+  if (!g_create || !g_stance || !g_findDefence || !m) return;
+  if (g.obj && *(uint8_t**)(m + 0x774) != g.obj && *(uint8_t**)(m + 0x778) != g.obj) {
+    Log("clash: dropped by the duel manager");
+    g = {};
+  }
+  if (*(int*)(m + 0x34) != 0 || !EpilogueActive() || !Usable(Prince(m)) || !Usable(Foe(m))) { g_after.enemy = nullptr; return; }
+  if (g_tests[0]) {
+    static int last[4];
+    int st[4] = {State(Prince(m)), State(Foe(m)), Guarding(Prince(m)), Guarding(Foe(m))};
+    if (memcmp(st, last, sizeof st)) Log("test: states Prince %d, enemy %d, guards %d %d, distance %.1f, interaction %d", st[0], st[1], st[2], st[3], Dist(m), *(int*)(m + 0x77c));
+    memcpy(last, st, sizeof st);
+  }
+  if (g.obj) { Run(m); return; }
+  if (g_after.enemy) {
+    if (g_after.enemy == EnemyOf(m)) AfterContact(m); else g_after.enemy = nullptr;
+    return;
+  }
+  g_answer = false;
+  if (Busy(m)) return;
+  const Enemy* e = EnemyOf(m);
+  if (!e) return;
+  if (PrinceWants(m)) Request(m, true);
+  else if (EnemyWants(m, e)) Request(m, false);
+}
+
+bool ClashTestReady() {
+  uint8_t* m = DuelMgr();
+  if (!g_tests[0]) return true;
+  if (!Usable(Prince(m)) || !Usable(Foe(m)) || g.obj || Busy(m)) return false;
+  int p = State(Prince(m)), e = State(Foe(m));
+  return p == 7 && (e == 6 || e == 7);
+}
+
+void InstallClashHooks() {
+  if (GetEnvironmentVariableA("REPOP_TEST_CLASH", g_tests, sizeof g_tests) >= sizeof g_tests) g_tests[0] = 0;
+  if (strchr(g_tests, 'w')) g_pressed = (InputFn)Detour(Sym("Input_Pressed"), (void*)&PressedHook, 5, nullptr);
+  srand(GetTickCount());
+  g_create = (CreateFn)Detour(Sym("DuelMgr_CreateInteraction"), (void*)&CreateHook, 7, nullptr);
+  g_stance = (StanceFn)Detour(Sym("DuelBehavior_StanceEnter"), (void*)&StanceHook, 6, nullptr);
+  g_findDefence = (FindDefenceFn)Detour(Sym("DuelPack_FindDefence"), (void*)&FindDefenceHook, 7, nullptr);
+  Log("clash hooks: %s", g_create && g_stance && g_findDefence ? "ok" : "FAIL");
+}

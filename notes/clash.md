@@ -57,7 +57,7 @@ Decoder: scratch script based on `tools/dlcspec.py` (`duel_pack_addon_tail`).
   Elika (0x7DF320). Without her the Prince's strength (+0x60) is set to 0, so the struggle is lost at once. The TU skips the check when the
   arena's `EnemySpawnEvent` has f[3] set (TU duel manager +0xba6).
 * `EnemySpawnEvent` flags = TU duel manager +0xba3..+0xba8: f0/f1 enemy spawning (duel.cpp), f2 +0xba5 the King asks for a clash when the
-  fight starts (82746980, not ported), f3 +0xba6 ledge struggle as above, f4 +0xba7 only used together with a new TU field of complex
+  fight starts (82746980, see clash.cpp), f3 +0xba6 ledge struggle as above, f4 +0xba7 only used together with a new TU field of complex
   attacks (82720b20, belongs to the clash), f5 +0xba8 enemy counts as immune in the three weak-state checks (all callers of PC 0x7DF010).
   Ballroom: arena 1 = 0 0 0 1 1 1; arena 2 = 0 0 1 0 68 45 (hex; the 360 file has these stray bytes, the TU tests "not 0"); arena 3 = 0 0 0 0 69 6e.
 * **Struggle lists** (this answers the open question above): 826ec310 (+2740, actor +0xc of the struggle = the pushing side) and 826ec360
@@ -79,3 +79,26 @@ code runs (flag3 0, Elika takes part); winning ends arena 2 and sets up arena 3 
 
 **User's 9th play-through (2026-12-22, Steam):** won all three arenas and finished the Epilogue to the credits. Not tested by the user: the earlier fights
 with this build (the DLC action blocks are now reachable there too). Logs: `out/pctest/user_run9_20261222`.
+
+## Sprint clash: result (2026-12-22, `src_pc/clash.cpp`, branch `epilogue-clash`)
+* **How to play it:** stand still (no direction, no guard), more than 6.25 m from the enemy: evade with the jump button (Space / A), press
+  again within 0.267 s, then keep tapping (at least every 0.25 s). At 6.25 m the enemy's clash attack (quick-time event) starts.
+* **Interaction:** TU type 0x10. The PC factory does not know it, so it gets an object of type 4 with a vtable of ours; the states
+  (waiting, start, sprint, stop, over) run from `ClashTick`. Repeating an action needs 1 as the last argument of Action_Play.
+* **After the contact:** the clash attack is set on the enemy's selector and both get "next stance" 2, which the PC does not know:
+  `StanceHook` turns it into the complex-attack state. `DuelPack_FindDefence` falls back to the addon pack b6d041ae for the Prince (else crash 0x7EA952).
+* **Stun:** if the Prince wins, the enemy plays ChargeAction [18] through interface slot 0x12c. The goal (0x81E7C0) starts the next attack in
+  the frame in which the lost one ends, through slot 0x4c (message 3, not slot 0x14), so the stun replaces that call (vtable patch).
+  The state machine sends messages at once (0x848560) and refuses them in the wrong state (0x8484C0 returns 2 = accepted).
+* **AI settings** (DLCBehaviorAddon {dist, delay, chance} per difficulty): b6d04081 Hunter, 82 BigDefense, **83 King, 84 MonsterX**.
+* **Tested:** King, arena 1. Steam: charge, stop without tapping, forced enemy charge, a charge by the normal AI (no test switch; the Prince
+  lost), Prince wins -> stun. GOG: real key taps, the Prince won and could hit the stunned King.
+* **Not tested:** arena 2 (f2: charge at once), Hunter / BigDefense / MonsterX, a gamepad, a full play-through with it.
+* **Next (before the user's hand test):** slow motion, camera near the contact, on-screen button hint for the sprint.
+* **Not ported:** WonClash event (fresh attack chain for the winner), the other RequestClash triggers (events 1, 3 and 6), slow motion and camera
+  near the contact, line-of-sight check, on-screen button hint for the sprint, EnemySpawnEvent f4.
+* **Test:** `REPOP_TEST_CLASH=` one letter per charge: p Prince charges, s same without tapping, e enemy charges, k nothing (real keys), w = p and the
+  quick-time event is answered. With `REPOP_TEST_TELEPORT="5:@c31249ff" REPOP_TEST_LEDGE="1036,42.3,0,8,1050,-17" REPOP_TEST_DUELLOG=1 REPOP_MANUAL_MENU=1`:
+  `pctest.py dlc 105 --noini --docs out/pctest/docs_clash --clicks "32:0.47,0.645" --press "19:0x0D,22:0x28,22.6:0x28,23.2:0x28,24:0x0D,28.5:0x0D,40:0x0D"`
+  (Bonus content -> Epilogue -> Load game); real keys: `--combo "60-105:-" --mash "0x20*0.05" --mashall`. 30-60 s of it is the menu.
+* `tools/x360lift.py [--disc] ADDR...` prints 360 functions as pseudo code.

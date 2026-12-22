@@ -192,6 +192,7 @@ FUNCS = {
     "Ser_ReadU32Array": 0x40C070, "Ser_Refill": 0x4F08F0, "RegisterLoadedObject": 0x5137B0,
     "ForgeEntryLoader": 0x519EA0, "ForgeEntryHeaderRead": 0x5017B0, "OpenForge": 0x518FF0,
     "MountForge": 0x523E20, "ForgeAutoMount": 0x88C6D0, "LoadWorlds": 0x407150, "AppInit": 0x402380,
+    "DuelBehavior_StanceEnter": 0x7CEDF0, "DuelPack_FindDefence": 0x7DF1B0, "DuelMgr_CreateInteraction": 0x7D5980, "DuelMgr_StartInteraction": 0x7DE130, "DuelMgr_SendEvent": 0x7E8290, "Action_IsDone": 0xA576F0, "Action_Time": 0xA57A80, "Action_Ratio": 0xA57EC0,
     "ParseCmdline": 0x406CB0, "PlatformString": 0x5202A0, "Alloc": 0x4E9D70, "Alloc2": 0x522AC0,
 }
 CALLSITES = {"RegisterClasses_ValidateCall": (0x855477, "RegisterClasses"), "WorldRegionMount_Call": (0x894e1c, "WorldRegionMount"), "LoadWorlds_Call": (0x4026BE, "LoadWorlds")}

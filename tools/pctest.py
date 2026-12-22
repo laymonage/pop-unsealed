@@ -8,7 +8,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   --shots "T,T": screenshots to out/pctest/shot_<T>.png.
   --shoton REGEX: 10 screenshots (out/pctest/on_<n>.png) from the moment the loader log matches.
   --mash TOK: while a struggle runs (log: "struggle start" .. "struggle end") send TOK over and over (e.g. "L*0.05") instead of
-  the --combo tokens.
+  the --combo tokens.  --mashall: all the time (within the --combo seconds), e.g. tapping "0x20*0.05" for the sprint clash.
   --combo "T0-T1:tok tok ..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
   cursor move), a hex virtual key (0x45 = E), a+b = held together, a*S = hold S seconds, - = wait.
   New Game -> King's cutscene -> duel without playing (stops must touch the ElikaPursuit triggers, or the intro never starts):
@@ -247,7 +247,7 @@ try:
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
     t0 = time.time(); last = None
     while time.time() - t0 < WAIT:
-        mashing = MASH and COMBO and time.time() - t0 > COMBO[0] and struggling()
+        mashing = MASH and COMBO and time.time() - t0 > COMBO[0] and ("--mashall" in sys.argv or struggling())
         time.sleep(0.05 if mashing else 0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
         if COMBO and COMBO[0] < time.time() - t0 < COMBO[1]:
             if in_front(): send(MASH if mashing else COMBO[2][COMBO[3] % len(COMBO[2])]); COMBO[3] += 1
