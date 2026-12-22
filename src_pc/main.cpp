@@ -8,6 +8,7 @@
 #include "dlcworld.h"
 #include "loc.h"
 #include "duel.h"
+#include "energize.h"
 #include "hints.h"
 #include "shaders.h"
 #include "engine.h"
@@ -42,6 +43,7 @@ void Init() {
   InstallLocHooks();
   InstallDuelHooks();
   InstallHintHooks();
+  InstallEnergizeHooks();
   InstallShaderHooks();
   Log("init: done");
 }

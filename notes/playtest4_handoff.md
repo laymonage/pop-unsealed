@@ -1,6 +1,6 @@
 # Handoff after the 4th play-through (2026-12-21, Steam)
 
-**Findings 1 (textures), 2 (banter) and 3 (fresco message) are done, see the end of this file. Continue with finding 4 (font glyphs).**
+**Findings 1 (textures), 2 (banter) and 3 (fresco message) are done, see the end of this file. Continue with the Energize plate (last section): it blocks the story. Then finding 4 (font glyphs).**
 
 Merged to `main` on 2026-12-21 (local only, not pushed). That code is installed in the Steam folder; run
 `python tools/install_pc.py uninstall` before any `pctest` run and reinstall afterwards.
@@ -109,4 +109,74 @@ See `epilogue_hints.md`, `pc_engine_map.md`, `dlc_class_serialize.md`.
 - Black tentacle, settled: material, noise and skeleton are byte-identical to the PC base game; its goo textures match (block
   colours correlate > 0.995, mean difference < 0.5 of 255). The 58 different mesh bytes are in the tail, which differs in all DLC copies of
   base meshes.
+- Next: the Energize plate below, then finding 4 (font glyphs), then 6 ("Bonus content" menu).
+
+## 6th play-through (2026-12-21, Steam): the purple Energize plate does nothing - FIXED, see "Energize plate: result" below
+- `epilogue-fresco` is merged to local `main` (not pushed) and installed on Steam. User confirmed the fresco message and got from the Water Tank through
+  the Chimney without a crash. Log and saves: `out/pctest/user_run6_20261221/`; the newest save is `2026-12-21 17h41m39s Hammam`
+  (area 05). The user says it is right next to the plate, but loading it starts the plate's intro cutscene (see below), so a test run has to
+  wait for it or skip it before the Prince can be controlled.
+- Finding: pressing the Elika button on the plate does nothing. Expected: it launches the Prince and Elika to the next plate.
+- Facts: the title update adds only three names for it: `MagicPlateEnergizeComponentParams` (F61CDF0B, 72 bytes on the 360, create 0x8262F2B8, parent
+  `MagicPlateReboundComponentParams`), `EnergizeObject` (CF2D0F0A, 176 bytes, create 0x8262F370) and the enum entry `MagicType_Energizer`
+  (value 6 in the TU enum table, after the base game's types). PC has the base plates and the states
+  `MagicReboundSubstate_*` / `CGST_Magic_Rebound*`.
+- Today on PC the params object is a native-prefix stand-in: the Rebound part (18 bytes) is read, the other 128-284 bytes stay an opaque blob.
+  `EnergizeObject` is a stand-in too.
+- Leads (not verified): PC code that switches on the magic type probably ignores 6; find it through the Rebound type and compare with the changed TU
+  functions (`out/x360/fdiff.json`). A first step could be to let the plate act as a Rebound plate, if its target data allows it, to see how much is
+  missing before porting the Energize behaviour (`EnergizeObject`, probably the walls/platforms `DLC_LDM_Hammam_EnergizeWall*`).
+- **Second finding: the plate's intro cutscene replays after loading** the Hammam save, although the user had watched it before saving. During the
+  replay the plate already glows as active; it should only light up when the Prince punches it in the cutscene. Not known whether the DLC itself
+  does this or our port causes it. Not investigated.
+  - Two separate questions: why the cutscene plays again, and why the plate is already active. The plate being active suggests that part of the
+    progress was saved and part was not (guess).
+  - To tell a DLC quirk from a port bug: do the same in the recompiled 360 build (watch the cutscene, save, load), if it gets that far.
+  - Leads (not verified): what the cutscene's trigger or scene in `DLC_05_BBL_Hammam_LU` checks before it plays (a mission item, a checkpoint or
+    `GameStateData`), and whether that state is in the save. It may depend on TU-only stand-ins such as `DLCGameStageEvent`,
+    `DLCGamePlayAddon` or `EnergizeObject`, which do nothing on PC. It may also be a result of the plate not working, so check again after porting it.
+
+### Energize plate: result (2026-12-21, branch `epilogue-energize`, not committed)
+- Cause: not the magic type (the plate works with the enum entry missing). The plate only launches when the plate it leads to is on, and
+  `PWR_Rebound_013` was off: the DLC world starts with all powers off, and the title update's `DLCGamePlayAddon` (TU 0x8268D9F8) then
+  turns powers 1-5 and all traps on. The addon is a stand-in on PC. `src_pc/energize.cpp` now does it when it finds one of them off (new start, or
+  an older save).
+- Also ported there: the timed walls (`EnergizeObject`), with their appearance and warning effects.
+- Crash found on the way: scenes that award a DLC achievement (Hammam plate, Garden checkpoint 005, the ending) read through an empty handle. Guarded in
+  `src_pc/hints.cpp`.
+- Tested with the Hammam save: launch, flight, walls and achievement guard on GOG and Steam; walls warning and expiring on GOG only; new start on GOG
+  (powers and 6 traps on).
+- Not tested: standing on a wall (it must stay while the Prince or Elika is on it), the other plates (Hammam, Tomb, Ballroom), whether traps being on
+  from the start changes areas 01-04, saving and loading after the plate.
+- The replayed cutscene: its trigger `DLC_05_BBL_TRG_PowerIntro` has no `SaveGameComponent`, in the 360 forge neither, so nothing records that it
+  played. The power itself is saved, so the plate already glows. Looks like the DLC's own behaviour; not compared with a running 360 build.
+- Test: `bash out/pctest/run_plate.sh 66 "54,64" --combo "44-60:0x57+0x20*0.8 0x45 0x45 ..."` (about 40 x `0x45`), with a copy of the save folder in
+  `out/pctest/docs` (`--docs`). `REPOP_TEST_SPEEDSECS=N` limits the speed-up to the first N seconds. Prefix `G=` (empty) for Steam.
 - Next: finding 4 (font glyphs), then 6 ("Bonus content" menu).
+
+## 7th play-through (2026-12-21, Steam): goo is a black square, crash when dropping below the Hammam - fixed in the converter
+
+Confirmed by the user: Energize plates work; saving and loading work. Logs and saves: `out/pctest/user_run7_20261221/`.
+
+- Crash: going down from the Hammam loads DLC_07 Garden. Two of its objects were traced as byte arrays and stayed big-endian:
+  - CompiledGrassPattern (in GrassPattern 0xDE0FC01F): `CreateVertexBuffer` got a garbage size (crash at Steam 0x490F0B). Plain u32 swap,
+    handler `grass_pattern` in `tools/convert_handlers.py`.
+  - CompiledGrassInstance (in 5 Garden entities and 1 Ballroom entity): a garbage count overflowed an array of 0x100-byte elements (Steam 0x4DD420,
+    crash in the element constructor). The 360 data has quads, the PC triangles, so the blob grows; `convert_grass_instance`, checked on 4 base-game
+    pairs (LR3, HC6): same length, layout matches.
+- Goo: OB6_GOO_ChallengeGooRising (Mesh 0x2DC38000, Entity 0x2C524A8B) stayed big-endian: `split_compiled_meshes` and `swap16_blob_runs`. Checked on the
+  base twins (OB6_NaturalBowl_LU): 36 and 16 bytes differ, no other object gets worse.
+- Tests (GOG, `out/pctest/docs` copy of the 20h36 Hammam save, teleport to 260.8, 65.25, -124.6): the Garden and then the Tunnel load, no crash.
+  Not seen on screen: the goo (the plate save's cutscene moves the Prince back; the later save has it lowered) and the grass (teleporting deeper
+  leaves the streamed area).
+- Not tested by the user yet: a wall staying while you're on it, the early areas on a new game.
+- `LogAddressSpace` (`src_pc/diag.cpp`) logs free address space before the DLC entry and at a crash: about 1 GB free when the Garden loads, so memory
+  was not the cause.
+
+## 8th play-through (2026-12-21, Steam): through the Garden and the Tunnels to the Ballroom; blocked at the King fight
+
+The grass/goo fixes are in commit 7e7f8ea (branch `epilogue-energize`, not merged). The user cannot push the King over the ledge in the Ballroom
+boss fight: it needs the clash event (item 5 above), which is not ported. This is now the next item, ahead of the font glyphs and the
+"Bonus content" menu. Starting points: item 5, `src_pc/duel.cpp` (already-ported duel code), the 360 TU (`out/x360/tu.pe`, classes in
+`out/x360/classes_tu.json`). Save just before the King fight (copy of the user's): `out/pctest/user_run8_20261221/2026-12-21 22h48m23s Ballroom.PoPSavedGame`;
+put it in `out/pctest/docs/Prince of Persia/Save` for tests. The user confirmed the Hammam goo looks right.

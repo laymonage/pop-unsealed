@@ -7,6 +7,7 @@
 //  * Epilogue start: with /world:DLCWorld on the command line (scimitar.ini [PC] COMMANDLINE), sets the DLC_Root
 //    mission once it has loaded and presses New Game through the front end (no click). See ArmDlcStart.
 #include "dlcworld.h"
+#include "diag.h"
 #include "engine.h"
 #include "graphs.h"
 #include "forgeread.h"
@@ -14,6 +15,7 @@
 #include "patch.h"
 #include "streams.h"
 #include "duel.h"
+#include "energize.h"
 #include <windows.h>
 #include <cstring>
 #include <cstdlib>
@@ -178,6 +180,7 @@ LoadEntryFn g_loadEntry;
 int g_entryLog;
 void __cdecl LoadEntryHook(uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
   if (++g_entryLog <= 300) Log("LoadEntry #%d: %08x %08x %08x %08x", g_entryLog, a, b, c, d);
+  if (c == 6) LogAddressSpace("  before the DLC entry");  // an area of the Epilogue
   if (g_entryLog > 20 && g_entryLog <= 30) {
     uint32_t* sp = (uint32_t*)&a;
     char buf[400] = ""; int n = 0, k = 0;
@@ -461,6 +464,7 @@ int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
   TryStartDlc();
   TryNewGame();
   DuelTick();
+  EnergizeTick();
   return g_peek(msg, wnd, a, b, c);
 }
 

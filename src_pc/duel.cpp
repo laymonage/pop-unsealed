@@ -191,7 +191,8 @@ void SetHandle(uint8_t* slot, void* obj) {
 
 // TU duel manager fields 0xba3..0xba8 (EnemySpawnEvent flags) do not exist on PC; kept here with the arena
 // they were set for. f[0]: spawn the arena's enemy now (and skip the "enemy present" check when the arena
-// is activated), f[1]: register the arena's NPC as the enemy when it spawns while the fight is running.
+// is activated), f[1]: register the arena's NPC as the enemy when it spawns while the fight is running,
+// f[3], f[5]: see struggle.cpp. f[2] and f[4] belong to the clash (not ported).
 uint8_t* g_flagArena;
 uint8_t g_flags[6];
 bool Flag(int i, const void* arena) { return arena && arena == g_flagArena && g_flags[i]; }
@@ -263,7 +264,7 @@ void __fastcall NpcSpawnedHook(uint8_t* mgr, void*, void* ev) {
 // ---- Test only: REPOP_TEST_SPEED=N runs the game clock N times faster from the Prince's first frame to the duel start ----
 typedef BOOL(WINAPI* QpcFn)(LARGE_INTEGER*);
 QpcFn g_qpc;
-int g_speedMax, g_speed = 1;
+int g_speedMax, g_speed = 1, g_speedSecs;  // REPOP_TEST_SPEEDSECS=N: only for the first N seconds
 CRITICAL_SECTION g_qpcLock;
 LONGLONG g_qpcReal, g_qpcScaled;
 BOOL WINAPI QpcHook(LARGE_INTEGER* out) {
@@ -283,19 +284,22 @@ void SpeedInit() {
   char v[16];
   uint32_t n = GetEnvironmentVariableA("REPOP_TEST_SPEED", v, sizeof v);
   if (!n || n >= sizeof v || (g_speedMax = atoi(v)) < 2) { g_speedMax = 0; return; }
+  if (GetEnvironmentVariableA("REPOP_TEST_SPEEDSECS", v, sizeof v)) g_speedSecs = atoi(v);
   InitializeCriticalSection(&g_qpcLock);
   g_qpc = QueryPerformanceCounter;
   Log("test: REPOP_TEST_SPEED=%d %s", g_speedMax, HookIat("KERNEL32.dll", "QueryPerformanceCounter", (void*)&QpcHook, nullptr) ? "ok" : "FAILED");
 }
 
 // ---- Test only: REPOP_TEST_TELEPORT="seconds:x,y,z[;seconds:x,y,z..]" moves the Prince there that long after he first exists ----
-struct { int n, next; float t[8], pos[8][3]; ULONGLONG t0; } g_tele;
+// A stop written "seconds:@ENTITYID" goes to that entity's position (lifted 1 m), looked up when the stop is due.
+struct { int n, next; float t[8], pos[8][3]; uint32_t ent[8]; ULONGLONG t0; } g_tele;
 void TeleportInit() {
   char v[256];
   uint32_t n = GetEnvironmentVariableA("REPOP_TEST_TELEPORT", v, sizeof v);
   if (!n || n >= sizeof v) return;
   for (const char* p = v; p && g_tele.n < 8; p = strchr(p, ';') ? strchr(p, ';') + 1 : nullptr) {
     float* q = g_tele.pos[g_tele.n];
+    if (sscanf(p, "%f:@%x", &g_tele.t[g_tele.n], &g_tele.ent[g_tele.n]) == 2) { g_tele.n++; continue; }
     if (sscanf(p, "%f:%f,%f,%f", &g_tele.t[g_tele.n], &q[0], &q[1], &q[2]) != 4) break;
     g_tele.n++;
   }
@@ -320,14 +324,20 @@ void TeleportTick() {
     Log("test: Prince %p at %.2f %.2f %.2f", prince, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
   }
   ULONGLONG ms = GetTickCount64() - g_tele.t0;
-  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 ? 1 : g_speedMax;
+  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 || (g_speedSecs && ms > g_speedSecs * 1000ull) ? 1 : g_speedMax;
   static ULONGLONG lastLog;
   if (ms - lastLog > 1000) {
     lastLog = ms;
     Log("test: %.1fs Prince at %.2f %.2f %.2f", ms / 1000.0, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
   }
   if (g_tele.next >= g_tele.n || ms < (ULONGLONG)(g_tele.t[g_tele.next] * 1000)) return;
-  const float* q = g_tele.pos[g_tele.next++];
+  float* q = g_tele.pos[g_tele.next];
+  if (uint32_t id = g_tele.ent[g_tele.next]) {
+    auto* e = (uint8_t*)ObjById(id);
+    if (!e) { Log("test: teleport target %08x not loaded", id); g_tele.next++; return; }
+    q[0] = *(float*)(e + 0x40); q[1] = *(float*)(e + 0x44); q[2] = *(float*)(e + 0x48) + 1;
+  }
+  g_tele.next++;
   alignas(16) float p[4] = {q[0], q[1], q[2], 1.0f};
   void* phys = MoveEntity(prince, p);
   Log("test: teleported Prince (phys %p) to %.2f %.2f %.2f", phys, p[0], p[1], p[2]);
@@ -517,11 +527,60 @@ void GotoElikaTick() {
   MoveEntity(p, q);
 }
 
+// Test only: REPOP_TEST_LEDGE="x0,y,step,seconds,x1[,dx]": from 2 s after the duel starts, put the enemy at x0,y and the Prince at
+// x0+dx (default -2), then step further every `seconds` until x1 or until a struggle starts (to find and test the King's ledge).
+// More arenas: separate their settings with ';' (used in order, each from the start of that arena's fight).
+struct { float x, y, step, secs, x1, dx; ULONGLONG next; bool on; } g_ledge;
+char g_ledgeCfg[200];
+int g_ledgeArena;
+bool LedgeNext() {
+  char* p = g_ledgeCfg;
+  for (int i = 0; i < g_ledgeArena && p; i++) p = strchr(p, ';') ? strchr(p, ';') + 1 : nullptr;
+  g_ledgeArena++;
+  g_ledge = {};
+  g_ledge.dx = -2;
+  return p && sscanf(p, "%f,%f,%f,%f,%f,%f", &g_ledge.x, &g_ledge.y, &g_ledge.step, &g_ledge.secs, &g_ledge.x1, &g_ledge.dx) >= 5;
+}
+void LedgeTick() {
+  static void* arena;
+  uint8_t* m = DuelMgr();
+  if (g_ledgeCfg[0] && m && *(int*)(m + 0x34) == 0 && SlotObj(m + 0x764) != arena) {
+    arena = SlotObj(m + 0x764);
+    StruggleSeen(true);
+    g_ledge.on = LedgeNext();
+    void* elika = SlotObj(m + 0x500);
+    Log("test: arena %d, Elika %p", g_ledgeArena, elika);
+  }
+  if (!g_ledge.on || !m || *(int*)(m + 0x34) != 0) return;
+  ULONGLONG t = GetTickCount64();
+  if (!g_ledge.next) g_ledge.next = t + 2000;
+  if (t < g_ledge.next) return;
+  auto *e = (uint8_t*)SlotObj(m + 0x2a0), *p = (uint8_t*)SlotObj(m + 0x40);
+  if (!e || !p) return;
+  if (g_ledge.x > g_ledge.x1) g_ledge.on = false;
+  if (StruggleSeen(false) || !g_ledge.on) return;
+  float ez = *(float*)(e + 0x48), pz = *(float*)(p + 0x48);
+  Log("test: ledge step: enemy %.1f %.1f %.1f, Prince %.1f %.1f %.1f -> enemy x %.1f", *(float*)(e + 0x40), *(float*)(e + 0x44), ez,
+      *(float*)(p + 0x40), *(float*)(p + 0x44), pz, g_ledge.x);
+  alignas(16) float a[4] = {g_ledge.x, g_ledge.y, pz + 0.1f, 1}, b[4] = {g_ledge.x + g_ledge.dx, g_ledge.y, pz + 0.1f, 1};
+  MoveEntity(e, a);
+  MoveEntity(p, b);
+  g_ledge.x += g_ledge.step;
+  g_ledge.next = t + (ULONGLONG)(g_ledge.secs * 1000);
+}
+
 }  // namespace
+
+bool DuelEventFlag(int i) {
+  uint8_t* m = DuelMgr();
+  return m && Flag(i, SlotObj(m + 0x764));
+}
+void* DuelObjById(uint32_t id) { return ObjById(id); }
 
 void DuelTick() {
   TeleportTick();
   GotoElikaTick();
+  LedgeTick();
   if (g_duelLog) DuelLogTick();
   if (g_testElikaUp && DuelMgr()) DuelMgr()[0x79e] = 0;  // "sidekick starts knocked down" (event +0x31), read by 0x82CE50
   if (++g_tick % 60) return;
@@ -558,6 +617,7 @@ void InstallDuelHooks() {
   g_trackAll = GetEnvironmentVariableA("REPOP_TEST_TRACKALL", nullptr, 0) != 0;
   char dmg[16];
   if (GetEnvironmentVariableA("REPOP_TEST_GOTOELIKA", dmg, sizeof dmg)) g_gotoElika = (float)atof(dmg);
+  GetEnvironmentVariableA("REPOP_TEST_LEDGE", g_ledgeCfg, sizeof g_ledgeCfg);
   if (g_duelLog) {
     g_sendEvent = (SendEventFn)Detour(Sym("Event_Send"), (void*)&SendEventHook, 7, nullptr);
     g_setAttitude = (SetAttitudeFn)Detour(Sym("DuelGoal_SetAttitude"), (void*)&SetAttitudeHook, 6, nullptr);
@@ -574,6 +634,7 @@ void InstallDuelHooks() {
   g_npcSpawned = (NpcSpawnedFn)Detour(Sym("DuelMgr_OnNPCSpawned"), (void*)&NpcSpawnedHook, 10, nullptr);
   g_spTick = (VoidFn)Detour(Sym("Spawner_Tick"), (void*)&SpawnerTickHook, 6, nullptr);
   g_listAdd = (ListAddFn)Detour(Sym("SpawnerList_Add"), (void*)&SpawnerListAddHook, 10, nullptr);
+  InstallStruggleHooks();
   OverrideDlcVirtual("EnemySpawnEventSeed", 9, (void*)&SpawnSeedFire, nullptr);
   Log("duel hooks: %s %s %s %s %s %s %s", g_arenaEvent ? "ok" : "FAIL", g_genericSpawn ? "ok" : "FAIL",
       g_getEnemy ? "ok" : "FAIL", g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL",

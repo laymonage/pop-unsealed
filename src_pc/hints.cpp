@@ -15,6 +15,7 @@
 #include "classes.h"
 #include "engine.h"
 #include "log.h"
+#include "patch.h"
 #include <cstring>
 #include <cstdio>
 
@@ -74,9 +75,23 @@ void __fastcall FrescoSeedFire(void*, void*, uint32_t, uint32_t, uint32_t) {
   Log("hints: fresco found, message %s", shown ? "shown" : menu ? "refused by the tutorial menu" : "NOT shown: no tutorial menu");
 }
 
+// Three scenes of the Epilogue (Hammam plate, Garden checkpoint, ending) award an achievement of the DLC. The PC game has no
+// such achievements and does not load the objects, and AchievementCompletedEventSeed::Fire reads through the empty handle.
+typedef void(__thiscall* SeedFireFn)(uint8_t* seed);
+SeedFireFn g_achievementFire;
+void __fastcall AchievementFireHook(uint8_t* seed, void*) {
+  auto* h = *(uint32_t**)(seed + 0x2c);  // Achievement handle {obj, refs, flags, id}
+  if (h && (h[2] & 0x10000000) && h[0]) return g_achievementFire(seed);
+  Log("hints: achievement %08x is not loaded, ignored", h ? h[3] : 0);
+}
+
 }  // namespace
 
-void InstallHintHooks() { OverrideDlcVirtual("DLCFrescoEventSeed", 9, (void*)&FrescoSeedFire, nullptr); }
+void InstallHintHooks() {
+  OverrideDlcVirtual("DLCFrescoEventSeed", 9, (void*)&FrescoSeedFire, nullptr);
+  g_achievementFire = (SeedFireFn)Detour(Sym("AchievementSeed_Fire"), (void*)&AchievementFireHook, 6, nullptr);
+  if (!g_achievementFire) Log("hints: achievement guard NOT installed");
+}
 
 const wchar_t* DlcUiText(uint32_t domain, uint32_t crc, uint32_t lang) {
   if (domain == kTutorialDomain) {

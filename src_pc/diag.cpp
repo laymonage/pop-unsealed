@@ -114,6 +114,7 @@ LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
       }
     } __except (EXCEPTION_EXECUTE_HANDLER) { Log("  MESHFILL dump failed"); }
   }
+  LogAddressSpace("  at the crash");
   for (int i = 0; i < 24; i += 8)
     Log("  stack+%02x: %08x %08x %08x %08x %08x %08x %08x %08x", i * 4, sp[i], sp[i + 1], sp[i + 2], sp[i + 3],
         sp[i + 4], sp[i + 5], sp[i + 6], sp[i + 7]);
@@ -221,7 +222,39 @@ uint32_t __fastcall OpenForgeHook(void* mgr, void*, const char* name, uint32_t a
 
 }  // namespace
 
+// Test only: REPOP_TEST_DOCS=<dir> stands in for the Documents folder, so test runs never touch the real saves.
+typedef HRESULT(WINAPI* FolderWFn)(HWND, int, HANDLE, DWORD, LPWSTR);
+typedef HRESULT(WINAPI* FolderAFn)(HWND, int, HANDLE, DWORD, LPSTR);
+FolderWFn g_folderW;
+FolderAFn g_folderA;
+wchar_t g_docsW[MAX_PATH];
+char g_docsA[MAX_PATH];
+HRESULT WINAPI FolderWHook(HWND w, int id, HANDLE t, DWORD f, LPWSTR out) {
+  if ((id & 0xff) != 5) return g_folderW(w, id, t, f, out);  // CSIDL_PERSONAL
+  wcscpy(out, g_docsW);
+  Log("test: Documents -> %s", g_docsA);
+  return S_OK;
+}
+HRESULT WINAPI FolderAHook(HWND w, int id, HANDLE t, DWORD f, LPSTR out) {
+  if ((id & 0xff) != 5) return g_folderA(w, id, t, f, out);
+  strcpy(out, g_docsA);
+  Log("test: Documents -> %s", g_docsA);
+  return S_OK;
+}
+void InstallTestDocs() {
+  uint32_t n = GetEnvironmentVariableA("REPOP_TEST_DOCS", g_docsA, sizeof g_docsA);
+  if (!n) return;
+  bool ok = n < sizeof g_docsA && GetEnvironmentVariableW(L"REPOP_TEST_DOCS", g_docsW, MAX_PATH) &&
+            GetFileAttributesW(g_docsW) != INVALID_FILE_ATTRIBUTES &&
+            (g_folderW = (FolderWFn)HookIat("SHELL32.dll", "SHGetFolderPathW", (void*)&FolderWHook, nullptr)) &&
+            (g_folderA = (FolderAFn)HookIat("SHELL32.dll", "SHGetFolderPathA", (void*)&FolderAHook, nullptr));
+  if (ok) return;
+  Log("test: REPOP_TEST_DOCS could not be applied, stopping so that the real saves are not touched");
+  ExitProcess(3);
+}
+
 void InstallDiag() {
+  InstallTestDocs();
   static const uint8_t kCreateProlog[] = {0x51, 0x8B, 0x54, 0x24, 0x08, 0x53};
   g_createTramp = (CreateObjectFn)Detour(E.CreateObject, (void*)&CreateObjectHook, 6, kCreateProlog);
   AddVectoredExceptionHandler(0, Veh);
@@ -242,4 +275,15 @@ void InstallDiag() {
     Log("object trace -> %s (%s)", path, g_objTrace && g_readTramp[0] && g_readTramp[1] ? "ok" : "FAILED");
   }
   Log("diag installed (CreateObject hook %s)", g_createTramp ? "ok" : "FAILED");
+}
+
+void LogAddressSpace(const char* tag) {
+  size_t total = 0, largest = 0;
+  MEMORY_BASIC_INFORMATION m;
+  for (uintptr_t a = 0x10000; a < 0x80000000 && VirtualQuery((void*)a, &m, sizeof m); a = (uintptr_t)m.BaseAddress + m.RegionSize)
+    if (m.State == MEM_FREE) {
+      total += m.RegionSize;
+      if (m.RegionSize > largest) largest = m.RegionSize;
+    }
+  Log("%s: address space free %u MB, largest block %u MB", tag, (unsigned)(total >> 20), (unsigned)(largest >> 20));
 }

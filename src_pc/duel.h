@@ -1,4 +1,11 @@
 #pragma once
-// Duel arenas / enemy spawning: diagnostics and the title update's EnemySpawnEvent (duel.cpp).
+#include <cstdint>
+
 void InstallDuelHooks();
-void DuelTick();  // once per frame (PeekMessage hook)
+void DuelTick();  // game thread
+// EnemySpawnEvent flag i (TU duel manager +0xba3+i) of the arena in use.
+bool DuelEventFlag(int i);
+void* DuelObjById(uint32_t id);  // loaded object or nullptr
+
+void InstallStruggleHooks();  // struggle.cpp
+bool StruggleSeen(bool reset);  // tests: a struggle is going on (reset: forget it)

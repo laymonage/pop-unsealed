@@ -4,6 +4,7 @@
 // blob (everything the 360 Serialize read, already converted to PC byte order). The blob
 // is kept in the object's ext area so a later port can parse it.
 #include "classes.h"
+#include "energize.h"
 #include "log.h"
 #include <cstdlib>
 #include <cstring>
@@ -54,6 +55,7 @@ void SerializeNativePrefix(void* obj, uint8_t* ext, Serializer* s, void(__thisca
   e->len = used > len ? 0 : len - used;
   e->blob = (uint8_t*)malloc(e->len ? e->len : 1);
   SerRead(s, e->blob, e->len);
+  if (!strcmp(name, "MagicPlateEnergizeComponentParams")) EnergizeParamsLoaded(e->blob, e->len);
 }
 
 const NewClassDef kNewClasses[] = {

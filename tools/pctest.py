@@ -6,6 +6,9 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   Load the newest save through the real menu (Prince in control at ~32 s; a click before ~10 s is lost):
     REPOP_MANUAL_MENU=1 python tools/pctest.py dlc 60 --clicks "10:0.5,0.6;16:0.5,0.553;21.5:0.2,0.465;23.5:0.86,0.873" --shots "34,45"
   --shots "T,T": screenshots to out/pctest/shot_<T>.png.
+  --shoton REGEX: 10 screenshots (out/pctest/on_<n>.png) from the moment the loader log matches.
+  --mash TOK: while a struggle runs (log: "struggle start" .. "struggle end") send TOK over and over (e.g. "L*0.05") instead of
+  the --combo tokens.
   --combo "T0-T1:tok tok ..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
   cursor move), a hex virtual key (0x45 = E), a+b = held together, a*S = hold S seconds, - = wait.
   New Game -> King's cutscene -> duel without playing (stops must touch the ElikaPursuit triggers, or the intro never starts):
@@ -17,6 +20,8 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   spawners (duel.cpp), to test unloading.  Fresco message: see notes/playtest4_handoff.md.
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
+  --docs DIR: the game uses DIR instead of the Documents folder (put a copy of "Documents\\Prince of Persia" in it), so a run that
+  autosaves does not touch the real saves.
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
@@ -47,10 +52,16 @@ if "--until" in sys.argv: args.remove(sys.argv[sys.argv.index("--until") + 1])
 if "--click" in sys.argv:
     args.remove(sys.argv[sys.argv.index("--click") + 1]); args.remove(sys.argv[sys.argv.index("--click") + 2])
 if "--src" in sys.argv: args.remove(SRC)
+if "--docs" in sys.argv:
+    v = sys.argv[sys.argv.index("--docs") + 1]; args.remove(v)
+    os.environ["REPOP_TEST_DOCS"] = os.path.abspath(v); assert os.path.isdir(os.path.join(v, "Prince of Persia"))
 SHOTS = []  # --shots "T,T,..": save the screen to out/pctest/shot_<T>.png at T seconds
 if "--shots" in sys.argv:
     v = sys.argv[sys.argv.index("--shots") + 1]; args.remove(v)
     SHOTS = sorted(float(t) for t in v.split(","))
+SHOTON = None  # --shoton "REGEX": once the loader log matches, 10 screenshots, one per ~0.7 s, to out/pctest/on_<n>.png
+if "--shoton" in sys.argv:
+    SHOTON = [sys.argv[sys.argv.index("--shoton") + 1], 0, 0.0]; args.remove(SHOTON[0])
 PRESS = []  # --press "T:VK[,T:VK...]": press virtual key VK (hex ok) once at T seconds (e.g. 100:0x1B = Escape)
 CLICKS = []  # --clicks "T:fx,fy[;T:fx,fy]": left-click once at T seconds at that fraction of the screen
 if "--clicks" in sys.argv:
@@ -59,6 +70,8 @@ if "--clicks" in sys.argv:
 if "--press" in sys.argv:
     v = sys.argv[sys.argv.index("--press") + 1]; args.remove(v)
     PRESS = sorted((float(t), int(k, 0)) for t, k in (x.split(":") for x in v.split(",")))
+MASH = None
+if "--mash" in sys.argv: MASH = sys.argv[sys.argv.index("--mash") + 1]; args.remove(MASH)
 COMBO = None  # --combo "T0-T1:tok tok"
 if "--combo" in sys.argv:
     v = sys.argv[sys.argv.index("--combo") + 1]; args.remove(v)
@@ -79,6 +92,23 @@ def send(tok):
         if not up: time.sleep(float(hold or 0.12))
 
 
+def in_front():
+    """The game window has the focus (else input and screenshots would hit the user's desktop)."""
+    u = C.windll.user32; pid = W.DWORD()
+    u.GetForegroundWindow.restype = W.HWND
+    u.GetWindowThreadProcessId(W.HWND(u.GetForegroundWindow()), C.byref(pid))
+    return pid.value == p.pid
+
+
+def struggling():
+    try: t = open(LOG, errors="replace").read()
+    except OSError: return False
+    return t.rfind("struggle start") > t.rfind("struggle end")
+
+
+SHOTPROCS = []
+
+
 def screenshot(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     ps = ("Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
@@ -86,7 +116,8 @@ def screenshot(path):
           "$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;"
           "$g=[System.Drawing.Graphics]::FromImage($i);$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size);"
           "$s=New-Object System.Drawing.Bitmap $i,960,540;$s.Save('%s')" % path)
-    return subprocess.Popen(["powershell", "-NoProfile", "-Command", ps])
+    SHOTPROCS.append(subprocess.Popen(["powershell", "-NoProfile", "-Command", ps]))
+    return SHOTPROCS[-1]
 
 
 def rpm(h, a, n):
@@ -214,9 +245,14 @@ try:
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
     t0 = time.time(); last = None
     while time.time() - t0 < WAIT:
-        time.sleep(0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
+        mashing = MASH and COMBO and time.time() - t0 > COMBO[0] and struggling()
+        time.sleep(0.05 if mashing else 0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
         if COMBO and COMBO[0] < time.time() - t0 < COMBO[1]:
-            send(COMBO[2][COMBO[3] % len(COMBO[2])]); COMBO[3] += 1
+            if in_front(): send(MASH if mashing else COMBO[2][COMBO[3] % len(COMBO[2])]); COMBO[3] += 1
+        if SHOTON and SHOTON[1] < 10 and in_front() and time.time() - SHOTON[2] > 0.7:
+            if SHOTON[1] or (os.path.exists(LOG) and re.search(SHOTON[0], open(LOG, errors="replace").read())):
+                SHOTON[1] += 1; SHOTON[2] = time.time()
+                screenshot(os.path.join(ROOT, "out", "pctest", "on_%d.png" % SHOTON[1])); print("%.1fs shot on_%d" % (time.time() - t0, SHOTON[1]))
         while SHOTS and time.time() - t0 > SHOTS[0]:
             t = SHOTS.pop(0); screenshot(os.path.join(ROOT, "out", "pctest", "shot_%g.png" % t)); print("shot", t)
         if p.poll() is not None:
@@ -253,6 +289,7 @@ try:
                 print("%.0fs" % (time.time() - t0), s); last = s
         except Exception as e:
             print("snap err", e)
+    for x in SHOTPROCS: x.wait()  # before the game closes, or they show the desktop
     if p.poll() is None:
         if "--shot" in sys.argv:
             shot = os.path.join(ROOT, "out", "pctest", ("gog" if GOG else "steam") + "_" + mode + ".png")

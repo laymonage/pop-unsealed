@@ -9,6 +9,7 @@
 // A rule finds its variable through a handle by object id, so creating the variable under its id is enough to connect it.
 // It also goes into the graph's array because Graph::Reset (vtable slot 12, 0x96BEA0) resets the variables listed there.
 #include "graphs.h"
+#include "actions.h"
 #include "classes.h"
 #include "engine.h"
 #include "log.h"
@@ -75,6 +76,7 @@ PArray* Variables(uint8_t* graph) { return (PArray*)(graph + 0x54); }  // IGraph
 // before the entry loads (the message pump does not run during the first load, so Tick would be too late).
 void Hold() {
   for (Addon& a : g_addons) a.hold[0] = HandleById(a.id), a.hold[1] = HandleById(a.rulebookId);
+  HoldDlcActions();
 }
 
 // Addon body: u32 rulebook, u32 graph, u32 n, n * {u8 0 (inline), u32 id, u32 class, f32 value, f32 default}.
@@ -164,6 +166,7 @@ void Tick() {
   Log("graphs: DLC world unloaded, addons removed");
   for (Addon& a : g_addons)
     for (void*& h : a.hold) Release(h);
+  ReleaseDlcActions();
   Hold();  // for the next time the DLC world loads
 }
 
