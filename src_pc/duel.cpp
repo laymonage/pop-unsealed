@@ -191,7 +191,8 @@ void SetHandle(uint8_t* slot, void* obj) {
 
 // TU duel manager fields 0xba3..0xba8 (EnemySpawnEvent flags) do not exist on PC; kept here with the arena
 // they were set for. f[0]: spawn the arena's enemy now (and skip the "enemy present" check when the arena
-// is activated), f[1]: register the arena's NPC as the enemy when it spawns while the fight is running.
+// is activated), f[1]: register the arena's NPC as the enemy when it spawns while the fight is running,
+// f[3], f[5]: see struggle.cpp. f[2] and f[4] belong to the clash (not ported).
 uint8_t* g_flagArena;
 uint8_t g_flags[6];
 bool Flag(int i, const void* arena) { return arena && arena == g_flagArena && g_flags[i]; }
@@ -526,11 +527,40 @@ void GotoElikaTick() {
   MoveEntity(p, q);
 }
 
+// Test only: REPOP_TEST_LEDGE="x0,y,step,seconds,x1[,dx]": from 2 s after the duel starts, put the enemy at x0,y and the Prince at
+// x0+dx (default -2), then step further every `seconds` until x1 or until a struggle starts (to find and test the King's ledge).
+struct { float x, y, step, secs, x1, dx; ULONGLONG next; bool on; } g_ledge;
+void LedgeTick() {
+  uint8_t* m = DuelMgr();
+  if (!g_ledge.on || !m || *(int*)(m + 0x34) != 0) return;
+  ULONGLONG t = GetTickCount64();
+  if (!g_ledge.next) g_ledge.next = t + 2000;
+  if (t < g_ledge.next) return;
+  auto *e = (uint8_t*)SlotObj(m + 0x2a0), *p = (uint8_t*)SlotObj(m + 0x40);
+  if (!e || !p) return;
+  if (StruggleSeen() || g_ledge.x > g_ledge.x1) { g_ledge.on = false; return; }
+  float ez = *(float*)(e + 0x48), pz = *(float*)(p + 0x48);
+  Log("test: ledge step: enemy %.1f %.1f %.1f, Prince %.1f %.1f %.1f -> enemy x %.1f", *(float*)(e + 0x40), *(float*)(e + 0x44), ez,
+      *(float*)(p + 0x40), *(float*)(p + 0x44), pz, g_ledge.x);
+  alignas(16) float a[4] = {g_ledge.x, g_ledge.y, pz + 0.1f, 1}, b[4] = {g_ledge.x + g_ledge.dx, g_ledge.y, pz + 0.1f, 1};
+  MoveEntity(e, a);
+  MoveEntity(p, b);
+  g_ledge.x += g_ledge.step;
+  g_ledge.next = t + (ULONGLONG)(g_ledge.secs * 1000);
+}
+
 }  // namespace
+
+bool DuelEventFlag(int i) {
+  uint8_t* m = DuelMgr();
+  return m && Flag(i, SlotObj(m + 0x764));
+}
+void* DuelObjById(uint32_t id) { return ObjById(id); }
 
 void DuelTick() {
   TeleportTick();
   GotoElikaTick();
+  LedgeTick();
   if (g_duelLog) DuelLogTick();
   if (g_testElikaUp && DuelMgr()) DuelMgr()[0x79e] = 0;  // "sidekick starts knocked down" (event +0x31), read by 0x82CE50
   if (++g_tick % 60) return;
@@ -567,6 +597,9 @@ void InstallDuelHooks() {
   g_trackAll = GetEnvironmentVariableA("REPOP_TEST_TRACKALL", nullptr, 0) != 0;
   char dmg[16];
   if (GetEnvironmentVariableA("REPOP_TEST_GOTOELIKA", dmg, sizeof dmg)) g_gotoElika = (float)atof(dmg);
+  char ledge[64];
+  if (GetEnvironmentVariableA("REPOP_TEST_LEDGE", ledge, sizeof ledge))
+    g_ledge.dx = -2, g_ledge.on = sscanf(ledge, "%f,%f,%f,%f,%f,%f", &g_ledge.x, &g_ledge.y, &g_ledge.step, &g_ledge.secs, &g_ledge.x1, &g_ledge.dx) >= 5;
   if (g_duelLog) {
     g_sendEvent = (SendEventFn)Detour(Sym("Event_Send"), (void*)&SendEventHook, 7, nullptr);
     g_setAttitude = (SetAttitudeFn)Detour(Sym("DuelGoal_SetAttitude"), (void*)&SetAttitudeHook, 6, nullptr);
@@ -583,6 +616,7 @@ void InstallDuelHooks() {
   g_npcSpawned = (NpcSpawnedFn)Detour(Sym("DuelMgr_OnNPCSpawned"), (void*)&NpcSpawnedHook, 10, nullptr);
   g_spTick = (VoidFn)Detour(Sym("Spawner_Tick"), (void*)&SpawnerTickHook, 6, nullptr);
   g_listAdd = (ListAddFn)Detour(Sym("SpawnerList_Add"), (void*)&SpawnerListAddHook, 10, nullptr);
+  InstallStruggleHooks();
   OverrideDlcVirtual("EnemySpawnEventSeed", 9, (void*)&SpawnSeedFire, nullptr);
   Log("duel hooks: %s %s %s %s %s %s %s", g_arenaEvent ? "ok" : "FAIL", g_genericSpawn ? "ok" : "FAIL",
       g_getEnemy ? "ok" : "FAIL", g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL",

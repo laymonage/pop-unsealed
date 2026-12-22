@@ -13,7 +13,7 @@ Kinds (runtime resolution, `m` = address of the pattern match):
 Masking: rel32 of call/jmp/jcc, any imm32/disp32 that looks like a VA (0x400000..0x1110000).
 Looser levels (fallback only): level 1 also masks every disp32/imm32 > 0xFF, level 2 also masks disp8 > 0x7F.
 
-Usage: python tools/pcsig.py [--verify-only] [name ...]
+Usage: python tools/pcsig.py [--verify-only] [--update] [name ...]     (--update: write only the named symbols)
 """
 import json, os, re, struct, sys
 import capstone, pefile
@@ -433,7 +433,11 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     res = build(set(args) or None)
     verify(res)
-    if not args:
+    if "--update" in sys.argv and args:  # merge into the last full result (a full run takes ~100 s)
+        old = json.load(open(os.path.join(ROOT, "out", "build", "sigs.json")))
+        old.update(res)
+        write_outputs(old)
+    elif not args:
         write_outputs(res)
     for n, v in res.items():
         print(n, v.get("steam_va"), v.get("gog_va"), v.get("level"), v.get("error", ""), v.get("verify", ""))

@@ -122,6 +122,12 @@ static const SigDef kSigs[] = {
     { "Trap_SetEnabled", "53 8B 5C 24 08 55 8B E9 80 7D 0A 00", 0, 0 },
     { "TrapsMgr_SetEnabled", "51 56 57 8B F9 8B 47 1C", 0, 0 },
     { "AchievementSeed_Fire", "56 8B F1 8B 46 2C F7 40 08 00 00 00 10", 0, 0 },
+    { "Struggle_Init", "83 EC 08 55 56 8B F1 8B 46 10", 0, 0 },
+    { "Struggle_Start", "83 EC 34 53 56 8B F1 8B 4E 10", 0, -6 },
+    { "Struggle_End", "51 53 56 8B F1 F3 0F 10 46 2C", 0, -6 },
+    { "StruggleData_NeedsElika", "8B 91 E4 00 00 00 33 C0", 0, 0 },
+    { "DuelPack_IsImmune", "8B 91 20 07 00 00 33 C0", 0, 0 },
+    { "Action_Play", "50 8B CE E8 ?? ?? ?? ?? D9 44 24 10", 3, 3 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -147,8 +153,9 @@ static const SigDef kSigs[] = {
     { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
     { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
     { "g_ShaderMgrPtr", "0D ?? ?? ?? ?? 6A 00 83 C6 10 56 50", 1, 1 },
+    { "ActionKit_Find", "83 EC 0C 53 55 8B E9 8B 45 30", 0, 0 },
 };
-static const int kSigCount = 138;
+static const int kSigCount = 145;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -264,6 +271,12 @@ static const int kSigCount = 138;
 // Trap_SetEnabled                    0x7b0350    0x7b0030
 // TrapsMgr_SetEnabled                0x7ac6b0    0x7ac250
 // AchievementSeed_Fire               0xa0e060    0xa0dd50
+// Struggle_Init                      0x6935c0    0x692f20
+// Struggle_Start                     0x6bc200    0x6bb880
+// Struggle_End                       0x6bc6d0    0x6bbd50
+// StruggleData_NeedsElika            0x7df320    0x7dedb0
+// DuelPack_IsImmune                  0x7df010    0x7deaa0
+// Action_Play                        0xa57150    0xa56dc0
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
@@ -289,3 +302,4 @@ static const int kSigCount = 138;
 // g_SaveMgrPtr                       0xf0e85c    0xf0e85c
 // g_OnDemandMgrPtr                   0xf0e82c    0xf0e82c
 // g_ShaderMgrPtr                     0xf2f2e8    0xf2f2e8
+// ActionKit_Find                     0xa22a50    0xa22760
