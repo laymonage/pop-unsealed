@@ -156,8 +156,52 @@ static const SigDef kSigs[] = {
     { "ActionKit_Find", "83 EC 0C 53 55 8B E9 8B 45 30", 0, 0 },
     { "MagmaMftFile_Serialize", "56 55 8B D9 E8 ?? ?? ?? ?? 68 ?? ?? ?? ?? 68 ?? ?? ?? ?? 53", 0, -6 },
     { "TalkPrompt_Allowed", "56 8B F1 E8 ?? ?? ?? ?? 84 C0 75 04", 0, 0 },
+    { "MainMenu_Activate", "8B 5C 24 08 55 56 57 8B 7C 24 18 57 53 8B F1 E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 38 46 58", 0, -1 },
+    { "MainState_Enter", "A1 ?? ?? ?? ?? 53 33 DB 88 58 28 56", 0, 0 },
+    { "MainState_Update", "8B 47 0C 8B B0 ?? ?? ?? ?? 85 F6 74 23", 0, -5 },
+    { "MainState_Exit", "8B F1 8B 0D ?? ?? ?? ?? 8B 7E 0C 68 2E A7 D7 5B", 0, -2 },
+    { "ExtrasState_Enter", "8B C8 E8 ?? ?? ?? ?? 85 C0 74 0A C7 80 30 01 00 00 10 00 00 00", 0, -23 },
+    { "ExtrasState_Update", "8B 47 0C 8B B0 ?? ?? ?? ?? 85 F6 74 5D", 0, -5 },
+    { "ExtrasState_Exit", "8B F1 8B 0D ?? ?? ?? ?? 8B 7E 0C 68 B3 08 D3 34", 0, -2 },
+    { "MenuText_SetTitle", "8B 4C 24 04 85 C9 74 3B 51", 0, 0 },
+    { "MenuText_Set", "1F 51 E8 ?? ?? ?? ?? 83 C4 1C 33 FF", 3, 2 },
+    { "ListItem_SetText", "56 8B 74 24 08 85 F6 74 75", 0, 0 },
+    { "List_AddItem", "64 A1 00 00 00 00 50 83 EC 54 56 A1 ?? ?? ?? ?? 33 C4 50 8D 44 24 5C 64 A3 00 00 00 00 8B F1 8B 44 24 70", 0, -7 },
+    { "List_ItemAt", "57 8B F9 F6 47 40 01 74 47", 0, 0 },
+    { "Menu_FindWidget", "8B 4E 04 51 E8 ?? ?? ?? ?? 83 C4 08", 3, 4 },
+    { "MenuModel_Bind", "55 56 57 50 8B F1 E8 ?? ?? ?? ?? 8B 46 0C", 0, -5 },
+    { "MenuModel_Activate", "A1 ?? ?? ?? ?? 80 B8 80 00 00 00 00 56 8B F1 75 5E", 0, 0 },
+    { "Popup_Ctor", "8B C1 8B 4C 24 0C 33 D2", 0, 0 },
+    { "Popup_Show", "83 79 30 00 74 5B 56 57", 0, 0 },
+    { "PreGame_NewGame", "56 8B F1 C6 86 1C 02 00 00 01", 0, 0 },
+    { "Menu_PlayTo", "0F B7 51 10 0F AF 54 24 04", 0, 0 },
+    { "Page_PlaySound", "53 8B D9 8B 43 74 8B 40 14", 0, 0 },
+    { "Menu_SelectFirst", "53 55 56 57 50 8B F9 E8 ?? ?? ?? ??", 0, -4 },
+    { "g_InputMgrPtr", "8B 0D ?? ?? ?? ?? 8B 11 8B 42 14 56", 1, 2 },
+    { "g_MenuMgrPtr", "8B 15 ?? ?? ?? ?? C6 82 9C 00 00 00 01", 1, 2 },
+    { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
+    { "Page_SetPackage", "8B 44 24 04 89 41 70 C2 04 00", 0, 0 },
+    { "SaveDevice_List", "B8 BC 26 00 00 E8 ?? ?? ?? ?? 53 55", 0, 0 },
+    { "MenuVideo_Queue", "8D 04 8A 85 C0 74 06 C7 00 00 00 00 00 8B 46 10 83 46 0C 01 83 C0 01 99 F7 7E 18 89 56 10 85 FF 74 07", 0, -30 },
+    { "MenuVideo_EndLoop", "E8 ?? ?? ?? ?? 8B 44 24 0C 89 47 70", 3, 0 },
+    { "World_RequestReset", "A1 ?? ?? ?? ?? 80 88 E0 00 00 00 10", 0, 0 },
+    { "SaveDevice_Write", "B8 94 2A 00 00 E8 ?? ?? ?? ?? 56 57", 0, 0 },
+    { "SaveDevice_Delete", "57 8B 7C 24 08 85 FF 7C 46", 0, 0 },
+    { "Input_Pressed", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 75 0F", 0, -5 },
+    { "Input_Released", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 74 0F", 0, -5 },
+    { "Menu_ReadInput", "83 E4 F0 8B 45 08 81 EC A4 00 00 00 53", 0, -3 },
+    { "Magma_FindMapSpec", "57 89 46 1C E8 ?? ?? ?? ?? 83 C4 10", 3, 4 },
+    { "Game_IsCompleted", "8B 00 85 C0 74 04 8A 40 33", 0, -24 },
+    { "LoadPage_Picture", "83 EC 3C 83 79 74 00 53", 0, 0 },
+    { "g_MenuPagesPtr", "A1 ?? ?? ?? ?? 8B 48 18 53 57 8B 78 14", 1, 1 },
+    { "PreGame_PauseWorld", "83 EC 10 56 57 8B F9 80 BF C4 01 00 00 00", 0, 0 },
+    { "MissionUpdate_Enable", "E8 ?? ?? ?? ?? C6 87 C4 01 00 00 00", 3, 0 },
+    { "PauseMgr_End", "56 8B 74 24 08 75 04 8B 06", 0, -15 },
+    { "g_PauseMgrPtr", "8B 45 14 8B 2C B8 74 3F 8B 0D ?? ?? ?? ??", 1, 10 },
+    { "FrontEndObjects_Load", "51 8B 41 18 8B 48 0C 85 C9", 0, 0 },
+    { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
 };
-static const int kSigCount = 147;
+static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -307,3 +351,48 @@ static const int kSigCount = 147;
 // ActionKit_Find                     0xa22a50    0xa22760
 // MagmaMftFile_Serialize             0xac30a0    0xac3270
 // TalkPrompt_Allowed                 0x6ae950    0x6ae2c0
+// MainMenu_Bind                      0x6d93d0    FAILED: no unique signature in both images
+// MainMenu_Activate                  0x6cc200    0x6cb7c0
+// MainState_Enter                    0x6e96d0    0x6e90d0
+// MainState_Update                   0x6e97d0    0x6e91d0
+// MainState_Exit                     0x6c5bc0    0x6c5130
+// ExtrasState_Enter                  0x6c6150    0x6c56c0
+// ExtrasState_Update                 0x6cc9c0    0x6cbf80
+// ExtrasState_Exit                   0x6c61f0    0x6c5760
+// MenuText_SetTitle                  0x79db70    0x79d7e0
+// MenuText_Set                       0x79dc10    0x79d880
+// ListItem_SetText                   0x79d560    0x79d1d0
+// List_AddItem                       0xc2d030    0xc2d200
+// List_ItemAt                        0x59fb60    0x59f750
+// Menu_FindWidget                    0xc2d430    0xc2d610
+// MenuModel_Bind                     0xabf790    0xabf9d0
+// MenuModel_Activate                 0xabf1c0    0xabf400
+// Popup_Ctor                         0xabfee0    0xac0120
+// Popup_Show                         0xab9da0    0xaba040
+// PreGame_NewGame                    0x6e94e0    0x6e8ee0
+// Menu_PlayTo                        0x68dde0    0x68d820
+// Page_PlaySound                     0xabc770    0xabc9d0
+// Menu_SelectFirst                   0xc35930    0xc35c00
+// g_InputMgrPtr                      0xf37f30    0xf37f30
+// g_MenuMgrPtr                       0xf0e808    0xf0e808
+// g_MagmaListType                    0xdda658    0xdda4d8
+// Page_SetPackage                    0xabc340    0xabc5a0
+// SaveDevice_List                    0x8ef0a0    0x8ef870
+// MenuVideo_Queue                    0x416440    0x4166c0
+// MenuVideo_EndLoop                  0x416710    0x416990
+// World_RequestReset                 0x8462e0    0x8460d0
+// SaveDevice_Write                   0x8ef270    0x8efa40
+// SaveDevice_Delete                  0x8e3800    0x8e4170
+// Input_Pressed                      0x528800    0x528330
+// Input_Released                     0x528860    0x528390
+// Menu_ReadInput                     0xab8e40    0xab90e0
+// Magma_FindMapSpec                  0xc2d340    0xc2d510
+// Game_IsCompleted                   0x6c9bf0    0x6c91b0
+// LoadPage_Picture                   0x6e6d30    0x6e6730
+// g_MenuPagesPtr                     0xf3819c    0xf3819c
+// PreGame_PauseWorld                 0x6df4c0    0x6dedc0
+// MissionUpdate_Enable               0x840400    0x840100
+// PauseMgr_End                       0xa8e6e0    0xa8e960
+// g_PauseMgrPtr                      0xf0e860    0xf0e860
+// FrontEndObjects_Load               0x9ba100    0x9b9e50
+// g_FrontEndObjectsPtr               0xf0e868    0xf0e868

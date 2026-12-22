@@ -29,6 +29,7 @@ namespace {
 constexpr uint32_t kDlcWorldId = 0x60ae0000;
 constexpr uint32_t kDlcWorldIdAlt = 0x60ae0000;
 const char kDlcWorldName[] = "DLCWorld";
+constexpr uint32_t kDlcMissionId = 0xd3258002;  // DLC_Root
 
 struct WorldEntry { const char* name; uint32_t id; };
 
@@ -62,12 +63,21 @@ void WorldListAdd() {
 }
 
 void ArmDlcStart(uint8_t* settings);
+bool g_active;     // see EpilogueActive
+uint8_t g_baseWorlds[0x5000];  // settings block with the world list of the start of the game
+uint32_t g_baseMission;  // the mission it started with (pop0_root)
+bool g_autoStart;  // /world:DLCWorld on the command line (tests): start without the menu
 typedef void(__cdecl* LoadWorldsFn)(void* settings, int flag);
 LoadWorldsFn g_loadWorlds;
 void __cdecl LoadWorldsHook(void* settings, int flag) {
   WorldListAdd();
   ArmDlcStart((uint8_t*)settings);
   g_loadWorlds(settings, flag);
+  if (g_active) return;
+  // For SelectGame: +0x798 number of worlds, then entries of 0x208 bytes {char name[0x200], u32 id, u8 default}. The default
+  // world (POP0WORLD) was filled in by the call.
+  memcpy(g_baseWorlds + 0x798, (uint8_t*)settings + 0x798, 4 + 2 * 0x208);
+  Log("base worlds: %u, first '%.32s' %08x", *(uint32_t*)(g_baseWorlds + 0x798), (char*)g_baseWorlds + 0x79c, *(uint32_t*)(g_baseWorlds + 0x99c));
 }
 
 typedef void(__thiscall* ForgeCloseFn)(uint8_t* mgr, uint32_t handle);
@@ -201,6 +211,7 @@ void __fastcall SetMissionHook(void* slot, void*, void** h) {
   uint32_t* hp = h ? (uint32_t*)*h : nullptr;
   Log("SetMission slot=%p (mgr+%x) handle=%p [%08x %08x %08x %08x] ret=%08x", slot, mgr ? (unsigned)((uint8_t*)slot - mgr) : 0,
       hp, hp ? hp[0] : 0, hp ? hp[1] : 0, hp ? hp[2] : 0, hp ? hp[3] : 0, (unsigned)(uintptr_t)_ReturnAddress());
+  if (mgr && slot == mgr + 0x28 && hp && hp[3] != kDlcMissionId && !g_baseMission) g_baseMission = hp[3];
   g_setMission(slot, h);
 }
 
@@ -269,7 +280,6 @@ uint8_t __fastcall ObjReqHook(void* self, void*, void* a1, void* a2, void* a3) {
 // (406EE0 asks for it before that entry has loaded). Instead, once the object exists in memory, do what 406EE0 does
 // for /mission: build a handle for the id and assign it to the mission manager's slot (+0x28), whose
 // SetMission (0xA88F30) calls the slot's start virtual.
-constexpr uint32_t kDlcMissionId = 0xd3258002;
 typedef int(WINAPI* PeekFn)(void*, void*, UINT, UINT, UINT);
 PeekFn g_peek;
 bool g_startDone;
@@ -280,6 +290,19 @@ typedef void*(__thiscall* HandleByIdFn)(void* registry, uint32_t id, uint32_t fl
 uint32_t* g_dlcHandle;  // strong handle for the mission id, created before its entry loads so the object stays alive
 
 int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c);
+void HoldDlcMission();
+
+// Loads the DLCWorld entry while the game runs (the main menu's Bonus content): the game's own LoadWorlds with a
+// settings block that names only that world. Returns when it has loaded.
+void LoadDlcWorldNow() {
+  static uint8_t settings[0x5000];
+  *(uint32_t*)(settings + 0x798) = 1;
+  strcpy((char*)settings + 0x79C, kDlcWorldName);
+  HoldDlcMission();
+  Log("dlc start: loading %s from the menu", kDlcWorldName);
+  g_loadWorlds(settings, 0);
+  Log("dlc start: %s loaded, handle flags %08x", kDlcWorldName, g_dlcHandle[2]);
+}
 
 // Called from the LoadWorlds hook: the command line is parsed by then and the missions (/mission:) are read right
 // after it. Settings: world count at +0x798, entries of 0x208 bytes at +0x79C (name first); mission name at +0x450E.
@@ -293,12 +316,16 @@ void ArmDlcStart(uint8_t* settings) {
   // DLC_Root only exists once the DLCWorld entry has loaded, so the game cannot resolve it at startup; we start it
   // ourselves. The front end still needs a valid base mission to run New Game with.
   char* mission = (char*)(settings + 0x450E);
+  g_active = g_autoStart = true;
   if (!_stricmp(mission, "DLC_Root")) {
     strcpy(mission, "pop0_root");
     Log("dlc start: /mission:DLC_Root -> pop0_root (DLC_Root is started by the loader)");
   }
-  g_peek = (PeekFn)HookIat("USER32.dll", "PeekMessageA", (void*)&PeekHook, nullptr);
-  if (!g_peek) { Log("dlc start: FAILED (no PeekMessageA import)"); return; }
+  HoldDlcMission();
+}
+
+void HoldDlcMission() {
+  if (g_dlcHandle) return;
   g_dlcHandle = (uint32_t*)((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), kDlcMissionId, 0);
   Log("dlc start: holding handle %p for %08x", g_dlcHandle, kDlcMissionId);
   ArmGraphAddons();
@@ -454,21 +481,134 @@ EnterGameFn g_enterGame;
 void __fastcall EnterGameHook(void* state, void*) {
   g_enterGame(state);
   uint8_t* mgr = *(uint8_t**)Sym("g_OnDemandMgrPtr");
-  if (!g_dlcHandle || !mgr) return;
+  if (!g_active || !mgr) return;
   Log("on-demand: entering the game, loading was %s, %u queued", mgr[0x28] ? "on" : "off (New Game)",
       *(uint32_t*)(mgr + 0x30) & 0x3fff);
   mgr[0x28] = 1;
 }
 
 int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
-  TryStartDlc();
-  TryNewGame();
+  GraphAddonsTick();  // also with the base game selected: it takes the rules out again
+  if (!g_active) return g_peek(msg, wnd, a, b, c);
+  if (g_autoStart) {
+    TryStartDlc();
+    TryNewGame();
+  }
   DuelTick();
   EnergizeTick();
   return g_peek(msg, wnd, a, b, c);
 }
 
 }  // namespace
+
+bool EpilogueActive() { return g_active; }
+
+bool EpilogueInstalled() {
+  char path[MAX_PATH + 32];
+  GetModuleFileNameA(nullptr, path, MAX_PATH);
+  char* slash = strrchr(path, '\\');
+  strcpy(slash ? slash + 1 : path, "DataPC_DLCWorld.forge");
+  return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+}
+
+// After SelectGame the new mission still runs in the state the other game left behind: without a world reset New game shows a
+// black screen or starts without its opening. The engine resets the world when a game is quit; do the same for the new mission
+// (0x6D9744, 0x6E99A9): turn the mission updates on, end the pause the menu keeps on the world and request the reset. The mission
+// starts, with the music of the menu, and is paused again as the start screen does it. A reset under the pause loses the pause:
+// the menu stays silent and New game plays for some 3 seconds behind the loading screen.
+// Call every frame before New game / Load game, true once the reset is done.
+int g_switchFrames = -1;  // frames since the switch, -1: nothing to wait for
+void EndMenuPause(uint8_t* pregame) {  // PreGameMenuHandler: +0x1c0 handle of the pause, +0x1c4 it is on
+  auto* pause = *(void**)(pregame + 0x1c0);
+  if (!pregame[0x1c4] || !pause) return;
+  pregame[0x1c4] = 0;
+  InterlockedIncrement((volatile LONG*)((uint8_t*)pause + 4));  // released by the callee
+  ((void(__thiscall*)(void*, void*))Sym("PauseMgr_End"))(*(void**)Sym("g_PauseMgrPtr"), pause);
+}
+
+// The reset drops the objects the front end loads for itself, the sound rules with the menu music among them. The
+// engine requests them at start-up and when the player quits to the menu (0x6D9C4B); entering a game unloads them.
+void LoadFrontEndObjects() {
+  void* mgr = *(void**)Sym("g_FrontEndObjectsPtr");
+  uint8_t* onDemand = *(uint8_t**)Sym("g_OnDemandMgrPtr");
+  if (!mgr || !onDemand) return;
+  ((void(__thiscall*)(void*))Sym("FrontEndObjects_Load"))(mgr);
+  onDemand[0x28] = 1;
+}
+
+bool SwitchDone(uint8_t* pregame) {
+  static bool requested;
+  static int running;  // frames since the reset
+  if (g_switchFrames < 0) return true;
+  if (!g_switchFrames) requested = false, running = 0;
+  auto request = Sym("World_RequestReset");  // mov eax, [engine]; or byte [eax+0xe0], 0x10; ret
+  if (!request) { g_switchFrames = -1; return true; }
+  uint8_t* engine = **(uint8_t***)(request + 1);
+  ++g_switchFrames;
+  if (!requested) {
+    void* h = ((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), g_active ? kDlcMissionId : g_baseMission, 0);
+    auto* hp = (uint32_t*)h;
+    bool loaded = hp && (hp[2] & 0x10000000) && hp[0];
+    if (h) ((void(__thiscall*)(void*))Sym("Handle_Release"))(&h);
+    if (loaded && g_switchFrames >= 5) {
+      ((void(*)())request)();
+      ((void(__cdecl*)(int))Sym("MissionUpdate_Enable"))(1);
+      EndMenuPause(pregame);
+      requested = true;
+    }
+  } else if (!(engine[0xe0] & 0x10) && ++running > 3) {
+    LoadFrontEndObjects();
+    ((void(__thiscall*)(void*))Sym("PreGame_PauseWorld"))(pregame);
+    Log("select: world reset done after %d frames", g_switchFrames);
+    g_switchFrames = -1;
+    return true;
+  }
+  if (g_switchFrames < 900) return false;
+  Log("select: world reset did NOT finish (requested %d)", requested);
+  g_switchFrames = -1;
+  ((void(__thiscall*)(void*))Sym("PreGame_PauseWorld"))(pregame);
+  return true;
+}
+
+bool SelectGame(bool epilogue) {
+  if (epilogue == g_active) return true;
+  uint8_t* mm = *(uint8_t**)Sym("g_MissionMgrPtr");
+  if (!mm || !g_setMission || !g_loadWorlds) return false;
+  auto release = (void(__thiscall*)(void*))Sym("Handle_Release");
+  // Story state the Epilogue sets (energize.cpp): the base game gets back what it had.
+  static uint32_t region, progress;
+  auto* game = ((uint8_t*(*)())Sym("PopGamePlayMgr_Get"))();
+  if (epilogue) {
+    auto loaded = [] { return g_dlcHandle && (g_dlcHandle[2] & 0x10000000) && g_dlcHandle[0]; };
+    LoadDlcWorldNow();
+    if (!loaded()) { Log("select: the DLC world did NOT load"); return false; }
+    if (game) region = *(uint32_t*)(game + 0x13c), progress = *(uint32_t*)(game + 0x164);
+    g_active = true;
+    void* h = g_dlcHandle;
+    g_setMission(mm + 0x28, &h);
+    release(&h);  // the mission keeps itself loaded while it is set; the world must be able to unload
+    g_dlcHandle = nullptr;
+  } else {
+    // The engine unloaded the base world when the mission changed: load it again, as at startup.
+    if (!g_baseMission || !*(uint32_t*)(g_baseWorlds + 0x798)) { Log("select: base world unknown"); return false; }
+    g_active = false;
+    g_loadWorlds(g_baseWorlds, 0);
+    // Then its mission, which is not part of the world: as the engine's start of the game does (0x406EE0).
+    uint8_t* registry = (uint8_t*)Sym("g_LoadedObjRegistry");
+    void* base = ((HandleByIdFn)Sym("LoadedObj_GetHandleById"))(registry, g_baseMission, 0);
+    if (g_requestLoad && base) g_requestLoad(0, 0xffffffff, g_baseMission, (uint32_t)(uintptr_t)(registry + 0x11c), 0, 0, 0);
+    auto* bp = (uint32_t*)base;
+    Log("select: base mission %08x flags %08x", g_baseMission, bp ? bp[2] : 0);
+    g_setMission(mm + 0x28, &base);
+    release(&base);
+    if (game) *(uint32_t*)(game + 0x13c) = region, *(uint32_t*)(game + 0x164) = progress;
+    Log("select: story region %08x, progress %u", region, progress);
+  }
+  g_switchFrames = 0;  // SwitchDone
+  DuelForgetArena();
+  Log("select: %s", epilogue ? "Epilogue" : "base game");
+  return true;
+}
 
 void InstallWorldHooks() {
   g_loadWorlds = (LoadWorldsFn)RedirectCall(Sym("LoadWorlds_Call"), (void*)&LoadWorldsHook);
@@ -484,6 +624,8 @@ void InstallWorldHooks() {
   static const uint8_t kOrProlog[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
   g_objReq = (ObjReqFn)Detour(Sym("ObjLoadReq"), (void*)&ObjReqHook, 6, kOrProlog);
   g_lodMount = (LodMountFn)Detour(Sym("LodMount"), (void*)&LodMountHook, 7, nullptr);
+  g_peek = (PeekFn)HookIat("USER32.dll", "PeekMessageA", (void*)&PeekHook, nullptr);
+  if (!g_peek) Log("world hooks: FAILED (no PeekMessageA import)");
   g_enterGame = (EnterGameFn)Detour(Sym("PreGame_EnterGame"), (void*)&EnterGameHook, 5, nullptr);
   if (!g_enterGame) Log("PreGame_EnterGame hook FAILED");
   InstallStreamHooks();

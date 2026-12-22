@@ -35,7 +35,7 @@ Saves are named "Alleyway", "Water Tank", "Chimney". Normal combat QTEs work.
    `DuelEventType_WonClash`, `DuelDamageType_Clash` and `ChargeAction` are in the title update and not in the PC exe. (PC only
    has `ClashWeapon` / `ClashJumpAttack`, weapons meeting.) The arena's sprint hint refers to it. About 210 KB of new or changed duel code.
 
-6. **"Bonus content" menu: start the Epilogue from the base game (user request).** The mod must not replace the normal game:
+6. **(Done 2026-12-22, see "Bonus content menu" at the end; not played by hand yet.)** **"Bonus content" menu: start the Epilogue from the base game (user request).** The mod must not replace the normal game:
    today `scimitar.ini` (`/world:DLCWorld`) makes the exe boot straight into the Epilogue.
    Wanted, as on the Xbox (described by the user): main menu gets a new entry "Bonus content" above "Extras" -> "Bonus content"
    screen listing the available DLCs (only the Epilogue was released) -> selecting it opens a pop-up "Select between the two
@@ -193,3 +193,72 @@ put it in `out/pctest/docs/Prince of Persia/Save` for tests. The user confirmed 
 - Checked: offline on the Steam and GOG font data; on screen on Steam ("Okay, so you're angry." in the opening cutscene); GOG loads,
   patches the font and reaches the first subtitle (not looked at on screen). `out/pc_gog` is outdated (no shader pack): test GOG with `out/pc`.
 - Next: 6 ("Bonus content" menu); the clash (5) is optional.
+
+## Bonus content menu: result 2026-12-22 (branch `epilogue-bonus-menu`)
+
+The game now starts normally with the mod installed; main menu -> Bonus content -> Epilogue -> New game / Load game. New game or Load game in the main
+menu selects the base game again. `install_pc.py install` no longer writes `scimitar.ini`; `--boot` does (direct boot into the Epilogue, tests only).
+Code: `src_pc/bonus.cpp` (menu, page, pop-up, save list), `SelectGame` / `SwitchDone` in `src_pc/dlcworld.cpp` (the switch).
+
+What a switch needs (each missing step gave a wrong start that looked plausible, compare with a fresh start of the game, not only "it runs"):
+1. The world: selecting the Epilogue unloads the base world. Load it again with the settings block recorded at startup (`LoadWorlds`; an empty block loads nothing).
+2. The mission: `pop0_root` 6b866308 is not part of the world; `RequestLoad(0, -1, id, null handle, 0, 0, 0)`, then SetMission (as 0x406EE0 does).
+   Without it a loaded base save showed another place, and New game showed Prince and Elika standing on a pale plain without the opening.
+3. A world reset, 0x8462E0 (sets bit 0x10 of [0xF38694]+0xE0, the frame tick clears it when done, 6 frames), before New / Load.
+   The engine does this when a game is quit, but then the other game is still selected. Without it New game stays black.
+
+Saves: both games share the folder. The area code at 0x2043 (`<hash>.X05`, autosave `AUTOSAV.X05`) tells them apart, X00..X0B = Epilogue. The list only gets
+the saves of the selected game. Replacing a save deletes a list entry by index (0x8E3800, before the write 0x8EF270); hooks refuse to delete a save of the other game.
+
+Tested automatically: GOG and Steam: Epilogue load -> quit -> base New game (opening plays). GOG: Epilogue -> base Load, base Load -> Epilogue New game,
+Epilogue twice in a session, save to a new slot, overwrite a save. Steam: mouse through page and pop-up, Extras, normal exit, `--boot` start.
+Not tested: a real autosave after a switch, gamepad in the new page and pop-up, other languages, long play after a switch, the credits' way back to the menu.
+
+Test recipe (seconds, keyboard, GOG and Steam): `--noini --docs out/pctest/docs --press "19:0x0D,22:0x28,22.6:0x28,23.2:0x28,24:0x0D,28.5:0x0D,30:0x28,31.5:0x0D,40:0x0D"`
+loads the first Epilogue save (in game at ~50); `52:0x1B` and `--clicks "55:0.5,0.71;58:0.43,0.575"` quit to the main menu (~73, the cursor is still on Bonus content).
+
+### After the first hand test (2026-12-22)
+
+- Page film: the Bonus content page uses the Load page's film (pregame+0xCC, playing flag +0x114) as on the Xbox. The Load page must not queue the same
+  film in the frames after it ended (black background): 30 frames wait.
+- No loading screen of our own any more: the switch (about 20 ms and 6 frames) runs while the pop-up closes. New game shows "Loading / Epilogue"
+  (key baef29d8 7985954b "Into The Storm" is answered with the word for Epilogue while the Epilogue is selected).
+- Pop-up: see "Pop-up as on the Xbox" below.
+- Menu input: 0xAB8E40 asks each device for pressed / released buttons 0..3 = A, X, Y, B (codes 0x200, 0x202, 0x203, 0x201). The pop-up acts on the release,
+  and only of the button remembered in MenuMgr+0x94.
+- Tested: GOG New (Space), Load (R), cancel (Esc) and reopen, Back; Steam Load, quit, base New game ("Into The Storm", opening plays), Extras, click on Load.
+
+### Pop-up as on the Xbox (2026-12-22)
+
+The user's Xbox screenshots and the title update (0x826BBD88, condition 0x82647B60) agree on three versions, now also on PC:
+
+| | text | lines |
+|---|---|---|
+| Epilogue save exists | "Select between ..." | A New game, X Load game |
+| no save, main game completed | "Select between ..." | A New game, B Cancel |
+| no save, main game not completed | spoiler warning (LocStringId 4) | A New game, B Cancel |
+
+- Input is the PC game's own: Space / Enter take the line with the focus (New game at first, afterwards the line used last), a click takes that line,
+  Esc takes the *second* line, whatever it is; no arrow keys. Only additions: B / Esc answers Cancel when the second line is Load game, pad X answers Load game.
+- Icon: second button's icon content +0x18 = MapSpec; set to PC_button_x_MapSpec (blue sword) while our pop-up is used, put back in the main menu state.
+- "Completed": 0x6C9BF0 reads the loaded world's copy (+0x33, there is a world behind the menu), the profile has it at [0xF37F64]+0x37E. Either counts.
+- Load page picture: 0x6E6D30 (area code "<hash>.X05" -> MapSpec) knows no Epilogue areas; they get PreviewGeneric_MapSpec as in the title update.
+- Tested, GOG: Esc and reopen, click Load -> picture -> save loaded, quit pop-up has its red icon, spoiler warning, click New -> "Loading / Epilogue" -> intro.
+  Steam: all three versions (completed flag set in memory), Space with the focus on New / on Cancel, click Cancel, Esc, click Load -> picture.
+- Not tested: gamepad (X = Load, B = cancel), other languages (long spoiler text), a real completed profile.
+
+## Menu music and early start after a switch (2026-12-22)
+User report: menu music gone, then on New game a scream and a flash of the Prince falling, and the intro without Elika.
+Both came from the world reset that `SelectGame` requests while the menu is open (Load game, Back, New game shows it):
+* **Early start.** The reset lost the menu's pause, so the next New game ran behind the loading screen. `SwitchDone` now ends the
+  pause at the request, as the engine does when the player quits (0x6D9BCD), and pauses the new world after 3 frames (0x6DF4C0).
+* **Music.** The menu music (event 0x46EADC) is a rule in the front end's own object pack, played while the menu state (game
+  manager +0x130) is 0xD..0x1A. The reset frees the pack. `LoadFrontEndObjects` asks for it again (0x9BA100 on [0xF0E868], flag
+  0xF45147), as the engine does at start-up and on quit (0x6D9C4B); entering a game unloads it (0x9BFA40).
+* Checked with an audio meter and pictures. GOG: Load/Back/New, New directly, load a save and quit, back to the base game with
+  New game and with Load game/Back. Steam: Load/Back/New, base New game. The music is back about 5 s after the switch.
+* Pad X and B in the pop-up: confirmed by the user.
+
+Start-up crash in the user's log (10:38, once, 0x416415): base game bug, not fixed. 0x90E9D0 skips the start-up film when a
+controller button is pressed and used a film object (+0x4C) whose memory was already reused. The crash logger faulted while
+reporting it and wrote dumps of itself; `Veh` in diag.cpp now ignores its own faults.

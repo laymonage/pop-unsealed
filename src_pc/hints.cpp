@@ -13,6 +13,7 @@
 // the seed's Fire shows the message itself. The counter is not ported (only the achievements read it).
 #include "hints.h"
 #include "classes.h"
+#include "dlcworld.h"
 #include "engine.h"
 #include "log.h"
 #include "patch.h"
@@ -95,7 +96,7 @@ uint8_t* __cdecl PromptGame() {
   static uint32_t logged = 0xffffffff;
   uint32_t progress = *(uint32_t*)(game + 0x164);
   if (progress != logged) Log("hints: talk prompt asked for at story progress %u", logged = progress);
-  if (progress != 4) return game;
+  if (progress != 4 || !EpilogueActive()) return game;
   *(uint32_t*)(accepted + 0x164) = 2;
   return accepted;
 }
@@ -126,6 +127,11 @@ const wchar_t* DlcUiText(uint32_t domain, uint32_t crc, uint32_t lang) {
       sprintf(code, "X%02X", i);
       if (Crc32Upper(code) == crc) return Text(12 + i, lang);
     }
+  }
+  if (domain == 0xbaef29d8) {  // Bonus content menu: LocStringId 0 DLCTitle, 2 LoadOptionsString, 4 DidNotCompletedMainGame (kTextEpilogue: loc.cpp)
+    if (crc == kTextBonusContent) return Text(0, lang);
+    if (crc == kTextNewOrLoad) return Text(2, lang);
+    if (crc == kTextSpoilers) return Text(4, lang);
   }
   return nullptr;
 }

@@ -202,6 +202,7 @@ GLOBALS = {
     "g_MovieHostPtr": 0xF0E820,
     "g_LocMgr": 0xF38280, "g_NameMap": 0xF0E83C, "g_OasisMgr": 0xF3827C,
     "g_DuelMgrPtr": 0xF38130, "g_PrincePtr": 0xF37F34, "g_ElikaPtr": 0xF37F38, "g_GameClock": 0xF33318, "g_SaveMgrPtr": 0xF0E85C, "g_OnDemandMgrPtr": 0xF0E82C, "g_ShaderMgrPtr": 0xF2F2E8,
+    "g_InputMgrPtr": 0xF37F30, "g_MenuMgrPtr": 0xF0E808, "g_MenuPagesPtr": 0xF3819C, "g_PauseMgrPtr": 0xF0E860, "g_FrontEndObjectsPtr": 0xF0E868, "g_MagmaListType": 0xDDA658,
 }
 # serializer helpers: filled in after reverse engineering (name -> steam VA)
 HELPERS = {}
@@ -422,7 +423,7 @@ def write_outputs(res):
     for n, v in ok.items():
         L.append('    { "%s", "%s", %d, %d },' % (n, v["pattern"], v["kind"], v["operand_off"]))
     L.append("};")
-    L.append("static const int kSigCount = %d;" % len(ok))
+    L.append("static const int kSigCount = sizeof kSigs / sizeof kSigs[0];")
     L += ["", "// name                              steam_va    gog_va"]
     for n, v in res.items():
         L.append("// %-34s %-11s %s" % (n, v.get("steam_va"), v.get("gog_va", "FAILED: " + v.get("error", ""))))

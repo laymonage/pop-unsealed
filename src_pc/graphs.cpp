@@ -11,6 +11,7 @@
 #include "graphs.h"
 #include "actions.h"
 #include "classes.h"
+#include "dlcworld.h"
 #include "engine.h"
 #include "log.h"
 #include "patch.h"
@@ -109,6 +110,7 @@ void Apply(Addon& a) {
     if (!var) var = ((CreateFn)FindClass(cls)->create)(id, nullptr);
     if (!var) { Log("graphs: %s: cannot create variable %08x", a.what, id); continue; }
     memcpy((uint8_t*)var + 8, v + 9, 8);
+    Release(a.hold[2 + i]);
     a.hold[2 + i] = HandleOf(var);
     a.vars[i] = var;
     Append(Variables(graph), var);
@@ -124,6 +126,7 @@ void Apply(Addon& a) {
 
 // Graph::RemoveRuleBook (TU 0x8244BDD8): rulebook vtable +0x34 (reset), then drop its handle from the array.
 void Remove(Addon& a) {
+  if (ObjById(a.graphId) != a.graph) { a.applied = false; return; }  // the graph is gone
   PArray* r = RuleBooks(a.graph);
   for (uint32_t i = 0; i < (r->packed & 0x3fff); i++) {
     void* h = r->data[i];
@@ -144,6 +147,7 @@ void Remove(Addon& a) {
 
 // A graph's reset (loading a save, new game) empties the dynamic array: GraphRuleBook vtable slot 13, 0x9AC520.
 void Reattach(Addon& a) {
+  if (ObjById(a.graphId) != a.graph) { a.applied = false; return; }  // a new graph: applied again by the next tick
   PArray* r = RuleBooks(a.graph);
   for (uint32_t i = 0; i < (r->packed & 0x3fff); i++)
     if (*(void**)r->data[i] == a.rulebook) return;
@@ -153,7 +157,10 @@ void Reattach(Addon& a) {
 }
 
 void Tick() {
-  if (ObjById(kComponentId)) {
+  bool loaded = ObjById(kComponentId) != nullptr;
+  static bool held;  // the DLC world was there: let go of its objects once it is unloaded
+  if (loaded) held = true;
+  if (loaded && EpilogueActive()) {
     for (Addon& a : g_addons)
       if (a.applied) Reattach(a);
       else if (!a.failed) Apply(a);
@@ -162,28 +169,28 @@ void Tick() {
   bool any = false;
   for (Addon& a : g_addons)
     if (a.applied) Remove(a), any = true;
-  if (!any) return;
-  Log("graphs: DLC world unloaded, addons removed");
+    else a.failed = false;
+  if (any) Log("graphs: addons removed (%s)", loaded ? "base game selected" : "DLC world unloaded");
+  if (loaded || !held) return;
+  held = false;
   for (Addon& a : g_addons)
     for (void*& h : a.hold) Release(h);
   ReleaseDlcActions();
   Hold();  // for the next time the DLC world loads
 }
 
-typedef BOOL(WINAPI* PeekFn)(LPMSG, HWND, UINT, UINT, UINT);
-PeekFn g_peek;
-int g_tick;
-BOOL WINAPI PeekHook(LPMSG m, HWND w, UINT a, UINT b, UINT c) {  // the main thread's message pump runs every frame
-  if (!(++g_tick & 15)) Tick();
-  return g_peek(m, w, a, b, c);
-}
+bool g_armed;
 
 }  // namespace
 
 void ArmGraphAddons() {
   const char* m = getenv("REPOP_GRAPHS");  // =0: test without the addons
-  if (g_peek || (m && !strcmp(m, "0"))) return;
+  if (g_armed || (m && !strcmp(m, "0"))) return;
   Hold();
-  g_peek = (PeekFn)HookIat("USER32.dll", "PeekMessageA", (void*)&PeekHook, nullptr);
-  Log("graphs: frame tick %s", g_peek ? "ok" : "FAILED");
+  g_armed = true;
+}
+
+void GraphAddonsTick() {
+  static int tick;
+  if (g_armed && !(++tick & 15)) Tick();
 }

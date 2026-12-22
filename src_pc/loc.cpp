@@ -1,6 +1,7 @@
 // Localization diagnostics / DLC string fallback (see notes/pc_engine_map.md section 7).
 #include "loc.h"
 #include "hints.h"
+#include "dlcworld.h"
 #include "engine.h"
 #include "forgeread.h"
 #include "log.h"
@@ -177,7 +178,7 @@ int g_nameLogged;
 // Entry layout (class derived from the vtable at 0xD3A1C8): +0 vtable, +8 std::wstring (+0xC buffer or pointer,
 // +0x1C size, +0x20 capacity), +0x24 hash. Answers are clones of a live entry; a small ring keeps several alive.
 struct FakeSlot { uint8_t e[0x40]; wchar_t text[256]; };
-FakeSlot g_fake[8];
+FakeSlot g_fake[64];
 int g_fakeNext;
 uint8_t g_fakeTemplate[0x40];
 bool g_fakeReady;
@@ -222,7 +223,9 @@ void* FakeEntry(void* self, uint32_t hash, const wchar_t* text) {
     memcpy(g_fakeTemplate, real, sizeof g_fakeTemplate);
     g_fakeReady = true;
   }
-  FakeSlot& f = g_fake[g_fakeNext++ & 7];
+  for (FakeSlot& f : g_fake)  // widgets keep the pointer, so the same question gets the same answer
+    if (*(uint32_t*)(f.e + 0x24) == hash && !wcsncmp(f.text, text, 255)) return f.e;
+  FakeSlot& f = g_fake[g_fakeNext++ & 63];
   memcpy(f.e, g_fakeTemplate, sizeof f.e);
   wcsncpy(f.text, text, 255);
   f.text[255] = 0;
@@ -233,17 +236,25 @@ void* FakeEntry(void* self, uint32_t hash, const wchar_t* text) {
   return f.e;
 }
 
+constexpr uint32_t kPregameDomain = 0xbaef29d8;   // LocMagmaPregame: here only the Bonus content menu
 constexpr uint32_t kTutorialDomain = 0x9f36e49d;  // LocMagmaTutorials: tutorial text by name
+
+constexpr uint32_t kIntoTheStorm = 0x7985954b;    // "Into The Storm", the loading screen's title for a new game
 
 void* __fastcall NameFindHook(void* self, void*, const uint32_t* key) {
   void* r = g_nameFind(self, key);
-  if (r || (key[0] != kNameDomain && key[0] != kTutorialDomain)) return r;
+  if (r && key[0] == kPregameDomain && key[1] == kIntoTheStorm && EpilogueActive()) {
+    DlcReady();  // picks the language
+    void* e = FakeEntry(self, key[1], EpilogueWord());
+    return e ? e : r;
+  }
+  if (r || (key[0] != kNameDomain && key[0] != kTutorialDomain && key[0] != kPregameDomain)) return r;
   bool epilogueArea = false;
   if (key[0] == kNameDomain)
     for (uint32_t h : g_epilogueKeys) epilogueArea |= h == key[1];
   DlcReady();  // picks the language of the DLC strings
   const wchar_t* text = DlcUiText(key[0], key[1], LocDlcLanguage());
-  if (!text && epilogueArea) text = EpilogueWord();  // X00 (unmapped area)
+  if (!text && (epilogueArea || (key[0] == kPregameDomain && key[1] == kTextEpilogue))) text = EpilogueWord();  // X00 (unmapped area)
   if (text) {
     r = FakeEntry(self, key[1], text);
     if (g_nameLogged < 40 && Seen(key[1] + 1)) { g_nameLogged++; Log("namemap: DLC key %08x %08x -> '%ls'", key[0], key[1], r ? text : L"(no clone source)"); }
@@ -289,7 +300,7 @@ int g_oasisLogged;
 void __fastcall OasisHook(void* self, void*, uint32_t sound, uint32_t* strId, uint8_t* flag, uint32_t* kind) {
   g_oasis(self, sound, strId, flag, kind);
   bool dlc = false;
-  if (*strId == 0xFFFFFFFF && DlcReady())
+  if (*strId == 0xFFFFFFFF && EpilogueActive() && DlcReady())
     if (const DlcOasis* e = FindDlcOasis(sound)) {
       *strId = e->str;
       *kind = e->kind;
