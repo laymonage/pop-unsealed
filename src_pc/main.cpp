@@ -9,6 +9,7 @@
 #include "loc.h"
 #include "duel.h"
 #include "energize.h"
+#include "font.h"
 #include "hints.h"
 #include "shaders.h"
 #include "engine.h"
@@ -41,6 +42,7 @@ void Init() {
   InstallDiag();
   InstallWorldHooks();
   InstallLocHooks();
+  InstallFontHooks();
   InstallDuelHooks();
   InstallHintHooks();
   InstallEnergizeHooks();

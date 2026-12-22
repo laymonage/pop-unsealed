@@ -180,3 +180,16 @@ boss fight: it needs the clash event (item 5 above), which is not ported. This i
 "Bonus content" menu. Starting points: item 5, `src_pc/duel.cpp` (already-ported duel code), the 360 TU (`out/x360/tu.pe`, classes in
 `out/x360/classes_tu.json`). Save just before the King fight (copy of the user's): `out/pctest/user_run8_20261221/2026-12-21 22h48m23s Ballroom.PoPSavedGame`;
 put it in `out/pctest/docs/Prince of Persia/Save` for tests. The user confirmed the Hammam goo looks right.
+
+## Font glyphs: result (2026-12-22, branch `epilogue-font-glyphs`)
+- Cause: subtitles use the third Magma font, not Text/Title (those are identical on both platforms). Xbox: `MagmaFontEngXBOX`
+  ("Eng XBOX 32"), which has U+2018/U+2019. PC: `MagmaFontEngPC` ("Eng PC 32"), which lacks exactly those two (it has U+201C/U+201D,
+  which the Xbox font lacks). The base game's English text has U+2019 in 122 places too, so those lines are fixed as well.
+- Fix: `src_pc/font.cpp` hooks `MagmaMftFile::Serialize` (0xAC30A0) and adds two glyph records that point at the second mark of the
+  double quotes in the existing texture. `PrintableText` is gone: the DLC text is shown as shipped. English was the only one of the
+  7 European DLC languages with missing glyphs.
+- Format of the font blob: comment at the top of `font.cpp`. The bytes after the lookup table (texture reference) are needed:
+  overwriting them crashes the font parser at 0xC4A426.
+- Checked: offline on the Steam and GOG font data; on screen on Steam ("Okay, so you're angry." in the opening cutscene); GOG loads,
+  patches the font and reaches the first subtitle (not looked at on screen). `out/pc_gog` is outdated (no shader pack): test GOG with `out/pc`.
+- Next: 6 ("Bonus content" menu); the clash (5) is optional.
