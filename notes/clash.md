@@ -76,3 +76,6 @@ The mod must not be installed in the game folder (`tools/install_pc.py uninstall
 `--combo "80-150:L L 0x10 L 0x10 L L L" --mash "L*0.05" --shoton "struggle start" --until "arena entity c31249d0|AV at"`. Takes 90-130 s, mostly the menu.
 Arena 2 (tested 2026-12-22): append `;1061.5,42.2,0,3,1100,-1.8` to REPOP_TEST_LEDGE and stop at `arena entity c31249d2`. Elika is there, so the normal
 code runs (flag3 0, Elika takes part); winning ends arena 2 and sets up arena 3 (c31249d2). Arena 3 itself has not been played yet.
+
+**User's 9th play-through (2026-12-22, Steam):** won all three arenas and finished the Epilogue to the credits. Not tested by the user: the earlier fights
+with this build (the DLC action blocks are now reachable there too). Logs: `out/pctest/user_run9_20261222`.
