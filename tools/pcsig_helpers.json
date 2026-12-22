@@ -98,5 +98,6 @@
  "StruggleData_NeedsElika": "0x7DF320",
  "DuelPack_IsImmune": "0x7DF010",
  "Action_Play": "0xA57150",
- "ActionKit_Find": "0xA22A50"
+ "ActionKit_Find": "0xA22A50",
+ "MagmaMftFile_Serialize": "0xAC30A0"
 }

@@ -154,8 +154,9 @@ static const SigDef kSigs[] = {
     { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
     { "g_ShaderMgrPtr", "0D ?? ?? ?? ?? 6A 00 83 C6 10 56 50", 1, 1 },
     { "ActionKit_Find", "83 EC 0C 53 55 8B E9 8B 45 30", 0, 0 },
+    { "MagmaMftFile_Serialize", "56 55 8B D9 E8 ?? ?? ?? ?? 68 ?? ?? ?? ?? 68 ?? ?? ?? ?? 53", 0, -6 },
 };
-static const int kSigCount = 145;
+static const int kSigCount = 146;
 
 // name                              steam_va    gog_va
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
@@ -303,3 +304,4 @@ static const int kSigCount = 145;
 // g_OnDemandMgrPtr                   0xf0e82c    0xf0e82c
 // g_ShaderMgrPtr                     0xf2f2e8    0xf2f2e8
 // ActionKit_Find                     0xa22a50    0xa22760
+// MagmaMftFile_Serialize             0xac30a0    0xac3270
