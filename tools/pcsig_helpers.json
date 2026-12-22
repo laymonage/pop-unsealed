@@ -99,5 +99,6 @@
  "DuelPack_IsImmune": "0x7DF010",
  "Action_Play": "0xA57150",
  "ActionKit_Find": "0xA22A50",
- "MagmaMftFile_Serialize": "0xAC30A0"
+ "MagmaMftFile_Serialize": "0xAC30A0",
+ "TalkPrompt_Allowed": "0x6AE950"
 }
