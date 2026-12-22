@@ -86,7 +86,7 @@ void WriteCrashDump(EXCEPTION_POINTERS* ep) {
   Log("  crash dump: %s %s", path, ok ? "written" : "FAILED");
 }
 
-LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
+LONG Report(EXCEPTION_POINTERS* ep) {
   auto* er = ep->ExceptionRecord;
   if (er->ExceptionCode != EXCEPTION_ACCESS_VIOLATION && er->ExceptionCode != EXCEPTION_INT_DIVIDE_BY_ZERO && er->ExceptionCode != EXCEPTION_ILLEGAL_INSTRUCTION) return EXCEPTION_CONTINUE_SEARCH;
   if (InterlockedIncrement(&g_avCount) > 8) return EXCEPTION_CONTINUE_SEARCH;
@@ -155,6 +155,19 @@ LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
   }
   WriteCrashDump(ep);
   return EXCEPTION_CONTINUE_SEARCH;
+}
+
+// The report reads through whatever the registers hold (GuessClass). Those faults are caught where they happen, but this
+// handler sees them first: without the check it would report itself and the dump would show the logger, not the crash.
+LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
+  static volatile DWORD reporting;  // thread id
+  const DWORD me = GetCurrentThreadId();
+  if (reporting == me) return EXCEPTION_CONTINUE_SEARCH;
+  const DWORD before = reporting;
+  reporting = me;
+  const LONG rc = Report(ep);
+  reporting = before;
+  return rc;
 }
 
 // Object extent trace (env REPOP_OBJTRACE = output path). For every ReadObject call,

@@ -20,6 +20,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   spawners (duel.cpp), to test unloading.  Fresco message: see notes/playtest4_handoff.md.
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
+  --noini: dlc mode without scimitar.ini: the base game starts and the Epilogue is reached through "Bonus content" in the main menu.
   --docs DIR: the game uses DIR instead of the Documents folder (put a copy of "Documents\\Prince of Persia" in it), so a run that
   autosaves does not touch the real saves.
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
@@ -234,6 +235,7 @@ try:
             dst = os.path.join(GAME, f)
             assert not os.path.exists(dst)
             os.link(os.path.join(SRC, f), dst); added.append(dst)
+    if mode == "dlc" and "--noini" not in sys.argv:
         ini = os.path.join(GAME, "scimitar.ini")
         assert not os.path.exists(ini)
         open(ini, "w").write("[PC]\nCOMMANDLINE=/world:%s %s\n" % (sys.argv[sys.argv.index("--world") + 1] if "--world" in sys.argv else "DLCWorld", os.environ.get("PCTEST_EXTRA", ""))); added.append(ini)

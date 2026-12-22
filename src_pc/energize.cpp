@@ -65,11 +65,11 @@ void StartDlcGame() {
   uint32_t np = *(uint32_t*)(mgr + 0x14) & 0x3fff;
   bool off = false;
   for (uint32_t i = 0; i < np; i++) off |= *(uint32_t*)(pw[i] + 4) - 1 < 5 && !pw[i][0x18];
-  if (!off) return;
   auto* game = ((uint8_t*(*)())Sym("PopGamePlayMgr_Get"))();
-  if (!game) return;
+  if (!game || (!off && *(uint32_t*)(game + 0x164) == 4)) return;
   *(uint32_t*)(game + 0x13c) = kLastRegion;  // where the story leads (area 11)
   *(uint32_t*)(game + 0x164) = 4;            // story progress
+  if (!off) return;
   uint8_t* traps = ((MgrFn)Sym("TrapsMgr_Get"))(nullptr);
   uint32_t n = traps ? *(uint32_t*)(traps + 0x14) & 0x3fff : 0;
   for (uint32_t i = 0; i < n; i++) {

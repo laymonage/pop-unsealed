@@ -5,6 +5,7 @@
 // Handles are {obj, refcount, flags (0x10000000 = loaded), id}.
 #include "duel.h"
 #include "classes.h"
+#include "dlcworld.h"
 #include "engine.h"
 #include "log.h"
 #include "patch.h"
@@ -195,7 +196,7 @@ void SetHandle(uint8_t* slot, void* obj) {
 // f[3], f[5]: see struggle.cpp. f[2] and f[4] belong to the clash (not ported).
 uint8_t* g_flagArena;
 uint8_t g_flags[6];
-bool Flag(int i, const void* arena) { return arena && arena == g_flagArena && g_flags[i]; }
+bool Flag(int i, const void* arena) { return arena && EpilogueActive() && arena == g_flagArena && g_flags[i]; }
 
 typedef void*(__thiscall* SlotFn)(void* self);
 // Port of TU DuelManager::OnEnemySpawnEvent (82731470).
@@ -640,3 +641,5 @@ void InstallDuelHooks() {
       g_getEnemy ? "ok" : "FAIL", g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL",
       g_npcSpawned ? "ok" : "FAIL");
 }
+
+void DuelForgetArena() { g_flagArena = nullptr; }

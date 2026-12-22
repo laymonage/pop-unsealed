@@ -211,3 +211,9 @@ files were removed afterwards. The baseline run (no extra files) did not crash i
 * The DLL (`src_pc/loc.cpp`, `forgeread.cpp`) reads the DLC package of the game's language from DataPC_lod_dlc.forge and
   the dialogue table (object 0xE5298007 of the DLCWorld entry) straight from the forges, and answers the lookups that
   miss in the base tables.
+
+## Game selection, world reset, saves (2026-12-22)
+Steam VAs. 0x8462E0 requests a world reset (bit 0x10 of [0xF38694]+0xE0; done in the frame tick at 0x896EAB, which calls 0x892FB0). 0x406EE0 starts the
+mission of a mission slot (RequestLoad 0x516810, SetMission 0xA88F30). 0x407150 LoadWorlds(settings): +0x798 number of worlds, entries of 0x208 bytes from
++0x79C {name[0x200], id, default}. Save device (vtable 0xD7D9CC): 0x8EF0A0 list, 0x8EF270 write, 0x8E3800 delete, +4/+8 list (0x21C bytes per entry, path
+at +8), +0x68 state (0 idle). See "Bonus content menu" in `playtest4_handoff.md`.

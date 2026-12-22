@@ -3,6 +3,7 @@
 // already bound, but on Steam the .text is still SteamStub-encrypted. So DllMain only swaps the
 // exe's IAT slot for KERNEL32!GetCommandLineA; the CRT calls it once, after decryption and
 // before static constructors / WinMain. That call does the real init.
+#include "bonus.h"
 #include "classes.h"
 #include "diag.h"
 #include "dlcworld.h"
@@ -47,6 +48,7 @@ void Init() {
   InstallHintHooks();
   InstallEnergizeHooks();
   InstallShaderHooks();
+  InstallBonusMenu();
   Log("init: done");
 }
 
