@@ -23,7 +23,13 @@ Sound headers (kind 0x20), subtype u32 at +0x2c:
          streamed ones Ogg Vorbis (managed bitrate 72k mono / 112k stereo).
   2-5,7,8  containers (sequence, random, ...): u32 swap, PC inserts a u32 0
          at +0xa4.
-  6      multi-layer sound (PC layers use Ubi IMA): not converted.
+  6      multi-layer sound (music: one layer is heard at a time, chosen by the variable at +0x44), +0x48 layers,
+         +0x68 bytes/s, +0x6c stream bytes, from +0xa4 (PC: a u32 0 there, layers from +0xa8) per layer 0x28 bytes:
+         rate, channels, codec, ?, samples, bytes, ...  The stream file is named after the sound itself: u32 0x00100009, 0,
+         layers, blocks, 8 + 4 * layers, size of the first chunk, size of the first block, 16 * u32 layer bytes without
+         the first chunk; first chunk = u32 * layers sizes, data (PC 4096 bytes each, 360 none); blocks = u32 3, size
+         of the next block (0 = last), u32 * layers sizes, data.  PC: Ogg with pages of 0.3 s, a block for each 480
+         samples.  Checked against base sounds that exist on both (0045df4c, 0045df73, 00475696).  Memory variant: not converted.
 A sound's data lives in the resource BAO (kind 0x30, its own SoundBao object
 with the same localization) and, when streamed, in a StreamedSounds forge
 entry "<Language>_BAO_0x<resource id>" (FILEDATA header + one kind-0x50
@@ -191,14 +197,15 @@ class Codec:
             ["-f", "wav", "-i", "pipe:0", "-f", "s16le", "-ac", str(ch), "pipe:1"], riff))
         return pcm, rate, ch
 
-    def pcm_to_ogg(self, pcm: bytes, rate: int, ch: int) -> bytes:
+    def pcm_to_ogg(self, pcm: bytes, rate: int, ch: int, page_us: int = 0) -> bytes:
+        """page_us: longest Ogg page in microseconds (0 = ffmpeg's 1 s)."""
         br = OGG_BITRATE.get(ch, 56000 * ch)
-        key = pcm + struct.pack("<III", rate, ch, br)
+        key = pcm + struct.pack("<III", rate, ch, br) + (struct.pack("<I", page_us) if page_us else b"")
         return self._cached(key, ".ogg", lambda: self._ffmpeg(
             ["-f", "s16le", "-ar", str(rate), "-ac", str(ch), "-i", "pipe:0",
              "-c:a", "libvorbis", "-b:a", str(br), "-minrate", str(br), "-maxrate", str(br),
              "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
-             "-f", "ogg", "pipe:1"], pcm))
+             *(["-page_duration", str(page_us)] if page_us else []), "-f", "ogg", "pipe:1"], pcm))
 
 
 def ogg_info(ogg: bytes):
@@ -218,6 +225,56 @@ def ogg_header_bytes(ogg: bytes) -> int:
         ns = ogg[p + 26]
         p += 27 + ns + sum(ogg[p + 27:p + 27 + ns])
     return p
+
+
+# ---------------------------------------------------------------- layered streams
+
+LAYER_FIRST = 4096      # PC: bytes of each layer in the first chunk
+LAYER_PAGE_US = 280000  # the base game's layers have pages of 0.29 s; the player only starts with LAYER_FIRST bytes
+LAYER_BLOCK = 480       # samples per block
+
+
+def split_layers(s: bytes, e: str) -> list[bytes]:
+    n, blocks, _, first, size = struct.unpack_from(e + "5I", s, 8)
+    layers = [bytearray() for _ in range(n)]
+
+    def take(p):
+        q = p + 4 * n
+        for k, c in enumerate(struct.unpack_from(e + f"{n}I", s, p)):
+            layers[k] += s[q:q + c]
+            q += c
+        return q
+
+    p = take(0x5C)
+    if p != 0x5C + first:
+        raise ValueError("layers: first chunk")
+    count = 0
+    while size:
+        tag, after = struct.unpack_from(e + "II", s, p)
+        q = take(p + 8)
+        if tag != 3 or q != p + size:
+            raise ValueError(f"layers: block {count}")
+        p, size, count = q, after, count + 1
+    if p != len(s) or count != blocks:
+        raise ValueError("layers: end")
+    return [bytes(x) for x in layers]
+
+
+def join_layers(layers: list[bytes], samples: int) -> bytes:
+    n = len(layers)
+    blocks = -(-samples // LAYER_BLOCK)
+    rest = [x[LAYER_FIRST:] for x in layers]
+    if min(map(len, rest)) < blocks:
+        raise ValueError("layers: too short")
+    sizes = lambda parts: struct.pack(f"<{n}I", *map(len, parts))
+    body = []
+    for b in range(blocks):
+        parts = [x[len(x) * b // blocks:len(x) * (b + 1) // blocks] for x in rest]
+        body.append(sizes(parts) + b"".join(parts))
+    head = [x[:LAYER_FIRST] for x in layers]
+    out = struct.pack("<7I", 0x00100009, 0, n, blocks, 8 + 4 * n, 4 * n + LAYER_FIRST * n, 8 + len(body[0]))
+    out += sizes(rest) + bytes(4 * (16 - n)) + sizes(head) + b"".join(head)
+    return out + b"".join(struct.pack("<II", 3, 8 + len(body[b + 1]) if b + 1 < blocks else 0) + x for b, x in enumerate(body))
 
 
 # ---------------------------------------------------------------- sounds
@@ -426,6 +483,9 @@ class Sounds:
                         pc_baos[oid, k] = (bao_head_to_pc(bao[:40]) + swap32(bao[40:0xA4]) + bytes(4)
                                            + swap32(bao[0xA4:]))
                         self.conv.stats[f"soundbao_container_{st}"] += 1
+                    elif st == 6 and (be32(bao, 0x28), LANG_PREFIX.get(lang)) in self.streams:
+                        pc_baos[oid, k] = self._layers(lang, bao)
+                        self.conv.stats["soundbao_layers"] += 1
                     else:
                         self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: sound subtype {st} not converted")
                 elif kind != 0x30:          # resources are written with the header that uses them
@@ -433,6 +493,8 @@ class Sounds:
         self.pc_headers = self.pc_sound_headers()
         self.pc_streams = {}
         for path in sorted(glob.glob(os.path.join(self.pc_dir, "DataPC_StreamedSounds*.forge"))):
+            if path.endswith("_dlc.forge"):     # the mod is installed there
+                continue
             fg = forge.Forge.open(path)
             for e in fg.entries:
                 pre, _, r = e.name.partition("_BAO_0x")
@@ -470,6 +532,40 @@ class Sounds:
                 kinds = {entries[k][1][0x20] for k in miss}
                 if kinds == {0x30}:
                     self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: resource entries {miss} not used by any converted sound")
+
+    def _layers(self, lang, h: bytes) -> bytes:
+        """360 multi-layer header -> PC header; its stream goes to stream_override."""
+        fname, ename, raw = self.streams[be32(h, 0x28), LANG_PREFIX[lang]]
+        n = be32(h, 0x48)
+        out = bytearray(bao_head_to_pc(h[:40]) + swap32(h[40:0xA4]) + bytes(4) + swap32(h[0xA4:]))
+        put = lambda o, v: struct.pack_into("<I", out, o, v)
+        xma = split_layers(raw[0x1B8 + 40:], ">")
+        samples = {be32(h, 0xB4 + 0x28 * k) for k in range(n)}
+        if len(xma) != n or len(samples) != 1:
+            raise ValueError("layers differ in length")
+        samples = samples.pop()
+
+        def encode(k):
+            pcm, rate, ch = self.codec.xma_to_pcm(xma[k])
+            if len(pcm) != samples * 2 * ch or (rate, ch) != (be32(h, 0xA4 + 0x28 * k), be32(h, 0xA8 + 0x28 * k)):
+                raise ValueError(f"layer {k}: {len(pcm)} bytes, {rate} Hz, {ch} channels")
+            return self.codec.pcm_to_ogg(pcm, rate, ch, LAYER_PAGE_US)
+
+        with cf.ThreadPoolExecutor(max_workers=n) as ex:
+            ogg = list(ex.map(encode, range(n)))
+        for k, o in enumerate(ogg):
+            if ogg_info(o)[2] != samples:
+                raise ValueError(f"layer {k}: {ogg_info(o)[2]} samples, not {samples}")
+            put(0xB0 + 0x28 * k, 4)
+            put(0xBC + 0x28 * k, len(o))
+        data = join_layers(ogg, samples)
+        put(0x68, sum(len(o) - LAYER_FIRST for o in ogg) * be32(h, 0xA4) // samples)
+        put(0x6C, len(data))
+        sb = bao_head_to_pc(raw[0x1B8:0x1B8 + 40]) + data
+        hdr = bytearray(raw[:0x1B8])
+        struct.pack_into("<I", hdr, 0x18B, len(sb))
+        self.stream_override[fname, ename] = bytes(hdr) + sb
+        return bytes(out)
 
     def _sound(self, parsed, lang, h: bytes):
         """One 360 subtype-1 header -> (PC header, (resource oid, entry, PC BAO) or None, stream or None)."""

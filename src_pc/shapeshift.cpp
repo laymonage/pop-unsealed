@@ -53,7 +53,7 @@ struct {
   alignas(16) float place[4][4];  // the old enemy's matrix
   int health, healthCap;
   double next;
-  uint8_t wait;  // the enemy slot's +0x259
+  uint8_t wait, entrance;  // the enemy slot's +0x259 and +0x25b
 } g;
 bool g_afterLedge;         // TU manager +0xba9: from the won struggle until the new enemy is there
 const void* g_newcomer;    // the last enemy that came from a shape-shift
@@ -171,6 +171,10 @@ void __fastcall Leave(uint8_t* self, void*) {
 
 // ---- states ----
 // TU 827F4388 and 82704C08: the old enemy leaves the interaction and is removed with its spawner's NPC.
+void GiveBackFlags(uint8_t* actor) {
+  actor[0x259] = g.wait;
+  actor[0x25b] = g.entrance;
+}
 void RemoveOld(uint8_t* m) {
   uint8_t *a = Foe(m), *e = Entity(a);
   States(m, kShiftLoad);
@@ -180,16 +184,20 @@ void RemoveOld(uint8_t* m) {
   g.healthCap = goal ? *(int*)(goal + 0x76c) : -1;
   memcpy(g.place, e + 0x10, sizeof g.place);
   g.wait = a[0x259];
+  g.entrance = a[0x25b];
   Log("shift: %s removed (health %d, cap %d) at %.1f %.1f %.1f", g.from->name, g.health, g.healthCap, g.place[3][0], g.place[3][1], g.place[3][2]);
   g.next = Now() + kLoadTime;
   Go(kGone);
   if (!DuelDropEnemy()) return;
+  // Without this the new enemy, still hidden, first plays his entrance where the level lets the first one play it (areas 5 and 10: 3.6 s
+  // for the Hunter, long after the smoke has gone). Our own choice, the TU seems to wait: notes/differences.md.
+  a[0x25b] = 0;
   a[0x259] = 0;  // the running fight (0x82D160) sets a new enemy up only then; the TU has a flag of its own, actor +0x35e
 }
 // TU 827F45F0 and 827E68C8.
 void NewEnemy(uint8_t* m) {
   uint8_t *a = Foe(m), *e = Entity(a);
-  a[0x259] = g.wait;
+  GiveBackFlags(a);
   Call(a, 0x8c);
   SetOut(m, e, false);
   SetHealth(a, g.health);
@@ -354,7 +362,7 @@ void ShapeShiftTick() {
   if (!g.obj) return;
   if (*(uint8_t**)(m + 0x774) != g.obj && *(uint8_t**)(m + 0x778) != g.obj) {
     Log("shift: dropped by the duel manager");
-    if (ShapeShiftSpawning()) Foe(m)[0x259] = g.wait;
+    if (ShapeShiftSpawning()) GiveBackFlags(Foe(m));
     else KeepDuel(m, false);
     Release(m);
     g = {};
