@@ -454,30 +454,93 @@ bool PrinceWants(uint8_t* m) {
   return st == 0x10 && !newState && t > 0 && t < kStartTime[0] && !dir && !Guarding(p) && dist > kContactDist;
 }
 
-// The enemy: every `delay` seconds it may decide to charge, and does when it is far enough away (TU 82739E20, event 0x48).
-bool EnemyWants(uint8_t* m, const Enemy* e) {
-  static void *who, *arena;
-  static double next;
-  static bool wants;
+// The enemy charges from its attack goal (TU 82739E20, PC 0x81E7C0: called while the enemy is free to act, returns 1 when it starts an
+// attack). The TU's additions run where the goal does not attack because the Prince is out of reach: the time between two attacks (+0x4f0)
+// is over and the Prince can be attacked, but he is farther away than the attack's range. After `delay` seconds of that the enemy
+// decides, with `chance` in every frame, to charge, and does so once the Prince is farther than `dist` with nothing in between. A new wait
+// between attacks (826CB388) cancels the decision.
+// Goal: +0x14 entity, +0x18 data (+0x14 range, +0x2c range of attack type 7), +0x4f0 timer {start, end, paused at}, +0x62c attack type.
+struct {
+  void *who, *arena;
+  uint64_t cooldown;  // start of the goal's timer
+  double next;        // 0 = not running
+  bool wants;
+} g_enemyAi;
+
+bool Blocked(uint8_t* m) {
+  uint8_t *from = Entity(Foe(m)), *to = Entity(Prince(m));
+  __declspec(align(16)) float pos[4], dir[4];
+  __declspec(align(16)) uint8_t result[0x200];
+  memcpy(pos, from + 0x40, sizeof pos);
+  for (int i = 0; i < 4; i++) dir[i] = ((float*)(to + 0x40))[i] - pos[i];
+  float len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+  if (len < 0.0005f) return false;
+  float radius = ((float(__thiscall*)(void*, void*))Sym("DuelMgr_BodyRadius"))(m, to);
+  ((void(__thiscall*)(void*))Sym("RayResult_Ctor"))(result);
+  bool hit = ((uint8_t(__thiscall*)(void*, void*, float*, float*, float, float, void*, int))Sym("DuelMgr_RayBlocked"))(
+                 m, *(void**)(from + 0x74), pos, dir, len, radius, result, 0xe) != 0;
+  ((void(__thiscall*)(void*))Sym("RayResult_Dtor"))(result);
+  return hit;
+}
+
+bool Expired(const uint8_t* timer) {
+  uint64_t now = *(uint64_t*)(timer + 0x10);
+  return (now ? now : *(uint64_t*)Sym("g_GameClock")) >= *(uint64_t*)(timer + 8);
+}
+
+typedef uint8_t(__thiscall* TryAttackFn)(uint8_t* goal);
+TryAttackFn g_tryAttack;
+void EnemyCharge(uint8_t* m, uint8_t* goal) {
+  const Enemy* e = EnemyOf(m);
+  if (!e || g.obj || g_after.enemy || Busy(m)) return;
+  auto& ai = g_enemyAi;
+  uint8_t* timer = goal + 0x4f0;
   double now = Now();
   int level = *(int*)(m + 0x880);
   const Settings& s = e->ai[level < 1 ? 0 : level > 4 ? 3 : level - 1];
-  if (who != Entity(Foe(m)) || arena != *(void**)(m + 0x764) || now + s.delay < next) {
-    who = Entity(Foe(m));
-    arena = *(void**)(m + 0x764);
-    wants = DuelEventFlag(2);  // EnemySpawnEvent f2: the fight starts with a charge
-    next = now + s.delay;
-    Log("clash: %s, difficulty %d, first charge %s", e->name, level, wants ? "at once" : "later");
+  if (ai.who != Entity(Foe(m)) || ai.arena != *(void**)(m + 0x764) || now + s.delay < ai.next) {
+    bool atOnce = DuelEventFlag(2);  // EnemySpawnEvent f2: the fight starts with a charge (event 0x48 with 0)
+    if (atOnce) {
+      *(uint64_t*)timer = *(uint64_t*)(timer + 8) = *(uint64_t*)Sym("g_GameClock");
+      *(uint64_t*)(timer + 0x10) = 0;
+    }
+    ai = {Entity(Foe(m)), *(void**)(m + 0x764), *(uint64_t*)timer, 0, atOnce};
+    Log("clash: %s, level %d, first charge %s", e->name, level, atOnce ? "at once" : "later");
   }
-  if (now >= next) {
-    next = now + s.delay;
-    wants = wants || rand() < s.chance * (RAND_MAX + 1.0f);
+  if (*(uint64_t*)timer != ai.cooldown) {
+    ai.cooldown = *(uint64_t*)timer;
+    ai.next = 0;
+    ai.wants = false;
   }
-  if (TestMode()) return TestMode() == 'e' && TestCharge(Dist(m));
-  if (!wants || Dist(m) <= s.dist || Guarding(Foe(m))) return false;
-  wants = false;
-  next = now + s.delay;
-  return true;
+  if (Call(Foe(m), 0xbc) & 0xff) return;  // attacking
+  if (!Expired(timer) || !(((uint32_t(__thiscall*)(void*))Sym("DuelMgr_PrinceAttackable"))(m) & 0xff)) return;
+  auto* data = *(uint8_t**)(goal + 0x18);
+  float dist = Dist(m), range = *(float*)(data + (*(int*)(goal + 0x62c) == 7 ? 0x2c : 0x14));
+  if (dist <= range) return;
+  if (ai.wants && dist > s.dist && !Guarding(Foe(m))) {
+    if (Blocked(m)) return;
+    Log("clash: the enemy wants to charge (states %d %d, distance %.1f, range %.1f)", State(Prince(m)), State(Foe(m)), dist, range);
+    ai.wants = false;
+    ai.next = 0;
+    Request(m, false);
+  } else if (!ai.next) {
+    ai.next = now + s.delay;
+  } else if (now >= ai.next && rand() < s.chance * (RAND_MAX + 1.0f)) {
+    ai.wants = true;
+    ai.next = now + s.delay;
+  }
+}
+uint8_t __fastcall TryAttackHook(uint8_t* goal, void*) {
+  uint8_t* m = DuelMgr();
+  bool ours = m && !TestMode() && EpilogueActive() && *(int*)(m + 0x34) == 0 && Usable(Prince(m)) && Usable(Foe(m)) &&
+              *(uint8_t**)(goal + 0x14) == Entity(Foe(m));
+  if (g_tryAttack(goal)) {
+    if (ours) g_enemyAi.next = 0;
+    return 1;
+  }
+  // The goal's own reasons to do nothing.
+  if (ours && !(*(uint8_t**)(goal + 0x18))[0x370] && !Foe(m)[0x258] && *(void**)(goal + 0x5f8) && *(int*)(goal + 0x62c) != 0xa) EnemyCharge(m, goal);
+  return 0;
 }
 
 }  // namespace
@@ -485,7 +548,7 @@ bool EnemyWants(uint8_t* m, const Enemy* e) {
 void ClashTick() {
   uint8_t* m = DuelMgr();
   if (!m) { EndEffects(nullptr, false); g_prompt = false; }  // the prompt's listeners are gone with the manager
-  if (!g_create || !g_stance || !g_findDefence || !m) return;
+  if (!g_create || !g_stance || !g_findDefence || !g_tryAttack || !m) return;
   if (g.obj && *(uint8_t**)(m + 0x774) != g.obj && *(uint8_t**)(m + 0x778) != g.obj) {
     Log("clash: dropped by the duel manager");
     EndEffects(m, false);
@@ -521,7 +584,7 @@ void ClashTick() {
   const Enemy* e = EnemyOf(m);
   if (!e) return;
   if (PrinceWants(m)) Request(m, true);
-  else if (EnemyWants(m, e)) Request(m, false);
+  else if (TestMode() == 'e' && TestCharge(Dist(m))) Request(m, false);
 }
 
 bool ClashTestReady() {
@@ -541,5 +604,7 @@ void InstallClashHooks() {
   g_create = (CreateFn)Detour(Sym("DuelMgr_CreateInteraction"), (void*)&CreateHook, 7, nullptr);
   g_stance = (StanceFn)Detour(Sym("DuelBehavior_StanceEnter"), (void*)&StanceHook, 6, nullptr);
   g_findDefence = (FindDefenceFn)Detour(Sym("DuelPack_FindDefence"), (void*)&FindDefenceHook, 7, nullptr);
-  Log("clash hooks: %s", g_create && g_stance && g_findDefence ? "ok" : "FAIL");
+  static const uint8_t kGoal[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};  // push ebp; mov ebp, esp; and esp, -16
+  g_tryAttack = (TryAttackFn)Detour(Sym("DuelGoal_TryAttack"), (void*)&TryAttackHook, sizeof kGoal, kGoal);
+  Log("clash hooks: %s", g_create && g_stance && g_findDefence && g_tryAttack ? "ok" : "FAIL");
 }

@@ -102,6 +102,18 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
   (Bonus content -> Epilogue -> Load game); real keys: `--combo "60-105:-" --mash "0x20*0.05" --mashall`. 30-60 s of it is the menu.
 * `tools/x360lift.py [--disc] ADDR...` prints 360 functions as pseudo code.
 
+## When the enemy charges (2026-12-23, after the user's report "going too far always triggers a clash")
+* The first version charged from `ClashTick` whenever distance and guard allowed it. The TU does it inside the attack goal (82739E20, PC
+  `DuelGoal_TryAttack` 0x81E7C0): only when the goal runs, did not attack, its cooldown (+0x4f0) is over, the Prince is attackable and out
+  of attack range; then `delay` s, then a roll of `chance` per frame gives the wish; the charge starts when also distance > `dist`, not
+  guarding, free line. Now a detour of that function. King, level 1..4 {dist, delay, chance}: {5,20,.25} {6,8,.25} {6,2.5,.5} {6,2,1}.
+* The goal's update (TU 8273E540, PC 0x824440) returns before the attack while a phase change runs (+0x630): no charge then.
+* **Clash stun:** nothing in the TU keeps the enemy from charging out of it. State 0x19 has only a transition for message 7, its parent accepts
+  message 0 (interaction) with a condition that is always true (826CB640); the may-charge check 826DDF20 (slot 0x1b4) tests guard and running
+  interactions only. So at level 4 the King charges 2.5-3.6 s after the stun began if the Prince is 6 m away by then (see the end for the stun's length).
+* Test letter `n` in REPOP_TEST_CLASH = this charge is left to the normal AI (`wn`: stun, then the normal AI). `out/fsmx.py` lists the
+  transitions of a TU state machine builder (82748170 = enemy).
+
 ## Camera, button prompt, slow motion (2026-12-22, `clash.cpp`)
 * **Camera = data.** The camera zones of all 15 DLC arenas share rulebook d24204ce "DLC01_Fight" with the rules "Player Sprint", "Enemy Sprint",
   "BD Sprint", "HU Sprint". They wait for the game state {0x96 Fight, 0x137 attacker | 0x138 defender, 0x139 start / 0x13a stop / 0x13b sprint}.

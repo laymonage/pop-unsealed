@@ -143,6 +143,12 @@
   "Prompt_Hide": "0x4F27A0",
   "SlowMotion_Start": "0x9035F0",
   "SlowMotion_Stop": "0x8D10E0",
+  "DuelGoal_TryAttack": "0x81E7C0",
+  "DuelMgr_PrinceAttackable": "0x7C89E0",
+  "DuelMgr_RayBlocked": "0x7E8680",
+  "RayResult_Ctor": "0x613CE0",
+  "RayResult_Dtor": "0x60E020",
   "MenuModel_AttachCursor": "0xABF110",
-  "MenuModel_DetachCursor": "0xABEF70"
+  "MenuModel_DetachCursor": "0xABEF70",
+  "DuelMgr_BodyRadius": "0x7D54D0"
 }

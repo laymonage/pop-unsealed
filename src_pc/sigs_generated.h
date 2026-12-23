@@ -215,8 +215,14 @@ static const SigDef kSigs[] = {
     { "Prompt_Hide", "56 8B 71 04 80 7E 10 00 74 1A", 0, 0 },
     { "SlowMotion_Start", "83 EC 50 56 8B F1 8D 4C 24 04 E8 ?? ?? ?? ?? D9 E8 83 EC 08 D9 5C 24 04 D9 EE 8D 4C 24 0C D9 1C 24 E8 ?? ?? ?? ?? D9 44 24 58 83 EC 08 D9 5C 24 04 D9 44 24 64 8D 4C 24 0C D9 1C 24 E8 ?? ?? ?? ?? D9 44 24 58", 0, 0 },
     { "SlowMotion_Stop", "8B 41 14 56 8D 71 10 8B C8 C1 E9 1E", 0, 0 },
+    { "DuelGoal_TryAttack", "53 56 8B F1 8B 46 18 80 B8 70 03 00 00 00", 0, -12 },
+    { "DuelMgr_PrinceAttackable", "56 8B F1 83 7E 34 00 75 71", 0, 0 },
+    { "DuelMgr_RayBlocked", "53 56 57 8B F1 8B 45 10", 0, -9 },
+    { "RayResult_Ctor", "56 8B F1 E8 ?? ?? ?? ?? 6A 01 6A 01 6A 01 6A 00", 0, 0 },
+    { "RayResult_Dtor", "56 8B F1 8D 4E 60 E8 ?? ?? ?? ?? 8D 4E 10", 0, 0 },
     { "MenuModel_AttachCursor", "56 57 8B F9 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 85 C0", 0, 0 },
     { "MenuModel_DetachCursor", "8B 49 14 E9 ?? ?? ?? ?? CC CC CC CC", 0, 0 },
+    { "DuelMgr_BodyRadius", "51 F3 0F 10 05 ?? ?? ?? ?? 56 8B 74 24 0C", 0, 0 },
     { "g_StateMgrPtr", "0D ?? ?? ?? ?? 6A 00 68 95 00 00 00", 1, 1 },
     { "g_TimeMgrPtr", "FF D0 84 C0 75 0B 8B 0D ?? ?? ?? ??", 1, 8 },
 };
@@ -430,7 +436,13 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Prompt_Hide                        0x4f27a0    0x4f2710
 // SlowMotion_Start                   0x9035f0    0x903c30
 // SlowMotion_Stop                    0x8d10e0    0x8d1a10
+// DuelGoal_TryAttack                 0x81e7c0    0x81e530
+// DuelMgr_PrinceAttackable           0x7c89e0    0x7c8310
+// DuelMgr_RayBlocked                 0x7e8680    0x7e8260
+// RayResult_Ctor                     0x613ce0    0x613740
+// RayResult_Dtor                     0x60e020    0x613c10
 // MenuModel_AttachCursor             0xabf110    0xabf350
 // MenuModel_DetachCursor             0xabef70    0xabf1e0
+// DuelMgr_BodyRadius                 0x7d54d0    0x7d4d10
 // g_StateMgrPtr                      0xf37f28    0xf37f28
 // g_TimeMgrPtr                       0xf38218    0xf38218
