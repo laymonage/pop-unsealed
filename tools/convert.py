@@ -151,6 +151,8 @@ def build_remap(index_dir: str, tag: str | None = None) -> dict:
         if p and len(ids) == 1 and len(p) == 1 and ids != p:
             remap[next(iter(ids))] = next(iter(p))
     log(f"id remap: {len(remap)} base ids differ on PC")
+    if len(remap) < 20000:
+        sys.exit("the object index is incomplete: run tools/objindex.py")
     return remap
 
 

@@ -69,6 +69,8 @@ def forges(pc_dir, x_dir, dlc_dir, sounds):
         for p in sorted(glob.glob(os.path.join(d, pre + "*.forge"))):
             if side == "base" and os.path.exists(os.path.join(dlc_dir, os.path.basename(p))):
                 continue  # DLC files are hard-linked into assets/base as well
+            if side == "pc" and os.path.exists(os.path.join(dlc_dir, os.path.basename(p).replace("DataPC", "Data360"))):
+                continue  # the mod is installed there: our own converted files
             if not sounds and "StreamedSounds" in p:
                 continue
             out.append((side, p))
@@ -110,15 +112,19 @@ def main(argv):
     tag = a.pc_tag or pc_tag(a.pc_dir)
     tasks = sorted((t for t in forges(a.pc_dir, a.x360_dir, a.dlc_dir, a.sounds) if t[0] in sides),
                    key=lambda t: -os.path.getsize(t[1]))
-    sinks = {s: gzip.open(index_path(a.out, s, tag), "wt") for s in sides}
+    if not tasks:
+        sys.exit("no forges found")
+    # written aside first: a run that stops half way must not leave a short index behind
+    sinks = {s: gzip.open(index_path(a.out, s, tag) + ".part", "wt") for s in sides}
     with cf.ProcessPoolExecutor(max_workers=a.jobs) as ex:
         for f in cf.as_completed([ex.submit(index_forge, t) for t in tasks]):
             side, path, rows = f.result()
             for r in rows:
                 sinks[side].write(json.dumps(r, separators=(",", ":")) + "\n")
             print(f"{side:4} {os.path.basename(path)}: {len(rows)} rows", file=sys.stderr)
-    for s in sinks.values():
-        s.close()
+    for s, f in sinks.items():
+        f.close()
+        os.replace(index_path(a.out, s, tag) + ".part", index_path(a.out, s, tag))
 
 
 if __name__ == "__main__":
