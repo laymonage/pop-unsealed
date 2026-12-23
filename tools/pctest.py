@@ -367,7 +367,8 @@ finally:
     for f in added:
         for _ in range(10):
             try:
-                os.remove(f); break
+                if os.path.exists(f): os.remove(f)
+                break
             except PermissionError:
                 time.sleep(1)
     print("removed", added, "leftover:", [f for f in added if os.path.exists(f)])
