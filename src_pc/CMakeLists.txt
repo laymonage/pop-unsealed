@@ -15,3 +15,11 @@ target_compile_features(dinput8 PRIVATE cxx_std_20)
 target_compile_options(dinput8 PRIVATE /W3 /GS- /utf-8 /Zi)
 target_link_options(dinput8 PRIVATE /DEBUG /OPT:REF /SAFESEH:NO)
 target_compile_definitions(dinput8 PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+
+# Skips the Ubisoft launcher; goes into the game's Launcher folder.
+add_library(launcher_d3d9 SHARED launcher/d3d9.cpp launcher/d3d9.def)
+set_target_properties(launcher_d3d9 PROPERTIES OUTPUT_NAME d3d9 RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/launcher)
+target_compile_features(launcher_d3d9 PRIVATE cxx_std_20)
+target_compile_options(launcher_d3d9 PRIVATE /W3 /GS- /utf-8)
+target_compile_definitions(launcher_d3d9 PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_link_libraries(launcher_d3d9 PRIVATE user32)
