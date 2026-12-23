@@ -1,0 +1,18 @@
+# repop.ini, borderless window, launcher (2026-12-23)
+Template `src_pc/repop.ini`; `tools/install_pc.py` copies it to the game folder unless there is one. No file = everything off (tests).
+`pctest.py --ini "Section.Key=1,.."` writes one for a run.
+
+* **[Launcher] Skip** (`src_pc/launcher/d3d9.cpp`): `Launcher\Launcher.exe` only imports Direct3DCreate9 from d3d9.dll, so a proxy in the
+  Launcher folder is loaded first. It replaces the entry point: start the game exe with /fullscreen, exit. Off or no game exe: normal launcher.
+* **[Display] DisplayMode** (`display.cpp`): fullscreen, borderless, windowed. The engine has a windowed mode, but always ends its command line with
+  "/fullScreen:on" (0x402547); the text becomes ":off". windowed = the engine's window with a title bar, centred; borderless = the window functions
+  (IAT) give a popup window as large as the monitor (a smaller resolution is stretched). The launcher sets the resolution (needs Skip=0).
+* **[Menu] EpilogueSaves** (`bonus.cpp`, g_shortcut): presses the start screen and Load game with the Epilogue selected, at the start and after a
+  game of the Epilogue. Makes tests much shorter: Enter at 13 s and 19 s loads the newest save.
+* The save thread is busy at start-up, so after a switch the list is asked for again every frame until it is free (`ListReady`).
+
+## Mouse cursor of a page
+The cursor is a widget (95c5c793) that each page attaches to its menu when it opens (`MenuModel_AttachCursor` 0xABF110) and detaches when it closes
+(0xABEF70). Model vtable: +0x24 open, +0x28 close, +0x3c press, +0x60 bind. The Bonus content page did not have open/close.
+**+0x64 takes no argument:** a hook with one there broke the stack when the menus are freed, a crash on every quit (fixed 2026-12-23). Always end a test
+run with a normal quit (`pctest.py --quit`, exit code 0).

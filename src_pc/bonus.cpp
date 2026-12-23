@@ -13,11 +13,15 @@
 //  * reuse the Extras state for the page: the state gets its page by class id, so the two ids in its enter and exit functions
 //    are switched, and its update is ours while the page is open;
 //  * go through the main menu state for New / Load, which knows both transitions, without showing the menu (g_pending).
+// repop.ini [Menu] EpilogueSaves=1 presses the buttons for the player: start screen, then the main menu's Load game with the Epilogue
+// selected (g_shortcut).
+//
 // Selecting New game or Load game in the main menu selects the base game again. SelectGame (dlcworld.cpp) does the switch.
 //
 // The game keeps the saves of both games in one folder. The area code in the header of a save (offset 0x2043, "<hash>.X05")
 // tells them apart: X00..X0B are the Epilogue. The save list only gets the saves of the selected game.
 #include "bonus.h"
+#include "config.h"
 #include "dlcworld.h"
 #include "engine.h"
 #include "hints.h"
@@ -30,7 +34,7 @@
 
 namespace {
 
-constexpr uint32_t kMainMenuClass = 0x5bd7a72e, kExtrasClass = 0x34d308b3, kDlcPageClass = 0x35f0eb94;
+constexpr uint32_t kPreGameClass = 0xe9095210, kStartScreenClass = 0x3d86ec61, kMainMenuClass = 0x5bd7a72e, kExtrasClass = 0x34d308b3, kDlcPageClass = 0x35f0eb94;
 constexpr uint32_t kDomain = 0xbaef29d8;  // LocMagmaPregame
 constexpr uint32_t kList = 0x0d88dcda, kSelectText = 0x86c5dd9f, kBackText = 0x1fcc8c25;  // widgets of the page
 // Text keys {domain, crc32(name)}; the last ones are answered by DlcUiText.
@@ -83,6 +87,8 @@ bool g_mainSkipped;     // main menu state entered without its page
 bool g_popup;           // the pop-up is open
 int g_choice = -1;      // result of the pop-up
 int g_wait;
+bool g_shortcut;         // go to the Epilogue's saves at the next main menu
+bool g_shortcutPress;    // Load game was pressed by us
 uintptr_t g_enterId, g_exitId;  // class id operands in the Extras state
 
 void SetExtrasPage(uint32_t classId) {
@@ -548,12 +554,21 @@ typedef uint32_t(__thiscall* DeleteFn)(uint8_t* device, int index);
 DeleteFn g_deleteSave;
 uint32_t __fastcall DeleteSaveHook(uint8_t* device, void*, int index) { return MayDelete(device, index) ? g_deleteSave(device, index) : 1; }
 
+bool g_listStale;
 bool Select(bool epilogue) {
   if (epilogue == EpilogueActive()) return true;
   if (!SelectGame(epilogue)) return false;
-  for (int i = 0; g_device && *(volatile uint32_t*)(g_device + 0x68) && i < 100; i++) Sleep(10);
-  if (g_device && !*(volatile uint32_t*)(g_device + 0x68)) g_listSaves(g_device);
-  else Log("bonus: save list NOT refreshed (%p)", g_device);
+  g_listStale = true;
+  return true;
+}
+
+// After a switch the list still has the other game's saves. The save thread may be busy (it is at start-up): asked every frame, true once
+// the list is the right one. No menu may go on before that.
+bool ListReady() {
+  if (!g_listStale) return true;
+  if (!g_device || *(volatile uint32_t*)(g_device + 0x68)) return false;
+  g_listStale = false;
+  g_listSaves(g_device);
   return true;
 }
 
@@ -570,8 +585,17 @@ void __fastcall MainEnterHook(uint8_t* state, void*) {
 }
 
 void __fastcall MainExitHook(uint8_t* state, void*) {
+  g_shortcutPress = false;
   if (!g_mainSkipped) return g_mainExit(state);
   g_mainSkipped = false;
+}
+
+// As if the player had chosen the item; its page's film would first play to the end.
+void PressItem(uint8_t* page, int item) {
+  if (void* host = *(void**)Sym("g_MovieHostPtr"))
+    if (void* movies = ((void*(__thiscall*)(void*))Sym("MovieMgr_Get"))(host)) ((void(__thiscall*)(void*))Sym("MovieMgr_StopAll"))(movies);
+  *(int32_t*)(page + 0x9c) = item;
+  page[0x9a] = 1;
 }
 
 void __fastcall MainUpdateHook(uint8_t* state, void*) {
@@ -590,7 +614,21 @@ void __fastcall MainUpdateHook(uint8_t* state, void*) {
     } else Post(state, kEventLoadPage);
     return;
   }
-  if (page && page == Page(kMainMenuClass) && page[0x9a] && !*(uint32_t*)(pregame + 0x110) && !pregame[0x1cc]) {
+  if (g_shortcut && page && page == Page(kMainMenuClass)) {
+    if (!EpilogueSaveExists()) {
+      Log("bonus: shortcut: no Epilogue save");
+      g_shortcut = false;
+      return g_mainUpdate(state);
+    }
+    Select(true);
+    if (!SwitchDone(pregame) || !ListReady()) return;
+    g_shortcut = false;
+    if (!EpilogueActive()) return g_mainUpdate(state);
+    Log("bonus: shortcut to the Epilogue's saves");
+    PressItem(page, 1);
+    g_shortcutPress = true;
+  }
+  if (!g_shortcutPress && page && page == Page(kMainMenuClass) && page[0x9a] && !*(uint32_t*)(pregame + 0x110) && !pregame[0x1cc]) {
     int item = *(int32_t*)(page + 0x9c);
     if (item == kBonusItem) {
       SetExtrasPage(kDlcPageClass);
@@ -600,7 +638,7 @@ void __fastcall MainUpdateHook(uint8_t* state, void*) {
     }
     if (item == 0 || item == 1) {
       Select(false);
-      if (!SwitchDone(pregame)) return;
+      if (!SwitchDone(pregame) || !ListReady()) return;
     }
   }
   g_mainUpdate(state);
@@ -637,7 +675,7 @@ void __fastcall ExtrasUpdateHook(uint8_t* state, void*) {
     // Switch to the Epilogue (some 20 ms and a few frames) while the pop-up closes, then close the page. The next page must not queue its film before
     // this one has ended.
     if (!g_wait) Select(true);
-    if (!SwitchDone(pregame)) { g_wait = 1; return; }
+    if (!SwitchDone(pregame) || !ListReady()) { g_wait = 1; return; }
     if (++g_wait == 30 && menu) LeavePage(page, menu);
     if (g_wait <= 30) return;
     static int ended;
@@ -651,6 +689,21 @@ void __fastcall ExtrasUpdateHook(uint8_t* state, void*) {
 }
 
 }  // namespace
+
+void MenuShortcutArm(bool epilogue) {
+  static const bool on = ConfigOn("Menu", "EpilogueSaves");
+  g_shortcut = on && epilogue;
+}
+
+void MenuShortcutTick() {
+  static int frames;
+  if (!g_shortcut || ++frames % 30) return;
+  uint8_t* pregame = Page(kPreGameClass);
+  uint8_t* page = pregame ? ActivePage(pregame) : nullptr;
+  if (!page || page != Page(kStartScreenClass)) return;
+  Log("bonus: shortcut: start screen");
+  PressItem(page, 0);
+}
 
 void InstallBonusMenu() {
   if (!EpilogueInstalled()) { Log("bonus: the Epilogue's files are missing, no menu entry"); return; }
@@ -683,4 +736,5 @@ void InstallBonusMenu() {
   g_findNext = (FindNextFn)HookIat("KERNEL32.dll", "FindNextFileW", (void*)&FindNextHook, nullptr);
   g_findFirst = (FindFirstFn)HookIat("KERNEL32.dll", "FindFirstFileW", (void*)&FindFirstHook, nullptr);
   Log("bonus: menu entry %s, save list filter %s", PatchMainMenu() ? "ok" : "FAILED", g_listSaves && g_findFirst && g_findNext ? "ok" : "FAILED");
+  MenuShortcutArm(true);
 }
