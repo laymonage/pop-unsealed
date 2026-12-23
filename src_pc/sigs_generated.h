@@ -216,6 +216,20 @@ static const SigDef kSigs[] = {
     { "SlowMotion_Start", "83 EC 50 56 8B F1 8D 4C 24 04 E8 ?? ?? ?? ?? D9 E8 83 EC 08 D9 5C 24 04 D9 EE 8D 4C 24 0C D9 1C 24 E8 ?? ?? ?? ?? D9 44 24 58 83 EC 08 D9 5C 24 04 D9 44 24 64 8D 4C 24 0C D9 1C 24 E8 ?? ?? ?? ?? D9 44 24 58", 0, 0 },
     { "SlowMotion_Stop", "8B 41 14 56 8D 71 10 8B C8 C1 E9 1E", 0, 0 },
     { "DuelGoal_TryAttack", "53 56 8B F1 8B 46 18 80 B8 70 03 00 00 00", 0, -12 },
+    { "DuelFighter_Update", "83 EC 4C 56 8B F1 8B 46 6C", 0, 0 },
+    { "DuelGoal_KeepDistance", "56 8B F1 8B 46 18 80 B8 70 03 00 00 00 74 04", 0, 0 },
+    { "DuelGoal_ResetChain", "C7 41 3C 00 00 00 00 C7 81 B0 03 00 00 FF FF FF FF", 0, 0 },
+    { "DuelGoal_RandomChain", "83 EC 58 53 57 8B F9 8B 47 38", 0, 0 },
+    { "DuelGoal_FallbackChain", "83 EC 5C 8B 41 14 56 57", 0, 0 },
+    { "DuelGoal_PrepareAttack", "8B 51 3C 53 33 DB 3B D3", 0, 0 },
+    { "DuelComplex_Step", "53 55 56 8B F1 8B 86 30 03 00 00", 0, 0 },
+    { "Entity_Body", "33 C9 E8 ?? ?? ?? ?? 0F 28 44 24 10", 3, 2 },
+    { "Body_PushLayer", "53 56 57 8B D9 8B 43 18 8B 3B", 0, 0 },
+    { "Body_SetLayer", "8B 54 24 04 57 8B F9 8B 0F", 0, 0 },
+    { "DuelMgr_SetSidekickOut", "56 8B 74 24 08 85 F6 74 31 57", 0, 0 },
+    { "ActionKit_FindAction", "83 79 54 00 75 2B 64 8B 15 2C 00 00 00", 0, 0 },
+    { "Action_Length", "51 0F 57 C0 55 56 8B E9", 0, 0 },
+    { "Action_Current", "50 E8 ?? ?? ?? ?? 85 C0 74 3F 8B 48 04", 0, -4 },
     { "DuelMgr_PrinceAttackable", "56 8B F1 83 7E 34 00 75 71", 0, 0 },
     { "DuelMgr_RayBlocked", "53 56 57 8B F1 8B 45 10", 0, -9 },
     { "RayResult_Ctor", "56 8B F1 E8 ?? ?? ?? ?? 6A 01 6A 01 6A 01 6A 00", 0, 0 },
@@ -437,6 +451,20 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // SlowMotion_Start                   0x9035f0    0x903c30
 // SlowMotion_Stop                    0x8d10e0    0x8d1a10
 // DuelGoal_TryAttack                 0x81e7c0    0x81e530
+// DuelFighter_Update                 0x825e50    0x825bc0
+// DuelGoal_KeepDistance              0x7d33a0    0x7d2cb0
+// DuelGoal_ResetChain                0x7cb530    0x7caed0
+// DuelGoal_RandomChain               0x7ff240    0x7feec0
+// DuelGoal_FallbackChain             0x7ff640    0x7ff2c0
+// DuelGoal_PrepareAttack             0x7e3a60    0x7e34f0
+// DuelComplex_Step                   0x802da0    0x802ab0
+// Entity_Body                        0x87b9e0    0x87ba70
+// Body_PushLayer                     0x871dc0    0x871de0
+// Body_SetLayer                      0x844160    0x843e40
+// DuelMgr_SetSidekickOut             0x7cc970    0x7cc340
+// ActionKit_FindAction               0xa34350    0xa34040
+// Action_Length                      0xa40380    0xa3fff0
+// Action_Current                     0xa57490    0xa57100
 // DuelMgr_PrinceAttackable           0x7c89e0    0x7c8310
 // DuelMgr_RayBlocked                 0x7e8680    0x7e8260
 // RayResult_Ctor                     0x613ce0    0x613740

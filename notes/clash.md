@@ -94,8 +94,7 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
 * **Tested:** King, arena 1. Steam: charge, stop without tapping, forced enemy charge, a charge by the normal AI (no test switch; the Prince
   lost), Prince wins -> stun. GOG: real key taps, the Prince won and could hit the stunned King.
 * **Not tested:** arena 2 (f2: charge at once), Hunter / BigDefense / MonsterX, a gamepad, a full play-through with it.
-* **Not ported:** WonClash event (fresh attack chain for the winner), the other RequestClash triggers (events 1, 3 and 6), slow motion and camera
-  near the contact, line-of-sight check, on-screen button hint for the sprint, EnemySpawnEvent f4.
+* **Ported later:** the rest of the clash, see "The remaining parts" at the end.
 * **Test:** `REPOP_TEST_CLASH=` one letter per charge: p Prince charges, s same without tapping, e enemy charges, k nothing (real keys), w = p and the
   quick-time event is answered. With `REPOP_TEST_TELEPORT="5:@c31249ff" REPOP_TEST_LEDGE="1036,42.3,0,8,1050,-17" REPOP_TEST_DUELLOG=1 REPOP_MANUAL_MENU=1`:
   `pctest.py dlc 105 --noini --docs out/pctest/docs_clash --clicks "32:0.47,0.645" --press "19:0x0D,22:0x28,22.6:0x28,23.2:0x28,24:0x0D,28.5:0x0D,40:0x0D"`
@@ -132,3 +131,23 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
   375 ms. Not tested: real key taps with the prompt, the other enemies and arenas, a gamepad.
 * `REPOP_TEST_CLASHMAX=9.5` with a Prince offset of -9 in REPOP_TEST_LEDGE gives a sprint with slow motion; without it the first charge
   starts at 10.2 m, before the fighters are placed.
+
+## The remaining parts (2026-12-23, `clash.cpp`)
+* **RequestClash (0x48) kinds** (handler 827446DC; row = GoDuelDataAddon + 4 + 0x34 * level): 0 fight start (f2), 1 after a shape-shift (+0x10, not
+  ported with it), 2 guard raised and 4 (chance constant 0: never), 3 the Prince's guard runs out after 15 s (+0x18; PC 0x825E50), 5 attack goal (+0x20),
+  6 distance step returns true (+0x24; PC 0x7D33A0, may repeat every frame as in the TU). Success = wish + delay timer. Chances 3 / 6 by level 1..4:
+  Hunter 0 / 1; BigDefense and King .25 .25 .5 .5 for both; MonsterX .25 .5 .5 .75 for both.
+* **WonClash (0x47):** the enemy wins -> goal reset, new chain, starting with its second attack (82744598).
+* **Stun:** loop [17] at least once, repeated while `stunTime` (params[1]: 0.5 Hunter, King; 1 BigDefense, MonsterX) minus the end action is not over, then end
+  [18]. King 0.96 + 0.46 s. PC state 23 takes the three actions itself (slot 0x12c: a, b, c; it hangs if another action is played into it).
+  Game state {0x96, 0x13c}. The 4.4 s noted at first were the King's native weak state right after it.
+* **While it runs:** collision layer 0x14 pushed, velocity 0 for both fighters; Elika kept out (PC 0x7CC970).
+* **f4:** a part of a complex attack with +0x1c set does not send event 0x34 (weak state) in Ballroom 1 and 2 (PC 0x802DA0). Hook in place, case not seen in a test.
+* **Tested:** King (arena 1 GOG, arenas 1 + 2 Steam, there with Elika), Warrior = BigDefense (area 3, GOG): both sides winning, stun, chain; guard and distance
+  triggers. Every run ended with a normal quit, exit code 0. Not tested: Hunter, MonsterX (never fought on PC, see below), gamepad.
+* Test: letters e and g (guard runs out after 2 s); `REPOP_TEST_SPEED=5`; Warrior: `--docs out/pctest/docs_a3`, `REPOP_TEST_TELEPORT="5:@83fe8004"`.
+
+## Found on the way: shape-shifting is not ported
+All Warrior fights of the Epilogue have flag f1 and a Hunter spawner beside the Warrior's (areas 3, 5, 10). TU goal step 826E5550: after row+4 seconds
+(Hunter 15-25, BigDefense mostly 0) and with the Prince farther than row+8 m, f1 set, enemy free: state 0x1a (8272B280), interaction with states CGST_ShapeShift_* 0x13d..0x142
+(82803488: 827F4388 enter, 827F45F0 leave -> RequestClash 1). In the user's logs only the Warrior was ever fought: he never changes into the Hunter.

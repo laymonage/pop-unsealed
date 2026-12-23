@@ -25,23 +25,26 @@ constexpr float kSlowDist = 3.0f;      // slow motion when the Prince's sprint b
 constexpr float kSlowTime = 1.5f;
 
 // ChargeAction of the DuelPackAddons (action ids) and the AI settings of the DLCBehaviorAddons (GoDuelDataAddon).
-struct Settings { float dist, delay, chance; };  // sprint when farther than dist, chance to do so every `delay` seconds
+// Sprint when farther than dist; a wish to do so comes with `chance` every `delay` seconds, with `guard` when the Prince's guard runs out and
+// with `close` when the enemy ends his keeping the distance.
+struct Settings { float dist, delay, chance, guard, close; };
 struct Enemy {
   int subType;
   const char* name;
-  uint32_t start, react, stopped, sprint, reactLoop, stunned;
+  uint32_t start, react, stopped, sprint, reactLoop, stunLoop, stunned;
   uint32_t princeAttacks, enemyAttacks;  // DuelComplexAttackData used at the contact
+  float stunTime;                        // at least; the end action (stunned) included
   Settings ai[4];                        // by difficulty (duel manager +0x880, 1..4)
 };
 const Enemy kEnemies[] = {
-    {7, "Hunter", 0xb7394052, 0xb739404f, 0xb7394062, 0xb7394055, 0xb7394050, 0xeb00022b, 0xbf42dcd9, 0xbf42dcda,
-     {{6, 4, .25f}, {6, 3, .5f}, {6, 3, 1}, {6, 5, 1}}},
-    {9, "BigDefense", 0xb739406a, 0xb7394070, 0xb739407c, 0xb739406c, 0xb7394072, 0xeb000234, 0xbf42dcdb, 0xbf42dcdc,
-     {{6, 6, 1}, {6, 6, 1}, {6, 8, 1}, {6, 10, 1}}},
-    {0xd, "King", 0xb7394039, 0xb739403f, 0xb739402f, 0xb739403b, 0xb7394040, 0xb7394042, 0xbf42dcdd, 0xbf42dcde,
-     {{5, 20, .25f}, {6, 8, .25f}, {6, 2.5f, .5f}, {6, 2, 1}}},
-    {8, "MonsterX", 0xb739407e, 0xb7394084, 0xb7394087, 0xb7394080, 0xb7394086, 0xeb00023f, 0xbf42dcdf, 0xea3b0089,
-     {{5, 2, 1}, {5, 1, 1}, {5, 1, 1}, {5, 1, 1}}},
+    {7, "Hunter", 0xb7394052, 0xb739404f, 0xb7394062, 0xb7394055, 0xb7394050, 0xeb00022a, 0xeb00022b, 0xbf42dcd9, 0xbf42dcda, .5f,
+     {{6, 4, .25f, 0, 1}, {6, 3, .5f, 0, 1}, {6, 3, 1, 0, 1}, {6, 5, 1, 0, 1}}},
+    {9, "BigDefense", 0xb739406a, 0xb7394070, 0xb739407c, 0xb739406c, 0xb7394072, 0xeb000228, 0xeb000234, 0xbf42dcdb, 0xbf42dcdc, 1,
+     {{6, 6, 1, .25f, .25f}, {6, 6, 1, .25f, .25f}, {6, 8, 1, .5f, .5f}, {6, 10, 1, .5f, .5f}}},
+    {0xd, "King", 0xb7394039, 0xb739403f, 0xb739402f, 0xb739403b, 0xb7394040, 0xb7394041, 0xb7394042, 0xbf42dcdd, 0xbf42dcde, .5f,
+     {{5, 20, .25f, .25f, .25f}, {6, 8, .25f, .25f, .25f}, {6, 2.5f, .5f, .5f, .5f}, {6, 2, 1, .5f, .5f}}},
+    {8, "MonsterX", 0xb739407e, 0xb7394084, 0xb7394087, 0xb7394080, 0xb7394086, 0xeb00023e, 0xeb00023f, 0xbf42dcdf, 0xea3b0089, 1,
+     {{5, 2, 1, .25f, .25f}, {5, 1, 1, .5f, .5f}, {5, 1, 1, .5f, .5f}, {5, 1, 1, .75f, .75f}}},
 };
 // Prince: start actions by movement direction (0 none, 1..3).
 const uint32_t kPrinceStart[4] = {0xb7394008, 0xb7394007, 0xb739400a, 0xb7394009};
@@ -52,6 +55,7 @@ const uint32_t kPrinceStop[2] = {0xb739400c, 0xb739400b};  // [the sprint cycle 
 uint8_t* DuelMgr() { return *(uint8_t**)Sym("g_DuelMgrPtr"); }
 uint8_t* Prince(uint8_t* m) { return m + 0x40; }
 uint8_t* Foe(uint8_t* m) { return m + 0x2a0; }
+uint8_t* Sidekick(uint8_t* m) { return m + 0x500; }
 uint8_t* Entity(const uint8_t* actor) {
   auto* h = *(uint32_t* const*)actor;
   return h && (h[2] & 0x10000000) ? (uint8_t*)h[0] : nullptr;
@@ -86,17 +90,28 @@ bool Done(const uint8_t* actor) {
 float Time(const uint8_t* actor) { return ((float(__thiscall*)(void*, int))Sym("Action_Time"))(*(void* const*)(actor + 0x240), 0); }
 float Ratio(const uint8_t* actor) { return ((float(__thiscall*)(void*, int))Sym("Action_Ratio"))(*(void* const*)(actor + 0x240), 0); }
 
+float Length(const uint8_t* actor, uint32_t action) {
+  auto* kit = *(uint8_t* const*)(actor + 0x240);
+  void* a = ((void*(__thiscall*)(void*, uint32_t))Sym("ActionKit_FindAction"))(kit, action);
+  return a ? ((float(__thiscall*)(void*, void*, int))Sym("Action_Length"))(a, kit + 0x3c, 0) : 0;
+}
+
+uint32_t Current(const uint8_t* actor) {
+  auto* a = ((uint8_t*(__thiscall*)(void*, int, int))Sym("Action_Current"))(*(void* const*)(actor + 0x240), 0, 0);
+  return a ? *(uint32_t*)(a + 8) : 0;
+}
+
 double Now() { return *(uint64_t*)Sym("g_GameClock") / 30000.0; }  // game time, stands still in the pause menu
 
 // Test only, REPOP_TEST_CLASH=letters, one for each charge, then from the start again, at most one charge in 10 s: p = the Prince charges
 // on his own and taps, s = he charges but does not tap, e = the enemy charges, k = nothing (one charge with real keys),
-// n = no test, the normal game; w = p, and the right button of the quick-time event is pressed for him. REPOP_TEST_CLASHMAX=metres: only from nearer than this.
+// n = no test, the normal game; g = n, and the Prince guards for 2 s until the guard runs out, again and again; w = p, and the right button of the quick-time event is pressed for him. REPOP_TEST_CLASHMAX=metres: only from nearer than this.
 char g_tests[16];
 int g_testAt;
 float g_testMax = 1000;
 char TestMode() {
   char c = g_tests[0] ? g_tests[g_testAt % strlen(g_tests)] : 0;
-  return c == 'n' ? 0 : c;
+  return c == 'n' || c == 'g' ? 0 : c;
 }
 bool TestCharge(float dist) {
   static double next;
@@ -133,8 +148,8 @@ const Enemy* EnemyOf(uint8_t* m) {
 // CGST_* states: the camera zones of all DLC arenas have rules for the charge states ("Player Sprint", "Enemy Sprint", "BD Sprint",
 // "HU Sprint"), the DLC's audio and effect rules use them too. The engine's own setter (0x6BBF90) looks every id up in its state tree,
 // which ends at 0x136 on PC; GameState_Set is the part after that lookup and takes any id.
-constexpr int kFight = 0x96, kInstigator = 0x137, kDefender = 0x138, kStateStart = 0x139, kStateStop = 0x13a, kStateSprint = 0x13b;
-void SetState(const uint8_t* actor, int role, int step) {
+constexpr int kFight = 0x96, kInstigator = 0x137, kDefender = 0x138, kStateStart = 0x139, kStateStop = 0x13a, kStateSprint = 0x13b, kStunned = 0x13c;
+void SetState(const uint8_t* actor, int role, int step = -1) {
   void* mgr = *(void**)Sym("g_StateMgrPtr");
   uint8_t* e = Entity(actor);
   if (!mgr || !e) return;
@@ -207,6 +222,41 @@ void SetStates(uint8_t* m, int step) {
   SetState(Attacker(m), kInstigator, step);
   SetState(Defender(m), kDefender, step);
 }
+// While the interaction runs, Elika stays out of the fight (TU 827E86B8) and the two fighters stand still and pass through characters
+// (collision layer 0x14; TU 827E88F8, undone in 827E89B0), as in the ledge struggle (PC 0x6BC200).
+struct { uint8_t *sidekick, *bodies[2]; } g_held;
+uint8_t* Body(void* entity) { return ((uint8_t*(__thiscall*)(void*))Sym("Entity_Body"))(entity); }
+void SidekickOut(uint8_t* m, bool out) {
+  ((void(__thiscall*)(void*, void*, int))Sym("DuelMgr_SetSidekickOut"))(m, g_held.sidekick, out);
+  Log("clash: Elika %s", out ? "stays out" : "is back");
+}
+void HoldFighters(uint8_t* m) {
+  uint8_t* actors[2] = {Attacker(m), Defender(m)};
+  for (int i = 0; i < 2; i++) {
+    uint8_t* b = Body(Entity(actors[i]));
+    memset(b + 0x590, 0, 16);  // velocity
+    ((void(__thiscall*)(void*, int))Sym("Body_PushLayer"))(b + 0x74, 0x14);
+    b[0x5d0] = 1;
+    g_held.bodies[i] = Entity(actors[i]);
+  }
+}
+void Release(uint8_t* m) {
+  for (uint8_t*& e : g_held.bodies) {
+    if (e && (e == Entity(Prince(m)) || e == Entity(Foe(m)))) {
+      uint8_t* b = Body(e);
+      uint8_t* c = b + 0x74;
+      b[0x5d0] = 1;
+      if (int n = *(int*)(c + 0x18)) {
+        int last = (*(int**)(c + 0x1c))[n - 1];
+        *(int*)(c + 0x18) = n - 1;
+        if ((*(int*)c & 0x3f) != last) ((void(__thiscall*)(void*, int))Sym("Body_SetLayer"))(c, last);
+      }
+    }
+    e = nullptr;
+  }
+  if (g_held.sidekick && g_held.sidekick == Entity(Sidekick(m))) SidekickOut(m, false);
+  g_held.sidekick = nullptr;
+}
 // Also when the charge is broken off from outside (death, loading): nothing may stay behind.
 void EndEffects(uint8_t* m, bool success) {
   if (m) HidePrompt(m, success);
@@ -229,6 +279,10 @@ uint8_t __fastcall Init(uint8_t* self, void*, uint8_t* m) {
   ((SendFn)Sym("DuelMgr_SendEvent"))(m, 0x24, Entity(Defender(m)), 0, 0);
   Log("clash: %s charges %s (distance %.1f, states %d %d)", g.byPrince ? "the Prince" : e->name, g.byPrince ? e->name : "the Prince", Dist(m),
       State(Prince(m)), State(Foe(m)));
+  if (Entity(Sidekick(m)) && Sidekick(m)[0x25a]) {
+    g_held.sidekick = Entity(Sidekick(m));
+    SidekickOut(m, true);
+  }
   Go(kWaiting);
   return 1;
 }
@@ -238,7 +292,7 @@ uint8_t __fastcall CanEnter(uint8_t* self, void*) {
 }
 
 // The enemy lost the clash attack: it is stunned for a moment (TU: event 9 sets a flag of its goal, new state 0x19, 8272BD60). PC has
-// no such state; interface slot 0x12c plays a given action in a state of its own. The AI asks for the next attack in the frame in
+// no such state; interface slot 0x12c plays a given action in a state of its own (23). The AI asks for the next attack in the frame in
 // which the lost one ends, so the stun takes the place of that attack: slot 0x4c (attack; called at 81EA66), replaced in the
 // vtable.
 typedef void(__thiscall* AttackFn)(uint8_t* iface, uint32_t arg);
@@ -247,8 +301,13 @@ bool Stun(uint8_t* m) {
   const Enemy* e = g_after.enemy;
   if (!e || g_after.result != 2 || !(Call(Foe(m), 0x128) & 0xff)) return false;
   g_after.enemy = nullptr;
-  Log("clash: the Prince won, the enemy is stunned");
-  Call(Foe(m), 0x12c, e->stunned, 0, 0);
+  // The TU plays the loop, again until stunTime minus the end action is over, then the end action. The state takes three actions: when the
+  // first is done the second starts, then the third; it ends with the third.
+  float hold = e->stunTime - Length(Foe(m), e->stunned), loop = Length(Foe(m), e->stunLoop);
+  Log("clash: the Prince won, the enemy is stunned (loop %.2f s, at least %.2f s of it)", loop, hold);
+  if (hold > 0) Call(Foe(m), 0x12c, e->stunLoop, loop < hold ? e->stunLoop : e->stunned, e->stunned);
+  else Call(Foe(m), 0x12c, e->stunned, 0, 0);
+  SetState(Foe(m), kStunned);
   return true;
 }
 void __fastcall AttackHook(uint8_t* iface, void*, uint32_t arg) {
@@ -287,6 +346,7 @@ void __fastcall Enter(uint8_t* self, void*) {
   uint8_t* m = *(uint8_t**)(self + 4);
   Call(Attacker(m), 0x8c);
   Call(Defender(m), 0x8c);
+  HoldFighters(m);
   SetStates(m, kStateStart);
   if (Dist(m) < kContactDist) { Contact(m); return; }
   g.begun = Now();
@@ -304,6 +364,7 @@ void __fastcall Leave(uint8_t* self, void*) {
   if (*(void**)(Foe(m) + 0x244)) Call(Foe(m), 0x94);
   if (*(void**)(Prince(m) + 0x244)) Call(Prince(m), 0x94);
   EndEffects(m, false);
+  Release(m);
   Log("clash: left");
   g = {};
   g_testAt++;
@@ -327,6 +388,7 @@ uint8_t* __cdecl CreateHook(int type) {
   *(void***)o = g_vtable;
   return o;
 }
+
 // Fighter's state machine, start of a fight stance (0x7CEDF0, TU 826D1548): interface slot 0 leaves a value (+0x64 -> +0x38) that selects
 // the first state (+0x6a8). The disc knows 0 (normal) and 1; the TU adds 2 = go on with the complex attack: the targets of the
 // transitions with message 3 (the enemy attacks) and 0x11 (the Prince is attacked) of the normal state.
@@ -359,6 +421,34 @@ void Request(uint8_t* m, bool byPrince) {
   if (!(((uint32_t(__thiscall*)(uint8_t*, int))Sym("DuelMgr_StartInteraction"))(m, kCharge) & 0xff)) Log("clash: refused");
 }
 
+// The enemy won the clash attack: he goes on at once with a new attack chain, from its second attack (TU: event 0x47 WonClash, 82744598).
+// Goal: +0x3c chain {+0x10 attacks, +0x14 count}, +0x3b0 index in it, +0x5f8 selector.
+uint8_t* g_goal;  // the enemy's goal, seen in its last update
+bool EnemyWon(uint8_t* m) {
+  int r = *(int*)(*(uint8_t**)(Foe(m) + 0x244) + 0x26c);
+  if (!g_after.enemy || State(Foe(m)) == 4 || (g_after.result ? g_after.result : r) != 1) return false;
+  g_after.enemy = nullptr;
+  uint8_t* goal = g_goal;
+  if (!goal || *(uint8_t**)(goal + 0x14) != Entity(Foe(m)) || !*(void**)(goal + 0x5f8)) { Log("clash: the enemy won, no goal"); return true; }
+  ((void(__thiscall*)(void*))Sym("DuelGoal_ResetChain"))(goal);
+  goal[0x421] = goal[0x422] = 0;
+  Call(Foe(m), 8, 0, 0);
+  goal[0x480] = 0;
+  goal[0x440] = 1;
+  typedef uint8_t*(__thiscall * ChainFn)(void*, int);
+  uint8_t* chain = ((ChainFn)Sym("DuelGoal_RandomChain"))(goal, 1);
+  if (!chain) chain = ((ChainFn)Sym("DuelGoal_FallbackChain"))(goal, 1);
+  int count = chain ? *(int*)(chain + 0x14) & 0x3fff : 0;
+  Log("clash: the enemy won, new chain of %d attacks", count);
+  if (count < 2) return true;  // the next attack picks a chain as usual
+  *(uint8_t**)(goal + 0x3c) = chain;
+  *(int*)(goal + 0x3b0) = 1;
+  ((uint8_t(__thiscall*)(void*, int))Sym("DuelGoal_PrepareAttack"))(goal, 1);
+  void* sel = *(void**)(goal + 0x5f8);
+  ((void(__thiscall*)(void*, void*))(*(void***)sel)[2])(sel, (*(void***)(chain + 0x10))[1]);
+  return true;
+}
+
 // Follows the clash attack to its end.
 void AfterContact(uint8_t* m) {
   int st = State(Foe(m)), r = *(int*)(*(uint8_t**)(Foe(m) + 0x244) + 0x26c);
@@ -377,7 +467,7 @@ void AfterContact(uint8_t* m) {
     return;
   }
   g_answer = false;
-  if (Stun(m)) return;
+  if (Stun(m) || EnemyWon(m)) return;
   if (g_after.result == 2 && st != 6 && st != 7 && Now() - ended < 3) return;  // still thrown back
   g_after.enemy = nullptr;
   Log("clash: result %d (1 = the enemy won, 2 = the Prince won), enemy state %d", g_after.result, st);
@@ -466,6 +556,10 @@ struct {
   double next;        // 0 = not running
   bool wants;
 } g_enemyAi;
+const Settings& Level(uint8_t* m, const Enemy* e) {
+  int level = *(int*)(m + 0x880);
+  return e->ai[level < 1 ? 0 : level > 4 ? 3 : level - 1];
+}
 
 bool Blocked(uint8_t* m) {
   uint8_t *from = Entity(Foe(m)), *to = Entity(Prince(m));
@@ -496,8 +590,7 @@ void EnemyCharge(uint8_t* m, uint8_t* goal) {
   auto& ai = g_enemyAi;
   uint8_t* timer = goal + 0x4f0;
   double now = Now();
-  int level = *(int*)(m + 0x880);
-  const Settings& s = e->ai[level < 1 ? 0 : level > 4 ? 3 : level - 1];
+  const Settings& s = Level(m, e);
   if (ai.who != Entity(Foe(m)) || ai.arena != *(void**)(m + 0x764) || now + s.delay < ai.next) {
     bool atOnce = DuelEventFlag(2);  // EnemySpawnEvent f2: the fight starts with a charge (event 0x48 with 0)
     if (atOnce) {
@@ -505,7 +598,7 @@ void EnemyCharge(uint8_t* m, uint8_t* goal) {
       *(uint64_t*)(timer + 0x10) = 0;
     }
     ai = {Entity(Foe(m)), *(void**)(m + 0x764), *(uint64_t*)timer, 0, atOnce};
-    Log("clash: %s, level %d, first charge %s", e->name, level, atOnce ? "at once" : "later");
+    Log("clash: %s, level %d, first charge %s", e->name, *(int*)(m + 0x880), atOnce ? "at once" : "later");
   }
   if (*(uint64_t*)timer != ai.cooldown) {
     ai.cooldown = *(uint64_t*)timer;
@@ -530,10 +623,60 @@ void EnemyCharge(uint8_t* m, uint8_t* goal) {
     ai.next = now + s.delay;
   }
 }
+bool OurGoal(uint8_t* m, uint8_t* goal) {
+  return m && EpilogueActive() && *(int*)(m + 0x34) == 0 && Usable(Prince(m)) && Usable(Foe(m)) && *(uint8_t**)(goal + 0x14) == Entity(Foe(m)) &&
+         EnemyOf(m);
+}
+// Something in the fight gives the enemy the wish to charge (TU: event 0x48 RequestClash, 827446DC).
+void Wish(uint8_t* m, float Settings::*chance, const char* why) {
+  auto& ai = g_enemyAi;
+  if (TestMode() || !g_goal || !OurGoal(m, g_goal) || ai.who != Entity(Foe(m)) || ai.arena != *(void**)(m + 0x764)) return;
+  const Settings& s = Level(m, EnemyOf(m));
+  bool yes = rand() < s.*chance * (RAND_MAX + 1.0f);
+  Log("clash: %s: the enemy %s to charge (chance %.2f)", why, yes ? "wants" : "does not want", s.*chance);
+  if (!yes) return;
+  ai.cooldown = *(uint64_t*)(g_goal + 0x4f0);
+  ai.wants = true;
+  ai.next = Now() + s.delay;
+}
+// The step of the goal before the attack (PC 0x7D33A0, TU 8270A648): true = no attack now. When it has just told both fighters to
+// change over (0x7CD3D0), not while the enemy still does what it asked for (slot 0xd8), the TU sends a RequestClash.
+typedef uint8_t(__thiscall* KeepDistanceFn)(uint8_t* goal);
+KeepDistanceFn g_keepDistance;
+uint8_t __fastcall KeepDistanceHook(uint8_t* goal, void*) {
+  uint8_t* m = DuelMgr();
+  bool ours = OurGoal(m, goal) && !(Call(Foe(m), 0xd8) & 0xff);
+  uint8_t r = g_keepDistance(goal);
+  if (r && ours) { g_goal = goal; Wish(m, &Settings::close, "distance"); }
+  return r;
+}
+// Update of a fighter (0x825E50, TU 8273F5B0): the Prince has held his guard for too long and lets it go (timer +0xb0, flag +0xa8).
+typedef void(__thiscall* FighterFn)(uint8_t* self);
+FighterFn g_fighterUpdate;
+void __fastcall FighterUpdateHook(uint8_t* self, void*) {
+  bool out = self[0xa8] && Expired(self + 0xb0);
+  g_fighterUpdate(self);
+  uint8_t* m = DuelMgr();
+  if (out && m && EpilogueActive() && Entity(Prince(m)) && *(uint8_t**)(self + 0x6c) == Entity(Prince(m))) Wish(m, &Settings::guard, "guard over");
+}
+// The next part of a complex attack (0x802DA0, TU 82720B20). A part with the flag +0x1c puts the enemy into his weak state (event 0x34), in the TU
+// not in an arena with EnemySpawnEvent f4 (Ballroom 1 and 2).
+FighterFn g_complexStep;
+void __fastcall ComplexStepHook(uint8_t* self, void*) {
+  uint8_t* m = DuelMgr();
+  uint8_t* part = *(uint8_t**)(self + 0x370);
+  bool skip = part && part[0x1c] && m && EpilogueActive() && Usable(Foe(m)) && EnemyOf(m) && DuelEventFlag(4);
+  uint8_t old = skip ? part[0x1c] : 0;
+  if (skip) { part[0x1c] = 0; Log("clash: no weak state in this arena"); }
+  g_complexStep(self);
+  if (skip) part[0x1c] = old;
+}
+
 uint8_t __fastcall TryAttackHook(uint8_t* goal, void*) {
   uint8_t* m = DuelMgr();
-  bool ours = m && !TestMode() && EpilogueActive() && *(int*)(m + 0x34) == 0 && Usable(Prince(m)) && Usable(Foe(m)) &&
-              *(uint8_t**)(goal + 0x14) == Entity(Foe(m));
+  bool ours = OurGoal(m, goal);
+  if (ours) { g_goal = goal; EnemyWon(m); }
+  if (TestMode()) ours = false;
   if (g_tryAttack(goal)) {
     if (ours) g_enemyAi.next = 0;
     return 1;
@@ -547,11 +690,12 @@ uint8_t __fastcall TryAttackHook(uint8_t* goal, void*) {
 
 void ClashTick() {
   uint8_t* m = DuelMgr();
-  if (!m) { EndEffects(nullptr, false); g_prompt = false; }  // the prompt's listeners are gone with the manager
-  if (!g_create || !g_stance || !g_findDefence || !g_tryAttack || !m) return;
+  if (!m) { EndEffects(nullptr, false); g_prompt = false; g_held = {}; g_goal = nullptr; }  // the prompt's listeners are gone with the manager
+  if (!g_create || !g_stance || !g_findDefence || !g_tryAttack || !g_keepDistance || !g_fighterUpdate || !g_complexStep || !m) return;
   if (g.obj && *(uint8_t**)(m + 0x774) != g.obj && *(uint8_t**)(m + 0x778) != g.obj) {
     Log("clash: dropped by the duel manager");
     EndEffects(m, false);
+    Release(m);
     g = {};
   }
   if (*(int*)(m + 0x34) != 0 || !EpilogueActive() || !Usable(Prince(m)) || !Usable(Foe(m))) {
@@ -569,10 +713,29 @@ void ClashTick() {
       memcpy(lastPath[i], ids, sizeof lastPath[i]);
       Log("test: state context %d: %x %x %x", i, ids[0], ids[1], ids[2]);
     }
+    static uint32_t lastAction;
+    uint32_t action = State(Foe(m)) == 23 ? Current(Foe(m)) : 0;
+    if (action != lastAction) Log("test: enemy's stun action %08x (%.2f s)", action, action ? Length(Foe(m), action) : 0);
+    lastAction = action;
     static int last[4];
     int st[4] = {State(Prince(m)), State(Foe(m)), Guarding(Prince(m)), Guarding(Foe(m))};
     if (memcmp(st, last, sizeof st)) Log("test: states Prince %d, enemy %d, guards %d %d, distance %.1f, interaction %d", st[0], st[1], st[2], st[3], Dist(m), *(int*)(m + 0x77c));
     memcpy(last, st, sizeof st);
+  }
+  static double guardSince;
+  if (g_tests[0] && g_tests[g_testAt % strlen(g_tests)] == 'g' && State(Prince(m)) == 7) {
+    auto* t = (uint64_t*)(*(uint8_t**)(Prince(m) + 0x244) + 0x48);  // {start, end, paused at}
+    if (!Guarding(Prince(m))) {
+      Call(Prince(m), 0x188, 1);
+      guardSince = 0;
+    } else if (!guardSince) {
+      guardSince = Now();
+      Log("test: the Prince guards, for at most %.1f s", (double)(int64_t)(t[1] - t[0]) / 30000.0);
+    } else if (Now() - guardSince > 2) {
+      t[1] = t[0];
+      guardSince = 0;
+      Log("test: the guard runs out now");
+    }
   }
   if (g.obj) { Run(m); return; }
   if (g_after.enemy) {
@@ -606,5 +769,9 @@ void InstallClashHooks() {
   g_findDefence = (FindDefenceFn)Detour(Sym("DuelPack_FindDefence"), (void*)&FindDefenceHook, 7, nullptr);
   static const uint8_t kGoal[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};  // push ebp; mov ebp, esp; and esp, -16
   g_tryAttack = (TryAttackFn)Detour(Sym("DuelGoal_TryAttack"), (void*)&TryAttackHook, sizeof kGoal, kGoal);
-  Log("clash hooks: %s", g_create && g_stance && g_findDefence && g_tryAttack ? "ok" : "FAIL");
+  static const uint8_t kKeep[] = {0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x18}, kFighter[] = {0x83, 0xEC, 0x4C, 0x56, 0x8B, 0xF1}, kPart[] = {0x53, 0x55, 0x56, 0x8B, 0xF1};
+  g_keepDistance = (KeepDistanceFn)Detour(Sym("DuelGoal_KeepDistance"), (void*)&KeepDistanceHook, sizeof kKeep, kKeep);
+  g_fighterUpdate = (FighterFn)Detour(Sym("DuelFighter_Update"), (void*)&FighterUpdateHook, sizeof kFighter, kFighter);
+  g_complexStep = (FighterFn)Detour(Sym("DuelComplex_Step"), (void*)&ComplexStepHook, sizeof kPart, kPart);
+  Log("clash hooks: %s", g_create && g_stance && g_findDefence && g_tryAttack && g_keepDistance && g_fighterUpdate && g_complexStep ? "ok" : "FAIL");
 }
