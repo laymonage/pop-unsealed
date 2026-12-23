@@ -159,10 +159,17 @@ for both. Before this the Warrior never changed on PC.
   End (0x142): both play the end action. Elika plays the Prince's actions.
 * **What the TU changed around it** and PC needed: interface +0x10 (TU +0x14) = 1, or the end of the old enemy's behaviour ends the duel (0x802230); "fight over" (0x7D5690) is
   false while a new enemy is on his way; the running fight sets up a new enemy (0x82D160, PC: with +0x259 = 0, TU: flag +0x35e); an NPC may report in while the fight runs;
-  arena +0x53 = 0, or 0x7F4A70 refuses a second boss; the slot's arena flags +0x25b..+0x25d must survive the clearing (+0x25b = he plays his entrance, 3.6 s for the Hunter);
+  arena +0x53 = 0, or 0x7F4A70 refuses a second boss; the slot's arena flags +0x25b..+0x25d must survive the clearing (+0x25b: see below);
   spawners take turns (PC picks one at random); 0x7CD080 reads the enemy without asking whether there is one.
 * Tested by script: areas 3 (GOG, Steam), 5, 8, 10 (GOG) with a forced first change; back by event 27, the Hunter's charge on arrival, quitting in area 3. The ledge trigger only with a won *wall* struggle (`REPOP_TEST_SHIFTWALL`), not with
   a real ledge.
+* **User's hand test (2026-12-23, Steam, controller):** all fights won with the picker; the real ledge trigger worked in areas 3, 5, 8 and 10, Elika's rescue changed him back,
+  clashes fine. One fault: in areas 5 and 10 the Hunter came 3.7 s after the smoke (0.1-0.2 s in 3 and 8).
+* **Entrance skipped (fixes that).** +0x25b (TU +0x360): 1 = he plays his entrance in state 0, 0 = he does not. The level's DuelArenaEvent (+0x38) sets it: 1 in areas 5 and
+  10, 0 in 3 and 8. State 0 accepts no interaction, so the shift waited for the entrance of a hidden Hunter (18e34003, 3.56 s; only its black effects showed). Now 0 during the
+  change, the level's value afterwards. **Our own choice:** read statically, the TU has the same wait (82748170, 8271FD18 and 827E3350 match the PC, 82704C08 keeps the flag);
+  not seen running. Its rule "ShapeShafter_Stop" ends FX_DLC_ShapeShifter_Loop only at state 0x142, so the smoke was perhaps meant to cover the whole wait.
+  After: 0.1-0.2 s in all four areas (GOG), area 10 both ways on GOG and Steam.
 * Not ported: 8261C858 (counts the changes; for an achievement?). 82675368 (value 6 when f1 is set) is not music, as first noted here, but the Xbox presence text (0x8001 = X_CONTEXT_PRESENCE).
 * Test: `REPOP_TEST_SHIFT=seconds` changes that often in both directions (negative: only the Warrior; the Hunter keeps to his rules), `REPOP_TEST_SHIFTWALL=1` lets a won wall struggle count.
 
