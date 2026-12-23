@@ -164,5 +164,14 @@
   "RayResult_Dtor": "0x60E020",
   "MenuModel_AttachCursor": "0xABF110",
   "MenuModel_DetachCursor": "0xABEF70",
-  "DuelMgr_BodyRadius": "0x7D54D0"
+  "DuelMgr_BodyRadius": "0x7D54D0",
+  "DuelActor_Clear": "0x7CBE60",
+  "Handle_Clear": "0x993A60",
+  "DuelMgr_FightOver": "0x7D5690",
+  "DuelGoal_OnEvent": "0x8290A0",
+  "Entity_SetTransform": "0xA25A70",
+  "DuelFighter_FaceOpponent": "0x7E0020",
+  "DuelGoal_AfterShiftStep": "0x806230",
+  "Behavior_GetPart": "0x8499D0",
+  "DuelMgr_EnemyPace": "0x7CD080"
 }

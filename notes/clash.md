@@ -68,7 +68,7 @@ Decoder: scratch script based on `tools/dlcspec.py` (`duel_pack_addon_tail`).
   dropped after loading; now they are held with the DLC world and `ActionKit::Find` (0xA22A50) falls back to them.
 * Struggle object layout: header comment of `struggle.cpp`. Outcomes: the King pushes the Prince and he wins the mash -> he only breaks free;
   the Prince pushes the King onto the ledge and wins -> arena 1 ends and arena 2 is set up.
-* Not ported: `DLCBehaviorAddon`'s other fields; the f1 case in 825F9E40 / 82635B30 (ledge struggle won against NPC subtype 9 while f1 is set).
+* Not ported: `DLCBehaviorAddon`'s other fields. The f1 case in 825F9E40 / 82635B30: see "Shape-shifting".
 
 ## Struggle test recipe
 The mod must not be installed in the game folder (`tools/install_pc.py uninstall`), only the Ballroom save in `out/pctest/docs`. Menu clicks as above, plus
@@ -147,7 +147,21 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
   triggers. Every run ended with a normal quit, exit code 0. Not tested: Hunter, MonsterX (never fought on PC, see below), gamepad.
 * Test: letters e and g (guard runs out after 2 s); `REPOP_TEST_SPEED=5`; Warrior: `--docs out/pctest/docs_a3`, `REPOP_TEST_TELEPORT="5:@83fe8004"`.
 
-## Found on the way: shape-shifting is not ported
-All Warrior fights of the Epilogue have flag f1 and a Hunter spawner beside the Warrior's (areas 3, 5, 10). TU goal step 826E5550: after row+4 seconds
-(Hunter 15-25, BigDefense mostly 0) and with the Prince farther than row+8 m, f1 set, enemy free: state 0x1a (8272B280), interaction with states CGST_ShapeShift_* 0x13d..0x142
-(82803488: 827F4388 enter, 827F45F0 leave -> RequestClash 1). In the user's logs only the Warrior was ever fought: he never changes into the Hunter.
+## Shape-shifting (2026-12-23, `shapeshift.cpp`, `duel.cpp`, `struggle.cpp`)
+The enemy of the arenas with EnemySpawnEvent f1 (areas 3, 5, 8, 10) changes between the Warrior (BigDefense, NPC subtype 9) and the Hunter (7). Each arena has a spawner
+for both. Before this the Warrior never changed on PC.
+* **Triggers.** Warrior -> Hunter: the Prince wins a ledge struggle against him (825F9E40; the struggle ends without its animations and without telling the fighters
+  who won, 82635B30). Hunter -> Warrior: goal step 826E5550, before PC 0x806230: 15 / 25 / 20 / 15 / 15 s (difficulty 0..4) after he came, once the enemy is free and
+  the Prince at least 8 m away (12 m at level 4); and at once on goal event 27 (RestartAfterPlayerDeath: Elika has saved the Prince), end of case 82742FE4.
+* **Interaction** type 0x20, vtable 8205E598, states built in 82803488: start (0x13e): both play their start action. Load (0x140, 827F4388): the enemy leaves the
+  interaction, his spawner is reset, his slot cleared (82704C08); 0.1 s later the arena's next spawner is asked for its NPC (82731950). Meanwhile the Prince loops. When the new
+  one is ready he gets the old one's health, health cap (goal +0x76c), position and turn (827F45F0) and, as the Hunter, a wish to charge (RequestClash 1: chance .5 .25 .75 .25).
+  End (0x142): both play the end action. Elika plays the Prince's actions.
+* **What the TU changed around it** and PC needed: interface +0x10 (TU +0x14) = 1, or the end of the old enemy's behaviour ends the duel (0x802230); "fight over" (0x7D5690) is
+  false while a new enemy is on his way; the running fight sets up a new enemy (0x82D160, PC: with +0x259 = 0, TU: flag +0x35e); an NPC may report in while the fight runs;
+  arena +0x53 = 0, or 0x7F4A70 refuses a second boss; the slot's arena flags +0x25b..+0x25d must survive the clearing (+0x25b = he plays his entrance, 3.6 s for the Hunter);
+  spawners take turns (PC picks one at random); 0x7CD080 reads the enemy without asking whether there is one.
+* Tested by script (GOG, area 3): both directions, event 27, the Hunter's charge on arrival, quitting. The ledge trigger only with a won *wall* struggle (`REPOP_TEST_SHIFTWALL`), not with
+  a real ledge.
+* Not ported: the fight music (82675368 sets state 6 when f1 is set, instead of a value by enemy type; PC 0x6D1540 returns a sound per enemy type instead and has no such value) and 8261C858 (counts the changes; for an achievement?).
+* Test: `REPOP_TEST_SHIFT=seconds` changes that often in both directions (negative: only the Warrior; the Hunter keeps to his rules), `REPOP_TEST_SHIFTWALL=1` lets a won wall struggle count.

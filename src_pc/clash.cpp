@@ -12,6 +12,7 @@
 #include "fighters.h"
 #include "log.h"
 #include "patch.h"
+#include "shapeshift.h"
 #include <windows.h>
 #include <cmath>
 #include <cstdlib>
@@ -29,8 +30,8 @@ constexpr float kSlowTime = 1.5f;
 
 // ChargeAction of the DuelPackAddons (action ids) and the AI settings of the DLCBehaviorAddons (GoDuelDataAddon).
 // Sprint when farther than dist; a wish to do so comes with `chance` every `delay` seconds, with `guard` when the Prince's guard runs out and
-// with `close` when the enemy ends his keeping the distance.
-struct Settings { float dist, delay, chance, guard, close; };
+// with `shift` when he has just come from a shape-shift, with `close` when the enemy ends his keeping the distance.
+struct Settings { float dist, delay, chance, guard, close, shift = 0; };
 struct Enemy {
   int subType;
   const char* name;
@@ -41,7 +42,7 @@ struct Enemy {
 };
 const Enemy kEnemies[] = {
     {7, "Hunter", 0xb7394052, 0xb739404f, 0xb7394062, 0xb7394055, 0xb7394050, 0xeb00022a, 0xeb00022b, 0xbf42dcd9, 0xbf42dcda, .5f,
-     {{6, 4, .25f, 0, 1}, {6, 3, .5f, 0, 1}, {6, 3, 1, 0, 1}, {6, 5, 1, 0, 1}}},
+     {{6, 4, .25f, 0, 1, .5f}, {6, 3, .5f, 0, 1, .25f}, {6, 3, 1, 0, 1, .75f}, {6, 5, 1, 0, 1, .25f}}},
     {9, "BigDefense", 0xb739406a, 0xb7394070, 0xb739407c, 0xb739406c, 0xb7394072, 0xeb000228, 0xeb000234, 0xbf42dcdb, 0xbf42dcdc, 1,
      {{6, 6, 1, .25f, .25f}, {6, 6, 1, .25f, .25f}, {6, 8, 1, .5f, .5f}, {6, 10, 1, .5f, .5f}}},
     {0xd, "King", 0xb7394039, 0xb739403f, 0xb739402f, 0xb739403b, 0xb7394040, 0xb7394041, 0xb7394042, 0xbf42dcdd, 0xbf42dcde, .5f,
@@ -302,6 +303,7 @@ void* g_vtable[10];
 typedef uint8_t*(__cdecl* CreateFn)(int type);
 CreateFn g_create;
 uint8_t* __cdecl CreateHook(int type) {
+  if (type == kShapeShift) return ShapeShiftSetup(g_create(4));
   if (type != kCharge) return g_create(type);
   uint8_t* o = g_create(4);
   if (!o) return nullptr;
@@ -519,13 +521,14 @@ void EnemyCharge(uint8_t* m, uint8_t* goal) {
   double now = Now();
   const Settings& s = Level(m, e);
   if (ai.who != Entity(Foe(m)) || ai.arena != *(void**)(m + 0x764) || now + s.delay < ai.next) {
-    bool atOnce = DuelEventFlag(2);  // EnemySpawnEvent f2: the fight starts with a charge (event 0x48 with 0)
+    bool shifted = ShapeShiftHappened(Entity(Foe(m)));
+    bool atOnce = DuelEventFlag(2) && !shifted;  // EnemySpawnEvent f2: the fight starts with a charge (event 0x48 with 0)
     if (atOnce) {
       *(uint64_t*)timer = *(uint64_t*)(timer + 8) = *(uint64_t*)Sym("g_GameClock");
       *(uint64_t*)(timer + 0x10) = 0;
     }
-    ai = {Entity(Foe(m)), *(void**)(m + 0x764), *(uint64_t*)timer, 0, atOnce};
-    Log("clash: %s, level %d, first charge %s", e->name, *(int*)(m + 0x880), atOnce ? "at once" : "later");
+    ai = {Entity(Foe(m)), *(void**)(m + 0x764), *(uint64_t*)timer, 0, atOnce || (shifted && rand() < s.shift * (RAND_MAX + 1.0f))};
+    Log("clash: %s, level %d, first charge %s", e->name, *(int*)(m + 0x880), ai.wants ? "at once" : "later");
   }
   if (*(uint64_t*)timer != ai.cooldown) {
     ai.cooldown = *(uint64_t*)timer;
