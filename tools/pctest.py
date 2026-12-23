@@ -7,6 +7,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
     REPOP_MANUAL_MENU=1 python tools/pctest.py dlc 60 --clicks "10:0.5,0.6;16:0.5,0.553;21.5:0.2,0.465;23.5:0.86,0.873" --shots "34,45"
   --shots "T,T": screenshots to out/pctest/shot_<T>.png.
   --shoton REGEX: 10 screenshots (out/pctest/on_<n>.png) from the moment the loader log matches.
+  --burst REGEX: 24 quick screenshots (out/pctest/burst_<n>.png, one per ~0.12 s) from the moment the log matches.
   --mash TOK: while a struggle runs (log: "struggle start" .. "struggle end") send TOK over and over (e.g. "L*0.05") instead of
   the --combo tokens.  --mashall: all the time (within the --combo seconds), e.g. tapping "0x20*0.05" for the sprint clash.
   --combo "T0-T1:tok tok ..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
@@ -21,6 +22,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
   --noini: dlc mode without scimitar.ini: the base game starts and the Epilogue is reached through "Bonus content" in the main menu.
+  --ini "Section.Key=1,..": write a repop.ini with these settings for the run (Display.DisplayMode=windowed, Menu.EpilogueSaves).
   --docs DIR: the game uses DIR instead of the Documents folder (put a copy of "Documents\\Prince of Persia" in it), so a run that
   autosaves does not touch the real saves.
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
@@ -34,7 +36,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   names at mgr+0xa0/+0xa4), class count, settings world/mission, and the exit code if the game dies.
   Only the PID it started is killed.  See notes/pc_engine_map.md.
 """
-import atexit, ctypes as C, ctypes.wintypes as W, os, re, shutil, struct, subprocess, sys, tempfile, time
+import atexit, ctypes as C, ctypes.wintypes as W, os, re, shutil, struct, subprocess, sys, tempfile, time, zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this checkout (worktrees: own build + out/pctest)
 GOG = "--gog" in sys.argv
 GAME = r"D:\Games\Non-Steam\Prince of Persia" if GOG else r"D:\Games\Steam\steamapps\common\Prince of Persia"
@@ -63,6 +65,8 @@ if "--shots" in sys.argv:
 SHOTON = None  # --shoton "REGEX": once the loader log matches, 10 screenshots, one per ~0.7 s, to out/pctest/on_<n>.png
 if "--shoton" in sys.argv:
     SHOTON = [sys.argv[sys.argv.index("--shoton") + 1], 0, 0.0]; args.remove(SHOTON[0])
+BURST = None
+if "--burst" in sys.argv: BURST = sys.argv[sys.argv.index("--burst") + 1]; args.remove(BURST)
 PRESS = []  # --press "T:VK[,T:VK...]": press virtual key VK (hex ok) once at T seconds (e.g. 100:0x1B = Escape)
 CLICKS = []  # --clicks "T:fx,fy[;T:fx,fy]": left-click once at T seconds at that fraction of the screen
 if "--clicks" in sys.argv:
@@ -71,6 +75,8 @@ if "--clicks" in sys.argv:
 if "--press" in sys.argv:
     v = sys.argv[sys.argv.index("--press") + 1]; args.remove(v)
     PRESS = sorted((float(t), int(k, 0)) for t, k in (x.split(":") for x in v.split(",")))
+INI = None
+if "--ini" in sys.argv: INI = sys.argv[sys.argv.index("--ini") + 1]; args.remove(INI)
 MASH = None
 if "--mash" in sys.argv: MASH = sys.argv[sys.argv.index("--mash") + 1]; args.remove(MASH)
 COMBO = None  # --combo "T0-T1:tok tok"
@@ -119,6 +125,30 @@ def screenshot(path):
           "$s=New-Object System.Drawing.Bitmap $i,960,540;$s.Save('%s')" % path)
     SHOTPROCS.append(subprocess.Popen(["powershell", "-NoProfile", "-Command", ps]))
     return SHOTPROCS[-1]
+
+
+def grab(w=960, h=540):
+    """The screen scaled to w x h, as bottom-up BGRX bytes (GDI, a few ms)."""
+    u, g = C.windll.user32, C.windll.gdi32
+    for f in (u.GetDC, g.CreateCompatibleDC, g.CreateCompatibleBitmap, g.SelectObject): f.restype = C.c_void_p
+    u.SetProcessDPIAware(); dc = C.c_void_p(u.GetDC(None)); m = C.c_void_p(g.CreateCompatibleDC(dc))
+    bmp = C.c_void_p(g.CreateCompatibleBitmap(dc, w, h)); old = C.c_void_p(g.SelectObject(m, bmp))
+    g.SetStretchBltMode(m, 3)
+    g.StretchBlt(m, 0, 0, w, h, dc, 0, 0, u.GetSystemMetrics(0), u.GetSystemMetrics(1), 0xCC0020)
+    g.SelectObject(m, old); buf = C.create_string_buffer(w * h * 4)
+    g.GetDIBits(dc, bmp, 0, h, buf, C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, w, h, 1, 32, 0, 0, 0, 0, 0, 0) + bytes(16)), 0)
+    g.DeleteObject(bmp); g.DeleteDC(m); u.ReleaseDC(None, dc)
+    return buf.raw
+
+
+def save_png(path, raw, w=960, h=540):
+    rows = bytearray()
+    for y in range(h - 1, -1, -1):
+        r = raw[y * w * 4:(y + 1) * w * 4]; o = bytearray(w * 3); o[0::3] = r[2::4]; o[1::3] = r[1::4]; o[2::3] = r[0::4]
+        rows += b"\0" + o
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) +
+                           chunk(b"IDAT", zlib.compress(bytes(rows), 1)) + chunk(b"IEND", b""))
 
 
 def rpm(h, a, n):
@@ -235,6 +265,9 @@ try:
             dst = os.path.join(GAME, f)
             assert not os.path.exists(dst)
             os.link(os.path.join(SRC, f), dst); added.append(dst)
+    if INI:
+        dst = os.path.join(GAME, "repop.ini"); assert not os.path.exists(dst)
+        open(dst, "w").write("".join("[%s]\n%s\n" % tuple(x.split(".", 1)) for x in INI.split(","))); added.append(dst)
     if mode == "dlc" and "--noini" not in sys.argv:
         ini = os.path.join(GAME, "scimitar.ini")
         assert not os.path.exists(ini)
@@ -248,9 +281,16 @@ try:
     t0 = time.time(); last = None
     while time.time() - t0 < WAIT:
         mashing = MASH and COMBO and time.time() - t0 > COMBO[0] and ("--mashall" in sys.argv or struggling())
-        time.sleep(0.05 if mashing else 0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
+        time.sleep(0.05 if mashing or BURST else 0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
         if COMBO and COMBO[0] < time.time() - t0 < COMBO[1]:
             if in_front(): send(MASH if mashing else COMBO[2][COMBO[3] % len(COMBO[2])]); COMBO[3] += 1
+        if BURST and in_front() and os.path.exists(LOG) and re.search(BURST, open(LOG, errors="replace").read()):
+            BURST = None; frames = []; tb = time.time()
+            for n in range(24):
+                frames.append((time.time() - tb, grab())); time.sleep(max(0, tb + 0.12 * (n + 1) - time.time()))
+            for n, (dt, im) in enumerate(frames):
+                save_png(os.path.join(ROOT, "out", "pctest", "burst_%02d.png" % n), im)
+            print("%.1fs burst, frames at %s" % (tb - t0, " ".join("%.2f" % f[0] for f in frames)))
         if SHOTON and SHOTON[1] < 10 and in_front() and time.time() - SHOTON[2] > 0.7:
             if SHOTON[1] or (os.path.exists(LOG) and re.search(SHOTON[0], open(LOG, errors="replace").read())):
                 SHOTON[1] += 1; SHOTON[2] = time.time()
