@@ -208,8 +208,17 @@ static const SigDef kSigs[] = {
     { "Action_Ratio", "E8 ?? ?? ?? ?? C3 D9 EE C3 CC CC CC", 3, 0 },
     { "DuelBehavior_StanceEnter", "8B F1 8B 46 74 85 C0 57 74 10", 0, -1 },
     { "DuelPack_FindDefence", "51 33 C0 39 44 24 08 89 04 24", 0, 0 },
+    { "GameState_Set", "8B 44 24 08 83 EC 18 57", 0, 0 },
+    { "StatePath_Ctor", "E8 ?? ?? ?? ?? 8B CF C7 46 0C 02 00 00 00", 3, 0 },
+    { "StatePath_Dtor", "E8 ?? ?? ?? ?? 5E 5F 83 C4 48 C3 CC", 3, 0 },
+    { "Prompt_Show", "56 8B 71 04 80 7E 10 00 74 20", 0, 0 },
+    { "Prompt_Hide", "56 8B 71 04 80 7E 10 00 74 1A", 0, 0 },
+    { "SlowMotion_Start", "83 EC 50 56 8B F1 8D 4C 24 04 E8 ?? ?? ?? ?? D9 E8 83 EC 08 D9 5C 24 04 D9 EE 8D 4C 24 0C D9 1C 24 E8 ?? ?? ?? ?? D9 44 24 58 83 EC 08 D9 5C 24 04 D9 44 24 64 8D 4C 24 0C D9 1C 24 E8 ?? ?? ?? ?? D9 44 24 58", 0, 0 },
+    { "SlowMotion_Stop", "8B 41 14 56 8D 71 10 8B C8 C1 E9 1E", 0, 0 },
     { "MenuModel_AttachCursor", "56 57 8B F9 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 85 C0", 0, 0 },
     { "MenuModel_DetachCursor", "8B 49 14 E9 ?? ?? ?? ?? CC CC CC CC", 0, 0 },
+    { "g_StateMgrPtr", "0D ?? ?? ?? ?? 6A 00 68 95 00 00 00", 1, 1 },
+    { "g_TimeMgrPtr", "FF D0 84 C0 75 0B 8B 0D ?? ?? ?? ??", 1, 8 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -414,5 +423,14 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Action_Ratio                       0xa57ec0    0xa57b30
 // DuelBehavior_StanceEnter           0x7cedf0    0x7ce7c0
 // DuelPack_FindDefence               0x7df1b0    0x7dec40
+// GameState_Set                      0x6badb0    0x6ba6b0
+// StatePath_Ctor                     0x6e4c10    0x6e4610
+// StatePath_Dtor                     0x6e1430    0x6e0dc0
+// Prompt_Show                        0x65a770    0x65a270
+// Prompt_Hide                        0x4f27a0    0x4f2710
+// SlowMotion_Start                   0x9035f0    0x903c30
+// SlowMotion_Stop                    0x8d10e0    0x8d1a10
 // MenuModel_AttachCursor             0xabf110    0xabf350
 // MenuModel_DetachCursor             0xabef70    0xabf1e0
+// g_StateMgrPtr                      0xf37f28    0xf37f28
+// g_TimeMgrPtr                       0xf38218    0xf38218

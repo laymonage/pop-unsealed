@@ -94,7 +94,6 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
 * **Tested:** King, arena 1. Steam: charge, stop without tapping, forced enemy charge, a charge by the normal AI (no test switch; the Prince
   lost), Prince wins -> stun. GOG: real key taps, the Prince won and could hit the stunned King.
 * **Not tested:** arena 2 (f2: charge at once), Hunter / BigDefense / MonsterX, a gamepad, a full play-through with it.
-* **Next (before the user's hand test):** slow motion, camera near the contact, on-screen button hint for the sprint.
 * **Not ported:** WonClash event (fresh attack chain for the winner), the other RequestClash triggers (events 1, 3 and 6), slow motion and camera
   near the contact, line-of-sight check, on-screen button hint for the sprint, EnemySpawnEvent f4.
 * **Test:** `REPOP_TEST_CLASH=` one letter per charge: p Prince charges, s same without tapping, e enemy charges, k nothing (real keys), w = p and the
@@ -102,3 +101,22 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
   `pctest.py dlc 105 --noini --docs out/pctest/docs_clash --clicks "32:0.47,0.645" --press "19:0x0D,22:0x28,22.6:0x28,23.2:0x28,24:0x0D,28.5:0x0D,40:0x0D"`
   (Bonus content -> Epilogue -> Load game); real keys: `--combo "60-105:-" --mash "0x20*0.05" --mashall`. 30-60 s of it is the menu.
 * `tools/x360lift.py [--disc] ADDR...` prints 360 functions as pseudo code.
+
+## Camera, button prompt, slow motion (2026-12-22, `clash.cpp`)
+* **Camera = data.** The camera zones of all 15 DLC arenas share rulebook d24204ce "DLC01_Fight" with the rules "Player Sprint", "Enemy Sprint",
+  "BD Sprint", "HU Sprint". They wait for the game state {0x96 Fight, 0x137 attacker | 0x138 defender, 0x139 start / 0x13a stop / 0x13b sprint}.
+  The same states drive DLC audio rules (DLC_Sprint_Clash_Wind / _Oppression) and effects (SprintAttack_*), so those run now too.
+* **Setting a state:** PC 0x6BBF90 (mgr [F37F28], entity+0xc4, a, b, c) looks each id up in a state tree that ends at 0x136 and gives up on unknown
+  ids. The part behind it, 0x6BADB0 `GameState_Set` (mgr, entity+0xc4, path object), takes any id. Current state: [mgr+0x108][i]+0x50, array
+  pointer at +4; i = 0 Prince, 1 Elika, 2 enemies (0x691540).
+* **Prompt = the quick-time prompt:** `Prompt_Show` 0x65A770 (duel mgr+0xc, 1 = tap / 0 = once, button), `Prompt_Hide` 0x4F27A0 (duel mgr+0x20,
+  success). Pressed flag: [mgr+0x108][0]+0x14. Only when the Prince charges.
+* **Slow motion** (TU 827FD370): only for the Prince, decided once when his sprint begins: r = (distance - 6.25) / 3. r <= 0.3: contact at once
+  (so up to 7.15 m); r < 1 (up to 9.25 m): speed r for (1.5 - 1/30) / r + 1/30 s, ended by contact or stop. From farther away there is none.
+  `SlowMotion_Start` 0x9035F0 (mgr [F38218], speed, fade in, hold, fade out), `SlowMotion_Stop` 0x8D10E0.
+* `pctest.py --burst REGEX` = 24 screenshots at 0.12 s, for things too short for `--shoton`.
+* **Tested** (King, arena 1, by script): Steam and GOG: sprint, prompt, slow motion, contact, quick-time event won, states back to normal. Steam
+  only: letting go (prompt fails, 0x13a, back to normal), the King's charge (own camera, no prompt), slow motion measured: 250 ms of the game in
+  375 ms. Not tested: real key taps with the prompt, the other enemies and arenas, a gamepad.
+* `REPOP_TEST_CLASHMAX=9.5` with a Prince offset of -9 in REPOP_TEST_LEDGE gives a sprint with slow motion; without it the first charge
+  starts at 10.2 m, before the fighters are placed.

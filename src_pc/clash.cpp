@@ -21,6 +21,8 @@ namespace {
 constexpr int kCharge = 0x10;
 constexpr float kContactDist = 6.25f;  // ChargeAction params, the same in all five packs: distance of the contact
 constexpr float kTapTime = 0.25f;      // the Prince stops when the button is not pressed again within this time
+constexpr float kSlowDist = 3.0f;      // slow motion when the Prince's sprint begins less than this before the contact distance
+constexpr float kSlowTime = 1.5f;
 
 // ChargeAction of the DuelPackAddons (action ids) and the AI settings of the DLCBehaviorAddons (GoDuelDataAddon).
 struct Settings { float dist, delay, chance; };  // sprint when farther than dist, chance to do so every `delay` seconds
@@ -88,13 +90,17 @@ double Now() { return *(uint64_t*)Sym("g_GameClock") / 30000.0; }  // game time,
 
 // Test only, REPOP_TEST_CLASH=letters, one for each charge, then from the start again, at most one charge in 10 s: p = the Prince charges
 // on his own and taps, s = he charges but does not tap, e = the enemy charges, k = nothing (one charge with real keys),
-// w = p, and the right button of the quick-time event is pressed for him.
+// n = no test, the normal game; w = p, and the right button of the quick-time event is pressed for him. REPOP_TEST_CLASHMAX=metres: only from nearer than this.
 char g_tests[16];
 int g_testAt;
-char TestMode() { return g_tests[0] ? g_tests[g_testAt % strlen(g_tests)] : 0; }
+float g_testMax = 1000;
+char TestMode() {
+  char c = g_tests[0] ? g_tests[g_testAt % strlen(g_tests)] : 0;
+  return c == 'n' ? 0 : c;
+}
 bool TestCharge(float dist) {
   static double next;
-  if (Now() < next || dist < 7) return false;
+  if (Now() < next || dist < 7 || dist > g_testMax) return false;
   next = Now() + 10;
   return true;
 }
@@ -123,6 +129,62 @@ const Enemy* EnemyOf(uint8_t* m) {
   return nullptr;
 }
 
+// ---- camera, button prompt and slow motion ----
+// CGST_* states: the camera zones of all DLC arenas have rules for the charge states ("Player Sprint", "Enemy Sprint", "BD Sprint",
+// "HU Sprint"), the DLC's audio and effect rules use them too. The engine's own setter (0x6BBF90) looks every id up in its state tree,
+// which ends at 0x136 on PC; GameState_Set is the part after that lookup and takes any id.
+constexpr int kFight = 0x96, kInstigator = 0x137, kDefender = 0x138, kStateStart = 0x139, kStateStop = 0x13a, kStateSprint = 0x13b;
+void SetState(const uint8_t* actor, int role, int step) {
+  void* mgr = *(void**)Sym("g_StateMgrPtr");
+  uint8_t* e = Entity(actor);
+  if (!mgr || !e) return;
+  uint32_t path[6];  // the engine's: vtable, array {int* ids, count}, storage
+  ((void(__thiscall*)(void*))Sym("StatePath_Ctor"))(path);
+  int* ids = (int*)path[1];
+  ids[0] = kFight; ids[1] = role; ids[2] = step;
+  ((void(__thiscall*)(void*, void*, void*))Sym("GameState_Set"))(mgr, e + 0xc4, path);
+  ((void(__thiscall*)(void*))Sym("StatePath_Dtor"))(path);
+}
+// The prompt of the quick-time events. It belongs to the duel manager's listeners, so it needs no menu of its own.
+bool g_prompt;
+void ShowPrompt(uint8_t* m) {
+  ((void(__thiscall*)(void*, int, int))Sym("Prompt_Show"))(m + 0xc, 1, 0);  // 1 = tap repeatedly, button 0 = A / jump
+  g_prompt = true;
+  Log("clash: prompt shown");
+}
+void HidePrompt(uint8_t* m, bool success) {
+  if (!g_prompt) return;
+  g_prompt = false;
+  ((void(__thiscall*)(void*, int))Sym("Prompt_Hide"))(m + 0x20, success);
+  Log("clash: prompt hidden (%s)", success ? "success" : "failed");
+}
+// The prompt reacts to each tap: field of the Prince's state context (index 0), as in the ledge struggle (0x6BCE40).
+void PromptPressed(bool pressed) {
+  auto* mgr = *(uint8_t**)Sym("g_StateMgrPtr");
+  uint8_t* ctx = mgr && *(uint8_t***)(mgr + 0x108) ? **(uint8_t***)(mgr + 0x108) : nullptr;
+  if (ctx) *(int*)(ctx + 0x14) = pressed;
+}
+bool g_slow;
+double g_slowGame;  // when it began: game time (s), real time (ms)
+ULONGLONG g_slowReal;
+void StartSlowMotion(float speed) {
+  constexpr float kFrame = 1 / 30.0f;
+  void* t = *(void**)Sym("g_TimeMgrPtr");
+  if (!t) return;
+  // (speed, fade in, hold, fade out)
+  ((void(__thiscall*)(void*, float, float, float, float))Sym("SlowMotion_Start"))(t, speed, 0, (kSlowTime - kFrame) / speed + kFrame, 0);
+  g_slow = true;
+  g_slowGame = Now();
+  g_slowReal = GetTickCount64();
+  Log("clash: slow motion, speed %.2f", speed);
+}
+void StopSlowMotion() {
+  if (!g_slow) return;
+  g_slow = false;
+  if (void* t = *(void**)Sym("g_TimeMgrPtr")) ((void(__thiscall*)(void*))Sym("SlowMotion_Stop"))(t);
+  Log("clash: slow motion ended, %.0f ms of the game in %d ms", (Now() - g_slowGame) * 1000, (int)(GetTickCount64() - g_slowReal));
+}
+
 enum Step { kNone, kWaiting, kStart, kSprint, kStop, kOver };
 struct {
   uint8_t* obj;  // the interaction, owned by the duel manager
@@ -140,6 +202,15 @@ void Go(Step s) {
   static const char* const names[] = {"none", "waiting", "start", "sprint", "stop", "over"};
   Log("clash: %s", names[s]);
   g.step = s;
+}
+void SetStates(uint8_t* m, int step) {
+  SetState(Attacker(m), kInstigator, step);
+  SetState(Defender(m), kDefender, step);
+}
+// Also when the charge is broken off from outside (death, loading): nothing may stay behind.
+void EndEffects(uint8_t* m, bool success) {
+  if (m) HidePrompt(m, success);
+  StopSlowMotion();
 }
 
 // ---- the interaction's virtual functions ----
@@ -195,6 +266,7 @@ void HookAttack(uint8_t* m) {
 }
 
 void Contact(uint8_t* m) {
+  EndEffects(m, true);
   uint32_t id = g.byPrince ? g.enemy->princeAttacks : g.enemy->enemyAttacks;
   void* data = DuelObjById(id);
   Log("clash: contact at %.1f, attack %08x %s", Dist(m), id, data ? "found" : "NOT FOUND");
@@ -215,6 +287,7 @@ void __fastcall Enter(uint8_t* self, void*) {
   uint8_t* m = *(uint8_t**)(self + 4);
   Call(Attacker(m), 0x8c);
   Call(Defender(m), 0x8c);
+  SetStates(m, kStateStart);
   if (Dist(m) < kContactDist) { Contact(m); return; }
   g.begun = Now();
   g.dir = g.byPrince ? Direction(Attacker(m)) & 3 : 0;
@@ -230,6 +303,7 @@ void __fastcall Leave(uint8_t* self, void*) {
   uint8_t* m = *(uint8_t**)(self + 4);
   if (*(void**)(Foe(m) + 0x244)) Call(Foe(m), 0x94);
   if (*(void**)(Prince(m) + 0x244)) Call(Prince(m), 0x94);
+  EndEffects(m, false);
   Log("clash: left");
   g = {};
   g_testAt++;
@@ -253,7 +327,6 @@ uint8_t* __cdecl CreateHook(int type) {
   *(void***)o = g_vtable;
   return o;
 }
-
 // Fighter's state machine, start of a fight stance (0x7CEDF0, TU 826D1548): interface slot 0 leaves a value (+0x64 -> +0x38) that selects
 // the first state (+0x6a8). The disc knows 0 (normal) and 1; the TU adds 2 = go on with the complex attack: the targets of the
 // transitions with message 3 (the enemy attacks) and 0x11 (the Prince is attacked) of the normal state.
@@ -319,15 +392,25 @@ void Run(uint8_t* m) {
     case kStart:
       if (Dist(m) < kContactDist) { Contact(m); return; }
       if (!Done(a) && !(g.byPrince && Time(a) > kStartTime[g.dir])) return;
+      SetStates(m, kStateSprint);
       Play(a, g.byPrince ? kPrinceSprint : g.enemy->sprint);
       g.tapEnd = now + kTapTime;
       Go(kSprint);
+      if (g.byPrince) {  // TU 827FD370
+        float left = (Dist(m) - kContactDist) / kSlowDist;
+        if (left <= 0.3f) { Contact(m); return; }
+        if (left < 1) StartSlowMotion(left);
+        ShowPrompt(m);
+      }
       return;
     case kSprint:
       if (Dist(m) < kContactDist) { Contact(m); return; }
       if (pressed) g.tapEnd = now + kTapTime;
+      if (g.byPrince) PromptPressed(pressed);
       if (g.byPrince && now > g.tapEnd) {
         g.half = !Done(a) && Ratio(a) < 0.5f;
+        EndEffects(m, false);
+        SetStates(m, kStateStop);
         Play(a, kPrinceStop[g.half]);
         Play(d, g.enemy->stopped);
         Go(kStop);
@@ -337,6 +420,7 @@ void Run(uint8_t* m) {
       if (Done(d)) Play(d, g.byPrince ? g.enemy->reactLoop : kPrinceReactLoop, true);
       if (now - g.begun > 12) {  // not in the TU: nobody gets closer (something is in the way)
         Log("clash: no contact, given up at %.1f", Dist(m));
+        EndEffects(m, false);
         g.obj[8] = 1;
         Go(kOver);
       }
@@ -400,13 +484,28 @@ bool EnemyWants(uint8_t* m, const Enemy* e) {
 
 void ClashTick() {
   uint8_t* m = DuelMgr();
+  if (!m) { EndEffects(nullptr, false); g_prompt = false; }  // the prompt's listeners are gone with the manager
   if (!g_create || !g_stance || !g_findDefence || !m) return;
   if (g.obj && *(uint8_t**)(m + 0x774) != g.obj && *(uint8_t**)(m + 0x778) != g.obj) {
     Log("clash: dropped by the duel manager");
+    EndEffects(m, false);
     g = {};
   }
-  if (*(int*)(m + 0x34) != 0 || !EpilogueActive() || !Usable(Prince(m)) || !Usable(Foe(m))) { g_after.enemy = nullptr; return; }
+  if (*(int*)(m + 0x34) != 0 || !EpilogueActive() || !Usable(Prince(m)) || !Usable(Foe(m))) {
+    EndEffects(m, false);
+    g_after.enemy = nullptr;
+    return;
+  }
   if (g_tests[0]) {
+    static int lastPath[3][3];  // contexts: 0 Prince, 1 Elika, 2 enemy
+    auto* mgr = *(uint8_t**)Sym("g_StateMgrPtr");
+    for (int i = 0; mgr && i < 3; i++) {
+      uint8_t* ctx = (*(uint8_t***)(mgr + 0x108))[i];
+      int* ids = ctx ? *(int**)(ctx + 0x54) : nullptr;
+      if (!ids || !memcmp(ids, lastPath[i], sizeof lastPath[i])) continue;
+      memcpy(lastPath[i], ids, sizeof lastPath[i]);
+      Log("test: state context %d: %x %x %x", i, ids[0], ids[1], ids[2]);
+    }
     static int last[4];
     int st[4] = {State(Prince(m)), State(Foe(m)), Guarding(Prince(m)), Guarding(Foe(m))};
     if (memcmp(st, last, sizeof st)) Log("test: states Prince %d, enemy %d, guards %d %d, distance %.1f, interaction %d", st[0], st[1], st[2], st[3], Dist(m), *(int*)(m + 0x77c));
@@ -435,6 +534,8 @@ bool ClashTestReady() {
 
 void InstallClashHooks() {
   if (GetEnvironmentVariableA("REPOP_TEST_CLASH", g_tests, sizeof g_tests) >= sizeof g_tests) g_tests[0] = 0;
+  char max[16];
+  if (GetEnvironmentVariableA("REPOP_TEST_CLASHMAX", max, sizeof max)) g_testMax = (float)atof(max);
   if (strchr(g_tests, 'w')) g_pressed = (InputFn)Detour(Sym("Input_Pressed"), (void*)&PressedHook, 5, nullptr);
   srand(GetTickCount());
   g_create = (CreateFn)Detour(Sym("DuelMgr_CreateInteraction"), (void*)&CreateHook, 7, nullptr);

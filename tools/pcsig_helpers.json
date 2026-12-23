@@ -136,6 +136,13 @@
   "MissionUpdate_Enable": "0x840400",
   "PauseMgr_End": "0xA8E6E0",
   "FrontEndObjects_Load": "0x9BA100",
+  "GameState_Set": "0x6BADB0",
+  "StatePath_Ctor": "0x6E4C10",
+  "StatePath_Dtor": "0x6E1430",
+  "Prompt_Show": "0x65A770",
+  "Prompt_Hide": "0x4F27A0",
+  "SlowMotion_Start": "0x9035F0",
+  "SlowMotion_Stop": "0x8D10E0",
   "MenuModel_AttachCursor": "0xABF110",
   "MenuModel_DetachCursor": "0xABEF70"
 }
