@@ -9,12 +9,15 @@
 #include "dlcworld.h"
 #include "duel.h"
 #include "engine.h"
+#include "fighters.h"
 #include "log.h"
 #include "patch.h"
 #include <windows.h>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+
+using namespace fighters;
 
 namespace {
 
@@ -51,57 +54,6 @@ const uint32_t kPrinceStart[4] = {0xb7394008, 0xb7394007, 0xb739400a, 0xb7394009
 const float kStartTime[4] = {0.267f, 0.267f, 0.4f, 0.4f};  // the sprint begins after this much of the start action
 constexpr uint32_t kPrinceReact = 0xb7394014, kPrinceSprint = 0xb7394010, kPrinceReactLoop = 0xb7394015;
 const uint32_t kPrinceStop[2] = {0xb739400c, 0xb739400b};  // [the sprint cycle was in its first half]
-
-uint8_t* DuelMgr() { return *(uint8_t**)Sym("g_DuelMgrPtr"); }
-uint8_t* Prince(uint8_t* m) { return m + 0x40; }
-uint8_t* Foe(uint8_t* m) { return m + 0x2a0; }
-uint8_t* Sidekick(uint8_t* m) { return m + 0x500; }
-uint8_t* Entity(const uint8_t* actor) {
-  auto* h = *(uint32_t* const*)actor;
-  return h && (h[2] & 0x10000000) ? (uint8_t*)h[0] : nullptr;
-}
-bool Usable(const uint8_t* a) {
-  return Entity(a) && a[0x25a] && *(void* const*)(a + 0x240) && *(void* const*)(a + 0x244) && *(void* const*)(a + 0x248) &&
-         *(void* const*)(a + 0x250);
-}
-float Dist(uint8_t* m) {
-  auto *a = (float*)(Entity(Prince(m)) + 0x40), *b = (float*)(Entity(Foe(m)) + 0x40);
-  float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
-  return sqrtf(x * x + y * y + z * z);
-}
-// The interface's virtual functions (offset = PC slot).
-template <class... A> uint32_t Call(const uint8_t* actor, int slot, A... args) {
-  void* i = *(void* const*)(actor + 0x244);
-  return ((uint32_t(__thiscall*)(void*, A...))(*(void***)i)[slot / 4])(i, args...);
-}
-bool Guarding(const uint8_t* a) { return Call(a, 0x18c) & 0xff; }
-int Direction(const uint8_t* a) { return (int)Call(a, 0x1e4); }
-int State(const uint8_t* a) { return *(int*)(*(uint8_t* const*)(a + 0x244) + 0x24); }
-
-// again: start over although this action is the current one (without it a finished action stays finished).
-void Play(const uint8_t* actor, uint32_t action, bool again = false) {
-  ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))Sym("Action_Play"))(*(void* const*)(actor + 0x240), action, again, 0,
-                                                                                          0xffffffff);
-}
-bool Done(const uint8_t* actor) {
-  return ((uint8_t(__thiscall*)(void*, int, int))Sym("Action_IsDone"))(*(void* const*)(actor + 0x240), 0, 1);
-}
-// Only valid while an action runs (Done() false).
-float Time(const uint8_t* actor) { return ((float(__thiscall*)(void*, int))Sym("Action_Time"))(*(void* const*)(actor + 0x240), 0); }
-float Ratio(const uint8_t* actor) { return ((float(__thiscall*)(void*, int))Sym("Action_Ratio"))(*(void* const*)(actor + 0x240), 0); }
-
-float Length(const uint8_t* actor, uint32_t action) {
-  auto* kit = *(uint8_t* const*)(actor + 0x240);
-  void* a = ((void*(__thiscall*)(void*, uint32_t))Sym("ActionKit_FindAction"))(kit, action);
-  return a ? ((float(__thiscall*)(void*, void*, int))Sym("Action_Length"))(a, kit + 0x3c, 0) : 0;
-}
-
-uint32_t Current(const uint8_t* actor) {
-  auto* a = ((uint8_t*(__thiscall*)(void*, int, int))Sym("Action_Current"))(*(void* const*)(actor + 0x240), 0, 0);
-  return a ? *(uint32_t*)(a + 8) : 0;
-}
-
-double Now() { return *(uint64_t*)Sym("g_GameClock") / 30000.0; }  // game time, stands still in the pause menu
 
 // Test only, REPOP_TEST_CLASH=letters, one for each charge, then from the start again, at most one charge in 10 s: p = the Prince charges
 // on his own and taps, s = he charges but does not tap, e = the enemy charges, k = nothing (one charge with real keys),
@@ -148,18 +100,7 @@ const Enemy* EnemyOf(uint8_t* m) {
 // CGST_* states: the camera zones of all DLC arenas have rules for the charge states ("Player Sprint", "Enemy Sprint", "BD Sprint",
 // "HU Sprint"), the DLC's audio and effect rules use them too. The engine's own setter (0x6BBF90) looks every id up in its state tree,
 // which ends at 0x136 on PC; GameState_Set is the part after that lookup and takes any id.
-constexpr int kFight = 0x96, kInstigator = 0x137, kDefender = 0x138, kStateStart = 0x139, kStateStop = 0x13a, kStateSprint = 0x13b, kStunned = 0x13c;
-void SetState(const uint8_t* actor, int role, int step = -1) {
-  void* mgr = *(void**)Sym("g_StateMgrPtr");
-  uint8_t* e = Entity(actor);
-  if (!mgr || !e) return;
-  uint32_t path[6];  // the engine's: vtable, array {int* ids, count}, storage
-  ((void(__thiscall*)(void*))Sym("StatePath_Ctor"))(path);
-  int* ids = (int*)path[1];
-  ids[0] = kFight; ids[1] = role; ids[2] = step;
-  ((void(__thiscall*)(void*, void*, void*))Sym("GameState_Set"))(mgr, e + 0xc4, path);
-  ((void(__thiscall*)(void*))Sym("StatePath_Dtor"))(path);
-}
+constexpr int kInstigator = 0x137, kDefender = 0x138, kStateStart = 0x139, kStateStop = 0x13a, kStateSprint = 0x13b, kStunned = 0x13c;
 // The prompt of the quick-time events. It belongs to the duel manager's listeners, so it needs no menu of its own.
 bool g_prompt;
 void ShowPrompt(uint8_t* m) {
@@ -225,7 +166,6 @@ void SetStates(uint8_t* m, int step) {
 // While the interaction runs, Elika stays out of the fight (TU 827E86B8) and the two fighters stand still and pass through characters
 // (collision layer 0x14; TU 827E88F8, undone in 827E89B0), as in the ledge struggle (PC 0x6BC200).
 struct { uint8_t *sidekick, *bodies[2]; } g_held;
-uint8_t* Body(void* entity) { return ((uint8_t*(__thiscall*)(void*))Sym("Entity_Body"))(entity); }
 void SidekickOut(uint8_t* m, bool out) {
   ((void(__thiscall*)(void*, void*, int))Sym("DuelMgr_SetSidekickOut"))(m, g_held.sidekick, out);
   Log("clash: Elika %s", out ? "stays out" : "is back");
@@ -233,25 +173,13 @@ void SidekickOut(uint8_t* m, bool out) {
 void HoldFighters(uint8_t* m) {
   uint8_t* actors[2] = {Attacker(m), Defender(m)};
   for (int i = 0; i < 2; i++) {
-    uint8_t* b = Body(Entity(actors[i]));
-    memset(b + 0x590, 0, 16);  // velocity
-    ((void(__thiscall*)(void*, int))Sym("Body_PushLayer"))(b + 0x74, 0x14);
-    b[0x5d0] = 1;
+    HoldBody(Entity(actors[i]));
     g_held.bodies[i] = Entity(actors[i]);
   }
 }
 void Release(uint8_t* m) {
   for (uint8_t*& e : g_held.bodies) {
-    if (e && (e == Entity(Prince(m)) || e == Entity(Foe(m)))) {
-      uint8_t* b = Body(e);
-      uint8_t* c = b + 0x74;
-      b[0x5d0] = 1;
-      if (int n = *(int*)(c + 0x18)) {
-        int last = (*(int**)(c + 0x1c))[n - 1];
-        *(int*)(c + 0x18) = n - 1;
-        if ((*(int*)c & 0x3f) != last) ((void(__thiscall*)(void*, int))Sym("Body_SetLayer"))(c, last);
-      }
-    }
+    if (e && (e == Entity(Prince(m)) || e == Entity(Foe(m)))) ReleaseBody(e);
     e = nullptr;
   }
   if (g_held.sidekick && g_held.sidekick == Entity(Sidekick(m))) SidekickOut(m, false);
@@ -415,7 +343,6 @@ void* __fastcall FindDefenceHook(uint8_t* list, void*, void* attack) {
   return addon ? g_findDefence(addon + 0x1dc, attack) : nullptr;
 }
 
-bool Busy(uint8_t* m) { return *(void**)(m + 0x774) || *(void**)(m + 0x778); }
 void Request(uint8_t* m, bool byPrince) {
   g_byPrince = byPrince;
   if (!(((uint32_t(__thiscall*)(uint8_t*, int))Sym("DuelMgr_StartInteraction"))(m, kCharge) & 0xff)) Log("clash: refused");
