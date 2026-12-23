@@ -4,6 +4,7 @@
 // +0x3c current spawner Entity handle (its NPCSpawner component has the NPC), +0x52 enabled. NPCSpawner: +0x58 spawn request counter, +0x5c spawned NPC handle.
 // Handles are {obj, refcount, flags (0x10000000 = loaded), id}.
 #include "duel.h"
+#include "clash.h"
 #include "classes.h"
 #include "dlcworld.h"
 #include "engine.h"
@@ -193,7 +194,7 @@ void SetHandle(uint8_t* slot, void* obj) {
 // TU duel manager fields 0xba3..0xba8 (EnemySpawnEvent flags) do not exist on PC; kept here with the arena
 // they were set for. f[0]: spawn the arena's enemy now (and skip the "enemy present" check when the arena
 // is activated), f[1]: register the arena's NPC as the enemy when it spawns while the fight is running,
-// f[3], f[5]: see struggle.cpp. f[2] and f[4] belong to the clash (not ported).
+// f[3], f[5]: see struggle.cpp, f[2]: see clash.cpp. f[4] is not ported.
 uint8_t* g_flagArena;
 uint8_t g_flags[6];
 bool Flag(int i, const void* arena) { return arena && EpilogueActive() && arena == g_flagArena && g_flags[i]; }
@@ -555,7 +556,7 @@ void LedgeTick() {
   if (!g_ledge.on || !m || *(int*)(m + 0x34) != 0) return;
   ULONGLONG t = GetTickCount64();
   if (!g_ledge.next) g_ledge.next = t + 2000;
-  if (t < g_ledge.next) return;
+  if (t < g_ledge.next || !ClashTestReady()) return;
   auto *e = (uint8_t*)SlotObj(m + 0x2a0), *p = (uint8_t*)SlotObj(m + 0x40);
   if (!e || !p) return;
   if (g_ledge.x > g_ledge.x1) g_ledge.on = false;
@@ -582,6 +583,7 @@ void DuelTick() {
   TeleportTick();
   GotoElikaTick();
   LedgeTick();
+  ClashTick();
   if (g_duelLog) DuelLogTick();
   if (g_testElikaUp && DuelMgr()) DuelMgr()[0x79e] = 0;  // "sidekick starts knocked down" (event +0x31), read by 0x82CE50
   if (++g_tick % 60) return;
@@ -636,6 +638,7 @@ void InstallDuelHooks() {
   g_spTick = (VoidFn)Detour(Sym("Spawner_Tick"), (void*)&SpawnerTickHook, 6, nullptr);
   g_listAdd = (ListAddFn)Detour(Sym("SpawnerList_Add"), (void*)&SpawnerListAddHook, 10, nullptr);
   InstallStruggleHooks();
+  InstallClashHooks();
   OverrideDlcVirtual("EnemySpawnEventSeed", 9, (void*)&SpawnSeedFire, nullptr);
   Log("duel hooks: %s %s %s %s %s %s %s", g_arenaEvent ? "ok" : "FAIL", g_genericSpawn ? "ok" : "FAIL",
       g_getEnemy ? "ok" : "FAIL", g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL",

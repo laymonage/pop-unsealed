@@ -57,7 +57,7 @@ Decoder: scratch script based on `tools/dlcspec.py` (`duel_pack_addon_tail`).
   Elika (0x7DF320). Without her the Prince's strength (+0x60) is set to 0, so the struggle is lost at once. The TU skips the check when the
   arena's `EnemySpawnEvent` has f[3] set (TU duel manager +0xba6).
 * `EnemySpawnEvent` flags = TU duel manager +0xba3..+0xba8: f0/f1 enemy spawning (duel.cpp), f2 +0xba5 the King asks for a clash when the
-  fight starts (82746980, not ported), f3 +0xba6 ledge struggle as above, f4 +0xba7 only used together with a new TU field of complex
+  fight starts (82746980, see clash.cpp), f3 +0xba6 ledge struggle as above, f4 +0xba7 only used together with a new TU field of complex
   attacks (82720b20, belongs to the clash), f5 +0xba8 enemy counts as immune in the three weak-state checks (all callers of PC 0x7DF010).
   Ballroom: arena 1 = 0 0 0 1 1 1; arena 2 = 0 0 1 0 68 45 (hex; the 360 file has these stray bytes, the TU tests "not 0"); arena 3 = 0 0 0 0 69 6e.
 * **Struggle lists** (this answers the open question above): 826ec310 (+2740, actor +0xc of the struggle = the pushing side) and 826ec360
@@ -79,3 +79,75 @@ code runs (flag3 0, Elika takes part); winning ends arena 2 and sets up arena 3 
 
 **User's 9th play-through (2026-12-22, Steam):** won all three arenas and finished the Epilogue to the credits. Not tested by the user: the earlier fights
 with this build (the DLC action blocks are now reachable there too). Logs: `out/pctest/user_run9_20261222`.
+
+## Sprint clash: result (2026-12-22, `src_pc/clash.cpp`, branch `epilogue-clash`)
+* **How to play it:** stand still (no direction, no guard), more than 6.25 m from the enemy: evade with the jump button (Space / A), press
+  again within 0.267 s, then keep tapping (at least every 0.25 s). At 6.25 m the enemy's clash attack (quick-time event) starts.
+* **Interaction:** TU type 0x10. The PC factory does not know it, so it gets an object of type 4 with a vtable of ours; the states
+  (waiting, start, sprint, stop, over) run from `ClashTick`. Repeating an action needs 1 as the last argument of Action_Play.
+* **After the contact:** the clash attack is set on the enemy's selector and both get "next stance" 2, which the PC does not know:
+  `StanceHook` turns it into the complex-attack state. `DuelPack_FindDefence` falls back to the addon pack b6d041ae for the Prince (else crash 0x7EA952).
+* **Stun:** if the Prince wins, the enemy plays ChargeAction [18] through interface slot 0x12c. The goal (0x81E7C0) starts the next attack in
+  the frame in which the lost one ends, through slot 0x4c (message 3, not slot 0x14), so the stun replaces that call (vtable patch).
+  The state machine sends messages at once (0x848560) and refuses them in the wrong state (0x8484C0 returns 2 = accepted).
+* **AI settings** (DLCBehaviorAddon {dist, delay, chance} per difficulty): b6d04081 Hunter, 82 BigDefense, **83 King, 84 MonsterX**.
+* **Tested:** King, arena 1. Steam: charge, stop without tapping, forced enemy charge, a charge by the normal AI (no test switch; the Prince
+  lost), Prince wins -> stun. GOG: real key taps, the Prince won and could hit the stunned King.
+* **Not tested:** arena 2 (f2: charge at once), Hunter / BigDefense / MonsterX, a gamepad, a full play-through with it.
+* **Ported later:** the rest of the clash, see "The remaining parts" at the end.
+* **Test:** `REPOP_TEST_CLASH=` one letter per charge: p Prince charges, s same without tapping, e enemy charges, k nothing (real keys), w = p and the
+  quick-time event is answered. With `REPOP_TEST_TELEPORT="5:@c31249ff" REPOP_TEST_LEDGE="1036,42.3,0,8,1050,-17" REPOP_TEST_DUELLOG=1 REPOP_MANUAL_MENU=1`:
+  `pctest.py dlc 105 --noini --docs out/pctest/docs_clash --clicks "32:0.47,0.645" --press "19:0x0D,22:0x28,22.6:0x28,23.2:0x28,24:0x0D,28.5:0x0D,40:0x0D"`
+  (Bonus content -> Epilogue -> Load game); real keys: `--combo "60-105:-" --mash "0x20*0.05" --mashall`. 30-60 s of it is the menu.
+* `tools/x360lift.py [--disc] ADDR...` prints 360 functions as pseudo code.
+
+## When the enemy charges (2026-12-23, after the user's report "going too far always triggers a clash")
+* The first version charged from `ClashTick` whenever distance and guard allowed it. The TU does it inside the attack goal (82739E20, PC
+  `DuelGoal_TryAttack` 0x81E7C0): only when the goal runs, did not attack, its cooldown (+0x4f0) is over, the Prince is attackable and out
+  of attack range; then `delay` s, then a roll of `chance` per frame gives the wish; the charge starts when also distance > `dist`, not
+  guarding, free line. Now a detour of that function. King, level 1..4 {dist, delay, chance}: {5,20,.25} {6,8,.25} {6,2.5,.5} {6,2,1}.
+* The goal's update (TU 8273E540, PC 0x824440) returns before the attack while a phase change runs (+0x630): no charge then.
+* **Clash stun:** nothing in the TU keeps the enemy from charging out of it. State 0x19 has only a transition for message 7, its parent accepts
+  message 0 (interaction) with a condition that is always true (826CB640); the may-charge check 826DDF20 (slot 0x1b4) tests guard and running
+  interactions only. So at level 4 the King charges 2.5-3.6 s after the stun began if the Prince is 6 m away by then (see the end for the stun's length).
+* Test letter `n` in REPOP_TEST_CLASH = this charge is left to the normal AI (`wn`: stun, then the normal AI). `out/fsmx.py` lists the
+  transitions of a TU state machine builder (82748170 = enemy).
+
+## Camera, button prompt, slow motion (2026-12-22, `clash.cpp`)
+* **Camera = data.** The camera zones of all 15 DLC arenas share rulebook d24204ce "DLC01_Fight" with the rules "Player Sprint", "Enemy Sprint",
+  "BD Sprint", "HU Sprint". They wait for the game state {0x96 Fight, 0x137 attacker | 0x138 defender, 0x139 start / 0x13a stop / 0x13b sprint}.
+  The same states drive DLC audio rules (DLC_Sprint_Clash_Wind / _Oppression) and effects (SprintAttack_*), so those run now too.
+* **Setting a state:** PC 0x6BBF90 (mgr [F37F28], entity+0xc4, a, b, c) looks each id up in a state tree that ends at 0x136 and gives up on unknown
+  ids. The part behind it, 0x6BADB0 `GameState_Set` (mgr, entity+0xc4, path object), takes any id. Current state: [mgr+0x108][i]+0x50, array
+  pointer at +4; i = 0 Prince, 1 Elika, 2 enemies (0x691540).
+* **Prompt = the quick-time prompt:** `Prompt_Show` 0x65A770 (duel mgr+0xc, 1 = tap / 0 = once, button), `Prompt_Hide` 0x4F27A0 (duel mgr+0x20,
+  success). Pressed flag: [mgr+0x108][0]+0x14. Only when the Prince charges.
+* **Slow motion** (TU 827FD370): only for the Prince, decided once when his sprint begins: r = (distance - 6.25) / 3. r <= 0.3: contact at once
+  (so up to 7.15 m); r < 1 (up to 9.25 m): speed r for (1.5 - 1/30) / r + 1/30 s, ended by contact or stop. From farther away there is none.
+  `SlowMotion_Start` 0x9035F0 (mgr [F38218], speed, fade in, hold, fade out), `SlowMotion_Stop` 0x8D10E0.
+* `pctest.py --burst REGEX` = 24 screenshots at 0.12 s, for things too short for `--shoton`.
+* **Tested** (King, arena 1, by script): Steam and GOG: sprint, prompt, slow motion, contact, quick-time event won, states back to normal. Steam
+  only: letting go (prompt fails, 0x13a, back to normal), the King's charge (own camera, no prompt), slow motion measured: 250 ms of the game in
+  375 ms. Not tested: real key taps with the prompt, the other enemies and arenas, a gamepad.
+* `REPOP_TEST_CLASHMAX=9.5` with a Prince offset of -9 in REPOP_TEST_LEDGE gives a sprint with slow motion; without it the first charge
+  starts at 10.2 m, before the fighters are placed.
+
+## The remaining parts (2026-12-23, `clash.cpp`)
+* **RequestClash (0x48) kinds** (handler 827446DC; row = GoDuelDataAddon + 4 + 0x34 * level): 0 fight start (f2), 1 after a shape-shift (+0x10, not
+  ported with it), 2 guard raised and 4 (chance constant 0: never), 3 the Prince's guard runs out after 15 s (+0x18; PC 0x825E50), 5 attack goal (+0x20),
+  6 distance step returns true (+0x24; PC 0x7D33A0, may repeat every frame as in the TU). Success = wish + delay timer. Chances 3 / 6 by level 1..4:
+  Hunter 0 / 1; BigDefense and King .25 .25 .5 .5 for both; MonsterX .25 .5 .5 .75 for both.
+* **WonClash (0x47):** the enemy wins -> goal reset, new chain, starting with its second attack (82744598).
+* **Stun:** loop [17] at least once, repeated while `stunTime` (params[1]: 0.5 Hunter, King; 1 BigDefense, MonsterX) minus the end action is not over, then end
+  [18]. King 0.96 + 0.46 s. PC state 23 takes the three actions itself (slot 0x12c: a, b, c; it hangs if another action is played into it).
+  Game state {0x96, 0x13c}. The 4.4 s noted at first were the King's native weak state right after it.
+* **While it runs:** collision layer 0x14 pushed, velocity 0 for both fighters; Elika kept out (PC 0x7CC970).
+* **f4:** a part of a complex attack with +0x1c set does not send event 0x34 (weak state) in Ballroom 1 and 2 (PC 0x802DA0). Hook in place, case not seen in a test.
+* **Tested:** King (arena 1 GOG, arenas 1 + 2 Steam, there with Elika), Warrior = BigDefense (area 3, GOG): both sides winning, stun, chain; guard and distance
+  triggers. Every run ended with a normal quit, exit code 0. Not tested: Hunter, MonsterX (never fought on PC, see below), gamepad.
+* Test: letters e and g (guard runs out after 2 s); `REPOP_TEST_SPEED=5`; Warrior: `--docs out/pctest/docs_a3`, `REPOP_TEST_TELEPORT="5:@83fe8004"`.
+
+## Found on the way: shape-shifting is not ported
+All Warrior fights of the Epilogue have flag f1 and a Hunter spawner beside the Warrior's (areas 3, 5, 10). TU goal step 826E5550: after row+4 seconds
+(Hunter 15-25, BigDefense mostly 0) and with the Prince farther than row+8 m, f1 set, enemy free: state 0x1a (8272B280), interaction with states CGST_ShapeShift_* 0x13d..0x142
+(82803488: 827F4388 enter, 827F45F0 leave -> RequestClash 1). In the user's logs only the Warrior was ever fought: he never changes into the Hunter.

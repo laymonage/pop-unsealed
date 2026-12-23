@@ -192,6 +192,7 @@ FUNCS = {
     "Ser_ReadU32Array": 0x40C070, "Ser_Refill": 0x4F08F0, "RegisterLoadedObject": 0x5137B0,
     "ForgeEntryLoader": 0x519EA0, "ForgeEntryHeaderRead": 0x5017B0, "OpenForge": 0x518FF0,
     "MountForge": 0x523E20, "ForgeAutoMount": 0x88C6D0, "LoadWorlds": 0x407150, "AppInit": 0x402380,
+    "DuelBehavior_StanceEnter": 0x7CEDF0, "DuelPack_FindDefence": 0x7DF1B0, "DuelMgr_CreateInteraction": 0x7D5980, "DuelMgr_StartInteraction": 0x7DE130, "DuelMgr_SendEvent": 0x7E8290, "Action_IsDone": 0xA576F0, "Action_Time": 0xA57A80, "Action_Ratio": 0xA57EC0,
     "ParseCmdline": 0x406CB0, "PlatformString": 0x5202A0, "Alloc": 0x4E9D70, "Alloc2": 0x522AC0,
 }
 CALLSITES = {"RegisterClasses_ValidateCall": (0x855477, "RegisterClasses"), "WorldRegionMount_Call": (0x894e1c, "WorldRegionMount"), "LoadWorlds_Call": (0x4026BE, "LoadWorlds")}
@@ -201,7 +202,7 @@ GLOBALS = {
     "g_AutoMountExclusions": 0xE8EC74, "g_ObjHeap": 0xF37420, "g_MemTracker": 0xF95598, "g_ForgeFlag": 0xE46324, "g_MissionMgrPtr": 0xF0E86C,
     "g_MovieHostPtr": 0xF0E820,
     "g_LocMgr": 0xF38280, "g_NameMap": 0xF0E83C, "g_OasisMgr": 0xF3827C,
-    "g_DuelMgrPtr": 0xF38130, "g_PrincePtr": 0xF37F34, "g_ElikaPtr": 0xF37F38, "g_GameClock": 0xF33318, "g_SaveMgrPtr": 0xF0E85C, "g_OnDemandMgrPtr": 0xF0E82C, "g_ShaderMgrPtr": 0xF2F2E8,
+    "g_DuelMgrPtr": 0xF38130, "g_StateMgrPtr": 0xF37F28, "g_TimeMgrPtr": 0xF38218, "g_PrincePtr": 0xF37F34, "g_ElikaPtr": 0xF37F38, "g_GameClock": 0xF33318, "g_SaveMgrPtr": 0xF0E85C, "g_OnDemandMgrPtr": 0xF0E82C, "g_ShaderMgrPtr": 0xF2F2E8,
     "g_InputMgrPtr": 0xF37F30, "g_MenuMgrPtr": 0xF0E808, "g_MenuPagesPtr": 0xF3819C, "g_PauseMgrPtr": 0xF0E860, "g_FrontEndObjectsPtr": 0xF0E868, "g_MagmaListType": 0xDDA658,
 }
 # serializer helpers: filled in after reverse engineering (name -> steam VA)

@@ -7,6 +7,7 @@
 //  * Epilogue start: with /world:DLCWorld on the command line (scimitar.ini [PC] COMMANDLINE), sets the DLC_Root
 //    mission once it has loaded and presses New Game through the front end (no click). See ArmDlcStart.
 #include "dlcworld.h"
+#include "bonus.h"
 #include "diag.h"
 #include "engine.h"
 #include "graphs.h"
@@ -479,6 +480,7 @@ void TryNewGame() {
 typedef void(__thiscall* EnterGameFn)(void* state);
 EnterGameFn g_enterGame;
 void __fastcall EnterGameHook(void* state, void*) {
+  MenuShortcutArm(g_active);
   g_enterGame(state);
   uint8_t* mgr = *(uint8_t**)Sym("g_OnDemandMgrPtr");
   if (!g_active || !mgr) return;
@@ -488,6 +490,7 @@ void __fastcall EnterGameHook(void* state, void*) {
 }
 
 int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
+  MenuShortcutTick();
   GraphAddonsTick();  // also with the base game selected: it takes the rules out again
   if (!g_active) return g_peek(msg, wnd, a, b, c);
   if (g_autoStart) {

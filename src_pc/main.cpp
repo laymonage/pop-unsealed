@@ -5,6 +5,7 @@
 // before static constructors / WinMain. That call does the real init.
 #include "bonus.h"
 #include "classes.h"
+#include "display.h"
 #include "diag.h"
 #include "dlcworld.h"
 #include "loc.h"
@@ -85,6 +86,7 @@ LPSTR MergeIniCommandLine(LPSTR real) {
 LPSTR WINAPI GetCommandLineAHook() {
   WriteMem((uintptr_t)g_cmdSlot, &g_realGetCommandLineA, 4);
   Init();
+  InstallDisplayHooks();
   return MergeIniCommandLine(g_realGetCommandLineA());
 }
 
