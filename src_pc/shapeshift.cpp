@@ -190,7 +190,7 @@ void RemoveOld(uint8_t* m) {
   Go(kGone);
   if (!DuelDropEnemy()) return;
   // Without this the new enemy, still hidden, first plays his entrance where the level lets the first one play it (areas 5 and 10: 3.6 s
-  // for the Hunter, long after the smoke has gone). Not from the TU: there the flag (actor +0x360) seems to stay as the level set it.
+  // for the Hunter, long after the smoke has gone). Our own choice, the TU seems to wait: notes/differences.md.
   a[0x25b] = 0;
   a[0x259] = 0;  // the running fight (0x82D160) sets a new enemy up only then; the TU has a flag of its own, actor +0x35e
 }

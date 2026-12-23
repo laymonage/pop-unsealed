@@ -170,6 +170,7 @@ for both. Before this the Warrior never changed on PC.
   change, the level's value afterwards. **Our own choice:** read statically, the TU has the same wait (82748170, 8271FD18 and 827E3350 match the PC, 82704C08 keeps the flag);
   not seen running. Its rule "ShapeShafter_Stop" ends FX_DLC_ShapeShifter_Loop only at state 0x142, so the smoke was perhaps meant to cover the whole wait.
   After: 0.1-0.2 s in all four areas (GOG), area 10 both ways on GOG and Steam.
+  To be investigated later: `notes/differences.md`.
 * Not ported: 8261C858 (counts the changes; for an achievement?). 82675368 (value 6 when f1 is set) is not music, as first noted here, but the Xbox presence text (0x8001 = X_CONTEXT_PRESENCE).
 * Test: `REPOP_TEST_SHIFT=seconds` changes that often in both directions (negative: only the Warrior; the Hunter keeps to his rules), `REPOP_TEST_SHIFTWALL=1` lets a won wall struggle count.
 
