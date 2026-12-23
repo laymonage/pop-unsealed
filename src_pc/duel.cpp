@@ -8,8 +8,10 @@
 #include "classes.h"
 #include "dlcworld.h"
 #include "engine.h"
+#include "fighters.h"
 #include "log.h"
 #include "patch.h"
+#include "shapeshift.h"
 #include <windows.h>
 #include <tlhelp32.h>
 #include <intrin.h>
@@ -256,9 +258,14 @@ NpcSpawnedFn g_npcSpawned;
 void __fastcall NpcSpawnedHook(uint8_t* mgr, void*, void* ev) {
   int st = *(int*)(mgr + 0x34);
   bool tu = st == 4 && Flag(1, SlotObj(mgr + 0x764));
-  Log("duel: NPC spawned event (state %d%s)", st, tu ? ", EnemySpawnEvent f1" : "");
-  if (tu) *(int*)(mgr + 0x34) = 1;
+  bool shift = st == 0 && ShapeShiftSpawning();  // TU: also while the fight is running, and that state stays
+  Log("duel: NPC spawned event (state %d%s%s)", st, tu ? ", EnemySpawnEvent f1" : "", shift ? ", shape-shift" : "");
+  if (tu || shift) *(int*)(mgr + 0x34) = 1;
   g_npcSpawned(mgr, ev);
+  if (shift && (*(int*)(mgr + 0x34) == 1 || *(int*)(mgr + 0x34) == 3)) {
+    *(int*)(mgr + 0x34) = 0;
+    if (void* npc = SlotObj(mgr + 0x2a0)) ((void(__thiscall*)(void*, void*, int))Sym("DuelMgr_SetSidekickOut"))(mgr, npc, 1);  // waits for the end of the shape-shift
+  }
   if (tu && *(int*)(mgr + 0x34) == 3) *(int*)(mgr + 0x34) = 4;
   LogMgr("after");
 }
@@ -469,7 +476,7 @@ void __fastcall SendEventHook(uint8_t* ev, void*, void* target) {
     Log("test: duel event %d (%g, %d) -> %s, Prince attack %08x stance %d damage type %d", t, *(float*)(ev + 0x18), *(int*)(ev + 0x1c),
         target == SlotObj(m + 0x2a0) ? "enemy" : target == SlotObj(m + 0x40) ? "Prince" : ClassOf(target),
         atk ? *(uint32_t*)(atk + 0x18) : 0, atk ? *(int*)(atk + 0x1c) : 0, atk ? *(int*)(atk + 0x34) : 0);
-    if (t == 40 || t == 48 || t == 52) {
+    if (t == 1 || t == 40 || t == 48 || t == 52) {
       char buf[200] = ""; int n = 0, k = 0;
       Section text = ExeSection(".text");
       auto* sp = (uint32_t*)&target;
@@ -579,10 +586,54 @@ bool DuelEventFlag(int i) {
 }
 void* DuelObjById(uint32_t id) { return ObjById(id); }
 
+// TU 82704C08.
+bool DuelDropEnemy() {
+  uint8_t* m = DuelMgr();
+  auto* arena = m && *(int*)(m + 0x34) == 0 ? (uint8_t*)SlotObj(m + 0x764) : nullptr;
+  auto* sp = arena ? (uint8_t*)NPCSpawnerOf(SlotObj((uint8_t*)((SlotFn)Sym("DuelArena_CurrentSpawner"))(arena))) : nullptr;
+  if (!sp) { Log("duel: no spawner to take the enemy back"); return false; }
+  uint8_t* actor = m + 0x2a0;
+  ((VoidFn)Sym("NPCSpawner_Reset"))(sp);
+  fighters::SetState(actor, 0x98);
+  uint8_t arenaFlags[3];  // set by the arena for this slot (+0x25b = plays his entrance); the TU has a second clear function that keeps them
+  memcpy(arenaFlags, actor + 0x25b, 3);
+  ((VoidFn)Sym("DuelActor_Clear"))(actor);
+  memcpy(actor + 0x25b, arenaFlags, 3);
+  ((VoidFn)Sym("Handle_Clear"))(actor);
+  return true;
+}
+// TU 82731950 and 827033D8: the spawners of the arena take turns (the PC's own DuelArena_SelectSpawner picks one at random).
+void DuelNextEnemy() {
+  uint8_t* m = DuelMgr();
+  auto* arena = m && *(int*)(m + 0x34) == 0 ? (uint8_t*)SlotObj(m + 0x764) : nullptr;
+  if (!arena) return;
+  void** list = *(void***)(arena + 0x18);
+  int n = *(int*)(arena + 0x1c) & 0x3fff, at = 0;
+  for (int i = 0; i < n; i++)
+    if (list[i] == *(void**)(arena + 0x3c)) at = i;
+  for (int i = 1; i <= n; i++) {
+    void* next = HObj(list[(at + i) % n]);
+    if (!next || !NPCSpawnerOf(next)) continue;
+    SetHandle(arena + 0x3c, next);
+    break;
+  }
+  arena[0x51] = 1;
+  arena[0x53] = 0;  // the arena has had its boss; without this DuelMgr_GetArenaEnemy refuses another one
+  void* spEntity = SlotObj(arena + 0x3c);
+  auto* sp = (uint8_t*)NPCSpawnerOf(spEntity);
+  void* npc = sp ? SlotObj(sp + 0x5c) : nullptr;
+  Log("duel: spawner %08x is next (%d in the arena, npc %p)", ObjId(spEntity), n, npc);
+  if (!sp) return;
+  if (npc && ((GetEnemyFn)Sym("DuelMgr_GetArenaEnemy"))(m, arena, m + 0x2a0)) return;
+  if (npc) ((VoidFn)Sym("NPCSpawner_Reset"))(sp);
+  ((VoidFn)Sym("NPCSpawner_RequestSpawn"))(sp);
+}
+
 void DuelTick() {
   TeleportTick();
   GotoElikaTick();
   LedgeTick();
+  ShapeShiftTick();
   ClashTick();
   if (g_duelLog) DuelLogTick();
   if (g_testElikaUp && DuelMgr()) DuelMgr()[0x79e] = 0;  // "sidekick starts knocked down" (event +0x31), read by 0x82CE50
@@ -639,6 +690,7 @@ void InstallDuelHooks() {
   g_listAdd = (ListAddFn)Detour(Sym("SpawnerList_Add"), (void*)&SpawnerListAddHook, 10, nullptr);
   InstallStruggleHooks();
   InstallClashHooks();
+  InstallShapeShiftHooks();
   OverrideDlcVirtual("EnemySpawnEventSeed", 9, (void*)&SpawnSeedFire, nullptr);
   Log("duel hooks: %s %s %s %s %s %s %s", g_arenaEvent ? "ok" : "FAIL", g_genericSpawn ? "ok" : "FAIL",
       g_getEnemy ? "ok" : "FAIL", g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL",

@@ -239,6 +239,15 @@ static const SigDef kSigs[] = {
     { "DuelMgr_BodyRadius", "51 F3 0F 10 05 ?? ?? ?? ?? 56 8B 74 24 0C", 0, 0 },
     { "g_StateMgrPtr", "0D ?? ?? ?? ?? 6A 00 68 95 00 00 00", 1, 1 },
     { "g_TimeMgrPtr", "FF D0 84 C0 75 0B 8B 0D ?? ?? ?? ??", 1, 8 },
+    { "DuelActor_Clear", "33 C0 89 81 40 02 00 00", 0, 0 },
+    { "Handle_Clear", "89 4C 24 1C E8 ?? ?? ?? ?? 8B 4E 54", 3, 4 },
+    { "DuelMgr_FightOver", "83 EC 0C F6 81 84 07 00 00 01", 0, 0 },
+    { "DuelGoal_OnEvent", "83 EC 44 53 56 8B F1 8D 86 F8 07 00 00", 0, -6 },
+    { "Entity_SetTransform", "8B F1 8B 4E 50 85 C9 74 1C", 0, -1 },
+    { "DuelFighter_FaceOpponent", "83 EC 24 53 56 8B F1 80 BE D0 02 00 00 00", 0, -6 },
+    { "DuelGoal_AfterShiftStep", "8B F1 8B 46 14 8B 0D ?? ?? ?? ?? 6A 01 50 E8 ?? ?? ?? ?? 85 C0 74 62", 0, -1 },
+    { "Behavior_GetPart", "55 56 57 8B F9 33 ED 33 F6", 0, 0 },
+    { "DuelMgr_EnemyPace", "83 EC 10 55 8B E9 8B 85 78 08 00 00", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -390,7 +399,6 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // ActionKit_Find                     0xa22a50    0xa22760
 // MagmaMftFile_Serialize             0xac30a0    0xac3270
 // TalkPrompt_Allowed                 0x6ae950    0x6ae2c0
-// MainMenu_Bind                      0x6d93d0    FAILED: no unique signature in both images
 // MainMenu_Activate                  0x6cc200    0x6cb7c0
 // MainState_Enter                    0x6e96d0    0x6e90d0
 // MainState_Update                   0x6e97d0    0x6e91d0
@@ -474,3 +482,12 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // DuelMgr_BodyRadius                 0x7d54d0    0x7d4d10
 // g_StateMgrPtr                      0xf37f28    0xf37f28
 // g_TimeMgrPtr                       0xf38218    0xf38218
+// DuelActor_Clear                    0x7cbe60    0x7cb810
+// Handle_Clear                       0x993a60    0x751810
+// DuelMgr_FightOver                  0x7d5690    0x7d4ed0
+// DuelGoal_OnEvent                   0x8290a0    0x828e10
+// Entity_SetTransform                0xa25a70    0xa25750
+// DuelFighter_FaceOpponent           0x7e0020    0x7dfab0
+// DuelGoal_AfterShiftStep            0x806230    0x805f40
+// Behavior_GetPart                   0x8499d0    0x8497f0
+// DuelMgr_EnemyPace                  0x7cd080    0x7cca50

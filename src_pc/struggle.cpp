@@ -11,6 +11,7 @@
 #include "engine.h"
 #include "log.h"
 #include "patch.h"
+#include "shapeshift.h"
 #include <windows.h>
 #include <intrin.h>
 #include <cstring>
@@ -138,10 +139,27 @@ void __fastcall StartHook(uint8_t* s, void*) {
 }
 typedef void(__thiscall* EndFn)(uint8_t* s, uint32_t playActions);
 EndFn g_end;
+bool g_noEvents;
+bool g_testWall;  // REPOP_TEST_SHIFTWALL: a won wall struggle counts as well
 void __fastcall EndHook(uint8_t* s, void*, uint32_t playActions) {
   LogStruggle("end", s);
   g_seen = false;
+  // The Prince has won at a ledge: the Warrior does not fall but becomes the Hunter (TU 825F9E40, and 82635B30 without the events).
+  if ((playActions & 0xff) && *(void**)(s + 0xc) == *(void**)(s + 0x14) && *(float*)(s + 0x2c) >= 1 && (*(int*)(s + 0x70) == 2 || g_testWall) && ShapeShiftAfterLedge()) {
+    g_noEvents = true;
+    g_end(s, 0);
+    g_noEvents = false;
+    ((void(__thiscall*)(void*))(*(void***)s)[0x34 / 4])(s);
+    s[8] = 1;
+    s[0x6c] = 1;
+    ShapeShiftRequest(true);
+    return;
+  }
   g_end(s, playActions);
+}
+typedef void(__thiscall* SendFn)(void* m, int type, void* entity, float f, int i);
+void __fastcall EndEventHook(void* m, void*, int type, void* entity, float f, int i) {
+  if (!g_noEvents) ((SendFn)Sym("DuelMgr_SendEvent"))(m, type, entity, f, i);
 }
 
 typedef void(__thiscall* PlayFn)(void* player, uint32_t actionId, uint32_t, uint32_t, uint32_t);
@@ -169,6 +187,7 @@ void __fastcall PlayWinnerHook(void* p, void*, uint32_t action, uint32_t a, uint
 bool StruggleSeen(bool reset) { return reset ? g_seen = false : g_seen; }
 
 void InstallStruggleHooks() {
+  g_testWall = GetEnvironmentVariableA("REPOP_TEST_SHIFTWALL", nullptr, 0) != 0;
   InstallActionHooks();
   // The first two Action_Play calls of Struggle_Start: actor +0x10, then actor +0xc.
   uintptr_t start = Sym("Struggle_Start"), play = Sym("Action_Play"), site[2] = {};
@@ -179,6 +198,12 @@ void InstallStruggleHooks() {
     RedirectCall(site[0], (void*)&PlayLoserHook);
     RedirectCall(site[1], (void*)&PlayWinnerHook);
   }
+  // Struggle_End tells both fighters who won.
+  uintptr_t end = Sym("Struggle_End"), send = Sym("DuelMgr_SendEvent");
+  int sends = 0;
+  for (uintptr_t p = end; p < end + 0x200 && sends < 2; p++)
+    if (*(uint8_t*)p == 0xe8 && p + 5 + *(int32_t*)(p + 1) == send) { RedirectCall(p, (void*)&EndEventHook); sends++; }
+  if (sends != 2) Log("struggle: %d events found at the end, not 2", sends);
   g_needsElika = (NeedsElikaFn)Detour(Sym("StruggleData_NeedsElika"), (void*)&NeedsElikaHook, 6, nullptr);
   g_isImmune = (IsImmuneFn)Detour(Sym("DuelPack_IsImmune"), (void*)&IsImmuneHook, 6, nullptr);
   g_init = (InitFn)Detour(Sym("Struggle_Init"), (void*)&InitHook, 5, nullptr);
