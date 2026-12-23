@@ -208,6 +208,8 @@ static const SigDef kSigs[] = {
     { "Action_Ratio", "E8 ?? ?? ?? ?? C3 D9 EE C3 CC CC CC", 3, 0 },
     { "DuelBehavior_StanceEnter", "8B F1 8B 46 74 85 C0 57 74 10", 0, -1 },
     { "DuelPack_FindDefence", "51 33 C0 39 44 24 08 89 04 24", 0, 0 },
+    { "MenuModel_AttachCursor", "56 57 8B F9 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 85 C0", 0, 0 },
+    { "MenuModel_DetachCursor", "8B 49 14 E9 ?? ?? ?? ?? CC CC CC CC", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -412,3 +414,5 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Action_Ratio                       0xa57ec0    0xa57b30
 // DuelBehavior_StanceEnter           0x7cedf0    0x7ce7c0
 // DuelPack_FindDefence               0x7df1b0    0x7dec40
+// MenuModel_AttachCursor             0xabf110    0xabf350
+// MenuModel_DetachCursor             0xabef70    0xabf1e0

@@ -212,6 +212,18 @@ uint8_t __fastcall PageBind(uint8_t* model, void*, void* arg) {
   return r;
 }
 
+// The mouse cursor: the other pages attach it when they open and detach it when they close.
+typedef void(__thiscall* OpenCloseFn)(uint8_t* model, void* arg);
+OpenCloseFn g_pageOpen, g_pageClose;
+void __fastcall PageOpen(uint8_t* model, void*, void* arg) {
+  ((void(__thiscall*)(void*))Sym("MenuModel_AttachCursor"))(model);
+  g_pageOpen(model, arg);
+}
+void __fastcall PageClose(uint8_t* model, void*, void* arg) {
+  ((void(__thiscall*)(void*))Sym("MenuModel_DetachCursor"))(model);
+  g_pageClose(model, arg);
+}
+
 // The pop-up is the game's own, and so is its input: Space and Enter take the line that has the focus, a click takes that line, Esc
 // (button B) takes the second line. As in the title update (0x826BBD88) there are three versions of it:
 //   an Epilogue save exists:           "Select between ..."   A New game, X Load game
@@ -399,7 +411,12 @@ bool PatchPage() {
   auto vt = *(uintptr_t*)(make + 0x1f);
   void* bind = (void*)&PageBind;
   void* press = (void*)&PagePress;
+  void *open = (void*)&PageOpen, *close = (void*)&PageClose;
   WriteMem(vt + 0x60, &bind, 4);
+  g_pageOpen = *(OpenCloseFn*)(vt + 0x24);
+  g_pageClose = *(OpenCloseFn*)(vt + 0x28);
+  WriteMem(vt + 0x24, &open, 4);
+  WriteMem(vt + 0x28, &close, 4);
   WriteMem(vt + 0x3c, &press, 4);
   return ok = true;
 }

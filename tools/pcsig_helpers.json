@@ -135,5 +135,7 @@
   "PreGame_PauseWorld": "0x6DF4C0",
   "MissionUpdate_Enable": "0x840400",
   "PauseMgr_End": "0xA8E6E0",
-  "FrontEndObjects_Load": "0x9BA100"
+  "FrontEndObjects_Load": "0x9BA100",
+  "MenuModel_AttachCursor": "0xABF110",
+  "MenuModel_DetachCursor": "0xABEF70"
 }
