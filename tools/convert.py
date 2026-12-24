@@ -64,8 +64,8 @@ import nestmap
 import datafile
 import forge
 import objindex
-from convert_handlers import (BLOB, ENTITY, HANDLERS, MESH, U16_BLOB_OBJECTS, convert_blobs, convert_env_object,
-                              grass_instances, split_compiled_meshes, swap16_blob_runs, swap_runs)
+from convert_handlers import (BLOB, ENTITY, HANDLERS, convert_blobs, convert_env_object,
+                              grass_instances, convert_split_blobs, swap_runs)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DLC_DIR = os.path.join(ROOT, "assets", "epilogue")
@@ -250,12 +250,9 @@ class Converter:
                 out = swap_runs(body, m)
                 if BLOB in m[::2]:
                     left = convert_blobs(self, cid, body, out, m)
-                    if oid in U16_BLOB_OBJECTS:
-                        left -= swap16_blob_runs(body, out, m)
-                        self.stats["blob_u16_objects"] += 1
-                    elif left >= 4096 and cid == MESH and (n := split_compiled_meshes(body, out, m)):  # only the goo; small leftovers are junk
-                        left = max(0, left - n)
-                        self.stats["blob_split_compiled_mesh"] += 1
+                    if left and (n := convert_split_blobs(body, out, m)):
+                        left -= n
+                        self.stats["blob_split_objects"] += 1
                     if left:
                         self.left[cid]["blob"] += left
             for i in range(0, len(m), 2):

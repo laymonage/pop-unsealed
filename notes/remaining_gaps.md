@@ -194,7 +194,7 @@ claim was read a second time in the code or data. Sections 1-9 above are the fir
 | D | ~~King's weak state per level~~ | **Done** (`duelevents.cpp`) | - |
 | E | ~~Hunter does not back off when his shape-shift is due~~ | **Done** (`shapeshift.cpp`) | - |
 | F | Epilogue's own voice lines 3 dB too quiet | new lines quieter than reused ones | levels checked; field = volume is inferred |
-| G | Data left big-endian in 6 objects | wrong pieces or colours: King's body, two debris meshes, sword, Hammam goo, footprints | bytes checked for 4 objects |
+| G | ~~Data left big-endian in 6 objects~~ | **Done** (`convert_handlers.py`) | - |
 | H | Scripted lines do not count as "someone is talking" | lines may overlap | checked |
 | I | Loading picture and title | Into The Storm picture on New game, area name on Load | not checked twice |
 | J | Prince's guard variants of the charge stop; Elika's 6 shape-shift reaction pairs | cosmetic | low |
@@ -248,6 +248,10 @@ Sound header +0x3c (16.16, looks like dB) is 3 higher on PC in 1,223 of 1,398 ba
   `split_compiled_meshes` only from 4096 left bytes on; the small rest is not all junk.
 * CompiledMeshInstance: OB6_GOO 2c524a8b (`U16_BLOB_OBJECTS` is the wrong rule, it must be a 32-bit swap), Prince_Sword 1e6bc1cd and footprints 8b6e32d0 (these two not checked twice).
   The user found the goo right on screen, so this may hardly show.
+
+**Done 2026-12-24 (`convert_split_blobs`).** All Mesh and CompiledMeshInstance blobs go through one rule now, whatever their size; `U16_BLOB_OBJECTS` is gone. The draw groups of
+9debeab8 and 53ba40e1 equal their PC twins. The King's body has no PC twin with the same mesh, so its groups are only plausible (base vertex 2453). The Epilogue loads and runs
+with the new data (Chimney, area 3); the six objects were not compared on screen.
 
 ## H. Dialogue category
 PlayVocalizationExecution2 +0x88 = 1 queues the line in category 4 (TU 825FE950). 8280E6C0 never lists category 0, which PC uses. 10 executions; 9 of 22 IsConvPlayingCondition count category 4.

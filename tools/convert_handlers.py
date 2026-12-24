@@ -299,47 +299,34 @@ def grass_instances(conv, body, out: bytearray, m) -> bytearray:
     return out
 
 
-# ---------------------------------------------------------------- goo
+# ---------------------------------------------------------------- blobs split by the map
 
-# The Hammam's rising goo (copies of the base game's OB6_NaturalBowl_LU objects: same ids and layout, other contents) was
-# traced as thousands of small reads, so its data was left big-endian and the goo rendered as a black square.
-# Mesh: one CompiledMesh fills the body, but the map splits it, so convert_blobs never sees it; split_compiled_meshes
-# applies compiled_mesh to it. Checked on the base copy: 181,796 -> 36 differing bytes, all in the trailer, which differs
-# in most converted meshes.
-# Entity: the leftover runs hold 16-bit data, often starting at odd offsets: every 16-bit word at an even offset that
-# touches one is swapped, and so are 4-byte runs read as u32 between two of them. Base copy: 19,578 -> 16 differing bytes
-# (a 64-bit field and a hash). The rule does not fit the other leftover blobs, so it is limited to this object.
-U16_BLOB_OBJECTS = {0x2C524A8B: "OB6_GOO_ChallengeGooRising (Entity)"}
+# Some embedded CompiledMesh / CompiledMeshInstance objects were traced as many small reads, so the map splits them and
+# convert_blobs does not see them; the parts marked as blobs stayed big-endian. Known cases:
+#   * the Hammam's rising goo (OB6_GOO_ChallengeGooRising, Mesh and Entity): nearly everything; the Mesh was a black square.
+#   * the last draw groups of a mesh: ACT_King_Cor_body 787b4189, GFX_Ground_Rock_Explosion 9debeab8, GFX_TreeExplosion
+#     53ba40e1. In about 85 other meshes only an uninitialised word of the last groups is affected.
+#   * the vertex colours of Prince_Sword 1e6bc1cd and of the footprints 8b6e32d0 (Entity).
+# Checked against the PC base game's copies: all draw groups of the two debris meshes are the same; the sword differs in one byte
+# per vertex colour (ff / fe) instead of four; the goo's Mesh in 36 bytes instead of 181,796.
 MESH = 0x415D9568
 
 
-def swap16_blob_runs(body, out: bytearray, m) -> int:
-    """Applies the Entity rule above in place; returns the number of blob bytes it covered."""
-    r = list(runs(m))
+def convert_split_blobs(body, out: bytearray, m) -> int:
+    """Converts these objects in place; returns the number of blob bytes covered."""
+    blobs = [(p, n) for p, w, k, n in runs(m) if w == BLOB]
     done = 0
-    for i, (p, w, k, n) in enumerate(r):
-        island = (w == 4 and n == 4 and 0 < i < len(r) - 1 and r[i - 1][1] == BLOB and r[i + 1][1] == BLOB)
-        if (w != BLOB or blob_handled(body, p, n)) and not island:
-            continue
-        for q in range(p & ~1, min((p + n + 1) & ~1, len(body) & ~1)):
-            out[q] = body[q ^ 1]
-        done += n if w == BLOB else 0
+    for tag, fn in BLOB_HANDLERS.items():
+        p = -1
+        while (p := body.find(struct.pack(">I", tag), p + 1)) >= 0:
+            if p + 8 > len(body) or p + 8 + (n := be32(body, p + 4)) > len(body):
+                continue
+            q = p + 8
+            parts = [(s, k) for s, k in blobs if q <= s and s + k <= q + n and not blob_handled(body, s, k)]
+            if parts:
+                out[q:q + n] = fn(body[q:q + n])
+                done += sum(k for _, k in parts)
     return done
-
-
-def split_compiled_meshes(body, out: bytearray, m) -> int:
-    """Mesh: converts an embedded CompiledMesh whose map is split into many runs (see above); returns its size, 0 if none."""
-    blobs = {(p, n) for p, w, k, n in runs(m) if w == BLOB}
-    for p in range(0, len(body) - 8, 4):
-        if be32(body, p) != 0xFC9E1595:
-            continue
-        n = be32(body, p + 4)
-        q = p + 8
-        if q + n > len(body) or (q, n) in blobs or not any(q <= s < q + n for s, _ in blobs):  # (q, n): convert_blobs did it
-            continue
-        out[q:q + n] = compiled_mesh(body[q:q + n])
-        return n
-    return 0
 
 
 # ---------------------------------------------------------------- baked geometry blob (EnvironmentMesh, ...)
