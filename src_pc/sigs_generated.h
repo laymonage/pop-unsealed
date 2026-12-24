@@ -251,6 +251,9 @@ static const SigDef kSigs[] = {
     { "FxInstance_Finished", "83 EC 0C 53 57 8B F9 33 DB", 0, 0 },
     { "GameplaySettings_Difficulty", "56 8B F1 E8 ?? ?? ?? ?? 8B 80 80 08 00 00", 0, 0 },
     { "GraphRule_SetEnabled", "8A 44 24 04 C0 E0 04 56", 0, 0 },
+    { "CreditsPage_Fill", "53 8B 5C 24 28 85 DB 56 8B F1", 0, -3 },
+    { "CreditsPage_NextPhase", "56 8B F1 8B 86 98 00 00 00 83 C0 01", 0, 0 },
+    { "CreditsPage_Flip", "8A 81 D4 00 00 00 3C FF", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -497,3 +500,6 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // FxInstance_Finished                0x977ed0    0x977c60
 // GameplaySettings_Difficulty        0x6c06f0    0x6bfd30
 // GraphRule_SetEnabled               0x9642d0    0x964310
+// CreditsPage_Fill                   0x6e6630    0x6e6030
+// CreditsPage_NextPhase              0x6f2030    0x6f1aa0
+// CreditsPage_Flip                   0x6f0340    0x6efce0

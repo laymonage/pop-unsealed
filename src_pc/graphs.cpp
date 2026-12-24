@@ -83,8 +83,8 @@ PArray* Variables(uint8_t* graph) { return (PArray*)(graph + 0x54); }  // IGraph
 // The addon and its rulebook are only referenced from opaque blobs, so nothing keeps them alive after the DLCWorld entry
 // has loaded. The title update's DLCWorldComponent holds the addon, which holds its rulebook; we hold both, and must do so
 // before the entry loads (the message pump does not run during the first load, so Tick would be too late).
-// Also what other files read: DLCGameplaySettingsAddon (settings.cpp).
-constexpr uint32_t kOthers[] = {0xdec10069};
+// Also what other files read: DLCGameplaySettingsAddon (settings.cpp), DLCCreditsAddon and its credits (credits.cpp).
+constexpr uint32_t kOthers[] = {0xdec10069, 0xe77f4b5e, 0xeaeb1861, 0xe77f4b64, 0xeaeb186f, 0x0d21c001};
 void* g_others[sizeof kOthers / sizeof kOthers[0]];
 void Hold() {
   for (int i = 0; uint32_t id : kOthers) g_others[i++] = HandleById(id);

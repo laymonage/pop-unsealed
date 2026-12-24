@@ -176,5 +176,8 @@
   "DuelMgr_EnemyPace": "0x7CD080",
   "FxInstance_Finished": "0x977ED0",
   "GameplaySettings_Difficulty": "0x6C06F0",
-  "GraphRule_SetEnabled": "0x9642D0"
+  "GraphRule_SetEnabled": "0x9642D0",
+  "CreditsPage_Fill": "0x6E6630",
+  "CreditsPage_NextPhase": "0x6F2030",
+  "CreditsPage_Flip": "0x6F0340"
 }

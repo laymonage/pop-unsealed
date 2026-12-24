@@ -5,6 +5,7 @@
 // before static constructors / WinMain. That call does the real init.
 #include "bonus.h"
 #include "classes.h"
+#include "credits.h"
 #include "display.h"
 #include "diag.h"
 #include "dlcworld.h"
@@ -53,6 +54,7 @@ void Init() {
   InstallEnergizeHooks();
   InstallEffectHooks();
   InstallSettingsHooks();
+  InstallCreditsHook();
   InstallGraphHooks();
   InstallShaderHooks();
   InstallBonusMenu();
