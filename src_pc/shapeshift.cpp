@@ -281,8 +281,17 @@ typedef void(__thiscall* EventFn)(uint8_t* goal, uint8_t* ev);
 EventFn g_onEvent;
 void __fastcall EventHook(uint8_t* goal, void*, uint8_t* ev) {
   int type = *(int*)(ev + 0x14);
-  g_onEvent(goal, ev);
   uint8_t* m = DuelMgr();
+  if (type == 0xd && m && EpilogueActive() && *(uint8_t**)(goal + 0x7d8) != goal + 0x7f8) {  // OpponentHurtBeg, TU 827432C4: only the prompt goes, the enemy keeps his attack chain
+    auto* chain = *(uint8_t**)(goal + 0x3c);
+    int kind = chain ? *(int*)(chain + 8) : 0;
+    if (goal[0x774] && (kind == 8 || kind == 9)) {
+      ((void(__thiscall*)(void*, int))Sym("Prompt_Hide"))(m + 0x20, 0);
+      goal[0x774] = 0;
+    }
+    return;
+  }
+  g_onEvent(goal, ev);
   if (type != 27 || !ShiftArena(m) || !TheEnemy(m, goal)) return;
   const Form* f = FormOf(m);
   if (!f || f->subType == kWarrior || g.obj) return;
