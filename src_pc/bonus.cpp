@@ -519,6 +519,22 @@ void* __fastcall PictureHook(uint8_t* model, void*, const char** code) {
   return FindMapSpec(*(void**)(model + 0x10), "PreviewGeneric_MapSpec");
 }
 
+// Loading screen (TU 826775F8, 8265F710): with the Epilogue selected the title is the content's name and the picture PreviewGeneric, for a new game and
+// for a save. PC takes both from the save's area code (0x6E7990, 0x6E80F0), and without one the title and picture of "Into The Storm".
+// Page: +0x10 package, +0x54 title, +0x58 picture (its MapSpec at +0x18), +0x149 travelling: the picture is that of the place.
+typedef void(__thiscall* LoadingFn)(uint8_t* page);
+LoadingFn g_loadingSetup;
+void __fastcall LoadingSetupHook(uint8_t* page, void*) {
+  g_loadingSetup(page);
+  if (!EpilogueActive()) return;
+  static const uint32_t kTitle[2] = {0xbaef29d8, 0x7985954b};  // "Into The Storm": loc.cpp answers it with "Epilogue"
+  if (void* title = *(void**)(page + 0x54)) (*(void(__thiscall***)(void*, const uint32_t*))title)[0x9c / 4](title, kTitle);
+  auto* picture = *(uint8_t**)(page + 0x58);
+  void* spec = picture && !page[0x149] ? FindMapSpec(*(void**)(page + 0x10), "PreviewGeneric_MapSpec") : nullptr;
+  if (spec) *(void**)(picture + 0x18) = spec;
+  Log("loading screen: Epilogue's title, picture %s", spec ? "PreviewGeneric" : "left alone");
+}
+
 // The game lists the folder at startup and after changes it makes itself. Runs on the save thread; +0x68 is its state (0 idle).
 typedef void(__thiscall* ListFn)(uint8_t* device);
 ListFn g_listSaves;
@@ -725,6 +741,9 @@ void InstallBonusMenu() {
   if (!g_mainEnter || !g_mainUpdate || !g_mainExit || !g_extrasEnter || !g_extrasUpdate) { Log("bonus: state hooks FAILED, no menu entry"); return; }
   HookMenuInput();
   static const uint8_t kPicture[] = {0x83, 0xEC, 0x3C, 0x83, 0x79, 0x74, 0x00};  // sub esp, 3Ch; cmp dword ptr [ecx+74h], 0
+  static const uint8_t kLoading[] = {0x83, 0xEC, 0x08, 0x53, 0x56, 0x57, 0x8B, 0xF1};  // sub esp, 8; push ebx; push esi; push edi; mov esi, ecx
+  g_loadingSetup = (LoadingFn)Detour(Sym("LoadingScreen_Setup"), (void*)&LoadingSetupHook, sizeof kLoading, kLoading);
+  if (!g_loadingSetup) Log("loading screen: hook FAILED");
   g_picture = (PictureFn)Detour(Sym("LoadPage_Picture"), (void*)&PictureHook, sizeof kPicture, kPicture);
   if (!g_picture) Log("bonus: save pictures NOT hooked");
   static const uint8_t kList[] = {0xB8, 0xBC, 0x26, 0x00, 0x00};  // mov eax, 26BCh (stack size)

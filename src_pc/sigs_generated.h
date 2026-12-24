@@ -267,6 +267,7 @@ static const SigDef kSigs[] = {
     { "Path_Length", "E8 ?? ?? ?? ?? D9 54 24 3C 0F 57 D2", 3, 0 },
     { "LineQueue_Add", "53 55 56 8B F1 8D 9E 0C 01 00 00", 0, -3 },
     { "g_DialogueMgrPtr", "50 51 8B 0D ?? ?? ?? ?? 8D 54 24 18", 1, 4 },
+    { "LoadingScreen_Setup", "83 EC 08 53 56 57 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -529,3 +530,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Path_Length                        0x914350    0x914830
 // LineQueue_Add                      0x7c62e0    0x7c5c30
 // g_DialogueMgrPtr                   0xf37f70    0xf37f70
+// LoadingScreen_Setup                0x6ed7b0    0x6ed140

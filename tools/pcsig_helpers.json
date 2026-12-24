@@ -190,5 +190,6 @@
   "ProgMod_Wrap": "0x8E9600",
   "ProgMod_Path": "0x8C4A40",
   "Path_Length": "0x914350",
-  "LineQueue_Add": "0x7C62E0"
+  "LineQueue_Add": "0x7C62E0",
+  "LoadingScreen_Setup": "0x6ED7B0"
 }

@@ -196,7 +196,7 @@ claim was read a second time in the code or data. Sections 1-9 above are the fir
 | F | ~~Epilogue's own voice lines 3 dB too quiet~~ | **Done** (`audio.py`) | - |
 | G | ~~Data left big-endian in 6 objects~~ | **Done** (`convert_handlers.py`) | - |
 | H | ~~Scripted lines do not count as "someone is talking"~~ | **Done** (`graphs.cpp`) | - |
-| I | Loading picture and title | Into The Storm picture on New game, area name on Load | not checked twice |
+| I | ~~Loading picture and title~~ | **Done** (`bonus.cpp`) | - |
 | J | Prince's guard variants of the charge stop; Elika's 6 shape-shift reaction pairs | cosmetic | low |
 
 ## A. Trap motion (ProgressionModifier 6350f02c)
@@ -265,6 +265,9 @@ port now puts the line into the queue itself, as the TU does, in category 4. The
 
 ## I. Loading screen
 TU 826775F8 / 8265F710 with DLC content: PreviewGeneric_MapSpec, title = the content's name. PC 0x6E80F0 gives PreviewIntoStorm_MapSpec without a code.
+
+**Done 2026-12-24 (`bonus.cpp`, `LoadingSetupHook`).** Confirmed in the code: with the Epilogue selected the TU shows PreviewGeneric and the content's name for a new game and for a save. The title
+for a new game was already right (`loc.cpp`).
 
 ## J. Low
 ChargeAction DuelActions 4-7, 10, 11 and floats +712 (827FCE98, 827EDDB0, 827EDCB8). AnimPairs of b6d04080 into AnimSet 3c3c22e3 (826C0780): the DLC forge's copy
