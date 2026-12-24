@@ -5,6 +5,7 @@
 // - Elika comes on foot more often (82732C90).
 // - The enemy's state is not reset by its timer while an interaction runs (826FE710, PC 0x7EFA90).
 // - The enemy may attack a Prince who is hurt (826CDEE0, PC 0x7C89E0).
+// - The King's weak state goes by the difficulty (826FF930, PC 0x7F0B90).
 #include "duelevents.h"
 #include "dlcworld.h"
 #include "engine.h"
@@ -127,6 +128,32 @@ uint32_t __fastcall AttackableHook(uint8_t* m, void*) {
   return 1;
 }
 
+// The King's weak state. PC takes it from the list in the goal's data (+0x64, count +0x68), which has one entry: damage x100. The TU takes the list
+// of the difficulty from his DLCBehaviorAddon (b6d04083, GoDuelDataAddon +4 + 0x34 * level + 0x28); no other enemy of the Epilogue has an entry.
+struct WeakState { void* vtable; int type; float seconds, damage, struggle; uint8_t flags[4]; };
+bool IsKing(const uint8_t* e) { int t = *(const int*)(e + 0xc4 + 8); return t == 0xd || t == 0x12; }  // as in clash.cpp
+WeakState g_kingWeak[] = {{0, 1, 3, 100, 1}, {0, 1, 3, 175, .4f}, {0, 1, 3, 90, .75f}, {0, 1, 3, 45, 1}, {0, 0, 0, 0, 1}};
+typedef void(__thiscall* WeakFn)(uint8_t* goal, int type);
+WeakFn g_weak;
+void __fastcall WeakHook(uint8_t* goal, void*, int type) {
+  uint8_t* m = DuelMgr();
+  auto* e = *(uint8_t**)(goal + 0x14);
+  int level = m ? *(int*)(m + 0x880) : -1;
+  if (!EpilogueActive() || !e || !IsKing(e) || level < 0 || level > 4) return g_weak(goal, type);
+  auto* data = *(uint8_t**)(goal + 0x18);
+  auto*& list = *(WeakState***)(data + 0x64);
+  auto& count = *(uint32_t*)(data + 0x68);
+  auto* oldList = list;
+  uint32_t oldCount = count;
+  WeakState* one = &g_kingWeak[level];
+  list = &one;
+  count = (oldCount & ~0x3fffu) | 1;
+  g_weak(goal, type);
+  list = oldList;
+  count = oldCount;
+  Log("duel: the King is weak (type %d, level %d): damage x%g, struggle x%g", type, level, *(float*)(goal + 0x75c), *(float*)(goal + 0x760));
+}
+
 // Elika is needed next to the Prince (0x8173A0, TU 82732C90). PC teleports her when she is more than 5 m away at another height, more than 8 m away,
 // or something is between them. The TU leaves her alone when the 8 m are the only reason, so she comes on foot.
 uint8_t g_blocked;
@@ -183,6 +210,8 @@ bool InstallDuelEventHooks() {
   g_step = (StepFn)Detour(Sym("DuelGoal_Update"), (void*)&StepHook, sizeof kStep, kStep);
   static const uint8_t kAttackable[] = {0x56, 0x8B, 0xF1, 0x83, 0x7E, 0x34, 0x00};  // push esi; mov esi, ecx; cmp [esi+0x34], 0
   g_attackable = (AttackableFn)Detour(Sym("DuelMgr_PrinceAttackable"), (void*)&AttackableHook, sizeof kAttackable, kAttackable);
-  Log("duel event hooks: %s %s %s %s %s", InstallElikaHook() ? "ok" : "FAIL", g_attackable ? "ok" : "FAIL", g_onEvent ? "ok" : "FAIL", g_hurt ? "ok" : "FAIL", g_step ? "ok" : "FAIL");
+  static const uint8_t kWeak[] = {0x56, 0x8B, 0x71, 0x18, 0x33, 0xD2};  // push esi; mov esi, [ecx+0x18]; xor edx, edx
+  g_weak = (WeakFn)Detour(Sym("DuelGoal_EnterWeakState"), (void*)&WeakHook, sizeof kWeak, kWeak);
+  Log("duel event hooks: %s %s %s %s %s %s", g_weak ? "ok" : "FAIL", InstallElikaHook() ? "ok" : "FAIL", g_attackable ? "ok" : "FAIL", g_onEvent ? "ok" : "FAIL", g_hurt ? "ok" : "FAIL", g_step ? "ok" : "FAIL");
   return g_onEvent != nullptr;
 }

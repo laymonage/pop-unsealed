@@ -191,7 +191,7 @@ claim was read a second time in the code or data. Sections 1-9 above are the fir
 | A | Chimney traps move without easing | 45 looping corruption traps at constant speed; groups may drift out of step | checked |
 | B | ~~Enemies wait while the Prince is hurt~~ | **Done** (`duelevents.cpp`) | - |
 | C | ~~Six more values of DLCGameplaySettingsAddon~~ | **Done** (`settings.cpp`) | - |
-| D | King's weak state per level | damage x100 at every level instead of x175 / x90 / x45 / x1 | reader checked |
+| D | ~~King's weak state per level~~ | **Done** (`duelevents.cpp`) | - |
 | E | Hunter does not back off when his shape-shift is due | he changes late or seldom | reader checked |
 | F | Epilogue's own voice lines 3 dB too quiet | new lines quieter than reused ones | levels checked; field = volume is inferred |
 | G | Data left big-endian in 6 objects | wrong pieces or colours: King's body, two debris meshes, sword, Hammam goo, footprints | bytes checked for 4 objects |
@@ -226,6 +226,9 @@ switches to the main game. Seen in the log (GOG): all six change as in the table
 ## D. King's WeakStateData
 Reader: TU 826FF930 (disc 826CFF20, PC 0x7F0B90): list = goal data +0x60 + 0x34 * level + 0x2c, instead of the native +0x64. Level 4 has no entry (factor 1).
 Struggle factor .4 / .75 / 1 at levels 1-3. Arena 1's flag f5 blocks the weak state; it was never seen in a log.
+
+**Done 2026-12-24 (`duelevents.cpp`, `WeakHook`).** Tested by calling the function by hand in the King fight (GOG): level 0-4 give damage x100 / x175 / x90 / x45 / x1,
+struggle x1 / .4 / .75 / 1 / 1. It was still not seen to start by itself. In the game the King has subtype 0x12, not 0xd.
 
 ## E. Hunter's distance
 TU 826F1D68 (disc 826C24C0, PC 0x7E3D20): with goal data +0x60, manager +0xba4 and the timer +0x798 run out, "mode 2" distance (15 m at levels 1-3) whatever the attitude.
