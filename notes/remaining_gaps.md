@@ -193,7 +193,7 @@ claim was read a second time in the code or data. Sections 1-9 above are the fir
 | C | ~~Six more values of DLCGameplaySettingsAddon~~ | **Done** (`settings.cpp`) | - |
 | D | ~~King's weak state per level~~ | **Done** (`duelevents.cpp`) | - |
 | E | ~~Hunter does not back off when his shape-shift is due~~ | **Done** (`shapeshift.cpp`) | - |
-| F | Epilogue's own voice lines 3 dB too quiet | new lines quieter than reused ones | levels checked; field = volume is inferred |
+| F | ~~Epilogue's own voice lines 3 dB too quiet~~ | **Done** (`audio.py`) | - |
 | G | ~~Data left big-endian in 6 objects~~ | **Done** (`convert_handlers.py`) | - |
 | H | Scripted lines do not count as "someone is talking" | lines may overlap | checked |
 | I | Loading picture and title | Into The Storm picture on New game, area name on Load | not checked twice |
@@ -242,6 +242,10 @@ due, the attitude's distance otherwise. In play the game asks for the distance o
 ## F. Voice level
 Sound header +0x3c (16.16, looks like dB) is 3 higher on PC in 1,223 of 1,398 base voice lines per language; the recordings are equally loud (median difference
 < 0.1 dB, 80 sounds decoded). 738 sounds that only the DLC has keep the 360 value. Not known: the rule for which sounds PC raised.
+
+**Done 2026-12-24 (`audio.py`, `pc_level_raise`).** The differences in all 38,784 sounds that both versions have are whole dB (3, 6, 1, 2), so the field is a level. No header field says
+which sounds PC raised, but the groups do: voice with +0x98 = 0 has +3 in 5,620 of 5,678 (99 %), and 632 of the 666 new voice lines are of that kind. The rule raises 3,292
+headers (all languages). Left alone because the base game is mixed there: 14 new voice lines with +0x98 = 7, and most new effects.
 
 ## G. Unswapped data
 * Mesh: ACT_King_Cor_body 787b4189, GFX_Ground_Rock_Explosion 9debeab8, GFX_TreeExplosion 53ba40e1: draw groups in the tail. `convert.py` runs

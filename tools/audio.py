@@ -131,6 +131,21 @@ def bao_head_to_pc(h: bytes) -> bytes:
     return h[:3] + bytes([PC_VERSION]) + swap32(h[4:8]) + h[8:24] + swap32(h[24:40])
 
 
+def pc_level_raise(h: bytes, lang: int) -> int:
+    """dB that the PC version adds to the level (+0x3c, 16.16 dB) of a 360 sound header.
+
+    PC plays a part of its sounds louder than the 360; the headers do not say which.  The rule comes from the 38,784 sounds that both
+    versions of the base game have, for the kinds of sound the DLC adds (per language): voice with +0x98 = 0: +3 in 5,620 of 5,678;
+    voice with +0x98 = 7 at -7 dB: 52 of 52; other sounds with +0x98 = 0 at -9 dB: 1,155 of 1,165; containers of subtype 4 at -3 dB:
+    387 of 388; subtype 5: 171 of 178.  The other groups of new sounds are mostly equal on both, or too mixed to tell: left alone."""
+    kind, group, level = be32(h, 0x2C), be32(h, 0x98), struct.unpack_from(">i", h, 0x3C)[0] / 65536
+    if kind == 1:
+        up = (group == 0 and (lang != 0 or level == -9)) or (group == 7 and lang != 0 and level == -7)
+    else:
+        up = lang == 0 and (kind == 5 or (kind == 4 and level == -3))
+    return 3 if up else 0
+
+
 def normalized(body: bytes) -> bytes:
     """Body with every embedded BAO's version byte and GUID blanked (for
     matching DLC copies against base-game objects)."""
@@ -526,6 +541,11 @@ class Sounds:
                     pc_baos[roid, rk] = rbao
                 if stream:
                     self.stream_override[stream[0]] = stream[1]
+        for (oid, k), pc in pc_baos.items():
+            lang, bao = parsed[oid][2][k]
+            if bao and bao[0x20] == 0x20 and (up := pc_level_raise(bao, lang)):
+                pc_baos[oid, k] = pc[:0x3C] + struct.pack("<i", struct.unpack_from("<i", pc, 0x3C)[0] + (up << 16)) + pc[0x40:]
+                self.conv.stats["soundbao_level_raised"] += 1
         # assemble every object whose BAOs were all converted
         for oid, (head, loc, entries) in parsed.items():
             if all((oid, k) in pc_baos for k in range(len(entries))):
