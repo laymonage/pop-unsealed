@@ -189,5 +189,6 @@
   "ProgMod_Compute": "0x8F8380",
   "ProgMod_Wrap": "0x8E9600",
   "ProgMod_Path": "0x8C4A40",
-  "Path_Length": "0x914350"
+  "Path_Length": "0x914350",
+  "LineQueue_Add": "0x7C62E0"
 }

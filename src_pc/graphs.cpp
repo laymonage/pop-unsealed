@@ -230,9 +230,28 @@ void __fastcall RuleStop(uint8_t* exec, void*) {
   Log("graphs: rule %08x: %s again", ObjId(rule), on ? "on" : "off");
 }
 
+// PlayVocalizationExecution2: a scripted line (its event is at +0x58). PC's parent class sends the event, whose listener (0x7C6100) files the line under
+// category 5. The TU puts it into the line queue itself (825FE950 -> 82822398), in category 4 with the flag (+0x88, here the byte left in the object's
+// blob) and 0 without. "Is someone talking" (8280E6C0, PC 0x7B5FB0) can leave out each of the categories 1-5 and never sees 0.
+typedef void(__thiscall* QueueLineFn)(void* mgr, void* speaker, float priority, void* object, uint32_t line, uint32_t type, int, int category, int, int, int);
+void __fastcall LineStart(uint8_t* exec, void*) {
+  uint32_t len;
+  const uint8_t* flag = DlcOpaqueBlob(exec, &len);
+  void* mgr = *(void**)Sym("g_DialogueMgrPtr");
+  if (!mgr) return;
+  void* speaker = *(void**)(exec + 0x74);
+  if (speaker) speaker = (*(void*(__thiscall***)(void*))speaker)[12](speaker);  // its entity
+  uint32_t line = *(uint32_t*)(exec + 0x6c);
+  int category = flag && len == 1 && *flag ? 4 : 0;
+  static int n;
+  if (n++ < 100) Log("graphs: scripted line %08x, speaker %08x, category %d", line, ObjId(speaker), category);
+  ((QueueLineFn)Sym("LineQueue_Add"))(mgr, speaker, *(float*)(exec + 0x7c), nullptr, line, *(uint32_t*)(exec + 0x68), 0, category, 0, -1, 6);
+}
+
 }  // namespace
 
 void InstallGraphHooks() {
+  OverrideDlcVirtual("PlayVocalizationExecution2", 13, (void*)&LineStart, nullptr);
   OverrideDlcVirtual("EnableGraphRuleExecution2", 13, (void*)&RuleStart, (void**)&g_ruleStart);
   OverrideDlcVirtual("EnableGraphRuleExecution2", 14, (void*)&RuleStop, (void**)&g_ruleStop);
 }

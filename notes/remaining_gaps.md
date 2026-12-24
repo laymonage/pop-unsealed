@@ -195,7 +195,7 @@ claim was read a second time in the code or data. Sections 1-9 above are the fir
 | E | ~~Hunter does not back off when his shape-shift is due~~ | **Done** (`shapeshift.cpp`) | - |
 | F | ~~Epilogue's own voice lines 3 dB too quiet~~ | **Done** (`audio.py`) | - |
 | G | ~~Data left big-endian in 6 objects~~ | **Done** (`convert_handlers.py`) | - |
-| H | Scripted lines do not count as "someone is talking" | lines may overlap | checked |
+| H | ~~Scripted lines do not count as "someone is talking"~~ | **Done** (`graphs.cpp`) | - |
 | I | Loading picture and title | Into The Storm picture on New game, area name on Load | not checked twice |
 | J | Prince's guard variants of the charge stop; Elika's 6 shape-shift reaction pairs | cosmetic | low |
 
@@ -259,6 +259,9 @@ with the new data (Chimney, area 3); the six objects were not compared on screen
 
 ## H. Dialogue category
 PlayVocalizationExecution2 +0x88 = 1 queues the line in category 4 (TU 825FE950). 8280E6C0 never lists category 0, which PC uses. 10 executions; 9 of 22 IsConvPlayingCondition count category 4.
+
+**Done 2026-12-24 (`graphs.cpp`, `LineStart`).** Correction: PC did not use category 0. Its parent class sends the line as an event and the listener (0x7C6100) files it under category 5. The
+port now puts the line into the queue itself, as the TU does, in category 4. The ten lines are the calls at the sprint attack (5), the shape-shift (4) and the Hunter's escape (1).
 
 ## I. Loading screen
 TU 826775F8 / 8265F710 with DLC content: PreviewGeneric_MapSpec, title = the content's name. PC 0x6E80F0 gives PreviewIntoStorm_MapSpec without a code.
