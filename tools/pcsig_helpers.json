@@ -174,5 +174,6 @@
   "DuelGoal_AfterShiftStep": "0x806230",
   "Behavior_GetPart": "0x8499D0",
   "DuelMgr_EnemyPace": "0x7CD080",
-  "FxInstance_Finished": "0x977ED0"
+  "FxInstance_Finished": "0x977ED0",
+  "GraphRule_SetEnabled": "0x9642D0"
 }

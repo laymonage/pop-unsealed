@@ -249,6 +249,7 @@ static const SigDef kSigs[] = {
     { "Behavior_GetPart", "55 56 57 8B F9 33 ED 33 F6", 0, 0 },
     { "DuelMgr_EnemyPace", "83 EC 10 55 8B E9 8B 85 78 08 00 00", 0, 0 },
     { "FxInstance_Finished", "83 EC 0C 53 57 8B F9 33 DB", 0, 0 },
+    { "GraphRule_SetEnabled", "8A 44 24 04 C0 E0 04 56", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -493,3 +494,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Behavior_GetPart                   0x8499d0    0x8497f0
 // DuelMgr_EnemyPace                  0x7cd080    0x7cca50
 // FxInstance_Finished                0x977ed0    0x977c60
+// GraphRule_SetEnabled               0x9642d0    0x964310

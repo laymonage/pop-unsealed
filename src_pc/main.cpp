@@ -13,6 +13,7 @@
 #include "effects.h"
 #include "energize.h"
 #include "font.h"
+#include "graphs.h"
 #include "hints.h"
 #include "shaders.h"
 #include "engine.h"
@@ -50,6 +51,7 @@ void Init() {
   InstallHintHooks();
   InstallEnergizeHooks();
   InstallEffectHooks();
+  InstallGraphHooks();
   InstallShaderHooks();
   InstallBonusMenu();
   Log("init: done");
