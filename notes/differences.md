@@ -2,7 +2,10 @@
 
 The port follows the title update (TU). This file lists places where we knowingly chose something else, so that they can be checked again.
 
-None at the moment.
+## Credits in the main menu
+
+As read, the TU shows the Epilogue's credits on every credits page once the DLC is loaded, so also in Extras > Credits. Nobody has watched the 360 do it. Here they
+play only after the Epilogue's ending, and Extras > Credits always shows the main game's (the user's wish, 2026-12-24). Code: `src_pc/credits.cpp`.
 
 ## Resolved: the new enemy of a shape-shift skipped his entrance (2026-12-23 to 2026-12-24)
 

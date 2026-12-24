@@ -1,6 +1,6 @@
 # Remaining gaps between the Xbox 360 Epilogue and the port
 
-Research of 2026-12-24, at commit 855353b. **Everything here is static reading** (TU and PC code, DLC data, old logs) unless it says otherwise: no
+Research of 2026-12-24, at commit 855353b; gaps 1-7 were then ported the same day ("Done" lines). **The rest is static reading** (TU and PC code, DLC data, old logs) unless it says otherwise: no
 game was started, nothing was built, and the 360 version was not watched. "Inferred" marks what a player would notice but nobody has seen.
 Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
 
@@ -9,12 +9,12 @@ Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360
 | # | Gap | What a player would notice | Sure about the code? |
 |---|---|---|---|
 | 1 | ~~Shape-shift smoke dies early~~ | **Done 2026-12-24** (`effects.cpp`) | - |
-| 2 | Epilogue credits not used | The main game's credits roll after the ending (inferred) | Yes |
-| 3 | Rules switched off are never switched on again | Lost music / voice lines / tutorials later on (inferred) | Yes |
-| 4 | Enemy reaction to "opponent hurt" | Enemies drop their attack chain and back off where the 360's go on (inferred) | Yes |
-| 5 | Deflect prompt with slow motion | A chance to deflect that PC never gives (inferred) | Yes; exact trigger not decoded |
-| 6 | Epilogue difficulty table | Other slow-motion speeds; tamer enemies on some levels (inferred) | Yes |
-| 7 | Two dialogue sounds | Two silent lines or sounds in the Ballroom | Yes |
+| 2 | ~~Epilogue credits not used~~ | **Ported** (`credits.cpp`); after the ending itself not seen yet | - |
+| 3 | ~~Rules switched off are never switched on again~~ | **Done** (`graphs.cpp`, log) | - |
+| 4 | ~~Enemy reaction to "opponent hurt"~~ | **Done** (`duelevents.cpp`) | - |
+| 5 | ~~Deflect prompt with slow motion~~ | **Ported** (`duelevents.cpp`), prompt seen; a successful deflect not | - |
+| 6 | ~~Epilogue difficulty table~~ | **Done** (`settings.cpp`, log) | - |
+| 7 | ~~Two dialogue sounds~~ | **Converted**; not listened to yet | - |
 | 8 | Smaller and unclear items | see below | mixed |
 | 9 | Achievements | left out on purpose | - |
 
@@ -56,6 +56,10 @@ operator is 0x24 bytes, so there is no room for the flag: remember flagged objec
 * PC places to start: PreGameCreditsMenuHandler (99ff0169) used at 0x69BEFA, 0x6A0A25, 0x6C1521, 0x6C259A, 0x6C25EA, 0x6C6467, 0x6C64DE, 0x6CE7D4;
   CreditManager (4ee25132) at 0x83F9E1, 0x869CAF, 0x88EF44; PopCreditsClip (1883c49f) at 0x6C0271, 0x6D2E14, 0x6D4BE1.
 
+**Ported 2026-12-24 (`credits.cpp`).** As read, the TU swaps the list on every credits page once the addon is loaded. We do it only for the page that the
+ending's PopCreditsClip opens (it sets page +0x9c, 0x6C2590); Extras > Credits stays the main game's, on the user's wish. The list was seen on screen through
+Extras (now `REPOP_TEST_CREDITS=1`), and Extras without the switch shows the main game's. The credits after the real ending were not run.
+
 ## 3. Rules stay switched off (`EnableGraphRuleExecution2`)
 
 These executions disable a graph rule while they run. The TU class remembers the rule's state at the start (8218A720) and puts it back at the end (8218A780).
@@ -74,11 +78,16 @@ also stay off in the main game after switching through the Bonus content menu; c
 **To port:** hook start and stop of this class only for our objects: remember rule +0x1c bit 3 as stored by the TU (PC tests bit 4 of byte +0x1c at
 0x8460C5), restore it at the stop.
 
+**Done 2026-12-24 (`graphs.cpp`, `InstallGraphHooks`).** Log: rules go off and come back, also when nested. Graph::Reset switches all rules on again, so
+nothing leaks into the main game. Saves made with older builds may still hold rules that are off.
+
 ## 4. Enemy reaction to "opponent hurt" (duel event 0xd, OpponentHurtBeg)
 
 TU 82742D28, case at 8274326C: when the DLC world is active (duel manager +0xba2, set in 82730F88) it only hides the prompt and returns (827432C8). The
 disc (8271366C) and PC go on: clear the attack chain (goal +0x3c, +0x3b0 = -1), set the wait timer, call 826F1A08(1) and 826CB598.
 Our event hook in `shapeshift.cpp` handles only event 27. Small to port: do the first part, then return, in the Epilogue.
+
+**Done 2026-12-24 (`duelevents.cpp`).** Runs without problems; no visible difference was looked for.
 
 ## 5. Deflect prompt with slow motion (duel event 0x41, OpponentMustDeflect)
 
@@ -86,6 +95,10 @@ Our event hook in `shapeshift.cpp` handles only event 27. Small to port: do the 
   (virtual call +0x194) and the opponent (+0x354, +0x458), it sends 0x41 and starts slow motion 823C56C8. The speed 0.4 is DLCGameplaySettingsAddon +0x34.
 * Handler 827434F8: with the DLC flag (8274359C) the prompt (button 0xc) also shows when the Prince's +0x194 call is true and the attack type is not 4 or 5.
 * Not decoded: what +0x194 means, and which fighter is hurt. Do that before porting. It may be the clash's follow-up, see `clash.md`.
+
+**Ported 2026-12-24 (`duelevents.cpp`).** The Prince is hurt while he guards and the enemy has a current attack: 0x41 is sent and time slows. Seen with the King
+on GOG: prompt, slow motion, prompt gone (never pressed in time). That run used `REPOP_TEST_DEFLECT=1`, which counts the Prince as guarding.
+The same file pauses the enemy's state timer during interactions (826FE710) and lets Elika come on foot (82732C90; not seen in a run).
 
 ## 6. Epilogue difficulty table (`DLCGameplaySettingsAddon` dec10069)
 
@@ -106,31 +119,37 @@ The main game's table is the same on PC and 360. Columns: +0, +4, +8..+0x14, +0x
 * Also in the addon: an id list at +0x20 (3 2 5 10 9 8 6) that replaces settings +0x70 (82665028, meaning unknown), +0x34 (gap 5), and values without a known reader.
 * **To port:** simplest is to swap the 5 rows in PC's settings object while the Epilogue is active and put them back when switching games.
 
+**Done 2026-12-24 (`settings.cpp`)**, by serving the addon's rows; the log shows the Epilogue's table.
+
 ## 7. Sounds
 
 * 473787 (BAO_0x0047378a) and 473ccd (BAO_0x00473cd0), used by BAO_0x00475c27 in the Ballroom, are missing in all 5 languages. The data is only in the 360
   main game's streams, so the converter would need the 360 disc as a source. What they say is not known.
 * BAO_0x0045eeb6 (layered memory sound) is not converted, and it does have a user: BAO_0x0045eeb7 in the Hammam. `clash.md` used to say "no user found".
+* **Converted 2026-12-24**: the first two from the 360 main game's streams, 0045eeb6 as a copy of the PC sound 00477796. Not listened to.
 * 1,196 DLC stream files are not converted because no DLC header references them.
 
 ## 8. Smaller and unclear
 
 * **Hint `DLC_TUT_MK_WEAK`** ("Only Elika Attacks will weaken The Mourning King..."): the text is there, its trigger was not found, it is never shown.
-* **`PlayVocalizationExecution2`**: with byte +0x88 set, the TU plays the line directly (82822398, option 4) and not through the listeners; 10 fight rules. Audible effect unknown.
-* **BlockHit (0x2b)**: the TU skips reaction 8270B5F8 when spawn flag f[5] is set (827434CC, manager +0xba8). `struggle.cpp` covers three places; not checked if this is a fourth.
-* **826F5520**: skips a block for very close fighters during a shape-shift interaction. **826FE710**: skips a return to the normal state during one.
-* **82732C90**: DLC condition on a timed position check, only partly read.
-* **Duel packs** (`DLCBehaviorAddon`, 826C0780): the DLC replaces those of the Prince (b6d041ae), Elika (b6d04219) and the common soldiers "MonsterX" (b6d043c5);
-  we add only the action blocks. Elika's has the same values. The Prince's has the clash data and one float next to PlayerDeathActions 4.75 -> 5.25 (meaning unknown).
-  MonsterX's was **not compared cleanly**.
+* **`PlayVocalizationExecution2`**: byte +0x88 gives the queued line category 4 instead of 0 (825FE950 -> 82822398). 8280E6C0 lists the characters who are speaking
+  and can leave out single categories; the disc build has the same test (827D439C). An earlier version of this note said "plays directly, not through the
+  listeners": wrong. Who calls 8280E6C0 was not traced. Not ported.
+* **BlockHit (0x2b)**: covered by `struggle.cpp`. **826F5520**: practically covered by flag +0x25f. **826FE710**, **82732C90**: ported, see gap 5.
+* **Duel packs** (`DLCBehaviorAddon`, 826C0780): **ported 2026-12-24** (`actions.cpp`, `SetupHook`): the fighter's pack is replaced when he is set up for the duel.
+  The Prince's (b6d041ae: reach 4.75 -> 5.25, three other actions, answers to clash attacks) ran with the King and in the Hammam. The common soldier's (MonsterX,
+  b6d043c5: two clash attacks, changed attack flags) has **never been loaded in a run**. Elika's (b6d04219) has the main game's values and is left alone.
 * **King's WeakStateData** per level (100/1, 175/.4, 90/.75, 45/1, 0/1) in GoDuelDataAddon: no reader found.
-* **Respawn of a dead enemy** on EnemySpawnEvent (`duel.cpp`, near the flags): not ported.
+* **Respawn of a dead enemy** on EnemySpawnEvent (`duel.cpp`, near the flags): not ported; only reachable in area 5 and probably never happens.
 * Options menu: the TU nudges slider values by 0.005 (82647BA8, 82654320); negligible. Xbox presence text (82675368): not needed on PC.
 * `duel.cpp` says "f[4] is not ported", but it is (see `clash.md`): old comment.
 
 ## 9. Left out on purpose
 
 Achievements: 12 PopAchievement* conditions, graph addon e6128005, counters in DLCGamePlayAddon, DLCGameStageEvent. The stage event seems to serve only them.
+
+* **Main-game bug, not ours:** closing the game during the opening cutscene crashes (0xC0000005, GOG 0040787b, OperatorBillboardViewPlane without a camera).
+  A build from before these changes does it too. Not fixed.
 
 ## Checked, no gap found
 
