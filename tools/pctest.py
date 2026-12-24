@@ -113,18 +113,23 @@ def struggling():
     return t.rfind("struggle start") > t.rfind("struggle end")
 
 
-SHOTPROCS = []
-
-
 def screenshot(path):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    ps = ("Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
-          "$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;"
-          "$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;"
-          "$g=[System.Drawing.Graphics]::FromImage($i);$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size);"
-          "$s=New-Object System.Drawing.Bitmap $i,960,540;$s.Save('%s')" % path)
-    SHOTPROCS.append(subprocess.Popen(["powershell", "-NoProfile", "-Command", ps]))
-    return SHOTPROCS[-1]
+    """Save the screen, but only while the game is in front: anything else on it is the user's."""
+    raw = grab() if in_front() else None
+    if raw is None or not in_front():
+        print("no screenshot, the game is not in front:", os.path.basename(path)); return
+    os.makedirs(os.path.dirname(path), exist_ok=True); save_png(path, raw)
+
+
+def wait_idle(secs=60, limit=300):
+    """The game takes the screen: wait until the user has not touched mouse or keyboard for a while."""
+    class LII(C.Structure): _fields_ = [("n", C.c_uint), ("t", C.c_uint)]
+    li = LII(8); t = time.time()
+    while True:
+        C.windll.user32.GetLastInputInfo(C.byref(li))
+        if (C.windll.kernel32.GetTickCount() - li.t & 0xffffffff) >= secs * 1000: return
+        if time.time() - t > limit: sys.exit("NOT RUN: the computer is in use")
+        time.sleep(2)
 
 
 def grab(w=960, h=540):
@@ -250,6 +255,7 @@ def take_lock(limit=900):
 
 
 take_lock()
+if "--noidle" not in sys.argv: wait_idle()
 atexit.register(lambda: os.path.exists(LOCK) and os.remove(LOCK))
 added = []
 LOG = os.path.join(GAME, "repop_dlc.log")
@@ -278,10 +284,12 @@ try:
     p = subprocess.Popen([os.path.join(GAME, EXE)] + extra, cwd=GAME, env=env)
     print("pid", p.pid)
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
-    t0 = time.time(); last = None
+    t0 = tf = time.time(); last = None; away = 0
     while time.time() - t0 < WAIT:
         mashing = MASH and COMBO and time.time() - t0 > COMBO[0] and ("--mashall" in sys.argv or struggling())
         time.sleep(0.05 if mashing or BURST else 0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
+        if not in_front() and tf - t0 > 12: away += time.time() - tf  # the window needs a moment to open
+        tf = time.time()
         if COMBO and COMBO[0] < time.time() - t0 < COMBO[1]:
             if in_front(): send(MASH if mashing else COMBO[2][COMBO[3] % len(COMBO[2])]); COMBO[3] += 1
         if BURST and in_front() and os.path.exists(LOG) and re.search(BURST, open(LOG, errors="replace").read()):
@@ -299,7 +307,7 @@ try:
             t = SHOTS.pop(0); screenshot(os.path.join(ROOT, "out", "pctest", "shot_%g.png" % t)); print("shot", t)
         if p.poll() is not None:
             print("EXITED after %.1fs code 0x%08x" % (time.time() - t0, p.returncode & 0xffffffff)); break
-        while CLICKS and time.time() - t0 > CLICKS[0][0]:
+        while CLICKS and time.time() - t0 > CLICKS[0][0] and in_front():
             fx, fy = CLICKS.pop(0)[1]; print("%.0fs click %s,%s" % (time.time() - t0, fx, fy))
             u = C.windll.user32; u.SetProcessDPIAware()
             u.SetCursorPos(int(u.GetSystemMetrics(0) * fx), int(u.GetSystemMetrics(1) * fy)); time.sleep(0.3)
@@ -309,7 +317,7 @@ try:
             sc = C.windll.user32.MapVirtualKeyW(vk, 0)
             ex = 1 if 0x21 <= vk <= 0x2E else 0  # extended-key flag for arrows/nav keys
             C.windll.user32.keybd_event(vk, sc, ex, 0); time.sleep(0.15); C.windll.user32.keybd_event(vk, sc, ex | 2, 0)
-        if "--keys" in sys.argv and time.time() - t0 > int(sys.argv[sys.argv.index("--keys") + 1]):
+        if "--keys" in sys.argv and in_front() and time.time() - t0 > int(sys.argv[sys.argv.index("--keys") + 1]):
             for vk in (0x0D, 0x20):  # Enter, Space via keybd_event (game must have focus)
                 C.windll.user32.keybd_event(vk, 0, 0, 0); time.sleep(0.1); C.windll.user32.keybd_event(vk, 0, 2, 0)
         if "--until" in sys.argv:
@@ -318,7 +326,7 @@ try:
                     print("--until matched, stopping"); break
             except OSError:
                 pass
-        if "--click" in sys.argv and time.time() - t0 > int(sys.argv[sys.argv.index("--click") + 1]):
+        if "--click" in sys.argv and in_front() and time.time() - t0 > int(sys.argv[sys.argv.index("--click") + 1]):
             fx, fy = [float(v) for v in sys.argv[sys.argv.index("--click") + 2].split(",")]
             u = C.windll.user32; u.SetProcessDPIAware()
             u.SetCursorPos(int(u.GetSystemMetrics(0) * fx), int(u.GetSystemMetrics(1) * fy))
@@ -331,11 +339,11 @@ try:
                 print("%.0fs" % (time.time() - t0), s); last = s
         except Exception as e:
             print("snap err", e)
-    for x in SHOTPROCS: x.wait()  # before the game closes, or they show the desktop
+    if away: print("FOCUS: the game was not in front for %.0f s, presses and screenshots were left out" % away)
     if p.poll() is None:
         if "--shot" in sys.argv:
             shot = os.path.join(ROOT, "out", "pctest", ("gog" if GOG else "steam") + "_" + mode + ".png")
-            screenshot(shot).wait(); print("screenshot", shot)
+            screenshot(shot)
         if "--stacks" in sys.argv:
             dump_stacks(h, p.pid)
         if "--quit" in sys.argv:  # close the window like the user does and watch the shutdown path
