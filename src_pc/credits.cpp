@@ -8,6 +8,7 @@
 #include "engine.h"
 #include "log.h"
 #include "patch.h"
+#include <windows.h>
 #include <cstring>
 
 namespace {
@@ -22,8 +23,11 @@ struct Handle { void* obj; uint32_t pad; uint32_t flags; };
 Handle g_handles[kMax];
 void* g_list[kMax];
 
-uint32_t EpilogueCredits() {
-  void* addon = EpilogueActive() ? DuelObjById(kAddon) : nullptr;
+// Only for the credits after the ending. PopCreditsClip marks the page (+0x9c, 0x6C2590) before it opens it; Extras > Credits in the main menu
+// does not and stays the main game's.
+bool g_testMenu;  // REPOP_TEST_CREDITS=1: there too, to look at the list quickly
+uint32_t EpilogueCredits(const uint8_t* page) {
+  void* addon = (page[0x9c] || g_testMenu) && EpilogueActive() ? DuelObjById(kAddon) : nullptr;
   if (!addon) return 0;
   uint32_t len = 0, n = 0;
   const uint8_t* b = DlcOpaqueBlob(addon, &len);  // u32 count, ids
@@ -44,7 +48,7 @@ uint32_t EpilogueCredits() {
 typedef void(__thiscall* FillFn)(void* page, void* left, void* right);
 FillFn g_fill;
 void __fastcall FillHook(uint8_t* page, void*, void* left, void* right) {
-  uint32_t n = *g_manager ? EpilogueCredits() : 0;
+  uint32_t n = *g_manager ? EpilogueCredits(page) : 0;
   static uint32_t last = ~0u;
   if (n != last) Log("credits: %s", n ? "the Epilogue's list" : "the main game's list");
   last = n;
@@ -62,7 +66,7 @@ typedef void(__thiscall* PageFn)(uint8_t* page);
 PageFn g_next;
 void __fastcall NextHook(uint8_t* page, void*) {
   auto& phase = *(int*)(page + 0x98);
-  bool skip = phase == -1 && !page[0x9e] && EpilogueCredits();
+  bool skip = phase == -1 && !page[0x9e] && EpilogueCredits(page);
   if (skip) phase = 0;
   g_next(page);
   if (skip) ((PageFn)Sym("CreditsPage_Flip"))(page);
@@ -71,6 +75,7 @@ void __fastcall NextHook(uint8_t* page, void*) {
 }  // namespace
 
 void InstallCreditsHook() {
+  g_testMenu = GetEnvironmentVariableA("REPOP_TEST_CREDITS", nullptr, 0) != 0;
   static const uint8_t kExpect[] = {0x83, 0xEC, 0x20, 0x53, 0x8B, 0x5C, 0x24, 0x28};  // sub esp, 0x20; push ebx; mov ebx, [esp+0x28]
   auto* f = (uint8_t*)Sym("CreditsPage_Fill");
   if (f[0x27] != 0x8B || f[0x28] != 0x2D) { Log("credits: unexpected code"); return; }  // mov ebp, [CreditManager]
