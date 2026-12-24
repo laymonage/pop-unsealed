@@ -165,12 +165,10 @@ for both. Before this the Warrior never changed on PC.
   a real ledge.
 * **User's hand test (2026-12-23, Steam, controller):** all fights won with the picker; the real ledge trigger worked in areas 3, 5, 8 and 10, Elika's rescue changed him back,
   clashes fine. One fault: in areas 5 and 10 the Hunter came 3.7 s after the smoke (0.1-0.2 s in 3 and 8).
-* **Entrance skipped (fixes that).** +0x25b (TU +0x360): 1 = he plays his entrance in state 0, 0 = he does not. The level's DuelArenaEvent (+0x38) sets it: 1 in areas 5 and
-  10, 0 in 3 and 8. State 0 accepts no interaction, so the shift waited for the entrance of a hidden Hunter (18e34003, 3.56 s; only its black effects showed). Now 0 during the
-  change, the level's value afterwards. **Our own choice:** read statically, the TU has the same wait (82748170, 8271FD18 and 827E3350 match the PC, 82704C08 keeps the flag);
-  not seen running. Its rule "ShapeShafter_Stop" ends FX_DLC_ShapeShifter_Loop only at state 0x142, so the smoke was perhaps meant to cover the whole wait.
-  After: 0.1-0.2 s in all four areas (GOG), area 10 both ways on GOG and Steam.
-  To be investigated later: `notes/differences.md`.
+* **The wait and the smoke.** +0x25b (TU +0x360): 1 = he plays his entrance in state 0, 0 = he does not. The level's DuelArenaEvent (+0x38) sets it: 1 in areas 5 and
+  10, 0 in 3 and 8. State 0 accepts no interaction, so the shift waits for the hidden Hunter's entrance (18e34003, 3.56 s). The TU has the same wait (read, not seen
+  running), behind smoke that PC lost; for a day we skipped the entrance instead. Since 2026-12-24 the smoke stays (`effects.cpp`) and the entrance is played:
+  `differences.md`, section 1 of `remaining_gaps.md`.
 * Not ported: 8261C858 (counts the changes; for an achievement?). 82675368 (value 6 when f1 is set) is not music, as first noted here, but the Xbox presence text (0x8001 = X_CONTEXT_PRESENCE).
 * Test: `REPOP_TEST_SHIFT=seconds` changes that often in both directions (negative: only the Warrior; the Hunter keeps to his rules), `REPOP_TEST_SHIFTWALL=1` lets a won wall struggle count.
 
@@ -179,7 +177,7 @@ for both. Before this the Warrior never changed on PC.
   of the base game; 0 (event 4779aa, sound 4779a9) is new: 180 s, five layers (quiet to loud), 28 MB. A fight switches the track that is playing to its fight layer
   (SoloTrackAudioExecution, variable "AFS"). The boss fight (type 5) is base game music.
 * The new track was silent on PC until now: the converter had skipped "multi-layer" sounds. Format: docstring of `tools/audio.py`; the base game has such tracks on both platforms.
-* Checked on GOG with a recording of the game's sound, matched against the 360 layers: layer 5 during the fight, no gaps in 24 s. Not converted: 0045eeb6 (memory variant, no user found).
+* Checked on GOG with a recording of the game's sound, matched against the 360 layers: layer 5 during the fight, no gaps in 24 s. Not converted: 0045eeb6 (memory variant; its user is 0045eeb7 in the Hammam, see `remaining_gaps.md`).
 * `tools/objindex.py` had left an empty `base.jsonl.gz` behind (a run of 2026-12-21 that stopped); a conversion with it silently remaps no ids. Now it is written aside first and
   `convert.py` stops when ids are missing. The PC index must not contain the mod's own files in the Steam folder.
 

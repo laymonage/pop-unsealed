@@ -248,6 +248,7 @@ static const SigDef kSigs[] = {
     { "DuelGoal_AfterShiftStep", "8B F1 8B 46 14 8B 0D ?? ?? ?? ?? 6A 01 50 E8 ?? ?? ?? ?? 85 C0 74 62", 0, -1 },
     { "Behavior_GetPart", "55 56 57 8B F9 33 ED 33 F6", 0, 0 },
     { "DuelMgr_EnemyPace", "83 EC 10 55 8B E9 8B 85 78 08 00 00", 0, 0 },
+    { "FxInstance_Finished", "83 EC 0C 53 57 8B F9 33 DB", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -491,3 +492,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // DuelGoal_AfterShiftStep            0x806230    0x805f40
 // Behavior_GetPart                   0x8499d0    0x8497f0
 // DuelMgr_EnemyPace                  0x7cd080    0x7cca50
+// FxInstance_Finished                0x977ed0    0x977c60
