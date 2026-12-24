@@ -83,7 +83,11 @@ PArray* Variables(uint8_t* graph) { return (PArray*)(graph + 0x54); }  // IGraph
 // The addon and its rulebook are only referenced from opaque blobs, so nothing keeps them alive after the DLCWorld entry
 // has loaded. The title update's DLCWorldComponent holds the addon, which holds its rulebook; we hold both, and must do so
 // before the entry loads (the message pump does not run during the first load, so Tick would be too late).
+// Also what other files read: DLCGameplaySettingsAddon (settings.cpp).
+constexpr uint32_t kOthers[] = {0xdec10069};
+void* g_others[sizeof kOthers / sizeof kOthers[0]];
 void Hold() {
+  for (int i = 0; uint32_t id : kOthers) g_others[i++] = HandleById(id);
   for (Addon& a : g_addons) a.hold[0] = HandleById(a.id), a.hold[1] = HandleById(a.rulebookId);
   HoldDlcActions();
 }
@@ -183,6 +187,7 @@ void Tick() {
   held = false;
   for (Addon& a : g_addons)
     for (void*& h : a.hold) Release(h);
+  for (void*& h : g_others) Release(h);
   ReleaseDlcActions();
   Hold();  // for the next time the DLC world loads
 }

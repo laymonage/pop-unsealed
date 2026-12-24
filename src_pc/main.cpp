@@ -15,6 +15,7 @@
 #include "font.h"
 #include "graphs.h"
 #include "hints.h"
+#include "settings.h"
 #include "shaders.h"
 #include "engine.h"
 #include "log.h"
@@ -51,6 +52,7 @@ void Init() {
   InstallHintHooks();
   InstallEnergizeHooks();
   InstallEffectHooks();
+  InstallSettingsHooks();
   InstallGraphHooks();
   InstallShaderHooks();
   InstallBonusMenu();
