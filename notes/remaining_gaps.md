@@ -40,7 +40,13 @@ Only one other effect has the flag: `FX_Disparition_Boss_V02` (4a9f4000), in the
 **Done 2026-12-24 (`src_pc/effects.cpp`), seen on screen.** Simpler than the plan below: our class's vtable slot +0x44 ("wants a target") answers no for
 flagged operators, but only while 0x977ED0 runs. The flag is the byte that stays in the object's blob. Area 10 on GOG: the slot is empty for about 0.2 s, the
 smoke lasts the whole 3.7 s of the entrance and then ends. `REPOP_TEST_SMOKEOFF=1` gives the old behaviour. Also run in areas 3, 5, 8 (GOG) and 10 (Steam).
-The Hammam's effect (4a9f4000) now goes on without a target too, and ends by itself (log only, not looked at on screen).
+The Hammam's effect (4a9f4000) now goes on without a target too.
+
+**Hammam intro, seen on screen 2026-12-24 (GOG):** the Hunter lands, the smoke covers him, the Warrior stands there when it clears. The scene's animations last 16.33 s,
+the FXClip starts at 15.5 s, the Warrior comes at 16.4 s and the effect then gets its target. The user saw the smoke 5.5 s too early: that was the fight picker, not the
+game. It dropped the Prince into the arena from 1 m up, which counted as a deadly fall from the save's height; Elika's rescue made him and her start the scene 5.5 s late,
+the engine set the Hunter back to match, and the FXClip kept its time. Two normal play-throughs (logs of 2026-12-21) have no such delay. Not the frame rate: animation,
+game and real time run alike. For scripts: `REPOP_TEST_TELEPORT="5:-14.89,30.33,-136.10"`, not `5:@953a0001`. The picker's save is from before the three levers, so the corruption is not drained.
 
 **First plan:** hook 0x977ED0 and repeat its loop, but do not count a missing target for flagged operators. Instance +0xac = array of 0x20-byte entries,
 +0xb0 & 0x3fff = count, entry +4 = FXTargetEntity, its +0x14 = operator. Keep the function's last test (instance +0xc, when bit 4 of +0xb4 is set). The PC
