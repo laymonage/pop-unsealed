@@ -189,7 +189,7 @@ claim was read a second time in the code or data. Sections 1-9 above are the fir
 | # | Gap | What a player would notice | Sure? |
 |---|---|---|---|
 | A | Chimney traps move without easing | 45 looping corruption traps at constant speed; groups may drift out of step | checked |
-| B | Enemies wait while the Prince is hurt | on the 360 they may attack at once, in every fight | checked |
+| B | ~~Enemies wait while the Prince is hurt~~ | **Done** (`duelevents.cpp`) | - |
 | C | Six more values of DLCGameplaySettingsAddon | fights get easier with time or failure on PC, not on the 360; a few timers | checked |
 | D | King's weak state per level | damage x100 at every level instead of x175 / x90 / x45 / x1 | reader checked |
 | E | Hunter does not back off when his shape-shift is due | he changes late or seldom | reader checked |
@@ -207,6 +207,8 @@ Fields: +0x18 duration, +0x1c top speed, +0x20 length of the acceleration, +0x24
 
 ## B. Attack on a hurt Prince
 TU 826CDEE0 skips the test "state 9 (hurt)" when manager +0xba2 (DLC) is set; disc 8269ADF8 and PC 0x7C89E0 (`DuelMgr_PrinceAttackable`) always test. `clash.cpp` calls the PC function too.
+
+**Done 2026-12-24 (`duelevents.cpp`, `AttackableHook`).** Seen in the log of the King fight on GOG: the test is passed over while the Prince is hurt.
 
 ## C. DLCGameplaySettingsAddon dec10069: values with a reader (section 6 said there is none)
 | Addon | Settings | Main -> Epilogue | Read by (TU; PC) | Effect |

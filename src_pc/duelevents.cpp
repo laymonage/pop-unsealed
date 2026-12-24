@@ -4,6 +4,7 @@
 //   (0x41), which shows the button prompt, and slow motion starts (8272D458, the start of CGST_Hurt; PC 0x813550).
 // - Elika comes on foot more often (82732C90).
 // - The enemy's state is not reset by its timer while an interaction runs (826FE710, PC 0x7EFA90).
+// - The enemy may attack a Prince who is hurt (826CDEE0, PC 0x7C89E0).
 #include "duelevents.h"
 #include "dlcworld.h"
 #include "engine.h"
@@ -110,6 +111,22 @@ void __fastcall StepHook(uint8_t* goal, void*) {
   if (hold && stopped == 1) stopped = 0;
 }
 
+// May the Prince be attacked? The TU leaves out the test "he is hurt" (slot 0xec).
+typedef uint32_t(__thiscall* AttackableFn)(uint8_t* m);
+AttackableFn g_attackable;
+uint32_t __fastcall AttackableHook(uint8_t* m, void*) {
+  if (!EpilogueActive() || *(int*)(m + 0x34) != 0 || !*(void**)(Prince(m) + 0x244)) return g_attackable(m);
+  static const int kBusy[] = {0xbc, 0xd0, 0xe4, 0xd8};
+  for (int slot : kBusy)
+    if (Call(Prince(m), slot) & 0xff) return 0;
+  if (Call(Prince(m), 0xec) & 0xff) {
+    static double last;
+    if (Now() - last > 5 || Now() < last) Log("duel: the Prince is hurt, the enemy may attack all the same");
+    last = Now();
+  }
+  return 1;
+}
+
 // Elika is needed next to the Prince (0x8173A0, TU 82732C90). PC teleports her when she is more than 5 m away at another height, more than 8 m away,
 // or something is between them. The TU leaves her alone when the 8 m are the only reason, so she comes on foot.
 uint8_t g_blocked;
@@ -164,6 +181,8 @@ bool InstallDuelEventHooks() {
   g_hurt = (HurtFn)Detour(Sym("DuelFighter_HurtEnter"), (void*)&HurtHook, sizeof kHurt, kHurt);
   static const uint8_t kStep[] = {0x51, 0x56, 0x8B, 0xF1, 0x83, 0xBE, 0x2C, 0x06, 0x00, 0x00, 0x07};  // push ecx; push esi; mov esi, ecx; cmp [esi+0x62c], 7
   g_step = (StepFn)Detour(Sym("DuelGoal_Update"), (void*)&StepHook, sizeof kStep, kStep);
-  Log("duel event hooks: %s %s %s %s", InstallElikaHook() ? "ok" : "FAIL", g_onEvent ? "ok" : "FAIL", g_hurt ? "ok" : "FAIL", g_step ? "ok" : "FAIL");
+  static const uint8_t kAttackable[] = {0x56, 0x8B, 0xF1, 0x83, 0x7E, 0x34, 0x00};  // push esi; mov esi, ecx; cmp [esi+0x34], 0
+  g_attackable = (AttackableFn)Detour(Sym("DuelMgr_PrinceAttackable"), (void*)&AttackableHook, sizeof kAttackable, kAttackable);
+  Log("duel event hooks: %s %s %s %s %s", InstallElikaHook() ? "ok" : "FAIL", g_attackable ? "ok" : "FAIL", g_onEvent ? "ok" : "FAIL", g_hurt ? "ok" : "FAIL", g_step ? "ok" : "FAIL");
   return g_onEvent != nullptr;
 }
