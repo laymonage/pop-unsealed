@@ -178,6 +178,9 @@
   "GameplaySettings_Difficulty": "0x6C06F0",
   "GraphRule_SetEnabled": "0x9642D0",
   "CreditsPage_Fill": "0x6E6630",
+  "DuelFighter_HurtEnter": "0x813550",
+  "DuelGoal_Update": "0x7EFA90",
+  "DuelMgr_FetchElika": "0x8173A0",
   "CreditsPage_NextPhase": "0x6F2030",
   "CreditsPage_Flip": "0x6F0340"
 }

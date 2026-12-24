@@ -7,5 +7,6 @@ uint8_t* ShapeShiftSetup(uint8_t* interaction);  // turns a new interaction obje
 // The Prince has won a ledge struggle against the Warrior: true = he becomes the Hunter instead of falling.
 bool ShapeShiftAfterLedge();
 void ShapeShiftRequest(bool afterLedge);
+void ShapeShiftOnEvent(uint8_t* goal, int type);   // duel event of an enemy
 bool ShapeShiftSpawning();                       // the old enemy is gone, the new one not there yet
 bool ShapeShiftHappened(const void* entity);     // this enemy came from a shape-shift

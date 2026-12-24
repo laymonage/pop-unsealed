@@ -252,6 +252,9 @@ static const SigDef kSigs[] = {
     { "GameplaySettings_Difficulty", "56 8B F1 E8 ?? ?? ?? ?? 8B 80 80 08 00 00", 0, 0 },
     { "GraphRule_SetEnabled", "8A 44 24 04 C0 E0 04 56", 0, 0 },
     { "CreditsPage_Fill", "53 8B 5C 24 28 85 DB 56 8B F1", 0, -3 },
+    { "DuelFighter_HurtEnter", "83 EC 0C 53 56 8B F1 8B 86 8C 00 00 00", 0, 0 },
+    { "DuelGoal_Update", "51 56 8B F1 83 BE 2C 06 00 00 07", 0, 0 },
+    { "DuelMgr_FetchElika", "81 EC ?? ?? ?? ?? 53 56 57 8B F9 8D 87 ?? ?? ?? ??", 0, -6 },
     { "CreditsPage_NextPhase", "56 8B F1 8B 86 98 00 00 00 83 C0 01", 0, 0 },
     { "CreditsPage_Flip", "8A 81 D4 00 00 00 3C FF", 0, 0 },
 };
@@ -501,5 +504,8 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // GameplaySettings_Difficulty        0x6c06f0    0x6bfd30
 // GraphRule_SetEnabled               0x9642d0    0x964310
 // CreditsPage_Fill                   0x6e6630    0x6e6030
+// DuelFighter_HurtEnter              0x813550    0x8132c0
+// DuelGoal_Update                    0x7efa90    0x7ef670
+// DuelMgr_FetchElika                 0x8173a0    0x817110
 // CreditsPage_NextPhase              0x6f2030    0x6f1aa0
 // CreditsPage_Flip                   0x6f0340    0x6efce0
