@@ -4,6 +4,8 @@ Research of 2026-12-24, at commit 855353b; gaps 1-7 were then ported the same da
 game was started, nothing was built, and the 360 version was not watched. "Inferred" marks what a player would notice but nobody has seen.
 Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
 
+**Open gaps: see "Second search, 2026-12-24" at the end.** The table below is the first search, all closed.
+
 ## Overview, in suggested order of work
 
 | # | Gap | What a player would notice | Sure about the code? |
@@ -147,7 +149,7 @@ The main game's table is the same on PC and 360. Columns: +0, +4, +8..+0x14, +0x
 * **Duel packs** (`DLCBehaviorAddon`, 826C0780): **ported 2026-12-24** (`actions.cpp`, `SetupHook`): the fighter's pack is replaced when he is set up for the duel.
   The Prince's (b6d041ae: reach 4.75 -> 5.25, three other actions, answers to clash attacks) ran with the King and in the Hammam. The common soldier's (MonsterX,
   b6d043c5: two clash attacks, changed attack flags) has **never been loaded in a run**. Elika's (b6d04219) has the main game's values and is left alone.
-* **King's WeakStateData** per level (100/1, 175/.4, 90/.75, 45/1, 0/1) in GoDuelDataAddon: no reader found.
+* **King's WeakStateData**: reader found later, see D in "Second search".
 * **Respawn of a dead enemy** on EnemySpawnEvent (`duel.cpp`, near the flags): not ported; only reachable in area 5 and probably never happens.
 * Options menu: the TU nudges slider values by 0.005 (82647BA8, 82654320); negligible. Xbox presence text (82675368): not needed on PC.
 * `duel.cpp` says "f[4] is not ported", but it is (see `clash.md`): old comment.
@@ -178,3 +180,76 @@ menu; the clash with common soldiers. There is also no packaging or README for o
 * Not read: 8272CB10, 8272C310, 827C9608, 827741A8, 827738C0, 826D50E0, 826CE1B8, 826EB7E8 (duel); 82606B38, 82605090, 824BE460, 82388550, 8262D388, 8266AD20,
   8265EC90, 82683F20, 82677B90, 822B6840, 822B3358 (other); BhvNPC and BhvGameItem changes.
 * Tools: `x360lift.py ADDR`, `x360fdiff.py TU_ADDR`, `x360xref.py IMG ADDR`, `pcre.py`, `dlcspec.py`.
+
+# Second search, 2026-12-24 (after gaps 1-8 were closed)
+
+Static reading again: nothing was run, built or changed, and the 360 was not watched. Player effects are inferred unless they say otherwise. "Checked" = the
+claim was read a second time in the code or data. Sections 1-9 above are the first search.
+
+| # | Gap | What a player would notice | Sure? |
+|---|---|---|---|
+| A | Chimney traps move without easing | 45 looping corruption traps at constant speed; groups may drift out of step | checked |
+| B | Enemies wait while the Prince is hurt | on the 360 they may attack at once, in every fight | checked |
+| C | Six more values of DLCGameplaySettingsAddon | fights get easier with time or failure on PC, not on the 360; a few timers | checked |
+| D | King's weak state per level | damage x100 at every level instead of x175 / x90 / x45 / x1 | reader checked |
+| E | Hunter does not back off when his shape-shift is due | he changes late or seldom | reader checked |
+| F | Epilogue's own voice lines 3 dB too quiet | new lines quieter than reused ones | levels checked; field = volume is inferred |
+| G | Data left big-endian in 6 objects | wrong pieces or colours: King's body, two debris meshes, sword, Hammam goo, footprints | bytes checked for 4 objects |
+| H | Scripted lines do not count as "someone is talking" | lines may overlap | checked |
+| I | Loading picture and title | Into The Storm picture on New game, area name on Load | not checked twice |
+| J | Prince's guard variants of the charge stop; Elika's 6 shape-shift reaction pairs | cosmetic | low |
+
+## A. Trap motion (ProgressionModifier 6350f02c)
+TU 823BBAD0 -> 82388550 computes position from a clock with an acceleration / constant / braking profile, for once (0), back and forth (1) and loop (2). Disc 82399840
+/ 823664F8 and PC 0x8E9600 / 0x8E9530 ease only in mode 1, frame by frame; mode 2 is linear and its clock restarts at every loop.
+153 DLC entities use type 4 (time) and all ask for easing: 108 in mode 1, 45 in mode 2 (STK04_TRP_Tremor_*, DLC_04_STK_Chimney_LU).
+Fields: +0x18 duration, +0x1c top speed, +0x20 length of the acceleration, +0x24 its share, +0x28 acceleration, +0x2c mode. Related: 8234E958, 8234E6D0.
+
+## B. Attack on a hurt Prince
+TU 826CDEE0 skips the test "state 9 (hurt)" when manager +0xba2 (DLC) is set; disc 8269ADF8 and PC 0x7C89E0 (`DuelMgr_PrinceAttackable`) always test. `clash.cpp` calls the PC function too.
+
+## C. DLCGameplaySettingsAddon dec10069: values with a reader (section 6 said there is none)
+| Addon | Settings | Main -> Epilogue | Read by (TU; PC) | Effect |
+|---|---|---|---|---|
+| +0x08, +0x10, +0x14 | +8, +0x20, +0x24 | 480 s, 4, 8 -> 0 = off | 826CE1B8; 0x7CD080 | lowers the fight's level by 1 per step, not below 1 |
+| +0x1c | +0x94 | 6 s -> 0 | 826CD7F0; 0x82CF40 | wait before Elika may be fetched |
+| +0x2c | +0x50 | 5 s -> 3 s | 8279DFA0; 0x75D6A6 | wait before a knocked-down Elika can be helped |
+| +0x18 | +0x3c | 0 -> 0.1 | 827206F0; 0x802B8F | a time in the complex attacks' slow motion |
+
+No gap: +0x30 (1 in 6 -> 1 in 2, 826F1A08) is only rolled in event 0xd, on the path the Epilogue skips; the id list +0x20 is the same as the main game's. No reader found for +0xec.
+
+## D. King's WeakStateData
+Reader: TU 826FF930 (disc 826CFF20, PC 0x7F0B90): list = goal data +0x60 + 0x34 * level + 0x2c, instead of the native +0x64. Level 4 has no entry (factor 1).
+Struggle factor .4 / .75 / 1 at levels 1-3. Arena 1's flag f5 blocks the weak state; it was never seen in a log.
+
+## E. Hunter's distance
+TU 826F1D68 (disc 826C24C0, PC 0x7E3D20): with goal data +0x60, manager +0xba4 and the timer +0x798 run out, "mode 2" distance (15 m at levels 1-3) whatever the attitude.
+
+## F. Voice level
+Sound header +0x3c (16.16, looks like dB) is 3 higher on PC in 1,223 of 1,398 base voice lines per language; the recordings are equally loud (median difference
+< 0.1 dB, 80 sounds decoded). 738 sounds that only the DLC has keep the 360 value. Not known: the rule for which sounds PC raised.
+
+## G. Unswapped data
+* Mesh: ACT_King_Cor_body 787b4189, GFX_Ground_Rock_Explosion 9debeab8, GFX_TreeExplosion 53ba40e1: draw groups in the tail. `convert.py` runs
+  `split_compiled_meshes` only from 4096 left bytes on; the small rest is not all junk.
+* CompiledMeshInstance: OB6_GOO 2c524a8b (`U16_BLOB_OBJECTS` is the wrong rule, it must be a 32-bit swap), Prince_Sword 1e6bc1cd and footprints 8b6e32d0 (these two not checked twice).
+  The user found the goo right on screen, so this may hardly show.
+
+## H. Dialogue category
+PlayVocalizationExecution2 +0x88 = 1 queues the line in category 4 (TU 825FE950). 8280E6C0 never lists category 0, which PC uses. 10 executions; 9 of 22 IsConvPlayingCondition count category 4.
+
+## I. Loading screen
+TU 826775F8 / 8265F710 with DLC content: PreviewGeneric_MapSpec, title = the content's name. PC 0x6E80F0 gives PreviewIntoStorm_MapSpec without a code.
+
+## J. Low
+ChargeAction DuelActions 4-7, 10, 11 and floats +712 (827FCE98, 827EDDB0, 827EDCB8). AnimPairs of b6d04080 into AnimSet 3c3c22e3 (826C0780): the DLC forge's copy
+has them, the main game's copies (DataPC_lod) do not; which one is live was not checked.
+
+## No gap after a second look
+Missing objects, dangling references, shaders, textures, the 1,196 left-out streams, languages; hint DLC_TUT_MK_WEAK (nothing refers to it, probably cut); game state 0x141
+(no DLC data tests it); byte manager +0x70f (enemy valid, covered by `shapeshift.cpp`).
+
+## Coverage
+836 of the 1,462 "new" functions have a disc twin with the same code. About 1,080 others (new and modified) below 0x82840000 differ; all were compared with their twin by script and the
+differences looked at, partly shortened; only a part was read in full. Not decoded: 827C9608, 827741A8, 826D2598, 826D50E0, 8280F828, 8277EAB8. Not looked at: 0x82840000
+and up (sound, renderer, physics, system libraries). Not compared: enum values in about 56 classes of variable layout. Vector code is mostly not decoded.
