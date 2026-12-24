@@ -354,9 +354,48 @@ def convert_forge(conv: Converter, src: str, dst: str):
             npos, size = new[eid, off]
             struct.pack_into("<QII", prefix, idx_off + 16 * i, npos, eid, size)
             struct.pack_into("<I", prefix, name_off + 188 * i, size)
+        extra = conv.sounds.added.get(os.path.basename(src), []) if conv.sounds else []
+        if extra:
+            add = []
+            for e in extra:
+                data = conv.sounds.stream_override.get((os.path.basename(src), e.name))
+                if data is None:        # its sound failed to convert
+                    continue
+                pad = (-pos) % ALIGN
+                out.seek(pos)
+                out.write(b"\0" * pad + data)
+                pos += pad
+                add.append((e, pos, len(data) - 0x1B8))
+                pos += len(data)
+            add_entries(fg, prefix, add)
         out.seek(0)
         out.write(prefix)
     os.replace(tmp, dst)
+
+
+def add_entries(fg: forge.Forge, prefix: bytearray, add):
+    """New files [(forge.Entry, offset, size)] in a one-block forge, whose tables
+    are sorted by id and have room up to index_end."""
+    block, (count, _, idx_off, _, first, last, name_off, folders) = fg.blocks[0]
+    total = count + len(add)
+    if total > last - first + 1:
+        raise ValueError("forge: index block full")
+    rows = []                           # (id, index entry, name entry)
+    for i in range(count):
+        ie = bytes(prefix[idx_off + 16 * i:idx_off + 16 * i + 16])
+        rows.append((struct.unpack_from("<I", ie, 8)[0], ie, bytes(prefix[name_off + 188 * i:name_off + 188 * (i + 1)])))
+    for e, offset, size in add:
+        rows.append((e.id, struct.pack("<QII", offset, e.id, size), forge.NAME_ENTRY.pack(
+            size, e.hash, e.unk16, 0, 0, e.c, e.timestamp, e.name.encode("latin-1"), e.tail)))
+    rows.sort(key=lambda r: r[0] - (1 << 32) if r[0] >> 31 else r[0])
+    for i, (_, ie, ne) in enumerate(rows):
+        prefix[idx_off + 16 * i:idx_off + 16 * i + 16] = ie
+        ne = bytearray(ne)              # +0x1c next, +0x20 previous file
+        struct.pack_into("<ii", ne, 0x1C, i + 1 if i + 1 < total else -1, i - 1)
+        prefix[name_off + 188 * i:name_off + 188 * (i + 1)] = ne
+    struct.pack_into("<I", prefix, fg.header_offset, total)
+    struct.pack_into("<I", prefix, block, total)
+    struct.pack_into("<I", prefix, folders, total - 1)      # the folder's file count - 1
 
 
 def _is_block(raw: bytes) -> bool:

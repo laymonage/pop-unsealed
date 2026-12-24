@@ -8,6 +8,7 @@
 #include "clash.h"
 #include "dlcworld.h"
 #include "duel.h"
+#include "duelevents.h"
 #include "engine.h"
 #include "fighters.h"
 #include "log.h"
@@ -276,21 +277,6 @@ uint8_t __fastcall StepHook(uint8_t* goal, void*) {
   return g_step(goal);
 }
 
-// The enemy's goal gets an event. 27 (RestartAfterPlayerDeath): Elika has saved the Prince; the Hunter becomes the Warrior again.
-typedef void(__thiscall* EventFn)(uint8_t* goal, uint8_t* ev);
-EventFn g_onEvent;
-void __fastcall EventHook(uint8_t* goal, void*, uint8_t* ev) {
-  int type = *(int*)(ev + 0x14);
-  g_onEvent(goal, ev);
-  uint8_t* m = DuelMgr();
-  if (type != 27 || !ShiftArena(m) || !TheEnemy(m, goal)) return;
-  const Form* f = FormOf(m);
-  if (!f || f->subType == kWarrior || g.obj) return;
-  Log("shift: the Prince was saved");
-  g_timer = {Entity(Foe(m)), Now()};
-  ShapeShiftRequest(false);
-}
-
 // Fight state: true = the fight is over (0x7D5690, TU 826DBB98), also when there is no enemy; not while a new one is on its way.
 typedef uint8_t(__thiscall* OverFn)(uint8_t* m);
 OverFn g_over;
@@ -315,6 +301,17 @@ void __fastcall FaceHook(uint8_t* self, void*) {
 }
 
 }  // namespace
+
+// The enemy's goal got an event. 27 (RestartAfterPlayerDeath): Elika has saved the Prince; the Hunter becomes the Warrior again.
+void ShapeShiftOnEvent(uint8_t* goal, int type) {
+  uint8_t* m = DuelMgr();
+  if (type != 27 || !g_step || !ShiftArena(m) || !TheEnemy(m, goal)) return;
+  const Form* f = FormOf(m);
+  if (!f || f->subType == kWarrior || g.obj) return;
+  Log("shift: the Prince was saved");
+  g_timer = {Entity(Foe(m)), Now()};
+  ShapeShiftRequest(false);
+}
 
 bool ShapeShiftSpawning() { return g.obj && (g.step == kGone || g.step == kLoading); }
 bool ShapeShiftHappened(const void* entity) { return entity && entity == g_newcomer; }
@@ -370,13 +367,13 @@ void InstallShapeShiftHooks() {
   char v[16];
   if (GetEnvironmentVariableA("REPOP_TEST_SHIFT", v, sizeof v)) g_testEvery = (float)atof(v);
   static const uint8_t kEvent[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};  // push ebp; mov ebp, esp; and esp, -16
-  g_onEvent = (EventFn)Detour(Sym("DuelGoal_OnEvent"), (void*)&EventHook, sizeof kEvent, kEvent);
+  bool events = InstallDuelEventHooks();
   g_face = (FaceFn)Detour(Sym("DuelFighter_FaceOpponent"), (void*)&FaceHook, sizeof kEvent, kEvent);
   static const uint8_t kOver[] = {0x83, 0xEC, 0x0C, 0xF6, 0x81, 0x84, 0x07, 0x00, 0x00, 0x01};  // sub esp, 0xc; test byte [ecx+0x784], 1
   g_over = (OverFn)Detour(Sym("DuelMgr_FightOver"), (void*)&OverHook, sizeof kOver, kOver);
   static const uint8_t kStep[] = {0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x14};  // push esi; mov esi, ecx; mov eax, [esi+0x14]
   static const uint8_t kPace[] = {0x83, 0xEC, 0x10, 0x55, 0x8B, 0xE9};  // sub esp, 0x10; push ebp; mov ebp, ecx
   g_pace = (PaceFn)Detour(Sym("DuelMgr_EnemyPace"), (void*)&PaceHook, sizeof kPace, kPace);
-  g_step = g_onEvent && g_over && g_pace ? (StepFn)Detour(Sym("DuelGoal_AfterShiftStep"), (void*)&StepHook, sizeof kStep, kStep) : nullptr;
+  g_step = events && g_over && g_pace ? (StepFn)Detour(Sym("DuelGoal_AfterShiftStep"), (void*)&StepHook, sizeof kStep, kStep) : nullptr;
   Log("shape-shift hooks: %s", g_step && g_face ? "ok" : "FAIL");
 }

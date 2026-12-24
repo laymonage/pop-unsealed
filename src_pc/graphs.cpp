@@ -18,6 +18,7 @@
 #include <windows.h>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 
 namespace {
 
@@ -55,6 +56,13 @@ void* ObjById(uint32_t id) {
   void* om = *(void**)Sym("g_ObjectManagerPtr");
   return om && id ? ((ObjFindFn)Sym("ObjMgrFind"))(om, id) : nullptr;
 }
+uint32_t ObjId(const void* obj) {  // obj+4 = packed handle index, see 0x513AD0; only for the log
+  uint32_t v = obj ? (((const uint32_t*)obj)[1] & 0xe3ffffff) - 1 : 0xffffffff;
+  if (v == 0xffffffff) return 0;
+  auto* tab = *(uint8_t***)((uint8_t*)Sym("g_LoadedObjRegistry") + 0x70);
+  auto* h = (uint32_t*)(tab[(v >> 14) * 3] + (v & 0x3fff) * 16);
+  return h[0] == (uint32_t)(uintptr_t)obj ? h[3] : 0;
+}
 void* HandleById(uint32_t id) { return ((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), id, 0); }
 void* HandleOf(void* obj) { return ((HandleOfFn)Sym("LoadedObj_HandleOf"))((void*)Sym("g_LoadedObjRegistry"), obj); }
 void Release(void*& h) {
@@ -75,7 +83,11 @@ PArray* Variables(uint8_t* graph) { return (PArray*)(graph + 0x54); }  // IGraph
 // The addon and its rulebook are only referenced from opaque blobs, so nothing keeps them alive after the DLCWorld entry
 // has loaded. The title update's DLCWorldComponent holds the addon, which holds its rulebook; we hold both, and must do so
 // before the entry loads (the message pump does not run during the first load, so Tick would be too late).
+// Also what other files read: DLCGameplaySettingsAddon (settings.cpp), DLCCreditsAddon and its credits (credits.cpp).
+constexpr uint32_t kOthers[] = {0xdec10069, 0xe77f4b5e, 0xeaeb1861, 0xe77f4b64, 0xeaeb186f, 0x0d21c001};
+void* g_others[sizeof kOthers / sizeof kOthers[0]];
 void Hold() {
+  for (int i = 0; uint32_t id : kOthers) g_others[i++] = HandleById(id);
   for (Addon& a : g_addons) a.hold[0] = HandleById(a.id), a.hold[1] = HandleById(a.rulebookId);
   HoldDlcActions();
 }
@@ -175,13 +187,55 @@ void Tick() {
   held = false;
   for (Addon& a : g_addons)
     for (void*& h : a.hold) Release(h);
+  for (void*& h : g_others) Release(h);
   ReleaseDlcActions();
   Hold();  // for the next time the DLC world loads
 }
 
 bool g_armed;
 
+// EnableGraphRuleExecution2: switches a rule on or off (+0x58 graph, +0x5c rule handles) while it runs. New in the TU: with the "restore" flag
+// (its +0x68, here the byte left in the object's blob) it remembers the rule's state at the start (8218A720) and puts it back at the end
+// (8218A780). PC's class does nothing at the end, so the rules stayed off until the graph was reset.
+typedef void(__thiscall* ExecFn)(void* exec);
+ExecFn g_ruleStart, g_ruleStop;
+uint8_t* RuleToRestore(uint8_t* exec, uint8_t** flags) {
+  uint32_t len;
+  *flags = (uint8_t*)DlcOpaqueBlob(exec, &len);
+  if (!*flags || len != 1 || !**flags) return nullptr;
+  for (int off : {0x58, 0x5c}) {
+    auto* h = *(uint32_t**)(exec + off);
+    if (!h || !(h[2] & 0x10000000) || !h[0]) return nullptr;
+    if (off == 0x5c) return (uint8_t*)h[0];
+  }
+  return nullptr;
+}
+constexpr uint8_t kRunning = 0x40, kWasOn = 0x80;  // our bits in the flag byte
+void __fastcall RuleStart(uint8_t* exec, void*) {
+  uint8_t* flags;
+  if (uint8_t* rule = RuleToRestore(exec, &flags)) {
+    *flags = (*flags & 0x3f) | kRunning | ((rule[0x1c] & 0x10) ? kWasOn : 0);
+    Log("graphs: rule %08x: was %s, switched by %08x", ObjId(rule), *flags & kWasOn ? "on" : "off", ObjId(exec));
+  }
+  g_ruleStart(exec);
+}
+void __fastcall RuleStop(uint8_t* exec, void*) {
+  g_ruleStop(exec);
+  uint8_t* flags;
+  uint8_t* rule = RuleToRestore(exec, &flags);
+  if (!rule || !(*flags & kRunning)) return;
+  bool on = *flags & kWasOn;
+  *flags &= 0x3f;
+  ((void(__thiscall*)(void*, int))Sym("GraphRule_SetEnabled"))(rule, on);
+  Log("graphs: rule %08x: %s again", ObjId(rule), on ? "on" : "off");
+}
+
 }  // namespace
+
+void InstallGraphHooks() {
+  OverrideDlcVirtual("EnableGraphRuleExecution2", 13, (void*)&RuleStart, (void**)&g_ruleStart);
+  OverrideDlcVirtual("EnableGraphRuleExecution2", 14, (void*)&RuleStop, (void**)&g_ruleStop);
+}
 
 void ArmGraphAddons() {
   const char* m = getenv("REPOP_GRAPHS");  // =0: test without the addons

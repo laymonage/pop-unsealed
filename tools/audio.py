@@ -29,7 +29,7 @@ Sound headers (kind 0x20), subtype u32 at +0x2c:
          layers, blocks, 8 + 4 * layers, size of the first chunk, size of the first block, 16 * u32 layer bytes without
          the first chunk; first chunk = u32 * layers sizes, data (PC 4096 bytes each, 360 none); blocks = u32 3, size
          of the next block (0 = last), u32 * layers sizes, data.  PC: Ogg with pages of 0.3 s, a block for each 480
-         samples.  Checked against base sounds that exist on both (0045df4c, 0045df73, 00475696).  Memory variant: not converted.
+         samples.  Checked against base sounds that exist on both (0045df4c, 0045df73, 00475696).  Memory variant: copied from the PC game when it has the same sound (0045eeb6).
 A sound's data lives in the resource BAO (kind 0x30, its own SoundBao object
 with the same localization) and, when streamed, in a StreamedSounds forge
 entry "<Language>_BAO_0x<resource id>" (FILEDATA header + one kind-0x50
@@ -298,6 +298,7 @@ class Sounds:
         self.from_pc = set()        # overrides whose BAOs come from the PC game
         self.pc_original = set()    # overrides that are the whole PC object (already PC ids)
         self.stream_override = {}   # (forge file, entry name) -> raw PC entry
+        self.added = {}             # DLC stream forge file -> [forge.Entry] it gets from the base game
 
     # -- input
 
@@ -486,6 +487,9 @@ class Sounds:
                     elif st == 6 and (be32(bao, 0x28), LANG_PREFIX.get(lang)) in self.streams:
                         pc_baos[oid, k] = self._layers(lang, bao)
                         self.conv.stats["soundbao_layers"] += 1
+                    elif st == 6 and (pc := self._layers_from_base(lang, bao)):
+                        pc_baos[oid, k] = pc
+                        self.conv.stats["soundbao_layers_pc_copy"] += 1
                     else:
                         self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: sound subtype {st} not converted")
                 elif kind != 0x30:          # resources are written with the header that uses them
@@ -500,6 +504,7 @@ class Sounds:
                 pre, _, r = e.name.partition("_BAO_0x")
                 if r:
                     self.pc_streams[int(r, 16), pre] = (fg, e)
+        self._base_streams(tasks)
         log(f"sounds: converting {len(tasks)} XMA sounds with {jobs} jobs ...")
         done = 0
         with cf.ThreadPoolExecutor(max_workers=jobs) as ex:
@@ -532,6 +537,54 @@ class Sounds:
                 kinds = {entries[k][1][0x20] for k in miss}
                 if kinds == {0x30}:
                     self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: resource entries {miss} not used by any converted sound")
+
+    def _base_streams(self, tasks):
+        """Stream files that neither the DLC nor the PC game has, only the 360
+        game: taken from there, into the DLC's forge of the same language."""
+        dlc_forge = {pre: fname for (_, pre), (fname, _, _) in self.streams.items()}
+        want = defaultdict(set)
+        for _, _, lang, h in tasks:
+            rid, pre = be32(h, 0x44), LANG_PREFIX.get(lang)
+            if not (rid in self.by_bao or (rid, pre) in self.streams or (rid, pre) in self.pc_streams
+                    or (rid, lang) in self.pc_headers) and pre in dlc_forge:
+                want[pre].add(rid)
+        for pre, rids in want.items():
+            fname = dlc_forge[pre]
+            fg = forge.Forge.open(os.path.join(self.x360_dir, fname.replace("_dlc.forge", ".forge")))
+            for e in fg.entries:
+                p, _, r = e.name.partition("_BAO_0x")
+                if p == pre and r and int(r, 16) in rids:
+                    self.streams[int(r, 16), pre] = (fname, e.name, fg.read(e))
+                    self.added.setdefault(fname, []).append(e)
+                    self.conv.stats["stream_files_from_base"] += 1
+
+    def _layers_from_base(self, lang, h: bytes) -> bytes | None:
+        """Multi-layer memory sound (data inside the header BAO) that copies a
+        base game sound under another id: the PC BAO of that sound, with the
+        DLC's ids and its +0x3c.  None if the base game has no such sound."""
+        same = lambda b: (b[0x2C:0x3C], b[0x40:])      # all but version, GUID, id and +0x3c
+
+        def baos(side, d, e, want):
+            entries = defaultdict(dict)
+            for r in objindex.load(self.index_dir, side, self.tag):
+                if r.get("c") == SOUNDBAO and want(r):
+                    entries[r["forge"], r["eid"]][r["id"]] = r["name"]
+            for (fname, eid), ids in entries.items():
+                fg = forge.Forge.open(os.path.join(d, fname))
+                ent = next(x for x in fg.entries if x.id == eid)
+                for oid, obj in datafile.DataFile.parse(fg.read(ent)).objects:
+                    if oid in ids:
+                        for l, b in parse(obj[objindex.envelope(obj, e)[3]:], e)[2]:
+                            if l == lang and b:
+                                yield ids[oid], b
+
+        for name, b in baos("base", self.x360_dir, ">", lambda r: len(h) <= r["n"] < len(h) + 200):
+            if len(b) != len(h) or same(b) != same(h):
+                continue
+            for _, pc in baos("pc", self.pc_dir, "<", lambda r: r["name"] == name):
+                if pc[0x23] == 0x20 and le32(pc, 0x2C) == 6:
+                    return bao_head_to_pc(h[:40]) + pc[40:0x3C] + swap32(h[0x3C:0x40]) + pc[0x40:]
+        return None
 
     def _layers(self, lang, h: bytes) -> bytes:
         """360 multi-layer header -> PC header; its stream goes to stream_override."""

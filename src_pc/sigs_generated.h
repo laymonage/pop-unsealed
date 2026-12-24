@@ -249,6 +249,15 @@ static const SigDef kSigs[] = {
     { "Behavior_GetPart", "55 56 57 8B F9 33 ED 33 F6", 0, 0 },
     { "DuelMgr_EnemyPace", "83 EC 10 55 8B E9 8B 85 78 08 00 00", 0, 0 },
     { "FxInstance_Finished", "83 EC 0C 53 57 8B F9 33 DB", 0, 0 },
+    { "GameplaySettings_Difficulty", "56 8B F1 E8 ?? ?? ?? ?? 8B 80 80 08 00 00", 0, 0 },
+    { "GraphRule_SetEnabled", "8A 44 24 04 C0 E0 04 56", 0, 0 },
+    { "CreditsPage_Fill", "53 8B 5C 24 28 85 DB 56 8B F1", 0, -3 },
+    { "DuelFighter_HurtEnter", "83 EC 0C 53 56 8B F1 8B 86 8C 00 00 00", 0, 0 },
+    { "DuelGoal_Update", "51 56 8B F1 83 BE 2C 06 00 00 07", 0, 0 },
+    { "DuelMgr_FetchElika", "81 EC ?? ?? ?? ?? 53 56 57 8B F9 8D 87 ?? ?? ?? ??", 0, -6 },
+    { "CreditsPage_NextPhase", "56 8B F1 8B 86 98 00 00 00 83 C0 01", 0, 0 },
+    { "CreditsPage_Flip", "8A 81 D4 00 00 00 3C FF", 0, 0 },
+    { "DuelMgr_SetupActor", "53 57 8B 7C 24 0C 8B 07", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -493,3 +502,12 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Behavior_GetPart                   0x8499d0    0x8497f0
 // DuelMgr_EnemyPace                  0x7cd080    0x7cca50
 // FxInstance_Finished                0x977ed0    0x977c60
+// GameplaySettings_Difficulty        0x6c06f0    0x6bfd30
+// GraphRule_SetEnabled               0x9642d0    0x964310
+// CreditsPage_Fill                   0x6e6630    0x6e6030
+// DuelFighter_HurtEnter              0x813550    0x8132c0
+// DuelGoal_Update                    0x7efa90    0x7ef670
+// DuelMgr_FetchElika                 0x8173a0    0x817110
+// CreditsPage_NextPhase              0x6f2030    0x6f1aa0
+// CreditsPage_Flip                   0x6f0340    0x6efce0
+// DuelMgr_SetupActor                 0x7d5550    0x7d4d90
