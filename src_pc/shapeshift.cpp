@@ -277,6 +277,24 @@ uint8_t __fastcall StepHook(uint8_t* goal, void*) {
   return g_step(goal);
 }
 
+// The distance the enemy keeps (0x7E3D20, TU 826F1D68). Once the Hunter's change is due he backs off to that of attitude 2 at any attitude, or he
+// would hardly ever be far enough away to change.
+typedef float(__thiscall* DistanceFn)(uint8_t* goal, uint8_t plain);
+DistanceFn g_distance;
+float __fastcall DistanceHook(uint8_t* goal, void*, uint8_t plain) {
+  uint8_t* m = DuelMgr();
+  if (plain || !goal[0x420] || !ShiftArena(m) || !TheEnemy(m, goal)) return g_distance(goal, plain);
+  const Form* f = FormOf(m);
+  int level = *(int*)(m + 0x880);
+  if (!f || level < 0 || level > 4 || f->seconds[level] <= 0 || g_timer.who != Entity(Foe(m)) || Now() - g_timer.since < f->seconds[level])
+    return g_distance(goal, plain);
+  float d = *(float*)(*(uint8_t**)(goal + 0x18) + 0x134 + 0x88 * level);
+  static const void* told;
+  if (told != g_timer.who) Log("shift: due, the %s backs off to %.1f m (without it %.1f m), now %.1f m", f->name, d, g_distance(goal, plain), Dist(m));
+  told = g_timer.who;
+  return d;
+}
+
 // Fight state: true = the fight is over (0x7D5690, TU 826DBB98), also when there is no enemy; not while a new one is on its way.
 typedef uint8_t(__thiscall* OverFn)(uint8_t* m);
 OverFn g_over;
@@ -374,6 +392,8 @@ void InstallShapeShiftHooks() {
   static const uint8_t kStep[] = {0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x14};  // push esi; mov esi, ecx; mov eax, [esi+0x14]
   static const uint8_t kPace[] = {0x83, 0xEC, 0x10, 0x55, 0x8B, 0xE9};  // sub esp, 0x10; push ebp; mov ebp, ecx
   g_pace = (PaceFn)Detour(Sym("DuelMgr_EnemyPace"), (void*)&PaceHook, sizeof kPace, kPace);
+  static const uint8_t kDistance[] = {0x80, 0x7C, 0x24, 0x04, 0x00};  // cmp byte [esp+4], 0
+  g_distance = (DistanceFn)Detour(Sym("DuelGoal_FightDistance"), (void*)&DistanceHook, sizeof kDistance, kDistance);
   g_step = events && g_over && g_pace ? (StepFn)Detour(Sym("DuelGoal_AfterShiftStep"), (void*)&StepHook, sizeof kStep, kStep) : nullptr;
-  Log("shape-shift hooks: %s", g_step && g_face ? "ok" : "FAIL");
+  Log("shape-shift hooks: %s", g_step && g_face && g_distance ? "ok" : "FAIL");
 }

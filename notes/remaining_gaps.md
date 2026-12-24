@@ -192,7 +192,7 @@ claim was read a second time in the code or data. Sections 1-9 above are the fir
 | B | ~~Enemies wait while the Prince is hurt~~ | **Done** (`duelevents.cpp`) | - |
 | C | ~~Six more values of DLCGameplaySettingsAddon~~ | **Done** (`settings.cpp`) | - |
 | D | ~~King's weak state per level~~ | **Done** (`duelevents.cpp`) | - |
-| E | Hunter does not back off when his shape-shift is due | he changes late or seldom | reader checked |
+| E | ~~Hunter does not back off when his shape-shift is due~~ | **Done** (`shapeshift.cpp`) | - |
 | F | Epilogue's own voice lines 3 dB too quiet | new lines quieter than reused ones | levels checked; field = volume is inferred |
 | G | Data left big-endian in 6 objects | wrong pieces or colours: King's body, two debris meshes, sword, Hammam goo, footprints | bytes checked for 4 objects |
 | H | Scripted lines do not count as "someone is talking" | lines may overlap | checked |
@@ -232,6 +232,9 @@ struggle x1 / .4 / .75 / 1 / 1. It was still not seen to start by itself. In the
 
 ## E. Hunter's distance
 TU 826F1D68 (disc 826C24C0, PC 0x7E3D20): with goal data +0x60, manager +0xba4 and the timer +0x798 run out, "mode 2" distance (15 m at levels 1-3) whatever the attitude.
+
+**Done 2026-12-24 (`shapeshift.cpp`, `DistanceHook`).** Seen in the log (GOG, area 3, with the timer cut to 6 s and the distance asked for by hand): 15 m while the change is
+due, the attitude's distance otherwise. In play the game asks for the distance only now and then, so he does not step back each time.
 
 ## F. Voice level
 Sound header +0x3c (16.16, looks like dB) is 3 higher on PC in 1,223 of 1,398 base voice lines per language; the recordings are equally loud (median difference
