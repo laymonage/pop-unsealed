@@ -97,7 +97,7 @@ Our event hook in `shapeshift.cpp` handles only event 27. Small to port: do the 
 * Not decoded: what +0x194 means, and which fighter is hurt. Do that before porting. It may be the clash's follow-up, see `clash.md`.
 
 **Ported 2026-12-24 (`duelevents.cpp`).** The Prince is hurt while he guards and the enemy has a current attack: 0x41 is sent and time slows. Seen with the King
-on GOG: prompt, slow motion, prompt gone (never pressed in time). That run used `REPOP_TEST_DEFLECT=1`, which counts the Prince as guarding.
+on GOG: prompt, slow motion, prompt gone (never pressed in time). That run used `REPOP_TEST_DEFLECT=1`, which counts the Prince as guarding. On Steam (area 10) the prompt also came without the switch.
 The same file pauses the enemy's state timer during interactions (826FE710) and lets Elika come on foot (82732C90; not seen in a run).
 
 ## 6. Epilogue difficulty table (`DLCGameplaySettingsAddon` dec10069)
