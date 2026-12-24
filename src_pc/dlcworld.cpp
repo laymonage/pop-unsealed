@@ -14,6 +14,7 @@
 #include "forgeread.h"
 #include "log.h"
 #include "patch.h"
+#include "settings.h"
 #include "streams.h"
 #include "duel.h"
 #include "energize.h"
@@ -595,6 +596,7 @@ bool SelectGame(bool epilogue) {
     // The engine unloaded the base world when the mission changed: load it again, as at startup.
     if (!g_baseMission || !*(uint32_t*)(g_baseWorlds + 0x798)) { Log("select: base world unknown"); return false; }
     g_active = false;
+    SettingsTick();
     g_loadWorlds(g_baseWorlds, 0);
     // Then its mission, which is not part of the world: as the engine's start of the game does (0x406EE0).
     uint8_t* registry = (uint8_t*)Sym("g_LoadedObjRegistry");

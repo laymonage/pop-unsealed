@@ -11,6 +11,7 @@
 #include "fighters.h"
 #include "log.h"
 #include "patch.h"
+#include "settings.h"
 #include "shapeshift.h"
 #include <windows.h>
 #include <tlhelp32.h>
@@ -630,6 +631,7 @@ void DuelNextEnemy() {
 }
 
 void DuelTick() {
+  SettingsTick();
   TeleportTick();
   GotoElikaTick();
   LedgeTick();

@@ -190,7 +190,7 @@ claim was read a second time in the code or data. Sections 1-9 above are the fir
 |---|---|---|---|
 | A | Chimney traps move without easing | 45 looping corruption traps at constant speed; groups may drift out of step | checked |
 | B | ~~Enemies wait while the Prince is hurt~~ | **Done** (`duelevents.cpp`) | - |
-| C | Six more values of DLCGameplaySettingsAddon | fights get easier with time or failure on PC, not on the 360; a few timers | checked |
+| C | ~~Six more values of DLCGameplaySettingsAddon~~ | **Done** (`settings.cpp`) | - |
 | D | King's weak state per level | damage x100 at every level instead of x175 / x90 / x45 / x1 | reader checked |
 | E | Hunter does not back off when his shape-shift is due | he changes late or seldom | reader checked |
 | F | Epilogue's own voice lines 3 dB too quiet | new lines quieter than reused ones | levels checked; field = volume is inferred |
@@ -219,6 +219,9 @@ TU 826CDEE0 skips the test "state 9 (hurt)" when manager +0xba2 (DLC) is set; di
 | +0x18 | +0x3c | 0 -> 0.1 | 827206F0; 0x802B8F | a time in the complex attacks' slow motion |
 
 No gap: +0x30 (1 in 6 -> 1 in 2, 826F1A08) is only rolled in event 0xd, on the path the Epilogue skips; the id list +0x20 is the same as the main game's. No reader found for +0xec.
+
+**Done 2026-12-24 (`settings.cpp`, `SettingsTick`):** the values are written into the settings object while the Epilogue is the selected game and put back when the player
+switches to the main game. Seen in the log (GOG): all six change as in the table; the eighth value, +0x4c (60), is the same in both.
 
 ## D. King's WeakStateData
 Reader: TU 826FF930 (disc 826CFF20, PC 0x7F0B90): list = goal data +0x60 + 0x34 * level + 0x2c, instead of the native +0x64. Level 4 has no entry (factor 1).
