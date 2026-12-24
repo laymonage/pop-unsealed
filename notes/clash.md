@@ -179,7 +179,7 @@ for both. Before this the Warrior never changed on PC.
   of the base game; 0 (event 4779aa, sound 4779a9) is new: 180 s, five layers (quiet to loud), 28 MB. A fight switches the track that is playing to its fight layer
   (SoloTrackAudioExecution, variable "AFS"). The boss fight (type 5) is base game music.
 * The new track was silent on PC until now: the converter had skipped "multi-layer" sounds. Format: docstring of `tools/audio.py`; the base game has such tracks on both platforms.
-* Checked on GOG with a recording of the game's sound, matched against the 360 layers: layer 5 during the fight, no gaps in 24 s. Not converted: 0045eeb6 (memory variant, no user found).
+* Checked on GOG with a recording of the game's sound, matched against the 360 layers: layer 5 during the fight, no gaps in 24 s. Not converted: 0045eeb6 (memory variant; its user is 0045eeb7 in the Hammam, see `remaining_gaps.md`).
 * `tools/objindex.py` had left an empty `base.jsonl.gz` behind (a run of 2026-12-21 that stopped); a conversion with it silently remaps no ids. Now it is written aside first and
   `convert.py` stops when ids are missing. The PC index must not contain the mod's own files in the Steam folder.
 

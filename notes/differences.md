@@ -2,7 +2,12 @@
 
 The port follows the title update (TU). This file lists places where we knowingly chose something else, so that they can be checked again.
 
-## Shape-shifting: the new enemy skips his entrance (2026-12-23, to be investigated)
+## Shape-shifting: the new enemy skips his entrance (2026-12-23; cause found 2026-12-24, not fixed yet)
+
+**Cause (2026-12-24, from reading the code, not tested in game): the lost smoke is the real fault.** The smoke hangs on the duel's current enemy, and the engine
+ends an effect whose target is gone. The TU added an exception, a flag set for this very effect; the PC exe does not have it, and we drop the flag when reading.
+The change below only hides that. Plan: keep the smoke alive (PC 0x977ED0), then take `a[0x25b] = 0` out. Details: section 1 of `remaining_gaps.md`.
+Still open: whether the original really waits about 3.7 s.
 
 **What we do.** When the Warrior changes into the Hunter (or back), the new enemy never plays his fight entrance. He is there 0.1-0.2 s after the old one
 has gone, in all areas. Code: `src_pc/shapeshift.cpp`, `RemoveOld`: `a[0x25b] = 0;`; `GiveBackFlags` restores the level's value afterwards.
@@ -25,6 +30,7 @@ black smoke"). Areas 3 and 8 never had the wait.
 * Whether its smoke covers the wait. FXRule e3258b4e "ShapeShafter_Start" starts the FX eab670e7 "FX_DLC_ShapeShifter_Loop"; e3258b4f "ShapeShafter_Stop" ends
   it only at game state {0x96, 0x13d, 0x142}, when the new enemy is there. On PC the smoke was gone right after the Warrior was removed, perhaps because it hangs on
   his entity. If it lasts on the 360, **the lost smoke is the real fault**, and the right fix is to keep it and take our change out.
+  *(Answered 2026-12-24: the 360 code does keep it, see the top of this section.)*
 
 **How to investigate:**
 1. Watch the original: a video of the DLC's fights in areas 5 and 10 (Warrior pushed off a ledge), or the recompiled 360 build with hooks on 827F4388 (load
