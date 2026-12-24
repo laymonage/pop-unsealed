@@ -126,6 +126,8 @@ The main game's table is the same on PC and 360. Columns: +0, +4, +8..+0x14, +0x
 * 473787 (BAO_0x0047378a) and 473ccd (BAO_0x00473cd0), used by BAO_0x00475c27 in the Ballroom, are missing in all 5 languages. The data is only in the 360
   main game's streams, so the converter would need the 360 disc as a source. What they say is not known.
 * BAO_0x0045eeb6 (layered memory sound) is not converted, and it does have a user: BAO_0x0045eeb7 in the Hammam. `clash.md` used to say "no user found".
+* What they are: 2 of the 20 whispers (2.8 s and 3.2 s, 5% weight each) in the random container BAO_0x00475c27, played by `DLC_11_SCE_SE_12_13_Whispers`. Its
+  trigger `DLC_11_TRG_SE_12_13` (1109, 43, -110) is at the checkpoint just after the King's last arena. No subtitle found that belongs to them. 0045eeb6: cutscene `DLC_05_CIN_Intro_5th_Power`.
 * **Converted 2026-12-24**: the first two from the 360 main game's streams, 0045eeb6 as a copy of the PC sound 00477796. Not listened to.
 * 1,196 DLC stream files are not converted because no DLC header references them.
 
