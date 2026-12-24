@@ -182,5 +182,6 @@
   "DuelGoal_Update": "0x7EFA90",
   "DuelMgr_FetchElika": "0x8173A0",
   "CreditsPage_NextPhase": "0x6F2030",
-  "CreditsPage_Flip": "0x6F0340"
+  "CreditsPage_Flip": "0x6F0340",
+  "DuelMgr_SetupActor": "0x7D5550"
 }

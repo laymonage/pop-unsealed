@@ -257,6 +257,7 @@ static const SigDef kSigs[] = {
     { "DuelMgr_FetchElika", "81 EC ?? ?? ?? ?? 53 56 57 8B F9 8D 87 ?? ?? ?? ??", 0, -6 },
     { "CreditsPage_NextPhase", "56 8B F1 8B 86 98 00 00 00 83 C0 01", 0, 0 },
     { "CreditsPage_Flip", "8A 81 D4 00 00 00 3C FF", 0, 0 },
+    { "DuelMgr_SetupActor", "53 57 8B 7C 24 0C 8B 07", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -509,3 +510,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // DuelMgr_FetchElika                 0x8173a0    0x817110
 // CreditsPage_NextPhase              0x6f2030    0x6f1aa0
 // CreditsPage_Flip                   0x6f0340    0x6efce0
+// DuelMgr_SetupActor                 0x7d5550    0x7d4d90
