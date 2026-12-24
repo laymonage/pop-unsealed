@@ -42,7 +42,7 @@ GOG = "--gog" in sys.argv
 GAME = r"D:\Games\Non-Steam\Prince of Persia" if GOG else r"D:\Games\Steam\steamapps\common\Prince of Persia"
 EXE = "Prince of Persia.exe" if GOG else "PrinceOfPersia_Launcher.exe"
 SRC = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else os.path.join(ROOT, "out", "pc")
-DLL = os.path.join(ROOT, "out", "build", "pc", "dinput8.dll")
+DLL = os.environ.get("PCTEST_DLL") or os.path.join(ROOT, "out", "build", "pc", "dinput8.dll")  # another build, to compare
 k32 = C.WinDLL("kernel32", use_last_error=True)
 k32.OpenProcess.restype = W.HANDLE
 k32.GetExitCodeProcess.argtypes = [W.HANDLE, C.POINTER(W.DWORD)]; k32.CloseHandle.argtypes = [W.HANDLE]
