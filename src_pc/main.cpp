@@ -10,6 +10,7 @@
 #include "dlcworld.h"
 #include "loc.h"
 #include "duel.h"
+#include "effects.h"
 #include "energize.h"
 #include "font.h"
 #include "hints.h"
@@ -48,6 +49,7 @@ void Init() {
   InstallDuelHooks();
   InstallHintHooks();
   InstallEnergizeHooks();
+  InstallEffectHooks();
   InstallShaderHooks();
   InstallBonusMenu();
   Log("init: done");

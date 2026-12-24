@@ -8,7 +8,7 @@ Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360
 
 | # | Gap | What a player would notice | Sure about the code? |
 |---|---|---|---|
-| 1 | Shape-shift smoke dies early | No smoke while the enemies change; the reason for `differences.md` | Yes; in-game effect not tested |
+| 1 | ~~Shape-shift smoke dies early~~ | **Done 2026-12-24** (`effects.cpp`) | - |
 | 2 | Epilogue credits not used | The main game's credits roll after the ending (inferred) | Yes |
 | 3 | Rules switched off are never switched on again | Lost music / voice lines / tutorials later on (inferred) | Yes |
 | 4 | Enemy reaction to "opponent hurt" | Enemies drop their attack chain and back off where the 360's go on (inferred) | Yes |
@@ -37,7 +37,12 @@ symptom. Whether the 360 really waits 3.7 s is still not seen; that its smoke su
 
 Only one other effect has the flag: `FX_Disparition_Boss_V02` (4a9f4000), in the Hammam's `DLC_05_BBL_SCE_SSFight_Intro` (9a581889). It probably ends early too.
 
-**To port:** hook 0x977ED0 and repeat its loop, but do not count a missing target for flagged operators. Instance +0xac = array of 0x20-byte entries,
+**Done 2026-12-24 (`src_pc/effects.cpp`), seen on screen.** Simpler than the plan below: our class's vtable slot +0x44 ("wants a target") answers no for
+flagged operators, but only while 0x977ED0 runs. The flag is the byte that stays in the object's blob. Area 10 on GOG: the slot is empty for about 0.2 s, the
+smoke lasts the whole 3.7 s of the entrance and then ends. `REPOP_TEST_SMOKEOFF=1` gives the old behaviour. Also run in areas 3, 5, 8 (GOG) and 10 (Steam).
+The Hammam's effect (4a9f4000) now goes on without a target too, and ends by itself (log only, not looked at on screen).
+
+**First plan:** hook 0x977ED0 and repeat its loop, but do not count a missing target for flagged operators. Instance +0xac = array of 0x20-byte entries,
 +0xb0 & 0x3fff = count, entry +4 = FXTargetEntity, its +0x14 = operator. Keep the function's last test (instance +0xc, when bit 4 of +0xb4 is set). The PC
 operator is 0x24 bytes, so there is no room for the flag: remember flagged objects when they are read, or compare ids. Then take out `a[0x25b] = 0`.
 **Test:** area 10 recipe in `differences.md`; the smoke must stay from "shift: loading" until the new enemy is there, and must then end (FX rule e3258b4f).
