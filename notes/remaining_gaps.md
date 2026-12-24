@@ -205,8 +205,8 @@ TU 823BBAD0 -> 82388550 computes position from a clock with an acceleration / co
 153 DLC entities use type 4 (time) and all ask for easing: 108 in mode 1, 45 in mode 2 (STK04_TRP_Tremor_*, DLC_04_STK_Chimney_LU).
 Fields: +0x18 duration, +0x1c top speed, +0x20 length of the acceleration, +0x24 its share, +0x28 acceleration, +0x2c mode. Related: 8234E958, 8234E6D0.
 
-**Done 2026-12-24 (`traps.cpp`).** Position from the clock with the TU's profile for modes 1 and 2. Seen in the log at a Chimney trap (GOG): 8 m in 10 s, 1 m of easing at
-both ends, 1 m/s between them. The looping mode was computed for its first step only; nobody has watched the traps against the 360 yet.
+**Done 2026-12-24 (`traps.cpp`).** Position from the clock with the TU's profile for modes 1 and 2. Seen in the log at two Chimney traps (GOG): back and forth, 8 m in
+10 s, and looping, 9 m in 2 s over many loops, both with 1 m of easing at each end. Nobody has compared the traps with the 360 on screen yet.
 
 ## B. Attack on a hurt Prince
 TU 826CDEE0 skips the test "state 9 (hurt)" when manager +0xba2 (DLC) is set; disc 8269ADF8 and PC 0x7C89E0 (`DuelMgr_PrinceAttackable`) always test. `clash.cpp` calls the PC function too.
@@ -267,7 +267,7 @@ port now puts the line into the queue itself, as the TU does, in category 4. The
 TU 826775F8 / 8265F710 with DLC content: PreviewGeneric_MapSpec, title = the content's name. PC 0x6E80F0 gives PreviewIntoStorm_MapSpec without a code.
 
 **Done 2026-12-24 (`bonus.cpp`, `LoadingSetupHook`).** Confirmed in the code: with the Epilogue selected the TU shows PreviewGeneric and the content's name for a new game and for a save. The title
-for a new game was already right (`loc.cpp`).
+for a new game was already right (`loc.cpp`). Both ways seen on screen (GOG).
 
 ## J. Low
 ChargeAction DuelActions 4-7, 10, 11 and floats +712 (827FCE98, 827EDDB0, 827EDCB8). AnimPairs of b6d04080 into AnimSet 3c3c22e3 (826C0780): the DLC forge's copy

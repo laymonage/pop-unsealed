@@ -164,7 +164,7 @@ Confirmed by the user: Energize plates work; saving and loading work. Logs and s
   - CompiledGrassInstance (in 5 Garden entities and 1 Ballroom entity): a garbage count overflowed an array of 0x100-byte elements (Steam 0x4DD420,
     crash in the element constructor). The 360 data has quads, the PC triangles, so the blob grows; `convert_grass_instance`, checked on 4 base-game
     pairs (LR3, HC6): same length, layout matches.
-- Goo: OB6_GOO_ChallengeGooRising (Mesh 0x2DC38000, Entity 0x2C524A8B) stayed big-endian: `split_compiled_meshes` and `swap16_blob_runs`. Checked on the
+- Goo: OB6_GOO_ChallengeGooRising (Mesh 0x2DC38000, Entity 0x2C524A8B) stayed big-endian: `split_compiled_meshes` and `swap16_blob_runs` (since 2026-12-24 `convert_split_blobs`; the 16-bit swap was wrong). Checked on the
   base twins (OB6_NaturalBowl_LU): 36 and 16 bytes differ, no other object gets worse.
 - Tests (GOG, `out/pctest/docs` copy of the 20h36 Hammam save, teleport to 260.8, 65.25, -124.6): the Garden and then the Tunnel load, no crash.
   Not seen on screen: the goo (the plate save's cutscene moves the Prince back; the later save has it lowered) and the grass (teleporting deeper
