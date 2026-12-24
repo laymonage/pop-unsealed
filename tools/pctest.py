@@ -304,7 +304,7 @@ try:
             u = C.windll.user32; u.SetProcessDPIAware()
             u.SetCursorPos(int(u.GetSystemMetrics(0) * fx), int(u.GetSystemMetrics(1) * fy)); time.sleep(0.3)
             u.mouse_event(2, 0, 0, 0, 0); time.sleep(0.1); u.mouse_event(4, 0, 0, 0, 0)
-        while PRESS and time.time() - t0 > PRESS[0][0]:
+        while PRESS and time.time() - t0 > PRESS[0][0] and in_front():  # never into another window
             vk = PRESS.pop(0)[1]; print("%.0fs press vk 0x%x" % (time.time() - t0, vk))
             sc = C.windll.user32.MapVirtualKeyW(vk, 0)
             ex = 1 if 0x21 <= vk <= 0x2E else 0  # extended-key flag for arrows/nav keys
