@@ -185,5 +185,9 @@
   "CreditsPage_Flip": "0x6F0340",
   "DuelMgr_SetupActor": "0x7D5550",
   "DuelGoal_EnterWeakState": "0x7F0B90",
-  "DuelGoal_FightDistance": "0x7E3D20"
+  "DuelGoal_FightDistance": "0x7E3D20",
+  "ProgMod_Compute": "0x8F8380",
+  "ProgMod_Wrap": "0x8E9600",
+  "ProgMod_Path": "0x8C4A40",
+  "Path_Length": "0x914350"
 }

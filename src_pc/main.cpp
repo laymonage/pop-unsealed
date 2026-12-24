@@ -18,6 +18,7 @@
 #include "hints.h"
 #include "settings.h"
 #include "shaders.h"
+#include "traps.h"
 #include "engine.h"
 #include "log.h"
 #include "patch.h"
@@ -56,6 +57,7 @@ void Init() {
   InstallSettingsHooks();
   InstallCreditsHook();
   InstallGraphHooks();
+  InstallTrapHooks();
   InstallShaderHooks();
   InstallBonusMenu();
   Log("init: done");

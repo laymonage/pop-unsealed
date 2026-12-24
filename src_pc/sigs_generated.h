@@ -261,6 +261,10 @@ static const SigDef kSigs[] = {
     { "DuelGoal_EnterWeakState", "56 8B 71 18 33 D2 33 C0", 0, 0 },
     { "DuelGoal_FightDistance", "80 7C 24 04 00 0F 85 ?? ?? ?? ?? 80 B9 20 04 00 00 00", 0, 0 },
     { "g_GameplaySettingsPtr", "15 ?? ?? ?? ?? F3 0F 10 82 B0 01 00 00", 1, 1 },
+    { "ProgMod_Compute", "53 56 8B F1 8B 46 14 83 F8 06", 0, -12 },
+    { "ProgMod_Wrap", "51 56 8B F1 8B 46 14 83 E8 04", 0, 0 },
+    { "ProgMod_Path", "8B 41 0C F7 40 08 ?? ?? ?? ?? 56 74 40", 0, 0 },
+    { "Path_Length", "E8 ?? ?? ?? ?? D9 54 24 3C 0F 57 D2", 3, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -517,3 +521,7 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // DuelGoal_EnterWeakState            0x7f0b90    0x7f0770
 // DuelGoal_FightDistance             0x7e3d20    0x7e37b0
 // g_GameplaySettingsPtr              0xf37f64    0xf37f64
+// ProgMod_Compute                    0x8f8380    0x8f8b20
+// ProgMod_Wrap                       0x8e9600    0x8e9ed0
+// ProgMod_Path                       0x8c4a40    0x8c52c0
+// Path_Length                        0x914350    0x914830

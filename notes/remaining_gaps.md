@@ -188,7 +188,7 @@ claim was read a second time in the code or data. Sections 1-9 above are the fir
 
 | # | Gap | What a player would notice | Sure? |
 |---|---|---|---|
-| A | Chimney traps move without easing | 45 looping corruption traps at constant speed; groups may drift out of step | checked |
+| A | ~~Chimney traps move without easing~~ | **Done** (`traps.cpp`) | - |
 | B | ~~Enemies wait while the Prince is hurt~~ | **Done** (`duelevents.cpp`) | - |
 | C | ~~Six more values of DLCGameplaySettingsAddon~~ | **Done** (`settings.cpp`) | - |
 | D | ~~King's weak state per level~~ | **Done** (`duelevents.cpp`) | - |
@@ -204,6 +204,9 @@ TU 823BBAD0 -> 82388550 computes position from a clock with an acceleration / co
 / 823664F8 and PC 0x8E9600 / 0x8E9530 ease only in mode 1, frame by frame; mode 2 is linear and its clock restarts at every loop.
 153 DLC entities use type 4 (time) and all ask for easing: 108 in mode 1, 45 in mode 2 (STK04_TRP_Tremor_*, DLC_04_STK_Chimney_LU).
 Fields: +0x18 duration, +0x1c top speed, +0x20 length of the acceleration, +0x24 its share, +0x28 acceleration, +0x2c mode. Related: 8234E958, 8234E6D0.
+
+**Done 2026-12-24 (`traps.cpp`).** Position from the clock with the TU's profile for modes 1 and 2. Seen in the log at a Chimney trap (GOG): 8 m in 10 s, 1 m of easing at
+both ends, 1 m/s between them. The looping mode was computed for its first step only; nobody has watched the traps against the 360 yet.
 
 ## B. Attack on a hurt Prince
 TU 826CDEE0 skips the test "state 9 (hurt)" when manager +0xba2 (DLC) is set; disc 8269ADF8 and PC 0x7C89E0 (`DuelMgr_PrinceAttackable`) always test. `clash.cpp` calls the PC function too.
