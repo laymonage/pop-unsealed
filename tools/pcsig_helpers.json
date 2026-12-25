@@ -204,5 +204,10 @@
   "Input_Pressed": "0x528800",
   "Input_Released": "0x528860",
   "Page_SetPackage": "0xABC340",
-  "AnimPairs_Resize": "0xA3FA60"
+  "AnimPairs_Resize": "0xA3FA60",
+  "Scene_Update": "0x8E3F40",
+  "Scene_SetState": "0x8AA440",
+  "Engine_UpdateTime": "0x846430",
+  "Input_Held": "0x5287B0",
+  "SoundMgr_Stop": "0x8F20A0"
 }

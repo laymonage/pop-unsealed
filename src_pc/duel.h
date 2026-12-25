@@ -10,6 +10,7 @@ bool DuelEventFlag(int i);
 bool DuelDropEnemy();
 void DuelNextEnemy();
 void* DuelObjById(uint32_t id);  // loaded object or nullptr
+uint32_t DuelObjId(const void* obj);  // 0 = unknown
 
 void InstallStruggleHooks();  // struggle.cpp
 bool StruggleSeen(bool reset);  // tests: a struggle is going on (reset: forget it)

@@ -279,6 +279,13 @@ static const SigDef kSigs[] = {
     { "Page_SetPackage", "8B 44 24 04 89 41 70 C2 04 00", 0, 0 },
     { "AnimPairs_Resize", "8D 6B 0C 51 8B CD E8 ?? ?? ?? ?? 33 FF", 3, 6 },
     { "DuelGoal_MayChangeMode", "53 55 56 8B F1 8B 9E 30 06 00 00", 0, 0 },
+    { "Scene_Update", "56 8B F1 F7 46 14 ?? ?? ?? ?? 0F 87 ?? ?? ?? ?? 80 BE A8 00 00 00 00", 0, 0 },
+    { "Scene_SetState", "8B 44 24 04 56 8B F1 80 BE 98 00 00 00 00", 0, 0 },
+    { "Input_Held", "8B 41 08 85 C0 74 06 39 44 24 08 75 36", 0, 0 },
+    { "g_SoundMgrPtr", "8D 46 60 EB 02 33 C0 8B 0D ?? ?? ?? ??", 1, 9 },
+    { "Engine_UpdateTime", "83 EC 0C 53 56 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
+    { "SoundMgr_Stop", "80 3D ?? ?? ?? ?? 00 53 8B D9 0F 84 ?? ?? ?? ??", 0, 0 },
+    { "TimeMgr_UpdateCall", "57 E8 ?? ?? ?? ?? 8B 86 D0 00 00 00", 2, 1 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -553,3 +560,10 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Page_SetPackage                    0xabc340    0xabc5a0
 // AnimPairs_Resize                   0xa3fa60    0xa3f740
 // DuelGoal_MayChangeMode             0x7ef4d0    0x7ef0b0
+// Scene_Update                       0x8e3f40    0x8e48b0
+// Scene_SetState                     0x8aa440    0x8aa7a0
+// Input_Held                         0x5287b0    0x5282e0
+// g_SoundMgrPtr                      0xf38288    0xf38288
+// Engine_UpdateTime                  0x846430    0x846230
+// SoundMgr_Stop                      0x8f20a0    0x8f28b0
+// TimeMgr_UpdateCall                 0x84643e    0x84623e

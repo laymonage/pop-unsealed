@@ -195,13 +195,13 @@ FUNCS = {
     "DuelBehavior_StanceEnter": 0x7CEDF0, "DuelPack_FindDefence": 0x7DF1B0, "DuelGoal_MayChangeMode": 0x7EF4D0, "DuelMgr_CreateInteraction": 0x7D5980, "DuelMgr_StartInteraction": 0x7DE130, "DuelMgr_SendEvent": 0x7E8290, "Action_IsDone": 0xA576F0, "Action_Time": 0xA57A80, "Action_Ratio": 0xA57EC0,
     "ParseCmdline": 0x406CB0, "PlatformString": 0x5202A0, "Alloc": 0x4E9D70, "Alloc2": 0x522AC0,
 }
-CALLSITES = {"RegisterClasses_ValidateCall": (0x855477, "RegisterClasses"), "WorldRegionMount_Call": (0x894e1c, "WorldRegionMount"), "LoadWorlds_Call": (0x4026BE, "LoadWorlds")}
+CALLSITES = {"RegisterClasses_ValidateCall": (0x855477, "RegisterClasses"), "WorldRegionMount_Call": (0x894e1c, "WorldRegionMount"), "LoadWorlds_Call": (0x4026BE, "LoadWorlds"), "TimeMgr_UpdateCall": (0x84643E, "Engine_UpdateTime")}
 GLOBALS = {
     "g_ClassManager": 0xE48380, "g_ObjectManagerPtr": 0xF0E864, "g_LoadedObjRegistry": 0xE483B0,
     "g_BigFileMgrPtr": 0xF3335C, "g_SettingsPtr": 0xF0E824, "g_WorldManagerPtr": 0xF0E868,
     "g_AutoMountExclusions": 0xE8EC74, "g_ObjHeap": 0xF37420, "g_MemTracker": 0xF95598, "g_ForgeFlag": 0xE46324, "g_MissionMgrPtr": 0xF0E86C,
     "g_MovieHostPtr": 0xF0E820,
-    "g_LocMgr": 0xF38280, "g_NameMap": 0xF0E83C, "g_OasisMgr": 0xF3827C,
+    "g_LocMgr": 0xF38280, "g_NameMap": 0xF0E83C, "g_OasisMgr": 0xF3827C, "g_SoundMgrPtr": 0xF38288,
     "g_DuelMgrPtr": 0xF38130, "g_StateMgrPtr": 0xF37F28, "g_GameplaySettingsPtr": 0xF37F64, "g_DialogueMgrPtr": 0xF37F70, "g_TimeMgrPtr": 0xF38218, "g_PrincePtr": 0xF37F34, "g_ElikaPtr": 0xF37F38, "g_GameClock": 0xF33318, "g_SaveMgrPtr": 0xF0E85C, "g_OnDemandMgrPtr": 0xF0E82C, "g_ShaderMgrPtr": 0xF2F2E8,
     "g_InputMgrPtr": 0xF37F30, "g_MenuMgrPtr": 0xF0E808, "g_MenuPagesPtr": 0xF3819C, "g_PauseMgrPtr": 0xF0E860, "g_FrontEndObjectsPtr": 0xF0E868, "g_MagmaListType": 0xDDA658,
 }

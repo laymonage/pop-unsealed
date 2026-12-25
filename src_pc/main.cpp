@@ -6,6 +6,7 @@
 #include "bonus.h"
 #include "classes.h"
 #include "credits.h"
+#include "cutscene.h"
 #include "display.h"
 #include "diag.h"
 #include "dlcworld.h"
@@ -61,6 +62,7 @@ void Init() {
   InstallShaderHooks();
   InstallBonusMenu();
   InstallOutfits();
+  InstallCutsceneSkip();
   Log("init: done");
 }
 

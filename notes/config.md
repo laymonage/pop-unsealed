@@ -9,6 +9,8 @@ Template `src_pc/repop.ini`; `tools/install_pc.py` copies it to the game folder 
   (IAT) give a popup window as large as the monitor (a smaller resolution is stretched). The launcher sets the resolution (needs Skip=0).
 * **[Menu] EpilogueSaves** (`bonus.cpp`, g_shortcut): presses the start screen and Load game with the Epilogue selected, at the start and after a
   game of the Epilogue. Makes tests much shorter: Enter at 13 s and 19 s loads the newest save.
+* **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
+  cutscene". Works in the main game too, **not tested there**.
 * **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): the two outfits (aa308000, ae5a8004) that the 360 unlocks when the Epilogue is installed; on PC they
   are the reward for 1001 light seeds. Only the question "are they unlocked?" (0x6C9C70) is answered with yes, nothing is written to the save. Works in the main game too.
 * The save thread is busy at start-up, so after a switch the list is asked for again every frame until it is free (`ListReady`).
@@ -18,3 +20,19 @@ The cursor is a widget (95c5c793) that each page attaches to its menu when it op
 (0xABEF70). Model vtable: +0x24 open, +0x28 close, +0x3c press, +0x60 bind. The Bonus content page did not have open/close.
 **+0x64 takes no argument:** a hook with one there broke the stack when the menus are freed, a crash on every quit (fixed 2026-12-23). Always end a test
 run with a normal quit (`pctest.py --quit`, exit code 0).
+
+## Skipping a cutscene (2026-12-25, `cutscene.cpp`)
+* A cutscene is a Scene (18b8c0de, nested in an entity) with +0x7a set; state +0x68: 3 playing, 4 releasing the actors, 5 ended. Fights, spawns,
+  positions, autosaves and credits are clips on its timeline, and intro, fight and outro are often one scene. Both ways of the engine to cut it
+  short leave clips out (0x8B4420 abort, 0x8D7AD0 jump to a checkpoint).
+* So nothing is cut: TimeMgr +0x1c (base speed, 1) is raised for the frame's clock update, up to 30 times, at most 0.5 s of game time a frame. Only
+  while a PlayerActor has a running ActingClip (the scene moves the Prince), i.e. not in the fight, and not while a PopCreditsClip runs. A gap of up
+  to 0.3 s is a change of checkpoint.
+* Sounds play in real time. Speech (sounds with a subtitle) and sounds a clip waits for (SoundPlayClip without +0xc6) are stopped (0x8F20A0).
+* Subtitles have their own queue in real time (page 71665929 +0xb4, ring at +0x50). What the game does when it cuts speech off (0x7C5770) only
+  shortens the waiting lines to the time for reading; they still come one after another. The entries are set to 2 = done, the widget's update
+  (0x7C35F0) then removes them and hides the box.
+* Tests: `REPOP_TEST_SKIP=ms` holds the key from that long after the start, `REPOP_TEST_SCENE=seconds:entity` starts that entity's scene.
+* Autosave events of a scene (AutoSaveCheckPointEvent, handler 0x8F8AA0) arrive after a skip as they do without one. **Open, not from the skip:**
+  the two in the Epilogue (CheckpointPlatform d3f90b94, Fight_End c4b5cf8b) arrive without a target, so the game writes no file. The bytes of an id
+  in them are 60 12 1a 9e in our data, 9e 1a 12 60 in the main game's OB6_SCE_CIN_004: probably not byte-swapped by the conversion.

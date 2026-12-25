@@ -588,6 +588,7 @@ bool DuelEventFlag(int i) {
   return m && Flag(i, SlotObj(m + 0x764));
 }
 void* DuelObjById(uint32_t id) { return ObjById(id); }
+uint32_t DuelObjId(const void* obj) { return ObjId(obj); }
 
 // TU 82704C08.
 bool DuelDropEnemy() {
