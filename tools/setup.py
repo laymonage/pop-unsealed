@@ -1,15 +1,18 @@
 """Install, repair or remove pop-unsealed in a game folder. The release's Setup.exe runs this; it also works from a checkout.
 
 Usage: python tools/setup.py find
-       python tools/setup.py install --game DIR --dlc PATH [--disc PATH]
+       python tools/setup.py scan [--files PATH]
+       python tools/setup.py install --game DIR [--files PATH] [--tweaks]
        python tools/setup.py check|uninstall --game DIR
 
-  --dlc   the Epilogue for Xbox 360: the downloaded package (one file without extension) or a folder, with the package or its files in it
-  --disc  optional, for two whispers in the Ballroom: image of the 360 game's disc (.iso) or a folder with its files
-  install also repairs and updates. The game's files are converted again only when they are missing, damaged or from another converter;
-  then --dlc is needed. Settings (unsealed.ini) are kept.
+  --files   a folder (default: assets, next to Setup.exe) that has, anywhere in it, the Epilogue for Xbox 360: the downloaded package (one
+            file without extension) or its files. Optional, for two whispers in the Ballroom: an image of the 360 game's disc (.iso) or its files
+  --tweaks  without the Epilogue: only what the mod adds to the main game (cutscene skip, launcher skip, window modes)
+  install also repairs and updates. The files are converted again only when they are missing, damaged or from another converter; only then
+  the Epilogue has to be in --files. Settings (unsealed.ini) are kept.
 
-Output: plain lines; "@ N text" is progress in percent. Exit code 0, or 1 after a line that starts with "error: ".
+Output: plain lines; "@ N text" is progress in percent. Exit code 0; 1 after a line that starts with "error: "; 2 the same, but --tweaks
+would work.
 Everything temporary is in <game>\\unsealed_tmp and is removed at the end. Installed files are listed in <game>\\unsealed_files.json.
 """
 import argparse
@@ -51,6 +54,10 @@ GB = 1 << 30
 
 class Problem(Exception):
     """Something the player can act on"""
+
+
+class NoEpilogue(Problem):
+    pass
 
 
 def say(text):
@@ -126,62 +133,75 @@ def known_files():
     return portdata.tables()["dlc_files"]
 
 
-def get_dlc(path, out):
-    """Put the DLC's files into the folder `out`, checked."""
+def magic(path, n):
+    try:
+        with open(path, "rb") as fh:
+            return fh.read(n)
+    except OSError:
+        return b""
+
+
+def scan(path):
+    """-> (Epilogue, disc), each None or what get_dlc / get_disc take. path: a folder, searched with its subfolders, or one file."""
     known = known_files()
     names = {n.lower(): n for n in known}
+    loose, disc, package, archives = {}, None, None, []
     if os.path.isdir(path):
-        found, packages = {}, []
-        for d, _, files in os.walk(path):
-            for f in files:
-                p = os.path.join(d, f)
-                if f.lower() in names:
-                    found.setdefault(names[f.lower()], p)
-                elif os.path.getsize(p) > 1 << 20:
-                    with open(p, "rb") as fh:
-                        if fh.read(4) in (b"LIVE", b"PIRS", b"CON "):
-                            packages.append(p)
-        if set(found) == set(known):
-            for n, p in found.items():
-                if sha256(p) != known[n]:
-                    raise Problem(f"{p} is damaged or from a different version of the DLC")
-                shutil.copyfile(p, os.path.join(out, n))
-            return
-        for p in packages:
-            try:
-                if set(stfs.Package(p).files) >= set(known):
-                    return get_dlc(p, out)
-            except stfs.PackageError:
-                continue
-        raise Problem(f"The files of the Epilogue were not found in {path}")
+        walk = ((d, files) for d, _, files in os.walk(path))
+    else:
+        walk = [(os.path.dirname(path), [os.path.basename(path)])]
+    for d, files in walk:
+        if set(DISC_FILES) <= set(files):
+            disc = d
+        for f in files:
+            p = os.path.join(d, f)
+            if f.lower() in names:
+                loose.setdefault(names[f.lower()], p)
+            elif f.lower().endswith(".iso"):
+                try:
+                    if not disc and set(DISC_FILES) <= set(xiso.Disc(p).files):
+                        disc = p
+                except (xiso.DiscError, OSError):
+                    pass
+            elif f.lower().endswith((".zip", ".7z", ".rar")):
+                archives.append(p)
+            elif not package and magic(p, 4) in (b"LIVE", b"PIRS", b"CON "):
+                try:
+                    x = stfs.Package(p)
+                    if x.title_id == TITLE and set(known) <= set(x.files):
+                        package = p
+                except (stfs.PackageError, OSError) as e:
+                    say(f"note: {p}: {e}")
+    if not package and set(loose) != set(known) and archives:
+        say("note: there are packed files here that have to be unpacked first: " + ", ".join(os.path.basename(a) for a in archives[:3]))
+    return package or (loose if set(loose) == set(known) else None), disc
+
+
+def get_dlc(source, out):
+    """Put the DLC's files into the folder `out`, checked. source: from scan()."""
     try:
-        package = stfs.Package(path)
-        if package.title_id != TITLE:
-            raise Problem(f"This package is not for Prince of Persia: {package.name}")
-        if not set(package.files) >= set(known):
-            raise Problem(f"This package is not the Epilogue: {package.name}")
-        for n in known:
-            package.extract(package.files[n], os.path.join(out, n))
+        package = stfs.Package(source) if isinstance(source, str) else None
+        for n, want in known_files().items():
+            path = os.path.join(out, n)
+            if package:
+                package.extract(package.files[n], path)
+            else:
+                shutil.copyfile(source[n], path)
+            if sha256(path) != want:
+                raise Problem(f"{n if package else source[n]} is damaged or from a different version of the Epilogue")
     except stfs.PackageError as e:
-        raise Problem(f"{path}: {e}")
-    for n, want in known.items():
-        if sha256(os.path.join(out, n)) != want:
-            raise Problem(f"{n} in the package is from a different version of the DLC")
+        raise Problem(f"{source}: {e}")
 
 
-def get_disc(path, out):
-    if os.path.isdir(path):
-        if not all(os.path.exists(os.path.join(path, f)) for f in DISC_FILES):
-            raise Problem(f"The sound files of the Xbox 360 game were not found in {path}")
-        return path
+def get_disc(source, out):
+    if os.path.isdir(source):
+        return source
     try:
-        disc = xiso.Disc(path)
-        if not set(disc.files) >= set(DISC_FILES):
-            raise Problem(f"{path} is not the disc of Prince of Persia")
+        disc = xiso.Disc(source)
         for f in DISC_FILES:
             disc.extract(f, os.path.join(out, f))
     except xiso.DiscError as e:
-        raise Problem(f"{path}: {e}")
+        raise Problem(f"{source}: {e}")
     return out
 
 
@@ -248,10 +268,10 @@ def verify_result(hashes, disc):
 
 # ---------------------------------------------------------------- commands
 
-def install(game, dlc, disc):
+def install(game, source, tweaks):
     check_game(game)
     check_not_running(game)
-    m, ours = manifest(game), None
+    m = manifest(game)
     ours = own_files(game, m)
     if os.path.exists(os.path.join(game, "dinput8.dll")) and "dinput8.dll" not in ours:
         raise Problem("There is already a dinput8.dll of another mod in the game folder. Remove that mod first.")
@@ -265,12 +285,17 @@ def install(game, dlc, disc):
         with open(log_path, "w", encoding="utf-8") as log:
             files = dict(m["files"])
             progress(1, "Checking what is installed")
-            if m.get("converter") == converter_id() and (m.get("disc") or not disc) and intact(game, m, CONVERTED):
+            dlc, disc = (None, None) if tweaks else scan(source)
+            if tweaks:
+                if set(ours) & set(CONVERTED):
+                    raise Problem("The Epilogue is installed. Uninstall it first to have only the tweaks.")
+                out, with_disc, files = None, False, {}
+            elif m.get("converter") == converter_id() and (m.get("disc") or not disc) and intact(game, m, CONVERTED):
                 say("The converted files are complete, only the mod itself is renewed.")
                 out, with_disc = None, m.get("disc", False)
             else:
                 if not dlc:
-                    raise Problem("The Xbox 360 package of the Epilogue is needed.")
+                    raise NoEpilogue(f"The Epilogue for Xbox 360 was not found in {source}")
                 need = 5 * GB if disc else 4 * GB
                 if shutil.disk_usage(game).free < need:
                     raise Problem(f"Not enough space on the game's drive: {need // GB} GB are needed while installing, 1.2 GB afterwards.")
@@ -319,7 +344,7 @@ def place(game, tmp, out, files, with_disc, old):
         template = sha256(settings)
     listing = os.path.join(tmp, MANIFEST)
     with open(listing, "w", encoding="utf-8") as fh:
-        json.dump({"converter": converter_id() if out else old["converter"], "disc": with_disc, "settings": template, "files": files}, fh,
+        json.dump({"converter": converter_id() if out else old.get("converter"), "disc": with_disc, "settings": template, "files": files}, fh,
                   indent=1)
     os.replace(listing, os.path.join(game, MANIFEST))
     for new, dst in ready:
@@ -361,10 +386,10 @@ def uninstall(game):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("find", "install", "check", "uninstall"))
+    ap.add_argument("command", choices=("find", "scan", "install", "check", "uninstall"))
     ap.add_argument("--game")
-    ap.add_argument("--dlc")
-    ap.add_argument("--disc")
+    ap.add_argument("--files", default=os.path.join(ROOT, "assets"))
+    ap.add_argument("--tweaks", action="store_true")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     if a.command == "find":
@@ -372,16 +397,22 @@ def main():
             if d and os.path.exists(os.path.join(d, "DataPC.forge")):
                 say(f"{store}\t{os.path.normpath(d)}\t{'installed' if own_files(d, manifest(d)) else ''}")
         return
+    if a.command == "scan":
+        for what, found in zip(("epilogue", "disc"), scan(a.files)):
+            if found:
+                say(f"{what}\t{found if isinstance(found, str) else os.path.dirname(next(iter(found.values())))}")
+        return
     if not a.game:
         ap.error("--game is needed")
     game = os.path.abspath(a.game)
     try:
         if a.command == "install":
-            install(game, a.dlc, a.disc)
+            install(game, a.files, a.tweaks)
         else:
             {"check": check, "uninstall": uninstall}[a.command](game)
     except Problem as e:
-        sys.exit(say(f"error: {e}") or 1)
+        say(f"error: {e}")
+        sys.exit(2 if isinstance(e, NoEpilogue) else 1)
     except PermissionError as e:
         sys.exit(say(f"error: No permission to change {e.filename}. Close the game, or start Setup as administrator.") or 1)
     except OSError as e:

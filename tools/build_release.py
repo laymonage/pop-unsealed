@@ -29,6 +29,16 @@ EXTENSIONS = ["_ctypes.pyd", "libffi-8.dll", "_lzma.pyd", "_bz2.pyd", "_multipro
               "_overlapped.pyd"]
 
 
+ASSETS = """Copy these into this folder, then start Setup.exe:
+
+- The Epilogue for Xbox 360: the downloaded package (one large file with a long name and no extension), or the files from it. Folders
+  around it do not matter.
+- Optional: an image (.iso) of the Xbox 360 game's disc. Two whispers in the Ballroom are only there; without it they are silent.
+
+Without the Epilogue, Setup can still install the tweaks for the main game.
+"""
+
+
 def python(out):
     base = sys.base_prefix
     os.makedirs(out)
@@ -79,6 +89,9 @@ def build(version):
     copy(os.path.join(ROOT, "LICENSE"), out, "LICENSE.txt")
     for f in os.listdir(os.path.join(BUILD, "ffmpeg")):
         copy(os.path.join(BUILD, "ffmpeg", f), out, "ffmpeg", f)
+    os.makedirs(os.path.join(out, "assets"))
+    with open(os.path.join(out, "assets", "Put your Xbox 360 files here.txt"), "w", newline="\r\n") as fh:
+        fh.write(ASSETS)
     path = shutil.make_archive(out, "zip", os.path.dirname(out), name)
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
     print("%s: %.1f MB, unpacked %.1f MB" % (path, os.path.getsize(path) / 1e6, size / 1e6))

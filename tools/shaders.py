@@ -343,7 +343,7 @@ def run(builder, keys, jobs, each):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("build", "verify", "key"))
+    ap.add_argument("cmd", choices=("build", "verify", "key", "host"))
     ap.add_argument("keys", nargs="*")
     ap.add_argument("--pc-dir", default=PC_DIR)
     ap.add_argument("--dlc-dir", default=DLC_DIR)
@@ -355,8 +355,10 @@ def main():
         for k in a.keys:
             print(k, {n: v for n, v in unpack_key(int(k, 16)).items() if v})
         return
-    pc = Cache(os.path.join(a.pc_dir, PC_CACHE))
     build_host()
+    if a.cmd == "host":  # only the compiler host, for a release
+        return
+    pc = Cache(os.path.join(a.pc_dir, PC_CACHE))
     b = Builder(pc)
     failed, done = [], {}
 

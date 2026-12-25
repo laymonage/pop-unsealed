@@ -8,12 +8,15 @@
 | `tools/ffmpeg/build.sh` | small ffmpeg.exe (2.7 MB): XMA, PCM and Vorbis only, plain C |
 | `tools/build_release.py` | packs everything with a cut-down Python: `out/release/pop-unsealed-V.zip`, 11 MB |
 
-Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffmpeg` (Linux or WSL, about a minute), `python tools/shaders.py build` once (makes fxhost.exe),
-`python tools/build_release.py --version V`.
+Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffmpeg` (Linux or WSL, about a minute), `tools\native\build.bat`, `python tools/shaders.py host`,
+`python tools/build_release.py --version V`. No game files are needed. `.github/workflows/build.yml` does the same on GitHub; a tag `v...` makes a **draft** release.
 
 ## How it behaves
 
-* The player gives the package file, or any folder that has it or its 11 files somewhere inside. They are checked by SHA-256 (`dlc_files` in `data/tables.json`).
+* One folder for the player's files, `assets` next to `Setup.exe` unless another one is chosen. It is searched with its subfolders for the package or its 11 files, and for an
+  image of the disc or its sound files. The Epilogue's files are checked by SHA-256 (`dlc_files` in `data/tables.json`).
+* Without the Epilogue, Setup offers the tweaks alone (`--tweaks`): the two DLLs and `unsealed.ini`. Copying `files\dinput8.dll` and `files\unsealed.ini` into the game folder by hand,
+  and `files\d3d9.dll` into its `Launcher` folder, does the same. The loader then leaves out everything that belongs to the Epilogue.
 * Everything temporary is in `<game>\unsealed_tmp` and goes away, also after a failure. 4 GB are asked for (5 with the disc). After a stop by force the next run removes it.
 * The game folder changes only at the end, by renaming, the loader last. `unsealed_files.json` lists what was installed. Files of other mods are never replaced or removed.
 * Installing again renews only the DLLs, unless converted files are damaged or the converter (scripts, `data/`, ffmpeg) is another one: then the package is needed again.
@@ -26,13 +29,22 @@ Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffm
 * `data/expected.json` has the SHA-256 of the result, with and without disc. Setup only prints a note when they differ. **Update it when the converter changes:**
   `python tools/build_release.py expected PLAIN_DIR DISC_DIR`, converted with `UNSEALED_FFMPEG` set to our ffmpeg.
 * Another ffmpeg gives other bytes. Against the full build of 9.0.2: samples differ by 1 at most (60 files), Ogg quality by 0.02 dB at most (39 files), same lengths.
-* About 2 minutes and 2.2 GB of memory with 16 threads.
+* About 2 minutes with 16 threads. Memory: about 1 GB all the time (object maps, sounds), 2.2 GB for a moment while the largest entry of the world (174 MB) is put together.
+
+## Why ffmpeg is built like this
+
+Ready-made ones are 100 to 230 MB and use other code on other processors. The script takes a fixed compiler (llvm-mingw) and fixed sources, all checked by SHA-256, so it gives the
+same program anywhere. It runs on Linux because ffmpeg's build wants a Unix shell and make, which Windows does not have; the compiler still makes a Windows program. "ubuntu-22.04" in
+its name is the oldest system that this compiler runs on, not what is built.
 
 ## Checked
 
 The packed release, unpacked into a folder with spaces and an accent, with only Windows in the PATH, through the window, into a copy of the game folder: with package and
 disc image, all hashes as expected. Refusals: other mod's DLL, wrong package, wrong folder, game running. Repair, uninstall with and without changed settings, Setup ended by
 force. The result starts the Epilogue on GOG.
+
+Tweaks alone (GOG): menu, new game, opening cutscene skipped, then normal play, clean exit; not looked at beyond that.
+A fresh clone builds the release with the workflow's Windows steps (ffmpeg.exe copied in); the workflow itself has not run on GitHub yet.
 
 **Not checked:** a computer without Visual Studio, Python or the DirectX of the game (`d3dx9_39.dll`, 32-bit, is needed for the shaders; the game needs it as well); another
 processor; a game folder that needs administrator rights; Windows 10; installing over a mod folder from `install_pc.py`.
