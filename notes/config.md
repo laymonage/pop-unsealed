@@ -17,6 +17,8 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Steam] Overlay** (`steam.cpp`; off by default, 2026-12-25): Steam's app data for 19980 has `extended/disableoverlay = 1` (`appcache/appinfo/appinfo_a1.vdf`). Steam still loads
   gameoverlayrenderer.dll into the game; it hooks D3D9 and logs "Asking Steam to start the overlay ui" (`Steam/logs/gameoverlay_renderer.txt`), but the program is not started. The DLL
   starts `gameoverlayui64.exe -pid .. -steampid .. -manuallyclearframes 0 -gameid 19980` itself, 4 s after the window is there.
+  Steam uses the same arguments in the same order (read from the running overlay of another game). What `manuallyclearframes` does is a guess: the overlay clears the
+  picture itself, for games that do not redraw all of it (Steam's app data has a key `overlaymanuallyclearscreen`).
   Seen on Steam: pop-up in the menu, Shift+Tab opens and closes the overlay (program started by a script then), started and ended by the DLL, nothing with 0.
   **Not tested:** during play, controller, screenshots, full screen and borderless. An old forum post says that Shift+Tab can leave the controls dead.
 * **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): the two outfits (aa308000, ae5a8004) that the 360 unlocks when the Epilogue is installed; on PC they
