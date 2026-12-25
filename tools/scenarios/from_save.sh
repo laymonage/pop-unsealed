@@ -1,0 +1,12 @@
+#!/bin/bash
+# Loads the newest saved game of the Epilogue and optionally jumps somewhere or starts a scene. Presses keys: leave the computer alone.
+# SAVES = folder with .PoPSavedGame files (not in the repo, make them by playing), TELE = "@object id" or "x,y,z" to go to, SCENE = seconds:id,
+# SKIP = ms after which cutscenes are skipped, INI = ",Section.Key=1", PRESS = ",seconds:key code"; other REPOP_TEST_* variables pass through.
+# Example, the shape-shift fight: SAVES=out/pctest/fight_saves/a5 TELE=@83fe8004 REPOP_TEST_SPEED=5 bash from_save.sh
+. "$(dirname "$0")/common.sh"
+[ -d "$SAVES" ] || { echo "SAVES must be a folder with saved games"; exit 1; }
+export REPOP_TEST_DUELLOG=1 REPOP_MANUAL_MENU=1
+[ -n "$TELE" ] && export REPOP_TEST_TELEPORT="5:$TELE"
+[ -n "$SCENE" ] && export REPOP_TEST_SCENE=$SCENE
+docs "$SAVES"; run "${SECS:-80}" --noini --ini "Menu.EpilogueSaves=1$INI" --press "13:0x0D,19:0x0D$PRESS" "$@"
+grep -E "cutscene|test: (scene|telep)|DuelArenaEvent|shift|duel: (spawner|Get|Stop|Enemy)|clash|struggle|AV at" "$LOG" | cut -c1-200 | tail -"${N:-30}"
