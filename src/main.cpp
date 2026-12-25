@@ -1,8 +1,11 @@
 // pop-unsealed loader: dinput8.dll proxy for Prince of Persia (2008), Steam and GOG builds.
+// Renamed to unsealed.asi it also works under the ASI loader of another mod, if that loads it before the CRT asks for the command line
+// (Ultimate ASI Loader does).
 // Load order: the OS loads us as a static import of the game exe. In DllMain the exe's IAT is
-// already bound, but on Steam the .text is still SteamStub-encrypted. So DllMain only swaps the
-// exe's IAT slot for KERNEL32!GetCommandLineA; the CRT calls it once, after decryption and
-// before static constructors / WinMain. That call does the real init.
+// already bound, but on Steam the .text is still SteamStub-encrypted. So DllMain only waits for the CRT's
+// call of KERNEL32!GetCommandLineA, once, after decryption and before static constructors / WinMain.
+// That call does the real init. It is caught twice: in the exe's IAT slot, and at the start of the function
+// itself, because Ultimate ASI Loader (as d3d9.dll, say) puts the original slots back and our hook was gone.
 #include "bonus.h"
 #include "classes.h"
 #include "credits.h"
@@ -25,12 +28,16 @@
 #include "log.h"
 #include "patch.h"
 #include <windows.h>
+#include <intrin.h>
 
 namespace {
 
 typedef LPSTR(WINAPI* GetCommandLineAFn)();
 GetCommandLineAFn g_realGetCommandLineA;
 void** g_cmdSlot;
+uint8_t* g_cmdFunc;  // KERNEL32!GetCommandLineA, its first bytes replaced by a jump
+uint8_t g_cmdSaved[5];
+char* g_cmdLine;
 
 typedef uint32_t(__thiscall* ValidateFn)(uintptr_t mgr);
 
@@ -105,11 +112,24 @@ LPSTR MergeIniCommandLine(LPSTR real) {
   return merged;
 }
 
-LPSTR WINAPI GetCommandLineAHook() {
-  WriteMem((uintptr_t)g_cmdSlot, &g_realGetCommandLineA, 4);
+LPSTR WINAPI GetCommandLineAHook();
+
+LPSTR Start() {
+  if (g_cmdSlot && *g_cmdSlot == (void*)&GetCommandLineAHook) WriteMem((uintptr_t)g_cmdSlot, &g_realGetCommandLineA, 4);
+  if (g_cmdFunc) WriteMem((uintptr_t)g_cmdFunc, g_cmdSaved, sizeof g_cmdSaved);
   Init();
   InstallDisplayHooks();
-  return MergeIniCommandLine(g_realGetCommandLineA());
+  return MergeIniCommandLine(g_cmdLine);
+}
+
+LPSTR WINAPI GetCommandLineAHook() { return Start(); }
+
+// Other DLLs and SteamStub may call it too, before the game's code is there: only a call from .text counts.
+LPSTR WINAPI GetCommandLineAFuncHook() {
+  auto* exe = (uint8_t*)GetModuleHandleA(nullptr);
+  auto* text = IMAGE_FIRST_SECTION((IMAGE_NT_HEADERS*)(exe + ((IMAGE_DOS_HEADER*)exe)->e_lfanew));
+  size_t at = (uint8_t*)_ReturnAddress() - exe;
+  return at - text->VirtualAddress < text->Misc.VirtualSize ? Start() : g_cmdLine;
 }
 
 HMODULE g_realDinput;
@@ -131,9 +151,21 @@ extern "C" HRESULT WINAPI Proxy_DirectInput8Create(HINSTANCE inst, DWORD ver, co
 BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
   if (reason == DLL_PROCESS_ATTACH) {
     DisableThreadLibraryCalls(inst);
+    char once[40];
+    wsprintfA(once, "unsealed_loader_%lu", GetCurrentProcessId());
+    CreateMutexA(nullptr, FALSE, once);                       // kept until the process ends
+    if (GetLastError() == ERROR_ALREADY_EXISTS) return TRUE;  // there as dinput8.dll and as .asi: only the first one works
     LogOpen();
     g_realGetCommandLineA = (GetCommandLineAFn)HookIat("KERNEL32.dll", "GetCommandLineA", (void*)&GetCommandLineAHook, &g_cmdSlot);
     Log("dllmain: GetCommandLineA IAT hook %s", g_realGetCommandLineA ? "set" : "FAILED");
+    g_cmdLine = GetCommandLineA();
+    if (auto* f = (uint8_t*)GetProcAddress(GetModuleHandleA("KERNEL32.dll"), "GetCommandLineA")) {
+      uint8_t jump[5] = {0xE9};
+      *(int32_t*)(jump + 1) = (int32_t)((uint8_t*)&GetCommandLineAFuncHook - (f + 5));
+      memcpy(g_cmdSaved, f, sizeof g_cmdSaved);
+      WriteMem((uintptr_t)f, jump, sizeof jump);
+      g_cmdFunc = f;
+    }
   }
   return TRUE;
 }
