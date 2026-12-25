@@ -9,8 +9,11 @@ Template `src_pc/repop.ini`; `tools/install_pc.py` copies it to the game folder 
   (IAT) give a popup window as large as the monitor (a smaller resolution is stretched). The launcher sets the resolution (needs Skip=0).
 * **[Menu] EpilogueSaves** (`bonus.cpp`, g_shortcut): presses the start screen and Load game with the Epilogue selected, at the start and after a
   game of the Epilogue. Makes tests much shorter: Enter at 13 s and 19 s loads the newest save.
+* **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
+  (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
+  game goes on at once, so the name (0x928FA0, call 0x93D558) is changed to one that does not exist.
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
-  cutscene". Works in the main game too, **not tested there**.
+  cutscene". Works in the main game too, **hardly tested there**.
 * **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): the two outfits (aa308000, ae5a8004) that the 360 unlocks when the Epilogue is installed; on PC they
   are the reward for 1001 light seeds. Only the question "are they unlocked?" (0x6C9C70) is answered with yes, nothing is written to the save. Works in the main game too.
 * The save thread is busy at start-up, so after a switch the list is asked for again every frame until it is free (`ListReady`).
@@ -33,6 +36,10 @@ run with a normal quit (`pctest.py --quit`, exit code 0).
 * Subtitles have their own queue in real time (page 71665929 +0xb4, ring at +0x50). What the game does when it cuts speech off (0x7C5770) only
   shortens the waiting lines to the time for reading; they still come one after another. The entries are set to 2 = done, the widget's update
   (0x7C35F0) then removes them and hides the box.
+* Videos (VideoClip 3811e504, main game only; movie +0xa0) play in real time. Stopping the movie (0x4163F0) is enough: the engine's callback 0x93A0A0
+  ends the clip as after a normal end. The part of the scene it belongs to still lasts as long as before, with a blank picture; until the clip
+  goes from state 4 to 5 that is sped up as well.
+* A key still held when the Prince comes back into the same scene goes on skipping at once (`g_carry`).
 * Tests: `REPOP_TEST_SKIP=ms` holds the key from that long after the start, `REPOP_TEST_SCENE=seconds:entity` starts that entity's scene.
 * Autosave events of a scene (AutoSaveCheckPointEvent 89febc19, handler 0x8F8990) arrive after a skip as they do without one. Event +0x10 is the
   kind: 0 keeps the state in memory only (a checkpoint), 1 also writes AUTOSAV to disk. Both make a SaveToMemoryRequest; its callback 0x8F8AA0

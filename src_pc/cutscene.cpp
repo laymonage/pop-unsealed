@@ -16,7 +16,7 @@
 
 namespace {
 
-constexpr uint32_t kPlayerActor = 0xfc17d602, kActingClip = 0xf4928ee7, kSoundPlayClip = 0xa22a1bcd, kCreditsClip = 0x1883c49f;
+constexpr uint32_t kPlayerActor = 0xfc17d602, kActingClip = 0xf4928ee7, kSoundPlayClip = 0xa22a1bcd, kCreditsClip = 0x1883c49f, kVideoClip = 0x3811e504;
 constexpr int kPlaying = 3;          // Scene +0x68
 constexpr int kRunning = 2;          // Clip +0x51 & 7; from 3 on it has ended
 constexpr float kSpeed = 30;         // at most
@@ -27,7 +27,11 @@ int g_key = VK_SPACE;
 int g_testAfter = -1;                // REPOP_TEST_SKIP=ms: as if the key was held from that long after a cutscene's start
 uint32_t g_testScene; DWORD g_testSceneAt, g_firstUpdate;  // REPOP_TEST_SCENE=seconds:entity: start that entity's scene
 
+bool g_testClips;                    // REPOP_TEST_CLIPS=1: log the clips of the cutscenes as they start and end
+
 bool g_acting;                       // set by the scenes' updates of this frame, taken by the clock's next update
+bool g_playing;                      // the same for a cutscene in state 3, moving the Prince or not
+bool g_carry;                        // the key is still held from the skip of an earlier part of the scene: go on without a new hold
 bool g_skipping;
 DWORD g_since, g_lastActing, g_heldSince;  // 0 = not
 bool g_released;                     // the key was up since the cutscene began: a jump into it does not count as holding
@@ -116,6 +120,52 @@ void StopSounds() {
   if (n) ClearSubtitles();
 }
 
+// A VideoClip (3811e504) plays a movie in real time (+0xa0). When a movie is over or was stopped, the engine's own callback (0x93A0A0) ends the
+// clip (state 4) and starts its consequence. The part of the scene that the movie belongs to still lasts as long as it would have (a blank picture
+// in the opening of the main game), then the clip goes to state 5. That rest counts as part of the video.
+uint8_t *g_stoppedVideo, *g_stoppedIn;  // the clip and its scene
+bool Video(uint8_t* scene, bool stop) {
+  bool plays = false;
+  for (uint32_t i = 0; i < At(scene, 0x1c).size(); i++) {
+    uint8_t* actor = At(scene, 0x1c).data[i];
+    for (uint32_t k = 0; k < At(actor, 0xc).size(); k++) {
+      uint8_t* clip = At(actor, 0xc).data[k];
+      if (clip == g_stoppedVideo) {
+        if (State(clip) == kRunning || State(clip) == kRunning + 2) plays = true;
+        else g_stoppedVideo = nullptr;
+        continue;
+      }
+      if (State(clip) != kRunning || !IsA(clip, kVideoClip)) continue;
+      plays = true;
+      void* movie = *(void**)(clip + 0xa0);
+      if (!stop || !movie) continue;
+      g_stoppedVideo = clip;
+      g_stoppedIn = scene;
+      ((void(__stdcall*)(void*))Sym("Movie_Stop"))(movie);
+      Log("cutscene: video stopped");
+    }
+  }
+  return plays;
+}
+void LogClips(uint8_t* scene) {
+  static struct { uint8_t* clip; int state; } seen[1024];
+  static int n;
+  for (uint32_t i = 0; i < At(scene, 0x1c).size(); i++) {
+    uint8_t* actor = At(scene, 0x1c).data[i];
+    for (uint32_t k = 0; k < At(actor, 0xc).size(); k++) {
+      uint8_t* clip = At(actor, 0xc).data[k];
+      int j = 0;
+      while (j < n && seen[j].clip != clip) j++;
+      if (j == n) { if (n == 1024) return; seen[n++] = {clip, 0}; }
+      if (seen[j].state == State(clip)) continue;
+      auto id = [](void* o) { return ((ClassDesc*(__thiscall*)(void*))(*(void***)o)[5])(o)->id; };
+      Log("clip %p class %08x actor %u (%08x): state %d -> %d, t %.2f / %.2f %.2f %.2f", clip, id(clip), i, id(actor), seen[j].state, State(clip),
+          *(float*)(clip + 0x4c), *(float*)(clip + 0x58), *(float*)(clip + 0x5c), *(float*)(clip + 0x60));
+      seen[j].state = State(clip);
+    }
+  }
+}
+
 typedef void(__thiscall* UpdateFn)(uint8_t* scene);
 UpdateFn g_update;
 void __fastcall UpdateHook(uint8_t* scene, void*) {
@@ -132,13 +182,15 @@ void __fastcall UpdateHook(uint8_t* scene, void*) {
   if (!scene[0x7a]) return;
   int now = *(int*)(scene + 0x68);
   if (now != before && (now >= kPlaying || before == kPlaying)) Log("cutscene %08x: state %d -> %d", DuelObjId(*(void**)(scene + 8)), before, now);
-  if (now != kPlaying) return;
-  if (MovesPrince(scene)) g_acting = true;
+  if (g_testClips) LogClips(scene);
+  if (now != kPlaying) { if (scene == g_stoppedIn) g_stoppedVideo = nullptr; return; }
+  g_playing = true;
+  if (Video(scene, g_skipping) || MovesPrince(scene)) g_acting = true;
   if (g_skipping) NoteWaiting(scene);
 }
 
 bool KeyHeld() {
-  if (g_testAfter >= 0) return GetTickCount() - g_since >= (DWORD)g_testAfter;
+  if (g_testAfter >= 0) return g_carry || GetTickCount() - g_since >= (DWORD)g_testAfter;
   DWORD pid = 0;
   GetWindowThreadProcessId(GetForegroundWindow(), &pid);
   if (pid != GetCurrentProcessId()) return false;
@@ -165,11 +217,18 @@ void __fastcall ClockHook(uint8_t* time, void*) {
   bool acting = g_acting;
   g_acting = false;
   DWORD now = GetTickCount() | 1;
+  if (g_carry && (!g_playing || !KeyHeld())) g_carry = false;
+  g_playing = false;
   if (acting) {
-    if (!g_since) { g_since = now; g_released = false; }
+    if (!g_since) {
+      g_since = now;
+      g_released = g_carry;
+      if (g_carry) g_heldSince = now - kHoldMs;
+    }
     g_lastActing = now;
   } else if (g_since && now - g_lastActing > kGapMs) {  // shorter gaps are changes of checkpoint
     if (g_skipping) Log("cutscene: skipped, normal speed (%d sounds stopped, %d subtitles removed)", g_stopped, g_removed);
+    g_carry = g_skipping;
     g_since = g_heldSince = 0;
     g_skipping = false;
   }
@@ -209,15 +268,31 @@ int KeyCode(const char* name) {  // 0 = unknown
 
 }  // namespace
 
+// The Ubisoft logo is a movie the game plays before anything else and waits for (0x93D490). If its file is missing, the game goes on at once: so
+// it is given a name that does not exist. (0x928FA0 makes the name: Videos/<language>/Ubi_Logo.bik or /Ubi_Logo.bik.)
+typedef char**(__thiscall* LogoNameFn)(void* host, char** out);
+LogoNameFn g_logoName;
+char** __fastcall LogoNameHook(void* host, void*, char** out) {
+  char** r = g_logoName(host, out);
+  if (*r) { size_t n = strlen(*r); if (n) (*r)[n - 1] = '_'; }  // .bi_
+  Log("startup: Ubisoft logo skipped");
+  return r;
+}
+
 void InstallCutsceneSkip() {
   char v[32];
+  if (ConfigOn("Startup", "SkipLogo")) {
+    g_logoName = (LogoNameFn)RedirectCall(Sym("LogoName_Call"), (void*)&LogoNameHook);
+    if (!g_logoName) Log("startup: SkipLogo FAIL");
+  }
   if (GetEnvironmentVariableA("REPOP_TEST_SKIP", v, sizeof v)) g_testAfter = atoi(v);
+  g_testClips = GetEnvironmentVariableA("REPOP_TEST_CLIPS", v, sizeof v) != 0;
   if (GetEnvironmentVariableA("REPOP_TEST_SCENE", v, sizeof v)) {
     char* colon = strchr(v, ':');
     if (colon) { g_testSceneAt = (DWORD)(atof(v) * 1000); g_testScene = strtoul(colon + 1, nullptr, 16); }
   }
   bool on = ConfigOn("Cutscenes", "HoldToSkip");
-  if (!on && g_testAfter < 0 && !g_testScene) return;
+  if (!on && g_testAfter < 0 && !g_testScene && !g_testClips) return;
   ConfigText("Cutscenes", "SkipKey", v, sizeof v);
   if (v[0] && !(g_key = KeyCode(v))) { g_key = VK_SPACE; Log("cutscene: SkipKey=%s is not known, Space is used", v); }
   static const uint8_t kUpdate[] = {0x56, 0x8B, 0xF1, 0xF7, 0x46, 0x14, 0xFF, 0x3F, 0x00, 0x00};  // push esi; mov esi, ecx; test [esi+0x14], 0x3fff

@@ -193,9 +193,9 @@ FUNCS = {
     "ForgeEntryLoader": 0x519EA0, "ForgeEntryHeaderRead": 0x5017B0, "OpenForge": 0x518FF0,
     "MountForge": 0x523E20, "ForgeAutoMount": 0x88C6D0, "LoadWorlds": 0x407150, "AppInit": 0x402380,
     "DuelBehavior_StanceEnter": 0x7CEDF0, "DuelPack_FindDefence": 0x7DF1B0, "DuelGoal_MayChangeMode": 0x7EF4D0, "DuelMgr_CreateInteraction": 0x7D5980, "DuelMgr_StartInteraction": 0x7DE130, "DuelMgr_SendEvent": 0x7E8290, "Action_IsDone": 0xA576F0, "Action_Time": 0xA57A80, "Action_Ratio": 0xA57EC0,
-    "ParseCmdline": 0x406CB0, "PlatformString": 0x5202A0, "Alloc": 0x4E9D70, "Alloc2": 0x522AC0,
+    "ParseCmdline": 0x406CB0, "PlatformString": 0x5202A0, "Alloc": 0x4E9D70, "Alloc2": 0x522AC0, "Logo_Play": 0x93D490, "Movie_Stop": 0x4163F0,
 }
-CALLSITES = {"RegisterClasses_ValidateCall": (0x855477, "RegisterClasses"), "WorldRegionMount_Call": (0x894e1c, "WorldRegionMount"), "LoadWorlds_Call": (0x4026BE, "LoadWorlds"), "TimeMgr_UpdateCall": (0x84643E, "Engine_UpdateTime")}
+CALLSITES = {"RegisterClasses_ValidateCall": (0x855477, "RegisterClasses"), "WorldRegionMount_Call": (0x894e1c, "WorldRegionMount"), "LoadWorlds_Call": (0x4026BE, "LoadWorlds"), "TimeMgr_UpdateCall": (0x84643E, "Engine_UpdateTime"), "LogoName_Call": (0x93D558, "Logo_Play")}
 GLOBALS = {
     "g_ClassManager": 0xE48380, "g_ObjectManagerPtr": 0xF0E864, "g_LoadedObjRegistry": 0xE483B0,
     "g_BigFileMgrPtr": 0xF3335C, "g_SettingsPtr": 0xF0E824, "g_WorldManagerPtr": 0xF0E868,

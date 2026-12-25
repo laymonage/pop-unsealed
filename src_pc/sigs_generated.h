@@ -286,6 +286,9 @@ static const SigDef kSigs[] = {
     { "Engine_UpdateTime", "83 EC 0C 53 56 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
     { "SoundMgr_Stop", "80 3D ?? ?? ?? ?? 00 53 8B D9 0F 84 ?? ?? ?? ??", 0, 0 },
     { "TimeMgr_UpdateCall", "57 E8 ?? ?? ?? ?? 8B 86 D0 00 00 00", 2, 1 },
+    { "Logo_Play", "51 53 33 DB 56 8B F1 89 5C 24 08 39 5E 48", 0, 0 },
+    { "Movie_Stop", "56 8B 74 24 08 57 8D 7E 30 8B CF E8 ?? ?? ?? ?? 8B 46 18 3B 46 0C 7E 24 8B 4E 10 8B 56 08 8D 04 8A 85 C0 74 06 C7 00 05 00 00 00", 0, 0 },
+    { "LogoName_Call", "6A 00 8D 54 24 48 52 8B CE E8 ?? ?? ?? ??", 2, 9 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -567,3 +570,6 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Engine_UpdateTime                  0x846430    0x846230
 // SoundMgr_Stop                      0x8f20a0    0x8f28b0
 // TimeMgr_UpdateCall                 0x84643e    0x84623e
+// Logo_Play                          0x93d490    0x93d2e0
+// Movie_Stop                         0x4163f0    0x416670
+// LogoName_Call                      0x93d558    0x93d3a8
