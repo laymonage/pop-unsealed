@@ -459,3 +459,24 @@ Static comparison with the TU plus the user's logs; nobody watched a 360.
 * Deflect prompt: slow motion 0.4 / 0 / 1.0 / 0.5 as in TU 8272D458. In the user's logs it is on screen for about 1.2 s, 0.8 s for some of those after a hit; 8 successes, 6 failures.
 * Sprint clash prompt: tap at least every 0.25 s, as in the TU.
 * `python tools/duel_attacks.py dlc` lists the attacks of the DLC data, `... main` those of the main game.
+
+# Recheck of the fights, 2026-12-25 (`recheck_plan.md`, part 1, rows 2 to 5)
+
+All TU functions that touch the same fields and events were listed, and the state machine of the fighters (TU 82748170, disc 8271A4E8) and the event handler (82742D28, disc 82713190) compared completely.
+Runs on GOG in area 3 (Warrior and Hunter), area 8 and the King's first fight, nobody at the keys, all with exit code 0. Nothing on Steam except old logs; no address was added.
+
+* **Can the Prince be hit without a way out? No** (row 2). The ways out of the hurt state are the same in the TU, the disc and on PC. Log of 40 s in area 3 without any input: he is free for 2.7 s or more before
+  each hit. Shorter only in the enemy's
+  chain after a clash he won (0.1 to 0.9 s between its 2 or 3 attacks), and once a throw (state 19) followed a hurt state directly; 3.8 s free after it.
+* **Stun:** the TU's state 0x19 accepts only message 7 besides its parent's, our state 23 also those of the normal stance (heavy hit, evade, attacks). Read only, left as it is.
+* **King's weak state** (row 3): it does start by itself. A play-through of the user (Steam, level 1) has it 7 times, damage x175, struggle x0.4. That arena 1's f5 blocks it is still read only.
+* **Changes of form** (row 4): Warrior -> Hunter -> (the Prince falls and is saved) -> Warrior -> Hunter in one fight: fine, health and bar kept.
+  **Fault, fixed (`shapeshift.cpp`, TimedShift):** a change that is due when the enemy loses a clash began in the one frame between the attack and the stun, and the stun was lost. In the TU the outcome (0x1A18) goes
+  straight to the stun. Seen only with the test's timer: in play the Prince must be 8 m away, after a clash he was 2.5 to 4 m away. Same run after the fix: the stun plays (1.4 s), then the change starts.
+* **Blocked charge, L** (row 5): the refusal is seen now. `from_save.sh`, area 8 (`TELE=@9a580a98`), `UNSEALED_TEST_CLASH=p UNSEALED_TEST_LEDGE="665,108,0.01,0.5,700,0,10"` puts a wall between the two.
+* **Wall scan, R, and the two lost ledge struggles:** not the cause, by the code. Whether a hit throws the Prince (PC 0x813550, 0x803073, 0x813C50, 0x7E07B0; probe 0x7D7D00) depends on direction 4 only, within his body
+  radius. R added directions 1 and 7 and the range beyond 8 m; of the five callers only our push at the contact looks at other directions. A test without key presses loses every struggle.
+* **Start of an interaction:** the TU (82720520, disc 826EE8D8, PC 0x8028C0) also sets the new action back to its start (822BB5E8, PC 0xA57C40). No note had it. Tried on PC with a hook: all 13 interactions seen
+  were at 0.00 s already, so it was not ported.
+
+For tests: `from_save.sh` loads the newest save in `SAVES`. An autosave made after a won fight must not be in that folder, or no fight starts.

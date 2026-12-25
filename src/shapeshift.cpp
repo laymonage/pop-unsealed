@@ -271,7 +271,8 @@ bool TimedShift(uint8_t* m, uint8_t* goal) {
     Log("shift: the %s changes in %.0f s, from %.0f m away", f->name, secs, dist);
   }
   int st = State(Foe(m));
-  if (Now() - g_timer.since < secs || (st != 6 && st != 7) || Dist(m) < dist) return false;
+  // Between the end of a clash attack and the stun PC's enemy is in his normal state for a frame; the TU goes straight from one to the other.
+  if (Now() - g_timer.since < secs || (st != 6 && st != 7) || ClashAttackRuns() || Dist(m) < dist) return false;
   if (!Busy(m)) {
     g_timer = {};
     ShapeShiftRequest(false);
