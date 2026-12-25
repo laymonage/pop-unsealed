@@ -490,15 +490,16 @@ const Settings& Level(uint8_t* m, const Enemy* e) {
   return e->ai[level < 1 ? 0 : level > 4 ? 3 : level - 1];
 }
 
-bool Blocked(uint8_t* m) {
-  uint8_t *from = Entity(Foe(m)), *to = Entity(Prince(m));
+// Something is between the two (TU 827C1968 and 82739E20: a ray from the one who charges, as wide as the Prince).
+bool Blocked(uint8_t* m, bool byPrince) {
+  uint8_t *from = Entity(byPrince ? Prince(m) : Foe(m)), *to = Entity(byPrince ? Foe(m) : Prince(m));
   __declspec(align(16)) float pos[4], dir[4];
   __declspec(align(16)) uint8_t result[0x200];
   memcpy(pos, from + 0x40, sizeof pos);
   for (int i = 0; i < 4; i++) dir[i] = ((float*)(to + 0x40))[i] - pos[i];
   float len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
   if (len < 0.0005f) return false;
-  float radius = ((float(__thiscall*)(void*, void*))Sym("DuelMgr_BodyRadius"))(m, to);
+  float radius = ((float(__thiscall*)(void*, void*))Sym("DuelMgr_BodyRadius"))(m, Entity(Prince(m)));
   ((void(__thiscall*)(void*))Sym("RayResult_Ctor"))(result);
   bool hit = ((uint8_t(__thiscall*)(void*, void*, float*, float*, float, float, void*, int))Sym("DuelMgr_RayBlocked"))(
                  m, *(void**)(from + 0x74), pos, dir, len, radius, result, 0xe) != 0;
@@ -541,7 +542,7 @@ void EnemyCharge(uint8_t* m, uint8_t* goal) {
   float dist = Dist(m), range = *(float*)(data + (*(int*)(goal + 0x62c) == 7 ? 0x2c : 0x14));
   if (dist <= range) return;
   if (ai.wants && dist > s.dist && !Guarding(Foe(m))) {
-    if (Blocked(m)) return;
+    if (Blocked(m, false)) return;
     Log("clash: the enemy wants to charge (states %d %d, distance %.1f, range %.1f)", State(Prince(m)), State(Foe(m)), dist, range);
     ai.wants = false;
     ai.next = 0;
@@ -676,15 +677,17 @@ void ClashTick() {
   if (Busy(m)) return;
   const Enemy* e = EnemyOf(m);
   if (!e) return;
-  if (PrinceWants(m)) Request(m, true);
+  if (PrinceWants(m)) {
+    if (Blocked(m, true)) Log("clash: something is between the Prince and the enemy, no charge"); else Request(m, true);
+  }
   else if (TestMode() == 'e' && TestCharge(Dist(m))) Request(m, false);
 }
+
+bool ClashAttackRuns() { return g_after.enemy != nullptr; }
 
 bool ClashTestReady() {
   uint8_t* m = DuelMgr();
   if (!g_tests[0]) return true;
-bool ClashAttackRuns() { return g_after.enemy != nullptr; }
-
   if (!Usable(Prince(m)) || !Usable(Foe(m)) || g.obj || Busy(m)) return false;
   int p = State(Prince(m)), e = State(Foe(m));
   return p == 7 && (e == 6 || e == 7);
