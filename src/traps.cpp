@@ -2,7 +2,7 @@
 // the length of the acceleration (and of the braking), +0x28 the acceleration, both prepared at the start (0x8C4B00). PC and the 360 disc
 // only ease in mode 1 (back and forth), adding up frames; mode 2 (loop) runs at constant speed and its clock starts again a bit late at
 // every loop. The TU (823BBAD0 -> 82388550) computes the position from the time since the start in every mode, so that groups of
-// traps stay in step.
+// traps stay in step. It also restarts the clock when a blob on a wall wakes up (below).
 #include "traps.h"
 #include "dlcworld.h"
 #include "engine.h"
@@ -27,6 +27,16 @@ float Along(float t, float length, float total, float easeLength, float accel) {
   return length - (total - t) * (total - t) * accel * 0.5f;
 }
 
+// On PC the clock goes on for 2-3 s between the creation of the movers and the first frame of the game (loading); the 360 updates them all the
+// time. A mover that did not get to move before such a standstill starts when it ends, all of them at the same moment.
+void SkipStandstill(uint64_t* clock, float pos) {
+  static uint64_t last, before, after;  // last update of any mover; the standstill
+  uint64_t now = *(uint64_t*)Sym("g_GameClock");
+  if (now > last + 15000) before = last, after = now;  // 0.5 s
+  last = now;
+  if (pos == 0 && clock[0] <= before && after > before) clock[0] = after;
+}
+
 typedef void(__thiscall* ModFn)(uint8_t* self);
 ModFn g_compute, g_wrap;
 void __fastcall ComputeHook(uint8_t* self, void*) {
@@ -35,7 +45,8 @@ void __fastcall ComputeHook(uint8_t* self, void*) {
   auto* path = ((uint8_t*(__thiscall*)(void*))Sym("ProgMod_Path"))(self);
   float length = path ? ((float(__thiscall*)(void*))Sym("Path_Length"))(path + 0x20) : 0;
   if (fabsf(length) <= 0.0005f) return;
-  auto* clock = (const uint64_t*)(self + 0x70);  // start, end, stopped at (0 = running)
+  auto* clock = (uint64_t*)(self + 0x70);  // start, end, stopped at (0 = running)
+  SkipStandstill(clock, *(float*)(self + 0x64));
   double t = (double)(int64_t)((clock[2] ? clock[2] : *(uint64_t*)Sym("g_GameClock")) - clock[0]) / 30000.0;
   int mode = *(int*)(self + 0x2c);
   if (mode == kLoop) t = fmod(t, total);
@@ -55,6 +66,31 @@ void __fastcall WrapHook(uint8_t* self, void*) {
   pos = pos > 0 ? pos < 1 ? pos : 1 : 0;
 }
 
+// The wall blobs (BhvTremor) rest until something moves near them, so that most of them start one after the other, each with the blob before it.
+// The TU added a restart of the mover's clock to both switches of their state machine (0x827E5790 on, 0x827E5818 off -> 0x8234E860).
+// Without it a blob starts somewhere on its way and wakes the next one a round (12 s) late: blobs were missing for whoever came by early.
+ModFn g_blobOn, g_blobOff;
+void RestartClock(uint8_t* control, bool on) {
+  auto* holder = *(uint8_t**)(control + 8);
+  if (!holder || !ByTime(holder + 0x10)) return;
+  auto* clock = (uint64_t*)(holder + 0x10 + 0x70);
+  uint64_t now = *(uint64_t*)Sym("g_GameClock");
+  clock[0] = now;
+  clock[1] = on ? ~0ull : now;
+  clock[2] = 0;
+  static int told;
+  auto* path = *(uint32_t**)(holder + 0x10 + 0xc);  // handle, +0xc = object id
+  if (on && path && told++ < 60) Log("traps: blob on path %08x starts", path[3]);
+}
+void __fastcall BlobOnHook(uint8_t* control, void*) {
+  g_blobOn(control);
+  RestartClock(control, true);
+}
+void __fastcall BlobOffHook(uint8_t* control, void*) {
+  g_blobOff(control);
+  RestartClock(control, false);
+}
+
 }  // namespace
 
 void InstallTrapHooks() {
@@ -62,5 +98,11 @@ void InstallTrapHooks() {
   static const uint8_t kWrap[] = {0x51, 0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x14};  // push ecx; push esi; mov esi, ecx; mov eax, [esi+0x14]
   g_wrap = (ModFn)Detour(Sym("ProgMod_Wrap"), (void*)&WrapHook, sizeof kWrap, kWrap);
   if (g_wrap) g_compute = (ModFn)Detour(Sym("ProgMod_Compute"), (void*)&ComputeHook, sizeof kCompute, kCompute);
-  Log("trap hooks: %s", g_compute ? "ok" : "FAIL");
+  if (auto* control = (uintptr_t*)Sym("TremorControl_Vtbl"); control && g_compute) {  // can start, start, can stop, stop
+    g_blobOn = (ModFn)control[1], g_blobOff = (ModFn)control[3];
+    const void *on = (void*)&BlobOnHook, *off = (void*)&BlobOffHook;
+    WriteMem((uintptr_t)&control[1], &on, 4);
+    WriteMem((uintptr_t)&control[3], &off, 4);
+  }
+  Log("trap hooks: %s", g_compute && g_blobOn ? "ok" : "FAIL");
 }

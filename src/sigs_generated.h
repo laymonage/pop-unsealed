@@ -28,6 +28,7 @@ static const SigDef kSigs[] = {
     { "AppInit", "B8 B4 53 00 00 E8 ?? ?? ?? ?? 53 56", 0, 0 },
     { "DuelBehavior_StanceEnter", "8B F1 8B 46 74 85 C0 57 74 10", 0, -1 },
     { "DuelPack_FindDefence", "51 33 C0 39 44 24 08 89 04 24", 0, 0 },
+    { "DuelGoal_MayChangeMode", "53 55 56 8B F1 8B 9E 30 06 00 00", 0, 0 },
     { "DuelMgr_CreateInteraction", "8B 44 24 04 83 E8 01 0F 84 ?? ?? ?? ??", 0, 0 },
     { "DuelMgr_StartInteraction", "8B 5C 24 08 56 57 53 8B F9 E8 ?? ?? ?? ?? 8B F0", 0, -1 },
     { "DuelMgr_SendEvent", "56 8B 74 24 0C 85 F6 74 26", 0, 0 },
@@ -38,6 +39,8 @@ static const SigDef kSigs[] = {
     { "PlatformString", "6A 00 6A 00 6A 01 E8 ?? ?? ?? ?? 50", 3, 6 },
     { "Alloc", "57 8B 7C 24 0C 33 C0 85 FF", 0, 0 },
     { "Alloc2", "56 8B 74 24 08 57 8B 7C 24 14 3B 3D ?? ?? ?? ??", 0, 0 },
+    { "Logo_Play", "51 53 33 DB 56 8B F1 89 5C 24 08 39 5E 48", 0, 0 },
+    { "Movie_Stop", "56 8B 74 24 08 57 8D 7E 30 8B CF E8 ?? ?? ?? ?? 8B 46 18 3B 46 0C 7E 24 8B 4E 10 8B 56 08 8D 04 8A 85 C0 74 06 C7 00 05 00 00 00", 0, 0 },
     { "Ser_ReadString", "51 56 57 6A 01 8D 44 24 0C 50 8B F9 E8 ?? ?? ?? ?? 8B 74 24 08 85 F6 74 29 53 8B 5C 24 14 56 8B CB E8 ?? ?? ?? ?? 8B 03 85 C0 5B 75 05 B8 ?? ?? ?? ?? 6A 01 83 C6 01 56 6A 01", 0, 0 },
     { "Ser_ReadWString", "51 56 57 6A 01 8D 44 24 0C 50 8B F9 E8 ?? ?? ?? ?? 8B 74 24 08 85 F6 74 29 53 8B 5C 24 14 56 8B CB E8 ?? ?? ?? ?? 8B 03 85 C0 5B 75 05 B8 ?? ?? ?? ?? 6A 01 83 C6 01 56 6A 02", 0, 0 },
     { "Ser_ReadArray", "8B 44 24 04 55 8B 6C 24 0C 0F AF 6C 24 10", 0, 0 },
@@ -230,9 +233,29 @@ static const SigDef kSigs[] = {
     { "Path_Length", "E8 ?? ?? ?? ?? D9 54 24 3C 0F 57 D2", 3, 0 },
     { "LineQueue_Add", "53 55 56 8B F1 8D 9E 0C 01 00 00", 0, -3 },
     { "LoadingScreen_Setup", "83 EC 08 53 56 57 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
+    { "DuelFighter_OnDamage", "56 8B F1 8B 8E 04 09 00 00 85 C9 74 67", 0, 0 },
+    { "DuelGoal_OnDamage", "53 56 57 8B 7C 24 10 8B 47 14", 0, 0 },
+    { "EnemyBar_Update", "83 EC 0C 56 8B F1 83 7E 54 00", 0, 0 },
+    { "Prince_PushFromWalls", "53 56 8B F1 8B 46 04 8B 0D ?? ?? ?? ??", 0, -12 },
+    { "DuelMgr_AttackRoom", "53 8B D9 8B 8B F0 04 00 00", 0, 0 },
+    { "Fighter_WallProbe", "83 EC 14 8B 45 08 F3 0F 10 0D ?? ?? ?? ??", 0, -6 },
+    { "Fighter_WallScan", "83 EC 44 53 56 8B 75 0C 8B D9 80 7B 0C 00", 0, -6 },
+    { "Prince_FightInit", "56 8B F1 E8 ?? ?? ?? ?? 8B 8E 44 0B 00 00", 0, 0 },
+    { "Outfits_Unlocked", "E8 ?? ?? ?? ?? 85 C0 74 1D 8B 80 60 01 00 00 F7 40 08 00 00 00 10 74 0E 8B 00 85 C0 74 08 F6 40 3C F0", 0, 0 },
+    { "Input_Pressed", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 75 0F", 0, -5 },
+    { "Input_Released", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 74 0F", 0, -5 },
+    { "Page_SetPackage", "8B 44 24 04 89 41 70 C2 04 00", 0, 0 },
+    { "AnimPairs_Resize", "8D 6B 0C 51 8B CD E8 ?? ?? ?? ?? 33 FF", 3, 6 },
+    { "Scene_Update", "56 8B F1 F7 46 14 ?? ?? ?? ?? 0F 87 ?? ?? ?? ?? 80 BE A8 00 00 00 00", 0, 0 },
+    { "Scene_SetState", "8B 44 24 04 56 8B F1 80 BE 98 00 00 00 00", 0, 0 },
+    { "Engine_UpdateTime", "83 EC 0C 53 56 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
+    { "Input_Held", "8B 41 08 85 C0 74 06 39 44 24 08 75 36", 0, 0 },
+    { "SoundMgr_Stop", "80 3D ?? ?? ?? ?? 00 53 8B D9 0F 84 ?? ?? ?? ??", 0, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
+    { "TimeMgr_UpdateCall", "57 E8 ?? ?? ?? ?? 8B 86 D0 00 00 00", 2, 1 },
+    { "LogoName_Call", "6A 00 8D 54 24 48 52 8B CE E8 ?? ?? ?? ??", 2, 9 },
     { "g_ClassManager", "00 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 68 AE F6 E7 A9", 1, 2 },
     { "g_ObjectManagerPtr", "0D ?? ?? ?? ?? 6A 00 68 DD 1C 62 04", 1, 1 },
     { "g_LoadedObjRegistry", "6A 00 B9 ?? ?? ?? ?? 89 86 14 01 00 00", 1, 3 },
@@ -248,12 +271,14 @@ static const SigDef kSigs[] = {
     { "g_LocMgr", "8B 0D ?? ?? ?? ?? 8D 44 24 10 50 56", 1, 2 },
     { "g_NameMap", "8D 58 04 8D 4E 08 51 8B 0D ?? ?? ?? ??", 1, 9 },
     { "g_OasisMgr", "8B 0D ?? ?? ?? ?? 85 C9 8B 74 24 20", 1, 2 },
+    { "g_SoundMgrPtr", "8D 46 60 EB 02 33 C0 8B 0D ?? ?? ?? ??", 1, 9 },
     { "g_DuelMgrPtr", "0D ?? ?? ?? ?? 8B 71 24 80 7E 10 00", 1, 1 },
     { "g_StateMgrPtr", "0D ?? ?? ?? ?? 6A 00 68 95 00 00 00", 1, 1 },
     { "g_GameplaySettingsPtr", "15 ?? ?? ?? ?? F3 0F 10 82 B0 01 00 00", 1, 1 },
     { "g_DialogueMgrPtr", "50 51 8B 0D ?? ?? ?? ?? 8D 54 24 18", 1, 4 },
     { "g_TimeMgrPtr", "FF D0 84 C0 75 0B 8B 0D ?? ?? ?? ??", 1, 8 },
     { "g_PrincePtr", "A1 ?? ?? ?? ?? 8B 40 10 81 EC 88 00 00 00", 1, 1 },
+    { "TremorControl_Vtbl", "68 ?? ?? ?? ?? C7 86 E0 03 00 00 ?? ?? ?? ?? 57", 1, 1 },
     { "g_ElikaPtr", "C6 86 29 05 00 00 01 8B 0D ?? ?? ?? ??", 1, 9 },
     { "g_GameClock", "74 3C 8B 0D ?? ?? ?? ?? 89 8E 80 06 00 00", 1, 4 },
     { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
@@ -265,30 +290,6 @@ static const SigDef kSigs[] = {
     { "g_PauseMgrPtr", "8B 45 14 8B 2C B8 74 3F 8B 0D ?? ?? ?? ??", 1, 10 },
     { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
     { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
-    { "DuelFighter_OnDamage", "56 8B F1 8B 8E 04 09 00 00 85 C9 74 67", 0, 0 },
-    { "DuelGoal_OnDamage", "53 56 57 8B 7C 24 10 8B 47 14", 0, 0 },
-    { "EnemyBar_Update", "83 EC 0C 56 8B F1 83 7E 54 00", 0, 0 },
-    { "Prince_PushFromWalls", "53 56 8B F1 8B 46 04 8B 0D ?? ?? ?? ??", 0, -12 },
-    { "DuelMgr_AttackRoom", "53 8B D9 8B 8B F0 04 00 00", 0, 0 },
-    { "Fighter_WallProbe", "83 EC 14 8B 45 08 F3 0F 10 0D ?? ?? ?? ??", 0, -6 },
-    { "Fighter_WallScan", "83 EC 44 53 56 8B 75 0C 8B D9 80 7B 0C 00", 0, -6 },
-    { "Prince_FightInit", "56 8B F1 E8 ?? ?? ?? ?? 8B 8E 44 0B 00 00", 0, 0 },
-    { "Outfits_Unlocked", "E8 ?? ?? ?? ?? 85 C0 74 1D 8B 80 60 01 00 00 F7 40 08 00 00 00 10 74 0E 8B 00 85 C0 74 08 F6 40 3C F0", 0, 0 },
-    { "Input_Pressed", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 75 0F", 0, -5 },
-    { "Input_Released", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 74 0F", 0, -5 },
-    { "Page_SetPackage", "8B 44 24 04 89 41 70 C2 04 00", 0, 0 },
-    { "AnimPairs_Resize", "8D 6B 0C 51 8B CD E8 ?? ?? ?? ?? 33 FF", 3, 6 },
-    { "DuelGoal_MayChangeMode", "53 55 56 8B F1 8B 9E 30 06 00 00", 0, 0 },
-    { "Scene_Update", "56 8B F1 F7 46 14 ?? ?? ?? ?? 0F 87 ?? ?? ?? ?? 80 BE A8 00 00 00 00", 0, 0 },
-    { "Scene_SetState", "8B 44 24 04 56 8B F1 80 BE 98 00 00 00 00", 0, 0 },
-    { "Input_Held", "8B 41 08 85 C0 74 06 39 44 24 08 75 36", 0, 0 },
-    { "g_SoundMgrPtr", "8D 46 60 EB 02 33 C0 8B 0D ?? ?? ?? ??", 1, 9 },
-    { "Engine_UpdateTime", "83 EC 0C 53 56 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
-    { "SoundMgr_Stop", "80 3D ?? ?? ?? ?? 00 53 8B D9 0F 84 ?? ?? ?? ??", 0, 0 },
-    { "TimeMgr_UpdateCall", "57 E8 ?? ?? ?? ?? 8B 86 D0 00 00 00", 2, 1 },
-    { "Logo_Play", "51 53 33 DB 56 8B F1 89 5C 24 08 39 5E 48", 0, 0 },
-    { "Movie_Stop", "56 8B 74 24 08 57 8D 7E 30 8B CF E8 ?? ?? ?? ?? 8B 46 18 3B 46 0C 7E 24 8B 4E 10 8B 56 08 8D 04 8A 85 C0 74 06 C7 00 05 00 00 00", 0, 0 },
-    { "LogoName_Call", "6A 00 8D 54 24 48 52 8B CE E8 ?? ?? ?? ??", 2, 9 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -312,6 +313,7 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // AppInit                            0x402380    0x402350
 // DuelBehavior_StanceEnter           0x7cedf0    0x7ce7c0
 // DuelPack_FindDefence               0x7df1b0    0x7dec40
+// DuelGoal_MayChangeMode             0x7ef4d0    0x7ef0b0
 // DuelMgr_CreateInteraction          0x7d5980    0x7d51c0
 // DuelMgr_StartInteraction           0x7de130    0x7ddbc0
 // DuelMgr_SendEvent                  0x7e8290    0x7e7e70
@@ -322,6 +324,8 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // PlatformString                     0x5202a0    0x51fdf0
 // Alloc                              0x4e9d70    0x4e9c30
 // Alloc2                             0x522ac0    0x522670
+// Logo_Play                          0x93d490    0x93d2e0
+// Movie_Stop                         0x4163f0    0x416670
 // Ser_ReadString                     0x4f9ff0    0x4fa030
 // Ser_ReadWString                    0x4fa040    0x4fa080
 // Ser_ReadArray                      0x4f0950    0x4f08c0
@@ -514,9 +518,29 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Path_Length                        0x914350    0x914830
 // LineQueue_Add                      0x7c62e0    0x7c5c30
 // LoadingScreen_Setup                0x6ed7b0    0x6ed140
+// DuelFighter_OnDamage               0x74c350    0x74bef0
+// DuelGoal_OnDamage                  0x7ff340    0x7fefc0
+// EnemyBar_Update                    0x7d1380    0x7d0d30
+// Prince_PushFromWalls               0x7e08f0    0x7e0380
+// DuelMgr_AttackRoom                 0x7def80    0x7dea10
+// Fighter_WallProbe                  0x7d7d00    0x7d75a0
+// Fighter_WallScan                   0x822070    0x821de0
+// Prince_FightInit                   0x7287a0    0x7284e0
+// Outfits_Unlocked                   0x6c9c70    0x6c9230
+// Input_Pressed                      0x528800    0x528330
+// Input_Released                     0x528860    0x528390
+// Page_SetPackage                    0xabc340    0xabc5a0
+// AnimPairs_Resize                   0xa3fa60    0xa3f740
+// Scene_Update                       0x8e3f40    0x8e48b0
+// Scene_SetState                     0x8aa440    0x8aa7a0
+// Engine_UpdateTime                  0x846430    0x846230
+// Input_Held                         0x5287b0    0x5282e0
+// SoundMgr_Stop                      0x8f20a0    0x8f28b0
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
+// TimeMgr_UpdateCall                 0x84643e    0x84623e
+// LogoName_Call                      0x93d558    0x93d3a8
 // g_ClassManager                     0xe48380    0xe48380
 // g_ObjectManagerPtr                 0xf0e864    0xf0e864
 // g_LoadedObjRegistry                0xe483b0    0xe483b0
@@ -532,12 +556,14 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_LocMgr                           0xf38280    0xf38280
 // g_NameMap                          0xf0e83c    0xf0e83c
 // g_OasisMgr                         0xf3827c    0xf3827c
+// g_SoundMgrPtr                      0xf38288    0xf38288
 // g_DuelMgrPtr                       0xf38130    0xf38130
 // g_StateMgrPtr                      0xf37f28    0xf37f28
 // g_GameplaySettingsPtr              0xf37f64    0xf37f64
 // g_DialogueMgrPtr                   0xf37f70    0xf37f70
 // g_TimeMgrPtr                       0xf38218    0xf38218
 // g_PrincePtr                        0xf37f34    0xf37f34
+// TremorControl_Vtbl                 0xd68730    0xd68700
 // g_ElikaPtr                         0xf37f38    0xf37f38
 // g_GameClock                        0xf33318    0xf33318
 // g_SaveMgrPtr                       0xf0e85c    0xf0e85c
@@ -549,27 +575,3 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_PauseMgrPtr                      0xf0e860    0xf0e860
 // g_FrontEndObjectsPtr               0xf0e868    0xf0e868
 // g_MagmaListType                    0xdda658    0xdda4d8
-// DuelFighter_OnDamage               0x74c350    0x74bef0
-// DuelGoal_OnDamage                  0x7ff340    0x7fefc0
-// EnemyBar_Update                    0x7d1380    0x7d0d30
-// Prince_PushFromWalls               0x7e08f0    0x7e0380
-// DuelMgr_AttackRoom                 0x7def80    0x7dea10
-// Fighter_WallProbe                  0x7d7d00    0x7d75a0
-// Fighter_WallScan                   0x822070    0x821de0
-// Prince_FightInit                   0x7287a0    0x7284e0
-// Outfits_Unlocked                   0x6c9c70    0x6c9230
-// Input_Pressed                      0x528800    0x528330
-// Input_Released                     0x528860    0x528390
-// Page_SetPackage                    0xabc340    0xabc5a0
-// AnimPairs_Resize                   0xa3fa60    0xa3f740
-// DuelGoal_MayChangeMode             0x7ef4d0    0x7ef0b0
-// Scene_Update                       0x8e3f40    0x8e48b0
-// Scene_SetState                     0x8aa440    0x8aa7a0
-// Input_Held                         0x5287b0    0x5282e0
-// g_SoundMgrPtr                      0xf38288    0xf38288
-// Engine_UpdateTime                  0x846430    0x846230
-// SoundMgr_Stop                      0x8f20a0    0x8f28b0
-// TimeMgr_UpdateCall                 0x84643e    0x84623e
-// Logo_Play                          0x93d490    0x93d2e0
-// Movie_Stop                         0x4163f0    0x416670
-// LogoName_Call                      0x93d558    0x93d3a8
