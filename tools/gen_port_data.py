@@ -10,7 +10,7 @@ Writes
   data/ids.jsonl.xz       [class, name, 360 id] of the main game's objects whose id differs on PC (convert.build_remap)
   data/tables.json        classes the PC exe lacks; sounds: values that the DLC changed ("changes": [entry, offset, old, new]),
                           layered sounds to copy from the PC game ("layers": the original's name), files that only the 360 main game has ("streams": forge entry and headers without the sound itself); one shader key for each
-                          scene setup that only the 360 main game has ("scene_keys")
+                          scene setup that only the 360 main game has ("scene_keys"); SHA-256 of the DLC's files ("dlc_files", for tools/setup.py)
 
 Inputs: out/traces (tracemap.py, nestmap.py, idfields.py), out/index (objindex.py, for both PC builds), out/x360/classes_tu.json,
 out/pcexe/pc_class_ids.json, assets/base, assets/epilogue. See notes/ for how to make them.
@@ -20,6 +20,7 @@ Usage: python tools/gen_port_data.py STEAM_DIR GOG_DIR
 from __future__ import annotations
 
 import concurrent.futures as cf
+import hashlib
 import json
 import lzma
 import os
@@ -172,6 +173,14 @@ def scene_keys(pc_dir):
     return out
 
 
+def dlc_files():
+    out = {}
+    for n in sorted(os.listdir(objindex.DLC_DIR)):
+        with open(os.path.join(objindex.DLC_DIR, n), "rb") as fh:
+            out[n] = hashlib.file_digest(fh, "sha256").hexdigest()
+    return out
+
+
 def main(argv):
     if len(argv) != 2:
         sys.exit(__doc__)
@@ -194,7 +203,8 @@ def main(argv):
               "sounds": {"changes": {str(k): v for k, v in sorted(ch[0].items())},
                          "layers": {str(k): v for k, v in sorted(layers(snd, base, on_pc).items())},
                          "streams": streams(snd, argv[0], on_pc)},
-              "scene_keys": scene_keys(argv[0])}
+              "scene_keys": scene_keys(argv[0]),
+              "dlc_files": dlc_files()}
     with open(os.path.join(portdata.DIR, "tables.json"), "w", newline="\n") as fh:
         json.dump(tables, fh, indent=1)
         fh.write("\n")

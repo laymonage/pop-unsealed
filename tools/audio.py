@@ -52,6 +52,7 @@ import pickle
 import struct
 import subprocess
 import sys
+import threading
 from collections import defaultdict
 
 import glob
@@ -64,6 +65,7 @@ SOUNDBAO = 0xD8295DCB
 BAO_SIG = b"\x02\x1f\x00"
 PC_VERSION = 0x10
 XMA_PACKET = 2048
+FFMPEG = os.environ.get("UNSEALED_FFMPEG", "ffmpeg")
 OGG_BITRATE = {1: 72000, 2: 112000}
 PREFETCH_SECONDS = 1.0   # PC prefetch: Ogg header pages + about this much audio
 
@@ -196,6 +198,7 @@ def load_variants(rows, want, game_dir: str) -> dict:
         if r.get("c") == SOUNDBAO and r["name"] in want:
             todo[r["forge"], r["eid"]].append(r)
     out = defaultdict(dict)
+    known = {}  # most entries repeat the same objects: keep each only once (3.4 GB otherwise)
     for fname in sorted({f for f, _ in todo}):
         fg = forge.Forge.open(os.path.join(game_dir, fname))
         key = fname.replace("DataPC", "").replace("Data360", "")
@@ -206,7 +209,8 @@ def load_variants(rows, want, game_dir: str) -> dict:
             objs = dict(df.objects)
             for r in rs:
                 obj = objs[r["id"]]
-                out[r["name"]][key, r["entry"]] = obj[objindex.envelope(obj, df.endian)[3]:]
+                body = bytes(obj[objindex.envelope(obj, df.endian)[3]:])
+                out[r["name"]][key, r["entry"]] = known.setdefault(body, body)
     log(f"sounds: loaded variants of {len(out)} names from {len(todo)} entries")
     return dict(out)
 
@@ -225,21 +229,25 @@ class Codec:
     def __init__(self, cache_dir: str):
         self.cache = cache_dir
         os.makedirs(cache_dir, exist_ok=True)
+        self.guard, self.locks = threading.Lock(), {}
 
     def _cached(self, key: bytes, ext: str, make):
         path = os.path.join(self.cache, hashlib.sha1(key).hexdigest() + ext)
-        if os.path.exists(path):
-            with open(path, "rb") as fh:
-                return fh.read()
-        data = make()
-        with open(path + ".part", "wb") as fh:
-            fh.write(data)
-        os.replace(path + ".part", path)
-        return data
+        with self.guard:
+            lock = self.locks.setdefault(path, threading.Lock())
+        with lock:  # several sounds share the same data: one thread converts it, the others wait
+            if os.path.exists(path):
+                with open(path, "rb") as fh:
+                    return fh.read()
+            data = make()
+            with open(path + ".part", "wb") as fh:
+                fh.write(data)
+            os.replace(path + ".part", path)
+            return data
 
     @staticmethod
     def _ffmpeg(args, data: bytes) -> bytes:
-        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", *args],
+        r = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-nostdin", *args],
                            input=data, capture_output=True)
         if r.returncode:
             raise RuntimeError(f"ffmpeg {' '.join(args)}: {r.stderr.decode(errors='replace')[-400:]}")

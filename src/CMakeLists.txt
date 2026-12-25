@@ -24,3 +24,12 @@ target_compile_options(launcher_d3d9 PRIVATE /W3 /GS- /utf-8)
 target_compile_definitions(launcher_d3d9 PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 target_link_options(launcher_d3d9 PRIVATE /PDBALTPATH:%_PDB%)  # no local path in the file
 target_link_libraries(launcher_d3d9 PRIVATE user32)
+
+# Window of the release's installer; the work is done by tools/setup.py.
+add_executable(setup WIN32 setup/setup.cpp setup/setup.manifest)
+set_target_properties(setup PROPERTIES OUTPUT_NAME Setup RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/setup)
+target_compile_features(setup PRIVATE cxx_std_20)
+target_compile_options(setup PRIVATE /W3 /utf-8)
+target_compile_definitions(setup PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00)
+target_link_options(setup PRIVATE /PDBALTPATH:%_PDB% /MANIFESTUAC:NO)
+target_link_libraries(setup PRIVATE user32 gdi32 comctl32 ole32 shell32)

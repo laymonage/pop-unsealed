@@ -460,6 +460,8 @@ def main(argv):
         log(f"  left {c} {v}")
     for p in conv.problems[:20]:
         log(f"  problem: {p}")
+    if conv.problems:
+        sys.exit(f"{len(conv.problems)} problems, the result is not complete")
 
 
 if __name__ == "__main__":
