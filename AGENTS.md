@@ -30,6 +30,7 @@ cutscenes. It has two halves:
 | `cutscene_skip_main_game.md` | open work: the skip in the main game (`main_game_cutscenes.txt`: list of scenes) |
 | `remaining_gaps.md`, `differences.md` | what was compared with the title update, ported or left out; where we differ on purpose |
 | `testing.md` | running tests |
+| `recheck_plan.md` | open work: recheck of the port before the release |
 
 ## Build and try
 
