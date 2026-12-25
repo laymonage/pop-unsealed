@@ -18,7 +18,7 @@ Blob: u16 0xBEEF, u8 constant states, u8 named states, u8 PS samplers, u8 VS sam
   u32 n, n * {name, u32}}; names of the named states.  States come from the technique block, so they are copied from a shipped
   blob of the same family with the same values of the variables that block tests (STATE_VARS).
 
-Usage: python tools/shaders.py build  [--pc-dir DIR] [--out FILE] [--jobs N]
+Usage: python tools/shaders.py build  [--pc-dir DIR] [--dlc-dir DIR] [--out FILE] [--jobs N]
        python tools/shaders.py verify [--share I/N]    recompile every shipped shader of the supported families and compare
        python tools/shaders.py key HEX...              decode keys
 """
@@ -36,7 +36,8 @@ import threading
 from collections import Counter, defaultdict
 
 import lzo2a
-from objindex import DLC_DIR, PC_DIR, ROOT, X360_DIR
+import portdata
+from objindex import DLC_DIR, PC_DIR, ROOT
 
 PC_CACHE, X360_CACHE, DLC_CACHE = "ekshaderspccompress.bin", "ekshadersxenoncompress.bin", "ekshadersxenoncompress_dlc.bin"
 HOST_SRC = os.path.join(ROOT, "tools", "native", "fxhost.cpp")
@@ -174,6 +175,12 @@ def ps_samplers(code):
 
 # ---------------------------------------------------------------- compiler host
 
+def visual_studio():
+    where = os.path.join(os.environ["ProgramFiles(x86)"], "Microsoft Visual Studio", "Installer", "vswhere.exe")
+    return subprocess.run([where, "-latest", "-products", "*", "-property", "installationPath"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
 def build_host():
     if os.path.exists(HOST_EXE) and os.path.getmtime(HOST_EXE) > os.path.getmtime(HOST_SRC):
         return
@@ -181,8 +188,8 @@ def build_host():
     os.makedirs(d, exist_ok=True)
     bat = os.path.join(d, "build.bat")
     with open(bat, "w") as fh:
-        fh.write('@call "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\vcvars32.bat" >nul\n'
-                 '@cl /nologo /O2 /EHsc /MT /Fefxhost.exe "%s"\n' % os.path.abspath(HOST_SRC))
+        fh.write('@call "%s\\VC\\Auxiliary\\Build\\vcvars32.bat" >nul\n@cl /nologo /O2 /EHsc /MT /Fefxhost.exe "%s"\n' % (
+            visual_studio(), os.path.abspath(HOST_SRC)))
     subprocess.run(["cmd", "/c", bat], cwd=d, check=True)
 
 
@@ -274,20 +281,28 @@ class Builder:
         return out + names
 
 
-def wanted_keys(pc: Cache, base: Cache, dlc: Cache):
-    """Every DLC material x every combination of the scene variables that the shipped PC cache uses with that family.
+def scene(key):
+    """(family, values of the scene variables) of a key, None for other families"""
+    if key & 0xFF in FAMILIES:
+        v = unpack_key(key)
+        return key & 0xFF, tuple((n, v[n]) for n in SCENE_VARS if n in v)
+
+
+def wanted_keys(pc: Cache, dlc: Cache, scene_keys):
+    """Every DLC material x every combination of the scene variables that the shipped caches use with that family (scene_keys: the
+    combinations that only the 360 main game has).
 
     The PC renderer asks for permutations the 360 never uses (depth pre-pass, shadows off, other light counts), so the DLC keys
     alone are not enough."""
     scenes, materials = defaultdict(set), defaultdict(set)
-    for key in list(pc.index) + list(base.index) + list(dlc.index):
+    for key in [*pc.index, *scene_keys, *dlc.index]:
         f = key & 0xFF
         if f not in FAMILIES:
             if key in dlc.index:
                 raise SystemExit("DLC shader %016x is of an unsupported family" % key)
             continue
         v = unpack_key(key)
-        scenes[f].add(tuple((n, v[n]) for n in SCENE_VARS if n in v))
+        scenes[f].add(scene(key)[1])
         if key in dlc.index:
             materials[f].add(tuple((n, x) for n, x in v.items() if n not in SCENE_VARS))
     keys = set(dlc.index) | {pack_key(f, dict(m + s)) for f in materials for m in materials[f] for s in scenes[f]}
@@ -330,6 +345,7 @@ def main():
     ap.add_argument("cmd", choices=("build", "verify", "key"))
     ap.add_argument("keys", nargs="*")
     ap.add_argument("--pc-dir", default=PC_DIR)
+    ap.add_argument("--dlc-dir", default=DLC_DIR)
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--share", default="0/1", help="verify: only every N-th shader, starting at I")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 4))
@@ -356,8 +372,8 @@ def main():
         print("verify:", dict(r), "of", len(keys))
         sys.exit(r["same"] != len(keys))
 
-    dlc = Cache(os.path.join(DLC_DIR, DLC_CACHE))
-    keys = wanted_keys(pc, Cache(os.path.join(X360_DIR, X360_CACHE)), dlc)
+    dlc = Cache(os.path.join(a.dlc_dir, DLC_CACHE))
+    keys = wanted_keys(pc, dlc, [int(k, 16) for k in portdata.tables()["scene_keys"]])
     print("building %d shaders (%d of the %d DLC keys, the rest are PC-only variants)" % (
         len(keys), len(set(dlc.index) & keys), len(dlc.index)))
 

@@ -159,13 +159,14 @@ def normalized(body: bytes) -> bytes:
     return bytes(b)
 
 
-def keep_dlc_values(body: bytes, bases, pc_entries):
-    """The PC game's event BAOs with the values that the DLC changed: u32 fields where the DLC's event differs from the 360 base game's and the
-    PC has that base value.  -> (entries, [(offset, old, new)]).  These are the roll-off curve of 12 events (+0x44, -1 in the base game) and
-    +0x60 of 0046b308 (meaning unknown).  Events only: sound headers differ in what belongs to the PC's own audio data (sample rate, ...)."""
+def dlc_changes(body: bytes, bases, pc_entries):
+    """Values that the DLC changed in its copy of a main-game event: [(entry, offset, old, new)], the u32 fields where the DLC's event
+    differs from the 360 main game's and the PC has the main game's value.  These are the roll-off curve of 12 events (+0x44, -1 in the
+    main game) and +0x60 of 0046b308 (meaning unknown).  Events only: sound headers differ in what belongs to the PC's own audio data
+    (sample rate, ...).  Used by tools/gen_port_data.py."""
     entries = [b for _, b in parse(body)[2]]
     if len(entries) != len(pc_entries) or any(len(b) < 0x28 or be32(b, 0x20) != 0x10000000 for b in entries):
-        return pc_entries, []
+        return []
     best = None
     for base in bases:
         old = [b for _, b in parse(base)[2]]
@@ -174,14 +175,46 @@ def keep_dlc_values(body: bytes, bases, pc_entries):
         diff = [(i, o) for i, (a, b) in enumerate(zip(old, entries)) for o in range(0x28, len(a) - 3, 4) if a[o:o + 4] != b[o:o + 4]]
         if best is None or len(diff) < len(best[0]):
             best = diff, old
+    return [(i, o, be32(best[1][i], o), be32(entries[i], o)) for i, o in (best[0] if best else ())
+            if o + 4 <= len(pc_entries[i][1]) and le32(pc_entries[i][1], o) == be32(best[1][i], o)]
+
+
+def apply_changes(pc_entries, changes):
     out = [(lang, bytearray(b)) for lang, b in pc_entries]
     done = []
-    for i, o in best[0] if best else ():
-        was, now, b = be32(best[1][i], o), be32(entries[i], o), out[i][1]
-        if o + 4 <= len(b) and le32(b, o) == was:
-            struct.pack_into("<I", b, o, now)
+    for i, o, was, now in changes:
+        if le32(out[i][1], o) == was:
+            struct.pack_into("<I", out[i][1], o, now)
             done.append((o, was, now))
     return [(lang, bytes(b)) for lang, b in out], done
+
+
+def load_variants(rows, want, game_dir: str) -> dict:
+    """{object name: {(forge suffix, entry name): body}} of the SoundBaos named in `want`; rows: tools/objindex.py."""
+    todo = defaultdict(list)
+    for r in rows:
+        if r.get("c") == SOUNDBAO and r["name"] in want:
+            todo[r["forge"], r["eid"]].append(r)
+    out = defaultdict(dict)
+    for fname in sorted({f for f, _ in todo}):
+        fg = forge.Forge.open(os.path.join(game_dir, fname))
+        key = fname.replace("DataPC", "").replace("Data360", "")
+        for ent in fg.entries:
+            if (rs := todo.get((fname, ent.id))) is None:
+                continue
+            df = datafile.DataFile.parse(fg.read(ent))
+            objs = dict(df.objects)
+            for r in rs:
+                obj = objs[r["id"]]
+                out[r["name"]][key, r["entry"]] = obj[objindex.envelope(obj, df.endian)[3]:]
+    log(f"sounds: loaded variants of {len(out)} names from {len(todo)} entries")
+    return dict(out)
+
+
+def stream_forges(game_dir: str):
+    for path in sorted(glob.glob(os.path.join(game_dir, "DataPC_StreamedSounds*.forge"))):
+        if not objindex.is_ours(path):
+            yield forge.Forge.open(path)
 
 
 # ---------------------------------------------------------------- XMA / Ogg
@@ -325,12 +358,14 @@ def is_memory_header(h: bytes) -> bool:
 
 
 class Sounds:
-    def __init__(self, conv, root: str, index_dir: str, pc_dir: str, x360_dir: str, cache_dir: str, tag: str | None = None):
+    def __init__(self, conv, index_dir: str, pc_dir: str, cache_dir: str, tables: dict | None, x360_dir: str | None = None,
+                 tag: str | None = None):
+        """tables: "sounds" of data/tables.json.  x360_dir: files of the 360 main game, only for the sounds that it alone has."""
         self.conv = conv
         self.codec = Codec(os.path.join(cache_dir, "audio"))
         self.cache_dir = cache_dir
         self.tag = tag or objindex.pc_tag(pc_dir)
-        self.index_dir, self.pc_dir, self.x360_dir = index_dir, pc_dir, x360_dir
+        self.index_dir, self.pc_dir, self.x360_dir, self.tables = index_dir, pc_dir, x360_dir, tables
         self.bodies = {}            # DLC SoundBao: object id -> (name, body)
         self.by_bao = {}            # BAO id -> object id
         self.streams = {}           # (BAO id, language prefix) -> (forge file, entry name, raw)
@@ -338,6 +373,7 @@ class Sounds:
         self.from_pc = set()        # overrides whose BAOs come from the PC game
         self.pc_original = set()    # overrides that are the whole PC object (already PC ids)
         self.stream_override = {}   # (forge file, entry name) -> raw PC entry
+        self.silent = set()         # (BAO id, language prefix) of streams that the 360 main game would be needed for
         self.added = {}             # DLC stream forge file -> [forge.Entry] it gets from the base game
 
     # -- input
@@ -370,39 +406,17 @@ class Sounds:
 
     def pc_originals(self):
         want = sorted({name for name, _ in self.bodies.values()})
-        key = hashlib.sha1("\n".join(want).encode()).hexdigest()
+        key = "2" + hashlib.sha1("\n".join(want).encode()).hexdigest()
         cache = os.path.join(self.cache_dir, f"soundbao_variants_{self.tag}.pkl")
         if os.path.exists(cache):
             with open(cache, "rb") as fh:
                 ck, var = pickle.load(fh)
             if ck == key:
                 return var
-        var = self._load_variants(set(want))
+        var = load_variants(objindex.load(self.index_dir, "pc", self.tag), set(want), self.pc_dir)
         with open(cache, "wb") as fh:
             pickle.dump((key, var), fh)
         return var
-
-    def _load_variants(self, want):
-        """{name: {"pc": {(forge, entry): body}, "base": {(forge, entry): normalized body}}}"""
-        rows = defaultdict(list)
-        for side in ("pc", "base"):
-            for r in objindex.load(self.index_dir, side, self.tag):
-                if r.get("c") == SOUNDBAO and r["name"] in want:
-                    rows[side, r["forge"], r["eid"]].append(r)
-        var = defaultdict(lambda: {"pc": {}, "base": {}})
-        for (side, fname, eid), rs in rows.items():
-            d = self.pc_dir if side == "pc" else self.x360_dir
-            fg = forge.Forge.open(os.path.join(d, fname))
-            ent = next(e for e in fg.entries if e.id == eid)
-            objs = dict(datafile.DataFile.parse(fg.read(ent)).objects)
-            key = fname.replace("DataPC", "").replace("Data360", "")
-            for r in rs:
-                obj = objs[r["id"]]
-                bs = objindex.envelope(obj, "<" if side == "pc" else ">")[3]
-                body = obj[bs:]
-                var[r["name"]][side][key, r["entry"]] = body if side == "pc" else normalized(body)
-        log(f"sounds: loaded variants of {len(var)} names from {len(rows)} entries")
-        return dict(var)
 
     def use_pc_originals(self):
         """DLC SoundBaos whose name exists on PC: the DLC's own shell (ids,
@@ -412,16 +426,14 @@ class Sounds:
         n = whole = 0
         for oid, (name, body) in self.bodies.items():
             v = var.get(name)
-            if not v or not v["pc"]:
+            if not v:
                 continue
-            nb = normalized(body)
-            loc = [k for k, b in v["base"].items() if b == nb and k in v["pc"]]
-            pc = v["pc"][loc[0]] if loc else next(iter(v["pc"].values()))
-            if len({parse(b, "<")[2] and tuple(parse(b, "<")[2]) for b in v["pc"].values()}) > 1 and not loc:
+            pc = v[min(v)]
+            if len({tuple(parse(b, "<")[2]) for b in v.values()}) > 1:
                 self.conv.problem(f"SoundBao {oid:#x} {name}: PC variants differ in their BAOs; took the first")
             head, loc_flag, entries = parse(body)
             _, pc_flag, pc_entries = parse(pc, "<")
-            pc_entries, changed = keep_dlc_values(nb, v["base"].values(), pc_entries)
+            pc_entries, changed = apply_changes(pc_entries, self.tables["changes"].get(str(oid), ()))
             for o, was, now in changed:
                 log(f"sounds: {name}: +{o:#x} {was:#x} -> {now:#x} as in the DLC")
             self.conv.stats["soundbao_dlc_values"] += len(changed)
@@ -533,7 +545,7 @@ class Sounds:
                     elif st == 6 and (be32(bao, 0x28), LANG_PREFIX.get(lang)) in self.streams:
                         pc_baos[oid, k] = self._layers(lang, bao)
                         self.conv.stats["soundbao_layers"] += 1
-                    elif st == 6 and (pc := self._layers_from_base(lang, bao)):
+                    elif st == 6 and (pc := self._layers_from_pc(oid, lang, bao)):
                         pc_baos[oid, k] = pc
                         self.conv.stats["soundbao_layers_pc_copy"] += 1
                     else:
@@ -542,15 +554,12 @@ class Sounds:
                     self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: BAO kind {kind:#x} not handled")
         self.pc_headers = self.pc_sound_headers()
         self.pc_streams = {}
-        for path in sorted(glob.glob(os.path.join(self.pc_dir, "DataPC_StreamedSounds*.forge"))):
-            if path.endswith("_dlc.forge"):     # the mod is installed there
-                continue
-            fg = forge.Forge.open(path)
+        for fg in stream_forges(self.pc_dir):
             for e in fg.entries:
                 pre, _, r = e.name.partition("_BAO_0x")
                 if r:
                     self.pc_streams[int(r, 16), pre] = (fg, e)
-        self._base_streams(tasks)
+        self._base_streams()
         log(f"sounds: converting {len(tasks)} XMA sounds with {jobs} jobs ...")
         done = 0
         with cf.ThreadPoolExecutor(max_workers=jobs) as ex:
@@ -589,51 +598,32 @@ class Sounds:
                 if kinds == {0x30}:
                     self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: resource entries {miss} not used by any converted sound")
 
-    def _base_streams(self, tasks):
-        """Stream files that neither the DLC nor the PC game has, only the 360
-        game: taken from there, into the DLC's forge of the same language."""
-        dlc_forge = {pre: fname for (_, pre), (fname, _, _) in self.streams.items()}
-        want = defaultdict(set)
-        for _, _, lang, h in tasks:
-            rid, pre = be32(h, 0x44), LANG_PREFIX.get(lang)
-            if not (rid in self.by_bao or (rid, pre) in self.streams or (rid, pre) in self.pc_streams
-                    or (rid, lang) in self.pc_headers) and pre in dlc_forge:
-                want[pre].add(rid)
-        for pre, rids in want.items():
-            fname = dlc_forge[pre]
-            fg = forge.Forge.open(os.path.join(self.x360_dir, fname.replace("_dlc.forge", ".forge")))
-            for e in fg.entries:
-                p, _, r = e.name.partition("_BAO_0x")
-                if p == pre and r and int(r, 16) in rids:
-                    self.streams[int(r, 16), pre] = (fname, e.name, fg.read(e))
-                    self.added.setdefault(fname, []).append(e)
-                    self.conv.stats["stream_files_from_base"] += 1
+    def _base_streams(self):
+        """Stream files that neither the DLC nor the PC game has, only the 360 main game: taken from there, into the DLC's forge of the
+        same language.  Without that game's files the sound is silence of the same length."""
+        for t in self.tables["streams"]:
+            pre, _, rid = t["name"].partition("_BAO_0x")
+            raw = None
+            path = os.path.join(self.x360_dir, t["forge"].replace("_dlc.forge", ".forge")) if self.x360_dir else ""
+            if os.path.exists(path):
+                fg = forge.Forge.open(path)
+                raw = next((fg.read(e) for e in fg.entries if e.name == t["name"]), None)
+            if raw is None:
+                raw = bytes.fromhex(t["head"])
+                self.silent.add((int(rid, 16), pre))
+            self.conv.stats["stream_files_silent" if (int(rid, 16), pre) in self.silent else "stream_files_from_base"] += 1
+            self.streams[int(rid, 16), pre] = (t["forge"], t["name"], raw)
+            self.added.setdefault(t["forge"], []).append(forge.Entry(
+                0, t["id"], 0, t["name"], t["hash"], bytes.fromhex(t["unk16"]), 0, 0, t["c"], t["timestamp"], bytes.fromhex(t["tail"])))
 
-    def _layers_from_base(self, lang, h: bytes) -> bytes | None:
-        """Multi-layer memory sound (data inside the header BAO) that copies a
-        base game sound under another id: the PC BAO of that sound, with the
-        DLC's ids and its +0x3c.  None if the base game has no such sound."""
-        same = lambda b: (b[0x2C:0x3C], b[0x40:])      # all but version, GUID, id and +0x3c
-
-        def baos(side, d, e, want):
-            entries = defaultdict(dict)
-            for r in objindex.load(self.index_dir, side, self.tag):
-                if r.get("c") == SOUNDBAO and want(r):
-                    entries[r["forge"], r["eid"]][r["id"]] = r["name"]
-            for (fname, eid), ids in entries.items():
-                fg = forge.Forge.open(os.path.join(d, fname))
-                ent = next(x for x in fg.entries if x.id == eid)
-                for oid, obj in datafile.DataFile.parse(fg.read(ent)).objects:
-                    if oid in ids:
-                        for l, b in parse(obj[objindex.envelope(obj, e)[3]:], e)[2]:
-                            if l == lang and b:
-                                yield ids[oid], b
-
-        for name, b in baos("base", self.x360_dir, ">", lambda r: len(h) <= r["n"] < len(h) + 200):
-            if len(b) != len(h) or same(b) != same(h):
-                continue
-            for _, pc in baos("pc", self.pc_dir, "<", lambda r: r["name"] == name):
-                if pc[0x23] == 0x20 and le32(pc, 0x2C) == 6:
+    def _layers_from_pc(self, oid: int, lang, h: bytes) -> bytes | None:
+        """Multi-layer memory sound (data inside the header BAO) that copies a main-game sound under another id: the PC BAO of that
+        sound, with the DLC's ids and its +0x3c."""
+        name = self.tables["layers"].get(str(oid))
+        found = load_variants(objindex.load(self.index_dir, "pc", self.tag), {name}, self.pc_dir) if name else {}
+        for _, body in sorted(found.get(name, {}).items()):
+            for l, pc in parse(body, "<")[2]:
+                if l == lang and pc and pc[0x23] == 0x20 and le32(pc, 0x2C) == 6:
                     return bao_head_to_pc(h[:40]) + pc[40:0x3C] + swap32(h[0x3C:0x40]) + pc[0x40:]
         return None
 
@@ -712,9 +702,13 @@ class Sounds:
             tail = stream[2][0x1B8 + 40:] if stream else b""
             xma = head + tail
             fmt = None
-        if len(xma) != size and not memory:
-            raise ValueError(f"XMA data {len(xma)} bytes, header says {size}")
-        pcm, rate, ch = self.codec.xma_to_pcm(xma, fmt)
+        if (rid, LANG_PREFIX.get(lang)) in self.silent:
+            rate, ch = g(0x74), g(0x6C)
+            pcm = bytes(2 * ch * g(0x7C))
+        else:
+            if len(xma) != size and not memory:
+                raise ValueError(f"XMA data {len(xma)} bytes, header says {size}")
+            pcm, rate, ch = self.codec.xma_to_pcm(xma, fmt)
         samples = len(pcm) // (2 * ch)
         if memory:
             data, pc_codec, pc_pf = pcm, 1, 0
