@@ -22,6 +22,7 @@ The cursor is a widget (95c5c793) that each page attaches to its menu when it op
 run with a normal quit (`pctest.py --quit`, exit code 0).
 
 ## Skipping a cutscene (2026-12-25, `cutscene.cpp`)
+* To work on the main game (POP0WORLD): `notes/cutscene_skip_main_game.md`.
 * A cutscene is a Scene (18b8c0de, nested in an entity) with +0x7a set; state +0x68: 3 playing, 4 releasing the actors, 5 ended. Fights, spawns,
   positions, autosaves and credits are clips on its timeline, and intro, fight and outro are often one scene. Both ways of the engine to cut it
   short leave clips out (0x8B4420 abort, 0x8D7AD0 jump to a checkpoint).

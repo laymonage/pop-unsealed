@@ -1,0 +1,297 @@
+b02f001a  DE1A_A1_CIN_002_IntroScene                           DE         DE1_A_LU                           21  V7 VideoClip VideoData
+0f3b07de  DE1A_A1_SCE_002_ElikaRuns                            DE         DE1_A_LU                            6  V0
+0f5f0011  DE1A_A1_SCE_002_ElikaWallruns                        DE         DE1_A_LU                            7  V0
+0fd74362  DE1A_A1_SCE_004_PrinceSpotted                        DE         DE1_A_LU                            4  V0
+11180000  DE1B_A1_CIN_004_EndFightTutorial                     DE         DE1_B_LU                            7  V2 D
+14c00002  DE1B_A1_CIN_005_BridgeBreaks                         DE         DE1_B_LU                            8  V6
+10230004  DE1B_A1_SCE_004_GameIntro3                           DE         DE1_B_LU                            5  V0
+1023081d  DE1B_A1_SCE_005_FightTutorial                        DE         DE1_B_LU                            6  V0 D
+112d8140  DE1B_A1_SCE_008_TreeVista                            DE         DE1_B_LU                            9  V0
+116c8030  DE1C_A1_CIN_006_GuardFight                           DE         DE1_C_LU                            2  V0
+116c8018  DE1C_A1_SCE_010_ElikaChat                            DE         DE1_C_LU                            9  V0 D
+116c81a7  DE1C_A1_SCE_CIN_MourningKing                         DE         DE1_C_LU                            3  V3
+a7a2cbb4  DE1C_A1_SCE_CIN_MourningKing_IdleAndLeave            DE         DE1_C_LU                            1  V0
+116c8233  DE1C_A1_SCE_CIN_SecondGuard                          DE         DE1_C_LU                            4  V0 D
+4c464004  DE1C_A1_SCE_SE_EndCannyon_Intro                      DE         DE1_C_LU                            2  V0 D
+2195c009  DE2_A1_SCE_SE_ElikaToTemple                          DE         DE2_LU                              8  V0
+52894000  DE2_SCE_CIN_012_CorruptedIntro                       DE         DE2_LU                             12  V9 VideoClip VideoData
+365b04df  DE2_SCE_SE_001_OA_END-CANYON                         DE         DE2_LU                              2  V0
+365b04f4  DE2_SCE_SE_002_OA_FIGHT-END                          DE         DE2_LU                             14  V0
+23194145  DE3A_A1_SCE_SE_CorridorCollapses                     DE         DE3A_TempleCorridor_LU              5  V9
+372b02ce  DE3A_SCE_SE_002_OA_TreeShrineCorridor                DE         DE3A_TempleCorridor_LU              5  V0
+372b02f1  DE3A_SCE_SE_004_OA_EndofShrineCorridor               DE         DE3A_TempleCorridor_LU              2  V0
+372b0369  DE3A_SCE_SE_012_OA_TreeShrineCorridor                DE         DE3A_TempleCorridor_LU              6  V0
+21e64001  DE3A_A3_SCE_CIN_10_AhrimanDefeated                   DE         DE3C_Temple_LU                      2  V11
+22db008b  DE3C_A1_SCE_CIN_Corruption                           DE         DE3C_Temple_LU                     11  V4 D
+6a530a7e  DE3C_A1_SCE_CIN_Corruption_Guards                    DE         DE3C_Temple_LU                      2  V0
+22948071  DE3C_A1_SCE_CIN_MKArrives                            DE         DE3C_Temple_LU                      5  V2 D
+6c3fc942  DE3C_A1_SCE_FirstMKfight_LDD                         DE         DE3C_Temple_LU                      4  V0
+2319411d  DE3C_A1_SCE_SE_TempleCollapses                       DE         DE3C_Temple_LU                      4  V0
+39b10376  DE3C_A3_FG1_Outro                                    DE         DE3C_Temple_LU                      1  V1
+39b11643  DE3C_A3_FG2_Outro                                    DE         DE3C_Temple_LU                      1  V1
+39b11be9  DE3C_A3_FG3_Outro                                    DE         DE3C_Temple_LU                      1  V1
+276b5f18  DE3C_A3_SCE_CIN_MourningKingFightIntro               DE         DE3C_Temple_LU                      3  V25 D
+9a354d79  DE3C_A3_SCE_CIN_MourningKingFightOutro               DE         DE3C_Temple_LU                      4  V5
+770bc4aa  DE3C_A3_SCE_LastMkFight_LDD                          DE         DE3C_Temple_LU                     15  V18
+33990154  DE3C_A3_SCE_SE_HealLastFG                            DE         DE3C_Temple_LU                      3  V4
+39504002  DE3C_SCE_A1_2ndGenFight                              DE         DE3C_Temple_LU                      5  V0
+9e1c9091  DE3C_SCE_AhrimanRevealed_Elika_Goto                  DE         DE3C_Temple_LU                      1  V0
+372b0326  DE3C_SCE_SE_009_OA_1stCoopAfterTreeSplit             DE         DE3C_Temple_LU                     17  V0
+50d34014  DE3C_SCE_SE_ArrivingInTreeShrine_OA_004              DE         DE3C_Temple_LU                      2  V0
+6cd9c34d  DE3C_A2_SCE_MK2ndFight_LDD                           DE         DE3_Terrace_LU                      9  V15
+751a41cc  DE3C_A2_SCE_MK4thFight_LDD                           DE         DE3_Terrace_LU                      1  V15
+233a849c  DE3_A1_SCE_CIN_WorldCorrupted                        DE         DE3_Terrace_LU                      4  V8
+2200402b  DE3_A1_SCE_SE_LeverDoor                              DE         DE3_Terrace_LU                      4  V4
+25788001  DE3_A2_SCE_CIN_005_MK_2ndPower                       DE         DE3_Terrace_LU                      3  V2 D
+25f700df  DE3_A2_SCE_CIN_006_MK_2ndPowerEscape                 DE         DE3_Terrace_LU                      4  V5 D
+25f70165  DE3_A2_SCE_CIN_014_MK_4thPowerEscape                 DE         DE3_Terrace_LU                      3  V3 D
+25f70164  DE3_A2_SCE_CIN_MK_4thPower                           DE         DE3_Terrace_LU                      3  V0 D
+b7aa8cf6  DE3_A3_KeepElikaDeadLoop                             DE         DE3_Terrace_LU                      1  V0
+21e64030  DE3_A3_SCE_CIN_Vision5                               DE         DE3_Terrace_LU                      5  V7 VideoClip VideoData
+21e6411f  DE3_A3_SCE_SE_IntoTheSunset                          DE         DE3_Terrace_LU                      4  V5 C
+5120808a  DE3_SCE_CIN_002_PowerIntro                           DE         DE3_Terrace_LU                      2  V2
+54be877c  DE3_SCE_CIN_002_VisionIntro                          DE         DE3_Terrace_LU                      2  V1 VideoClip VideoData
+54be884d  DE3_SCE_CIN_003_VisionIntro                          DE         DE3_Terrace_LU                      2  V1 VideoClip VideoData
+372b02aa  DE3_SCE_CIN_004_KingEncounter1                       DE         DE3_Terrace_LU                      6  V0
+54be884f  DE3_SCE_CIN_004_VisionIntro                          DE         DE3_Terrace_LU                      2  V2 VideoClip VideoData
+87480000  DE3_SCE_CIN_013_3MK_Encounter                        DE         DE3_Terrace_LU                      3  V2
+5120804e  DE3_SCE_SE_015_FirstTimeReturnToTemple               DE         DE3_Terrace_LU                      1  V0
+3ba4c089  DE3_SCE_SE_021_OA_AhrimanEncounter                   DE         DE3_Terrace_LU                     10  V0
+3ba4c0c5  DE3_SCE_SE_026_OA_GenericEnemy                       DE         DE3_Terrace_LU                      3  V0
+97a1460d  DE3_SCE_SE_SelectingPower_OA_29                      DE         DE3_Terrace_LU                      4  V0
+9e92d533  GLO_PowerTutoLDD_Dash                                DE         Tutorial_Dash_LU                    1  V0
+9e92d671  GLO_PowerTutoLDD_FlyOnBeam                           DE         Tutorial_FlyBeam_LU                 1  V0
+9e92d5f8  GLO_PowerTutoLDD_Grapple                             DE         Tutorial_Grapple_LU                 1  V0
+9e92d635  GLO_PowerTutoLDD_Rebound                             DE         Tutorial_Rebound_LU                 1  V0
+60714ebe  HC1_SCE_BossFight_LDD                                HC         HC1_LeftTower_LU                   15  V0
+8ace4ff7  HC1_SCE_CIN_004_ThirdIllusion                        HC         HC1_LeftTower_LU                    4  V0
+0d9ad77f  HC1_SCE_CIN_006_ConcubineAttacks                     HC         HC1_LeftTower_LU                    3  V1 D
+0eea9858  HC1_SCE_CIN_007_ConcubineEscapes                     HC         HC1_LeftTower_LU                    3  V0 D
+85a68f21  HC1_SCE_CIN_008_AfterHealing                         HC         HC1_LeftTower_LU                    2  V0
+4d2e2d9f  HC1_SCE_SE_013_ArrivalOnPlatform                     HC         HC1_LeftTower_LU                    1  V0
+4db24018  HC1_SCE_SE_014_Elevator                              HC         HC1_LeftTower_LU                    1  V0
+8ace4fac  HC1_SCE_SE_018_FirstIllusion                         HC         HC1_LeftTower_LU                    1  V0
+8ace4fc8  HC1_SCE_SE_019_SecondIllusion                        HC         HC1_LeftTower_LU                    2  V0
+4db24040  HC1_SCE_SE_021_Arriving_at_Elevator                  HC         HC1_LeftTower_LU                    1  V0
+58e09b46  HC1_SCE_SE_022_ElevatorTalks                         HC         HC1_LeftTower_LU                    2  V0
+0d9ac62d  HC1_SCE_SE_XXX_ElikaCaptureLogic                     HC         HC1_LeftTower_LU                    3  V0
+432c4558  HC2_POP0World_HealingGround_MasterEndScene           HC         HC2_Pools_LU                        2  V0
+5f358163  HC2_SCE_BossFight_LDD                                HC         HC2_Pools_LU                        2  V0
+1c7880a9  HC2_SCE_CIN_003_Arriving_In_Bubble                   HC         HC2_Pools_LU                        2  V0
+1c7880fd  HC2_SCE_CIN_004_Sucess                               HC         HC2_Pools_LU                        2  V1
+1c788151  HC2_SCE_CIN_005-1_2ndSolved                          HC         HC2_Pools_LU                       16  V24
+1c7881dd  HC2_SCE_CIN_006_ConcubineInteruptsHealing            HC         HC2_Pools_LU                        3  V0 D
+1c788214  HC2_SCE_CIN_007_ConcubineEscapes_Gotup               HC         HC2_Pools_LU                        3  V0 D
+cc124006  HC2_SCE_CIN_007_ConcubineEscapes_KnockDown           HC         HC2_Pools_LU                        3  V0 D
+85a6ad05  HC2_SCE_CIN_008_AfterHealing                         HC         HC2_Pools_LU                        2  V0
+8a934000  HC2_SCE_SE_1stGateOpen_CorruptionFlowing             HC         HC2_Pools_LU                        1  V0
+8a934016  HC2_SCE_SE_1stGateOpen_CorruptionNotFlowing          HC         HC2_Pools_LU                        1  V0
+8049cf1d  HC2_SCE_SE_Returning_to_Correct_Puzzle               HC         HC2_Pools_LU                        2  V0
+65bf308e  HC3_BossFight01_LDD                                  HC         HC3_Castle_LAIR_LU                  3  V0
+65bf30a4  HC3_BossFight03_LDD                                  HC         HC3_Castle_LAIR_LU                  7  V0
+cba2cc53  HC3_CIN_009_SE_AfterFinalFight                       HC         HC3_Castle_LAIR_LU                  3  V3 D
+d405e864  HC3_CIN_010_SE_After_Healing                         HC         HC3_Castle_LAIR_LU                  2  V2
+4305fc52  HC3_POP0World_HealingGround_MasterEndScene           HC         HC3_Castle_LAIR_LU                  2  V0
+c3df003a  HC3_SCE_CIN_001_ARRIVING_ON_1ST_FLOOR                HC         HC3_Castle_LAIR_LU                  3  V4
+2db941b6  HC3_SCE_CIN_002_IllusionElika_Manager                HC         HC3_Castle_LAIR_LU                  3  V1 D
+2e1bc5c0  HC3_SCE_CIN_003_Fight01_WatchConcubineHealth         HC         HC3_Castle_LAIR_LU                  3  V1 D
+c3df00fd  HC3_SCE_CIN_004_ArrivingOnSecondFloor                HC         HC3_Castle_LAIR_LU                  3  V2 D
+3bd70028  HC3_SCE_CIN_007_Fight03_CaptureElika                 HC         HC3_Castle_LAIR_LU                  8  V1
+3c1f9c12  HC3_SCE_CIN_008_Fight03_StartFightAfterSaveMe        HC         HC3_Castle_LAIR_LU                  3  V1 D
+3569ec04  HC3_SCE_Fight02_WatchConcubineHealth                 HC         HC3_Castle_LAIR_LU                  3  V1 D
+5df48e05  HC3_SCE_SE_Making_The_Jump                           HC         HC3_Castle_LAIR_LU                  1  V0
+56ca9f22  HC4_CIN_019_BG_Unlocked_Not1stLair                   HC         HC4_CentralPeak_LU                  2  V1
+56ca9f5e  HC4_CIN_020_ReturningToBlackGate                     HC         HC4_CentralPeak_LU                  2  V3
+493ec0ac  HC4_CIN_SE_006_ConcubineReturns                      HC         HC4_CentralPeak_LU                  3  V0 D
+b331802e  HC4_CIN_SE_Elika_Returns                             HC         HC4_CentralPeak_LU                  2  V1
+5f72c545  HC4_SCE_BossFightLDD                                 HC         HC4_CentralPeak_LU                  5  V0
+493ec0c2  HC4_SCE_CIN_011_ConcubineEscapes                     HC         HC4_CentralPeak_LU                  3  V0 D
+85a7847e  HC4_SCE_CIN_015_AfterHealing                         HC         HC4_CentralPeak_LU                  2  V0
+493ec001  HC4_SCE_SE_XXX_1rstillusion                          HC         HC4_CentralPeak_LU                  1  V0
+8c088009  HC4_SCE_SE_XXX_2ndillusion                           HC         HC4_CentralPeak_LU                  1  V1
+8c088053  HC4_SCE_SE_XXX_3rdillusion                           HC         HC4_CentralPeak_LU                  1  V2
+493ec02d  HC4_SCE_SE_XXX_4thIllusion                           HC         HC4_CentralPeak_LU                  1  V1
+49366a1d  HC4_SCE_SE_XXX_ElikaTrapped                          HC         HC4_CentralPeak_LU                  3  V0
+50673f01  HC4_SCE_SE_XXX_Objectiveplatform_V3                  HC         HC4_CentralPeak_LU                  2  V0
+493ec096  HC4_SCE_SE_XXX_TrapsReleased                         HC         HC4_CentralPeak_LU                  3  V4
+4305ea4d  HC5_POP0World_HealingGround_MasterEndScene           HC         HC5_RightTower_LU                   2  V0
+5ee7d691  HC5_SCE_BossFightLDD                                 HC         HC5_RightTower_LU                   4  V0
+91cb1005  HC5_SCE_CIN_003_Arriving_On_Platform                 HC         HC5_RightTower_LU                   2  V0
+4c8bd0b7  HC5_SCE_CIN_006_FightIntro                           HC         HC5_RightTower_LU                   3  V0 D
+4ca20080  HC5_SCE_CIN_007_FightEnd                             HC         HC5_RightTower_LU                   3  V0 D
+85a79463  HC5_SCE_CIN_008_AfterHealing                         HC         HC5_RightTower_LU                   2  V0
+9208e3aa  HC5_SCE_SE_015_IntroToConcubine                      HC         HC5_RightTower_LU                   7  V0
+58604002  HC5_SCE_SE_016_Final_Platform                        HC         HC5_RightTower_LU                   1  V0
+5860402b  HC5_SCE_SE_017_Elevator                              HC         HC5_RightTower_LU                   3  V0
+5d012316  HC6_SCE_BossFightLDD                                 HC         HC6_HugeCavern_LU                   4  V0
+26d0401f  HC6_SCE_CIN_003_TrapActivated                        HC         HC6_HugeCavern_LU                   3  V2
+92cd4182  HC6_SCE_CIN_004_FirstIllusionBroken                  HC         HC6_HugeCavern_LU                   2  V1
+91be5752  HC6_SCE_CIN_005_EndOfFight                           HC         HC6_HugeCavern_LU                   8  V2 D
+85a79d4a  HC6_SCE_CIN_007_FirstHealing_AfterHealing            HC         HC6_HugeCavern_LU                   2  V0
+92cd50de  HC6_SCE_CIN_010_NotFirstHealing_AfterHealing         HC         HC6_HugeCavern_LU                   2  V0
+91be49b5  HC6_SCE_SE_015_ElikaBarks                            HC         HC6_HugeCavern_LU                   4  V0
+91be55a0  HC6_SCE_SE_020_SecondIllusionDead                    HC         HC6_HugeCavern_LU                   1  V1
+3e2f4658  HC6_SCE_SE_021_ThirdIllusionBroken                   HC         HC6_HugeCavern_LU                   3  V0
+6fd849ab  HC6_SCE_SE_022_ConcubineOnFightPlatform              HC         HC6_HugeCavern_LU                   1  V1 D
+52884f2f  LR1_CIN_006_1stPillar_FacialAnim                     LR         LR1_TowerExterior_LU                2  V0
+52884f44  LR1_CIN_007_2ndPillar_FacialAnim                     LR         LR1_TowerExterior_LU                1  V0
+4fadcf78  LR1_CIN_011_AfterHealing                             LR         LR1_TowerExterior_LU                2  V1
+a7876a62  LR1_CIN_1stArrive_in_Circulation                     LR         LR1_TowerExterior_LU                2  V3
+431f124c  LR1_POP0World_HealingGround_MasterEndScene           LR         LR1_TowerExterior_LU                2  V0
+7c67c385  LR1_SCE_CIN_FIGHT_ARENA_GRID                         LR         LR1_TowerExterior_LU                3  V3
+e3731299  LR1_SCE_CIN_TOWER_COLLAPSE_001                       LR         LR1_TowerExterior_LU                1  V2
+e3731102  LR1_SCE_CIN_TOWER_COLLAPSE_013                       LR         LR1_TowerExterior_LU                3  V3
+06c58e95  LR1_SCE_SE_FIGHT_ARENA_BOSSFIGHT                     LR         LR1_TowerExterior_LU               18  V6 D
+719e802c  LR1_SCE_SE_FIGHT_ARENA_BOSSFIGHT_LastPillar          LR         LR1_TowerExterior_LU               18  V24 D
+e373038b  LR1_SCE_SE_TOWER_COLLAPSE_002                        LR         LR1_TowerExterior_LU                2  V1
+e3730506  LR1_SCE_SE_TOWER_COLLAPSE_004                        LR         LR1_TowerExterior_LU                2  V1
+6891dba0  LR1_SCE_Warrior_LDD                                  LR         LR1_TowerExterior_LU                2  V0
+5c3a0006  LR1_SE_013_FightHints                                LR         LR1_TowerExterior_LU                6  V1
+48b88007  LR1_SE_018_FirstBalcony                              LR         LR1_TowerExterior_LU                2  V0
+70d5502f  LR1_SE_026_GPBubbleHealing                           LR         LR1_TowerExterior_LU                2  V0
+50c411f4  LR2_CIN_005_CrankActivation                          LR         LR2_TowerInterior_LU                2  V0
+50c41265  LR2_CIN_009_AfterHealing                             LR         LR2_TowerInterior_LU                2  V4
+431f11ff  LR2_POP0World_HealingGround_MasterEndScene           LR         LR2_TowerInterior_LU                2  V0
+3e11d732  LR2_SCE_CIN_FightIntro                               LR         LR2_TowerInterior_LU                5  V4 D
+3e11d74e  LR2_SCE_CIN_FightOutro                               LR         LR2_TowerInterior_LU                9  V0 D
+6fb2debb  LR2_SCE_Warrior_LDD                                  LR         LR2_TowerInterior_LU                8  V0
+58614010  LR3_CIN_007_AfterEscapingFortress                    LR         LR35_LavaPillar_LU                  2  V3
+58940017  LR3_CIN_002_FightPlatform                            LR         LR3_SinkingTower_LAIR_LU            3  V2 D
+5894004f  LR3_CIN_005_DeathOfWarriorKing                       LR         LR3_SinkingTower_LAIR_LU            5  V8 D
+4305bb3e  LR3_POP0World_HealingGround_MasterEndScene           LR         LR3_SinkingTower_LAIR_LU            2  V0
+d58b8007  LR3_SCE_CarryingElika                                LR         LR3_SinkingTower_LAIR_LU            2  V0
+a971424c  LR3_SCE_WARRIOR_Stage1                               LR         LR3_SinkingTower_LAIR_LU            4  V1 D
+aa5ec969  LR3_SCE_WARRIOR_Stage2                               LR         LR3_SinkingTower_LAIR_LU            3  V9 D
+c9a40252  LR3_SCE_WARRIOR_Stage3                               LR         LR3_SinkingTower_LAIR_LU            2  V0
+66340001  LR3_SCE_Warrior_LDD_001                              LR         LR3_SinkingTower_LAIR_LU            5  V0
+5ec85467  LR3_SE_017_WarriorWeakens                            LR         LR3_SinkingTower_LAIR_LU            3  V2
+52887275  LR4_CIN_006_AfterHealing                             LR         LR4_TowerExterior_LU                2  V0
+a7876a0d  LR4_CIN_1stArrive_in_Circulation                     LR         LR4_TowerExterior_LU                2  V3
+433d0c12  LR4_POP0World_HealingGround_MasterEndScene           LR         LR4_TowerExterior_LU                2  V0
+3c378015  LR4_SCE_CIN_FightIntro                               LR         LR4_TowerExterior_LU                4  V1 D
+3c37802a  LR4_SCE_SE_Trap                                      LR         LR4_TowerExterior_LU                6  V6 D
+6d715c31  LR4_SCE_Warrior_LDD                                  LR         LR4_TowerExterior_LU                3  V0
+5a93401e  LR4_SE_012_EnteringBubble                            LR         LR4_TowerExterior_LU                1  V0
+53651568  LR5_CIN_012_BG_UnlockedNot1stLair                    LR         LR5_Maze_LU                         4  V1
+7ae1400d  LR5_CallElikaWhenHealing                             LR         LR5_Maze_LU                         1  V0
+4305cfeb  LR5_POP0World_HealingGround_MasterEndScene           LR         LR5_Maze_LU                         2  V0
+43808069  LR5_SCE_CIN_FightIntro                               LR         LR5_Maze_LU                         3  V3 D
+104e4011  LR5_SCE_CIN_TrapRealease                             LR         LR5_Maze_LU                         3  V1
+8611f813  LR5_SCE_FirstHealing_AfterHealing                    LR         LR5_Maze_LU                         2  V2
+12cb4000  LR5_SCE_SE_FightCell                                 LR         LR5_Maze_LU                         3  V2 D
+5aca00eb  LR5_SE_012_EnteringBubble                            LR         LR5_Maze_LU                         1  V0
+9334ea27  LR5_SE_019_WarriorTrapped                            LR         LR5_Maze_LU                         3  V0
+856c403e  LR5_SE_022_MiddleOfWallrun                           LR         LR5_Maze_LU                         1  V0
+69882674  LR5_WarriorLooping                                   LR         LR5_Maze_LU                         1  V0
+155214b1  LR6_SCE_CIN_005_FightIntro                           LR         LR6_MountainGate_LU                 3  V0 D
+155214c7  LR6_SCE_CIN_006_FightOutro                           LR         LR6_MountainGate_LU                 6  V2 D
+8623802a  LR6_SCE_CIN_008_FirstHealing_AfterHealing            LR         LR6_MountainGate_LU                 2  V0
+97c1dcc2  LR6_SCE_CIN_011_NotFirstHealing_AfterHealing         LR         LR6_MountainGate_LU                 2  V0
+b856c13d  LR6_SCE_Collapse_001                                 LR         LR6_MountainGate_LU                 2  V5
+ca56c032  LR6_SCE_Collapse_002                                 LR         LR6_MountainGate_LU                 3  V4
+0f1f8d3a  LR6_SCE_Collapse_003                                 LR         LR6_MountainGate_LU                 1  V0
+5b77002b  LR6_SCE_SE_014_WarriorWatches                        LR         LR6_MountainGate_LU                 1  V0
+0f1f883b  LR6_SCE_SE_Fight                                     LR         LR6_MountainGate_LU                 1  V2
+6fb2c006  LR6_SCE_Warrior_LDD                                  LR         LR6_MountainGate_LU                 7  V0
+43058d47  OB1_POP0World_HealingGround_MasterEndScene           OB         OB1_Machinery_LU                    2  V0
+679e8002  OB1_SCE_BossFightLDD                                 OB         OB1_Machinery_LU                    9  V0
+0d7b14c3  OB1_SCE_CIN_007_PoisonCleansed                       OB         OB1_Machinery_LU                    2  V1
+9fdbd542  OB1_SCE_SE_002_ArrivingInOB                          OB         OB1_Machinery_LU                    1  V0
+9fdbd557  OB1_SCE_SE_004_ReturningInOB                         OB         OB1_Machinery_LU                    1  V0
+06e95507  OB1_SCE_SE_008_Objectiveplatform_V3                  OB         OB1_Machinery_LU                    2  V0
+06e9574f  OB1_SCE_SE_013_FightIntro                            OB         OB1_Machinery_LU                    3  V3 D
+06e957d7  OB1_SCE_SE_014_FightEnd                              OB         OB1_Machinery_LU                    3  V8 D
+06e95537  OB1_SCE_SE_XXX_Objectiveplatform_V5                  OB         OB1_Machinery_LU                    2  V0
+68e352f8  OB23_SCENE_SPINNINGWHEEL_001                         OB         OB23_Tower_LU                       1  V0
+5738006e  OB2_CIN_012_BG_Unlocked_Not1stLair                   OB         OB2_ObservatoryEntrance_LU          2  V1
+573800d4  OB2_CIN_013_ReturningToTheBlackGate                  OB         OB2_ObservatoryEntrance_LU          2  V3
+4305983d  OB2_POP0World_HealingGround_MasterEndScene           OB         OB2_ObservatoryEntrance_LU          2  V0
+4decc001  OB2_SCE_BossFightLDD                                 OB         OB2_ObservatoryEntrance_LU          5  V0
+16e74a42  OB2_SCE_CIN_004_GooGasActivation                     OB         OB2_ObservatoryEntrance_LU          4  V1
+16e771e4  OB2_SCE_CIN_006_Fight2Intro                          OB         OB2_ObservatoryEntrance_LU          2  V3 D
+16e77bc5  OB2_SCE_CIN_007_Fight2End                            OB         OB2_ObservatoryEntrance_LU          5  V3 D
+83f9244e  OB2_SCE_CIN_008_AfterHealing                         OB         OB2_ObservatoryEntrance_LU          2  V0
+52af0de1  OB2_SCE_SE_RingSwitch_001_Activated                  OB         OB2_ObservatoryEntrance_LU          1  V1
+52af0dc6  OB2_SCE_SE_RingSwitch_002_Activated                  OB         OB2_ObservatoryEntrance_LU          2  V0
+52af0de4  OB2_SCE_SE_RingSwitch_003_Activated                  OB         OB2_ObservatoryEntrance_LU          1  V0
+43059c03  OB3_POP0World_HealingGround_MasterEndScene           OB         OB3_ObservatoryTopLair_LU           2  V0
+9f0c0073  OB3_SCE_CIN_001_FightIntro_01                        OB         OB3_ObservatoryTopLair_LU           3  V4 D
+5477d55d  OB3_SCE_CIN_002_FightOutro_01                        OB         OB3_ObservatoryTopLair_LU           3  V5 D
+b7e65f00  OB3_SCE_CIN_004_FightIntro_02                        OB         OB3_ObservatoryTopLair_LU           3  V3 D
+56cfc01c  OB3_SCE_CIN_005_FightOutro_02                        OB         OB3_ObservatoryTopLair_LU           5  V6 D
+68baec05  OB3_SCE_FinalFightLDD                                OB         OB3_ObservatoryTopLair_LU          15  V0
+68db452f  OB3_SCE_FirstFightLDD                                OB         OB3_ObservatoryTopLair_LU          28  V0
+4305a6e8  OB4_POP0World_HealingGround_MasterEndScene           OB         OB4_Balloons_LU                     2  V0
+5ce5e820  OB4_SCE_BossFightLDD                                 OB         OB4_Balloons_LU                    20  V0
+c083c6c9  OB4_SCE_CIN_003_AlchemistBlocksTheWay                OB         OB4_Balloons_LU                     2  V3
+41b24b90  OB4_SCE_CIN_004_PuzzleSolved                         OB         OB4_Balloons_LU                     2  V0
+c0ed9438  OB4_SCE_CIN_005_FightIntro                           OB         OB4_Balloons_LU                     3  V4 D
+41b24b64  OB4_SCE_CIN_006_FightEnd                             OB         OB4_Balloons_LU                     5  V3 D
+83f91610  OB4_SCE_CIN_007_AfterHealing                         OB         OB4_Balloons_LU                     2  V0
+43160000  OB4_SCE_SE_014_ElikaLeverSpeech                      OB         OB4_Balloons_LU                     1  V0
+58794b96  OB4_SCE_SE_022_MainPlatformCrank                     OB         OB4_Balloons_LU                     1  V0
+4305af78  OB5_POP0World_HealingGround_MasterEndScene           OB         OB5_Pump_LU                         2  V0
+6783a420  OB5_SCE_BossFightLDD                                 OB         OB5_Pump_LU                         7  V0
+2a4a93e2  OB5_SCE_CIN_003_AlchemistIntro                       OB         OB5_Pump_LU                         3  V3
+2bb38001  OB5_SCE_CIN_004_AlchemistEscapes                     OB         OB5_Pump_LU                         3  V3 D
+83f9098e  OB5_SCE_CIN_005_AfterHealing                         OB         OB5_Pump_LU                         2  V0
+9f0fcbd2  OB5_SCE_SE_002_ArrivingInOB                          OB         OB5_Pump_LU                         1  V0
+9f0fcbe7  OB5_SCE_SE_004_ReturnInOB                            OB         OB5_Pump_LU                         1  V0
+68b142f7  OB6_SCE_BossFightLDD                                 OB         OB6_NaturalBowl_LU                  7  V0
+2ca00011  OB6_SCE_CIN_004_AlchemistIntroduction                OB         OB6_NaturalBowl_LU                  3  V3 M
+338ec03e  OB6_SCE_CIN_005_FightIntro                           OB         OB6_NaturalBowl_LU                  3  V6 D
+338ec060  OB6_SCE_CIN_006_FightEnd                             OB         OB6_NaturalBowl_LU                 14  V10 D
+83df1f0f  OB6_SCE_CIN_008_FirstHealing_AfterHealing            OB         OB6_NaturalBowl_LU                  2  V0
+85a59717  OB6_SCE_CIN_011_NotFirstHealing_AfterHealing         OB         OB6_NaturalBowl_LU                  2  V0
+85a5990b  OB6_SCE_CIN_011_NotFirstHealing_HealingOutro         OB         OB6_NaturalBowl_LU                  1  V0
+506249c6  OB6_SCE_SE_016_IfPlayerGoesWrongWay                  OB         OB6_NaturalBowl_LU                  3  V0
+5062526b  OB6_SCE_SE_017_RoofingTutorial                       OB         OB6_NaturalBowl_LU                  2  V0
+2ca00116  OB6_SCE_SE_018_GooRising_001                         OB         OB6_NaturalBowl_LU                  1  V2
+2ca00137  OB6_SCE_SE_019_GooRising_002                         OB         OB6_NaturalBowl_LU                  1  V2
+51e30022  OB6_SCE_SE_FightTaunts                               OB         OB6_NaturalBowl_LU                  1  V0
+169cd2cc  RC1_SCE_CIN_004_FirstHealing_AfterHealing            POP0WORLD  MissionLU_RC1_Windmill_Act2         2  V0
+55c52546  RC1_SCE_CIN_008_ReturningToTheBG                     POP0WORLD  MissionLU_RC1_Windmill_Act2         2  V3
+273651d5  RC1_SCE_SE_014_IntroPuzzle1_FirstTime                POP0WORLD  MissionLU_RC1_Windmill_Act2         1  V0
+1700c002  RC1_SCE_SE_025_Fight01Intro                          POP0WORLD  MissionLU_RC1_Windmill_Act2         3  V0 D
+1586236b  RC1_SCE_SE_026_EndOfFight01                          POP0WORLD  MissionLU_RC1_Windmill_Act2         2  V0 D
+50e62633  RC1_SCE_SE_AfterReboundFailed                        POP0WORLD  MissionLU_RC1_Windmill_Act2         2  V0
+53a14030  RC1_SCE_SE_CheckRotation_V1                          POP0WORLD  MissionLU_RC1_Windmill_Act2         1  V0
+00129a21  RC1_SCE_SE_XXX_BlackGateUnlock                       POP0WORLD  MissionLU_RC1_Windmill_Act2         2  V1
+d4078f03  RC2_BossFight_LDD                                    POP0WORLD  MissionLU_RC2_GuardTower_Act2       2  V0
+2c949ede  RC2_SCE_CIN_003_TopOfTower                           POP0WORLD  MissionLU_RC2_GuardTower_Act2       3  V1
+198e91b8  RC2_SCE_CIN_005_AfterHealing                         POP0WORLD  MissionLU_RC2_GuardTower_Act2       2  V1
+19460bd8  RC2_SCE_SE_018_Fight01Intro                          POP0WORLD  MissionLU_RC2_GuardTower_Act2       3  V2 D
+19461e1a  RC2_SCE_SE_019_EndOfFight01                          POP0WORLD  MissionLU_RC2_GuardTower_Act2       3  V0 D
+521bc045  RC2_SCE_SE_020_EnteringRotatingBeamRoom              POP0WORLD  MissionLU_RC2_GuardTower_Act2       1  V0
+506e83a2  RC2_SCE_SE_023_ArrivingOnTop                         POP0WORLD  MissionLU_RC2_GuardTower_Act2       2  V0
+848b849e  RC3_SCE_CIN_001_FirstFight_FightEnd                  POP0WORLD  MissionLU_RC3_Arena_LAIR_Act2       4  V0 D
+848b8c87  RC3_SCE_CIN_002_SecondFight_FightEnd                 POP0WORLD  MissionLU_RC3_Arena_LAIR_Act2       4  V0 D
+237f4011  RC3_SCE_CIN_003_HunterDeath                          POP0WORLD  MissionLU_RC3_Arena_LAIR_Act2       5  V4 D
+534e0122  RC3_SCE_SE_012_EnteringTheLair                       POP0WORLD  MissionLU_RC3_Arena_LAIR_Act2       3  V3 D
+23201752  RC3_SCE_SE_016_FINAL_FIGHT                           POP0WORLD  MissionLU_RC3_Arena_LAIR_Act2       3  V0 D
+2038806d  RC4_SCE_CIN_003_FightIntro                           POP0WORLD  MissionLU_RC4_Terrace_Act2          3  V0 D
+20388097  RC4_SCE_CIN_004_FightOutro                           POP0WORLD  MissionLU_RC4_Terrace_Act2          6  V0 D
+58e5401a  RC4_SCE_CIN_005_AfterHealing                         POP0WORLD  MissionLU_RC4_Terrace_Act2          2  V0
+7b120ec5  RC4_SCE_SE_FlyTalk_OA_014_Part1                      POP0WORLD  MissionLU_RC4_Terrace_Act2          1  V0
+58e55db2  RC4_SCE_SE_FlyTalk_OA_014_Part2                      POP0WORLD  MissionLU_RC4_Terrace_Act2          1  V0
+b4ab401e  RC5_SCE_CIN_001_TrapsRelease                         POP0WORLD  MissionLU_RC5_Petra_Act2            1  V5
+cd5807aa  RC5_SCE_CIN_012_Fight01Intro                         POP0WORLD  MissionLU_RC5_Petra_Act2            4  V0
+cd5807f5  RC5_SCE_CIN_015_EndFight01                           POP0WORLD  MissionLU_RC5_Petra_Act2            6  V0 D
+e6e7e8b5  RC5_SCE_CIN_HunterMovesAway                          POP0WORLD  MissionLU_RC5_Petra_Act2            1  V0
+462755d7  RC5_SCE_FertileGroundHealing                         POP0WORLD  MissionLU_RC5_Petra_Act2            1  V0
+cd5806bb  RC5_SCE_SE_008_Objectiveplatform_V3                  POP0WORLD  MissionLU_RC5_Petra_Act2            2  V0
+a9594007  RC5_SCE_SE_018_DiedByTremorComment                   POP0WORLD  MissionLU_RC5_Petra_Act2            1  V0
+cf978c67  RC5_SCE_SE_021_Fight02Intro                          POP0WORLD  MissionLU_RC5_Petra_Act2            2  V0 D
+c9328ab4  RC5_SCE_SE_023_EndOfFight02_V1                       POP0WORLD  MissionLU_RC5_Petra_Act2            7  V0 D
+26dd806f  RC5_SCE_SE_025_FertileGroundHealingEnd               POP0WORLD  MissionLU_RC5_Petra_Act2            2  V0
+5ed61229  RC6_SCE_BossFightLDD                                 POP0WORLD  MissionLU_RC6_CityGate_Act2         4  V0
+266b4000  RC6_SCE_CIN_004_FightIntro                           POP0WORLD  MissionLU_RC6_CityGate_Act2         3  V3 D
+266b402a  RC6_SCE_CIN_005_HunterEscape                         POP0WORLD  MissionLU_RC6_CityGate_Act2         6  V2 D
+585cc02f  RC6_SCE_CIN_006_FirstHealing_AfterHealing            POP0WORLD  MissionLU_RC6_CityGate_Act2         2  V0
+a9595077  RC6_SCE_CIN_009_NotFirstHealing_AfterHealing         POP0WORLD  MissionLU_RC6_CityGate_Act2         2  V0
+91c25be4  RC1_SCE_SE_CheckRotation_V2                          RC         RC1_Windmill_LU                     1  V0
+4f188047  RC1_SCE_SE_Puzzle1Solved_OA_019                      RC         RC1_Windmill_LU                     2  V0
+504d52d6  RC1_SCE_SE_Puzzle2Solved_OA_023                      RC         RC1_Windmill_LU                     1  V0
+43050abe  RC2_POP0World_HealingGround_MasterEndScene           RC         RC2_GuardTower_LU                   2  V0
+3469001b  RC2_SCE_SE_015_GripFallSequence                      RC         RC2_GuardTower_LU                   1  V0
+cc474e98  RC5_SCE_SE_024_EndOfFight02_V2                       RC         RC5_Petra_LU                        2  V0
