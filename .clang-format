@@ -1,0 +1,15 @@
+# The code uses wide lines on purpose (fewer lines to read). Run tools/format.py; it covers src/ and research/recomp/src/.
+BasedOnStyle: Google
+ColumnLimit: 140
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortEnumsOnASingleLine: true
+AlignConsecutiveMacros: Consecutive
+DerivePointerAlignment: false
+PointerAlignment: Left
+# The order of includes and the text of comments (tables, addresses) carry meaning.
+SortIncludes: Never
+ReflowComments: Never
