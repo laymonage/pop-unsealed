@@ -26,12 +26,15 @@ typedef uint8_t(__cdecl* FindIdFn)(void* bf, uint32_t id, uint64_t* off, uint32_
 typedef int(__cdecl* DlcLookupFn)(int slot, void* bf, uint32_t id, uint64_t* off, uint32_t* size);
 
 // Referenced from inline asm, so plain globals.
-static void* g_dlcStreamFile[2];      // file handles for request slots 3 (common) and 4 (language)
+static void* g_dlcStreamFile[2];  // file handles for request slots 3 (common) and 4 (language)
 static DlcLookupFn g_dlcLookupFn;
 
 namespace {
 
-struct StreamSlots { void* bf[3]; void* file[3]; };
+struct StreamSlots {
+  void* bf[3];
+  void* file[3];
+};
 StreamSlots g_dlc;  // bf/file[0] = DLC common, [2] = DLC language (same slot numbers as the base manager)
 void* g_mgr;
 FindIdFn g_findId;
@@ -54,7 +57,10 @@ typedef void(__cdecl* LangPathFn)(char* out, int lang);
 CtorFn g_ctor;
 
 void OpenDlcSlot(int slot, const char* path) {
-  if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) { Log("streams: %s not present", path); return; }
+  if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) {
+    Log("streams: %s not present", path);
+    return;
+  }
   ((OpenSlotFn)Sym("StreamOpenSlot"))(&g_dlc, slot, path);
   g_dlcStreamFile[slot == 2] = g_dlc.file[slot];
   Log("streams: mounted %s as slot %d: %s", path, slot == 2 ? 4 : 3, g_dlc.bf[slot] ? "ok" : "FAILED");
@@ -97,7 +103,7 @@ __declspec(naked) void FindIdStub() {
     push dword ptr [esp + 16]  // offset*
     push dword ptr [esp + 16]  // id
     push dword ptr [esp + 16]  // bf
-    push ebp                   // slot
+    push ebp  // slot
     call dword ptr [g_dlcLookupFn]
     add esp, 20
     cmp eax, -1
@@ -141,8 +147,7 @@ uintptr_t FindCall(uintptr_t fn, size_t len, uintptr_t target) {
 }  // namespace
 
 void InstallStreamHooks() {
-  uintptr_t ctor = Sym("StreamMgrCtor"), req = Sym("StreamRequest"), ex = Sym("StreamExists"),
-            rd = Sym("StreamRead");
+  uintptr_t ctor = Sym("StreamMgrCtor"), req = Sym("StreamRequest"), ex = Sym("StreamExists"), rd = Sym("StreamRead");
   g_findId = (FindIdFn)Sym("BigFileFindId");
   g_dlcLookupFn = &DlcLookup;
   uintptr_t reqCall = req ? FindCall(req, 0x100, (uintptr_t)g_findId) : 0;
@@ -150,10 +155,13 @@ void InstallStreamHooks() {
   static const uint8_t kReadOps[] = {0x8B, 0x4F, 0x04, 0x8B, 0x4C, 0x88, 0x0C};
   uintptr_t rdSite = 0;
   for (uintptr_t p = rd; rd && p < rd + 0x30; p++)
-    if (!memcmp((void*)p, kReadOps, sizeof kReadOps)) { rdSite = p; break; }
+    if (!memcmp((void*)p, kReadOps, sizeof kReadOps)) {
+      rdSite = p;
+      break;
+    }
   if (!ctor || !g_findId || !reqCall || !exCall || !rdSite) {
-    Log("streams: hooks NOT installed (ctor %x req %x exists %x read %x)", (unsigned)ctor, (unsigned)reqCall,
-        (unsigned)exCall, (unsigned)rdSite);
+    Log("streams: hooks NOT installed (ctor %x req %x exists %x read %x)", (unsigned)ctor, (unsigned)reqCall, (unsigned)exCall,
+        (unsigned)rdSite);
     return;
   }
   static const uint8_t kCtorProlog[] = {0x6A, 0xFF, 0x68};

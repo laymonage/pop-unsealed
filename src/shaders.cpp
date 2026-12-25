@@ -29,7 +29,9 @@
 
 namespace {
 
-struct PackEntry { uint32_t lo, hi, offset, size; };
+struct PackEntry {
+  uint32_t lo, hi, offset, size;
+};
 
 const uint8_t* g_pack;
 uint32_t g_packSize, g_count;
@@ -44,14 +46,22 @@ MapCommitFn g_commit;
 void** g_shaderMgr;
 
 SRWLOCK g_lock = SRWLOCK_INIT;
-std::set<uint64_t> g_seen;  // keys already logged
+std::set<uint64_t> g_seen;                         // keys already logged
 std::map<uint64_t, std::vector<uint8_t>> g_built;  // compiled here (the engine may keep pointers into a blob)
 int g_served, g_missing;
 
 // ---- compiling a permutation ---------------------------------------------------------------------------------------
-struct Var { std::string name; uint32_t bits; };
-struct States { uint32_t nconst, nnames; std::string consts, names; };
-struct Sampler { std::string head, tail; };
+struct Var {
+  std::string name;
+  uint32_t bits;
+};
+struct States {
+  uint32_t nconst, nnames;
+  std::string consts, names;
+};
+struct Sampler {
+  std::string head, tail;
+};
 struct Family {
   std::string source;
   std::vector<Var> vars;
@@ -67,23 +77,31 @@ struct Buffer {  // ID3DXBuffer
   virtual void* __stdcall GetBufferPointer() = 0;
   virtual DWORD __stdcall GetBufferSize() = 0;
 };
-struct Macro { const char *name, *value; };
-typedef long(WINAPI* CompileFn)(const char* src, UINT len, const Macro*, void* include, const char* entry, const char* profile,
-                                DWORD flags, Buffer** code, Buffer** messages, void** constants);
+struct Macro {
+  const char *name, *value;
+};
+typedef long(WINAPI* CompileFn)(const char* src, UINT len, const Macro*, void* include, const char* entry, const char* profile, DWORD flags,
+                                Buffer** code, Buffer** messages, void** constants);
 CompileFn g_compile;
 
 struct Reader {
   const uint8_t *p, *end;
   bool ok = true;
   uint32_t U32() {
-    if (end - p < 4) { ok = false; return 0; }
+    if (end - p < 4) {
+      ok = false;
+      return 0;
+    }
     uint32_t v;
     memcpy(&v, p, 4), p += 4;
     return v;
   }
   std::string Str() {
     uint32_t n = U32();
-    if (!ok || (uint32_t)(end - p) < n) { ok = false; return {}; }
+    if (!ok || (uint32_t)(end - p) < n) {
+      ok = false;
+      return {};
+    }
     p += n;
     return std::string((const char*)p - n, n);
   }
@@ -94,12 +112,21 @@ bool ReadCompilerData(const uint8_t* p, const uint8_t* end) {
   for (uint32_t nf = r.U32(); nf-- && r.ok;) {
     Family& f = g_families[r.U32()];
     f.source = r.Str();
-    for (uint32_t n = r.U32(); n-- && r.ok;) { Var v; v.name = r.Str(); v.bits = r.U32(); f.vars.push_back(v); }
+    for (uint32_t n = r.U32(); n-- && r.ok;) {
+      Var v;
+      v.name = r.Str();
+      v.bits = r.U32();
+      f.vars.push_back(v);
+    }
     for (uint32_t n = r.U32(); n-- && r.ok;) {
       States& s = f.states[r.U32()];
       s.nconst = r.U32(), s.nnames = r.U32(), s.consts = r.Str(), s.names = r.Str();
     }
-    for (uint32_t n = r.U32(); n-- && r.ok;) { Sampler& s = f.samplers[r.Str()]; s.head = r.Str(); s.tail = r.Str(); }
+    for (uint32_t n = r.U32(); n-- && r.ok;) {
+      Sampler& s = f.samplers[r.Str()];
+      s.head = r.Str();
+      s.tail = r.Str();
+    }
   }
   if (HMODULE dll = GetModuleHandleA("d3dx9_39.dll")) g_compile = (CompileFn)GetProcAddress(dll, "D3DXCompileShader");
   if (!r.ok) g_families.clear();
@@ -136,7 +163,10 @@ uint32_t Scan(const std::vector<uint32_t>& w, Macros* inputs) {
   uint32_t count = 0;
   for (size_t i = 1; i < w.size() && w[i] != 0xFFFF;) {
     uint32_t op = w[i] & 0xFFFF;
-    if (op == 0xFFFE) { i += 1 + ((w[i] >> 16) & 0x7FFF); continue; }
+    if (op == 0xFFFE) {
+      i += 1 + ((w[i] >> 16) & 0x7FFF);
+      continue;
+    }
     if (op == 0x1F && inputs && i + 2 < w.size() && (((w[i + 2] >> 28) & 7) | ((w[i + 2] >> 8) & 0x18)) == 1) {
       uint32_t usage = w[i + 1] & 0x1F;
       char name[32];
@@ -193,7 +223,10 @@ std::vector<uint8_t> BuildBlob(uint32_t lo, uint32_t hi) {
     if ((c[1] & 0xFFFF) != 3) continue;
     std::string name = (const char*)table + c[0];
     auto s = f.samplers.find(name);
-    if (s == f.samplers.end()) { Log("shaders: unknown sampler %s", name.c_str()); return {}; }
+    if (s == f.samplers.end()) {
+      Log("shaders: unknown sampler %s", name.c_str());
+      return {};
+    }
     uint32_t reg = c[1] >> 16;
     add(s->second.head.data(), s->second.head.size());
     add(&reg, 4);
@@ -213,13 +246,19 @@ std::vector<uint8_t> BuildBlob(uint32_t lo, uint32_t hi) {
 }
 
 void OpenPack() {
-  if (GetEnvironmentVariableA("UNSEALED_TEST_NOSHADERS", nullptr, 0)) { Log("test: shader pack not loaded"); return; }
+  if (GetEnvironmentVariableA("UNSEALED_TEST_NOSHADERS", nullptr, 0)) {
+    Log("test: shader pack not loaded");
+    return;
+  }
   char path[MAX_PATH];
   GetModuleFileNameA(nullptr, path, MAX_PATH);
   char* slash = strrchr(path, '\\');
   lstrcpyA(slash ? slash + 1 : path, "EKShadersPC_dlc.bin");
   HANDLE f = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
-  if (f == INVALID_HANDLE_VALUE) { Log("shaders: %s not found, the Epilogue's materials will be black or missing", path); return; }
+  if (f == INVALID_HANDLE_VALUE) {
+    Log("shaders: %s not found, the Epilogue's materials will be black or missing", path);
+    return;
+  }
   uint32_t size = GetFileSize(f, nullptr);
   HANDLE m = CreateFileMappingA(f, nullptr, PAGE_READONLY, 0, 0, nullptr);
   auto* p = m ? (const uint8_t*)MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0) : nullptr;  // stays mapped
@@ -232,7 +271,10 @@ void OpenPack() {
   }
   auto* e = (const PackEntry*)(p + 16);
   for (uint32_t i = 0; i < h[2]; i++)
-    if (e[i].offset > size || e[i].size > size - e[i].offset) { Log("shaders: %s is truncated", path); return; }
+    if (e[i].offset > size || e[i].size > size - e[i].offset) {
+      Log("shaders: %s is truncated", path);
+      return;
+    }
   g_pack = p, g_packSize = size, g_count = h[2], g_entries = e;
   bool ok = ReadCompilerData(p + h[3], p + size);
   Log("shaders: %u extra shaders, compiler %s", g_count, ok ? "ready" : "not available");
@@ -245,7 +287,8 @@ const PackEntry* Find(uint32_t lo, uint32_t hi) {
     uint32_t m = (a + b) / 2;
     uint64_t k = (uint64_t)g_entries[m].hi << 32 | g_entries[m].lo;
     if (k == key) return &g_entries[m];
-    if (k < key) a = m + 1; else b = m;
+    if (k < key) a = m + 1;
+    else b = m;
   }
   return nullptr;
 }
@@ -297,11 +340,17 @@ void InstallShaderHooks() {
   uintptr_t load = Sym("ShaderDb_Load");
   g_addBlob = (AddBlobFn)Sym("ShaderMgr_AddBlob");
   g_commit = (MapCommitFn)Sym("ShaderMap_Commit");
-  if (!load || !g_addBlob || !g_commit || !Sym("g_ShaderMgrPtr")) { Log("shaders: symbols not resolved"); return; }
+  if (!load || !g_addBlob || !g_commit || !Sym("g_ShaderMgrPtr")) {
+    Log("shaders: symbols not resolved");
+    return;
+  }
   g_shaderMgr = (void**)Sym("g_ShaderMgrPtr");
   static const uint8_t kExpect[10] = {0x53, 0x55, 0x8B, 0xE9, 0x8B, 0x8D, 0x70, 0x07, 0x00, 0x00};
   g_load = (LoadFn)Detour(load, (void*)&LoadHook, sizeof kExpect, kExpect);
-  if (!g_load) { Log("shaders: hook FAILED"); return; }
+  if (!g_load) {
+    Log("shaders: hook FAILED");
+    return;
+  }
   OpenPack();
   SelfTest();
 }

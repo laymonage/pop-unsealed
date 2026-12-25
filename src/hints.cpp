@@ -22,16 +22,40 @@
 
 namespace {
 
-struct UiString { int lang, idx; const wchar_t* text; };
+struct UiString {
+  int lang, idx;
+  const wchar_t* text;
+};
 const UiString kStrings[] = {
 #include "dlcstrings.inc"
 };
 
 // LocStringId index -> enum name (crc32 of the upper-case name is the NameMap key). 5 = DLCCollectedFrescoText, 9..12 hints,
 // 13..23 area names in the order of the area codes X01..X0B (TU 0x82659E58).
-const char* const kNames[24] = {nullptr, nullptr, nullptr, nullptr, nullptr, "DLCCollectedFrescoText", nullptr, nullptr, nullptr,
-                                "DLC_TUT_SPRINT", "DLC_TUT_SPRINT_EXIT", "DLC_TUT_MK_WEAK", "DLC_TUT_MK_WEAK_EXIT",
-                                nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+const char* const kNames[24] = {nullptr,
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                "DLCCollectedFrescoText",
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                "DLC_TUT_SPRINT",
+                                "DLC_TUT_SPRINT_EXIT",
+                                "DLC_TUT_MK_WEAK",
+                                "DLC_TUT_MK_WEAK_EXIT",
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                nullptr,
+                                nullptr};
 constexpr uint32_t kTutorialDomain = 0x9f36e49d, kNameDomain = 0xbd56f760;
 
 uint32_t Crc32Upper(const char* s) {  // the NameMap hashes names in upper case
@@ -90,7 +114,7 @@ void __fastcall AchievementFireHook(uint8_t* seed, void*) {
 // runs at progress 4 (energize.cpp, as on the 360), and the title update's version (0x826215B0) accepts 2 or 4. The function gets
 // the game object with two calls and reads only the progress from the second one, so that call answers 2 for 4.
 uint8_t* __cdecl PromptGame() {
-  auto* game = ((uint8_t*(*)())Sym("PopGamePlayMgr_Get"))();
+  auto* game = ((uint8_t* (*)())Sym("PopGamePlayMgr_Get"))();
   if (!game) return game;
   static uint8_t accepted[0x168];
   static uint32_t logged = 0xffffffff;
@@ -128,7 +152,8 @@ const wchar_t* DlcUiText(uint32_t domain, uint32_t crc, uint32_t lang) {
       if (Crc32Upper(code) == crc) return Text(12 + i, lang);
     }
   }
-  if (domain == 0xbaef29d8) {  // Bonus content menu: LocStringId 0 DLCTitle, 2 LoadOptionsString, 4 DidNotCompletedMainGame (kTextEpilogue: loc.cpp)
+  if (domain ==
+      0xbaef29d8) {  // Bonus content menu: LocStringId 0 DLCTitle, 2 LoadOptionsString, 4 DidNotCompletedMainGame (kTextEpilogue: loc.cpp)
     if (crc == kTextBonusContent) return Text(0, lang);
     if (crc == kTextNewOrLoad) return Text(2, lang);
     if (crc == kTextSpoilers) return Text(4, lang);

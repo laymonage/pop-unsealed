@@ -27,7 +27,10 @@ constexpr uint32_t kGraphVariable = 0xd74a1b74;
 constexpr int kMaxVars = 4;
 
 // Packed array {data, count | capacity << 14 | flags << 28}.
-struct PArray { void** data; uint32_t packed; };
+struct PArray {
+  void** data;
+  uint32_t packed;
+};
 
 struct Addon {
   const char* what;
@@ -115,12 +118,18 @@ void Apply(Addon& a) {
     const uint8_t* v = b + 12 + 17 * i;
     uint32_t id, cls;
     memcpy(&id, v + 1, 4), memcpy(&cls, v + 5, 4);
-    if (v[0] || cls != kGraphVariable) { Log("graphs: %s: variable %u is not a GraphVariable", a.what, i); continue; }
+    if (v[0] || cls != kGraphVariable) {
+      Log("graphs: %s: variable %u is not a GraphVariable", a.what, i);
+      continue;
+    }
     void* var = ObjById(id);
     // Not ClassManager::CreateObject: outside of a load that hands out the loader's scratch memory. The class's create
     // function allocates from the heap, which the graph's destructor expects.
     if (!var) var = ((CreateFn)FindClass(cls)->create)(id, nullptr);
-    if (!var) { Log("graphs: %s: cannot create variable %08x", a.what, id); continue; }
+    if (!var) {
+      Log("graphs: %s: cannot create variable %08x", a.what, id);
+      continue;
+    }
     memcpy((uint8_t*)var + 8, v + 9, 8);
     Release(a.hold[2 + i]);
     a.hold[2 + i] = HandleOf(var);
@@ -138,7 +147,10 @@ void Apply(Addon& a) {
 
 // Graph::RemoveRuleBook (TU 0x8244BDD8): rulebook vtable +0x34 (reset), then drop its handle from the array.
 void Remove(Addon& a) {
-  if (ObjById(a.graphId) != a.graph) { a.applied = false; return; }  // the graph is gone
+  if (ObjById(a.graphId) != a.graph) {
+    a.applied = false;
+    return;
+  }  // the graph is gone
   PArray* r = RuleBooks(a.graph);
   for (uint32_t i = 0; i < (r->packed & 0x3fff); i++) {
     void* h = r->data[i];
@@ -151,7 +163,10 @@ void Remove(Addon& a) {
   PArray* v = Variables(a.graph);
   for (void*& var : a.vars) {
     for (uint32_t i = 0; var && i < (v->packed & 0x3fff); i++)
-      if (v->data[i] == var) { EraseAt(v, i); break; }
+      if (v->data[i] == var) {
+        EraseAt(v, i);
+        break;
+      }
     var = nullptr;
   }
   a.applied = false;
@@ -159,7 +174,10 @@ void Remove(Addon& a) {
 
 // A graph's reset (loading a save, new game) empties the dynamic array: GraphRuleBook vtable slot 13, 0x9AC520.
 void Reattach(Addon& a) {
-  if (ObjById(a.graphId) != a.graph) { a.applied = false; return; }  // a new graph: applied again by the next tick
+  if (ObjById(a.graphId) != a.graph) {
+    a.applied = false;
+    return;
+  }  // a new graph: applied again by the next tick
   PArray* r = RuleBooks(a.graph);
   for (uint32_t i = 0; i < (r->packed & 0x3fff); i++)
     if (*(void**)r->data[i] == a.rulebook) return;
@@ -233,7 +251,8 @@ void __fastcall RuleStop(uint8_t* exec, void*) {
 // PlayVocalizationExecution2: a scripted line (its event is at +0x58). PC's parent class sends the event, whose listener (0x7C6100) files the line under
 // category 5. The TU puts it into the line queue itself (825FE950 -> 82822398), in category 4 with the flag (+0x88, here the byte left in the object's
 // blob) and 0 without. "Is someone talking" (8280E6C0, PC 0x7B5FB0) can leave out each of the categories 1-5 and never sees 0.
-typedef void(__thiscall* QueueLineFn)(void* mgr, void* speaker, float priority, void* object, uint32_t line, uint32_t type, int, int category, int, int, int);
+typedef void(__thiscall* QueueLineFn)(void* mgr, void* speaker, float priority, void* object, uint32_t line, uint32_t type, int,
+                                      int category, int, int, int);
 void __fastcall LineStart(uint8_t* exec, void*) {
   uint32_t len;
   const uint8_t* flag = DlcOpaqueBlob(exec, &len);
@@ -245,7 +264,8 @@ void __fastcall LineStart(uint8_t* exec, void*) {
   int category = flag && len == 1 && *flag ? 4 : 0;
   static int n;
   if (n++ < 100) Log("graphs: scripted line %08x, speaker %08x, category %d", line, ObjId(speaker), category);
-  ((QueueLineFn)Sym("LineQueue_Add"))(mgr, speaker, *(float*)(exec + 0x7c), nullptr, line, *(uint32_t*)(exec + 0x68), 0, category, 0, -1, 6);
+  ((QueueLineFn)Sym("LineQueue_Add"))(mgr, speaker, *(float*)(exec + 0x7c), nullptr, line, *(uint32_t*)(exec + 0x68), 0, category, 0, -1,
+                                      6);
 }
 
 }  // namespace

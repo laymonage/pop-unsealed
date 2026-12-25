@@ -34,28 +34,44 @@ constexpr uint32_t kDlcWorldIdAlt = 0x60ae0000;
 const char kDlcWorldName[] = "DLCWorld";
 constexpr uint32_t kDlcMissionId = 0xd3258002;  // DLC_Root
 
-struct WorldEntry { const char* name; uint32_t id; };
+struct WorldEntry {
+  const char* name;
+  uint32_t id;
+};
 
 void WorldListAdd() {
   uint8_t* wm = *(uint8_t**)Sym("g_WorldManagerPtr");
-  if (!wm) { Log("worldlist: WorldManager not created yet"); return; }
+  if (!wm) {
+    Log("worldlist: WorldManager not created yet");
+    return;
+  }
   auto** data = (WorldEntry**)(wm + 0x1C);
   uint32_t* packed = (uint32_t*)(wm + 0x20);
   uint32_t n = *packed & 0x3fff;
   for (uint32_t i = 0; i < n; i++)
-    if ((*data)[i].id == kDlcWorldId) { Log("worldlist: already present"); return; }
+    if ((*data)[i].id == kDlcWorldId) {
+      Log("worldlist: already present");
+      return;
+    }
   // The WorldManager destructor frees every name and then the array with the engine allocator, so both must come
   // from it (a DLL string / HeapAlloc block crashed the game on quit). String_Alloc (0x4F81B0, thiscall on a
   // char* slot: frees the old block, allocates len + 1 bytes) is the engine's plain alloc/free.
-  typedef void(__thiscall* StrAllocFn)(void* slot, uint32_t len);
+  typedef void(__thiscall * StrAllocFn)(void* slot, uint32_t len);
   auto strAlloc = (StrAllocFn)Sym("String_Alloc");
   WorldEntry* nd = nullptr;
   strAlloc(&nd, (n + 1) * sizeof(WorldEntry) - 1);
-  if (!nd) { Log("worldlist: allocation failed"); return; }
+  if (!nd) {
+    Log("worldlist: allocation failed");
+    return;
+  }
   memcpy(nd, *data, n * sizeof(WorldEntry));
   char* name = nullptr;
   strAlloc(&name, sizeof kDlcWorldName - 1);
-  if (!name) { strAlloc(&nd, 0); Log("worldlist: allocation failed"); return; }
+  if (!name) {
+    strAlloc(&nd, 0);
+    Log("worldlist: allocation failed");
+    return;
+  }
   memcpy(name, kDlcWorldName, sizeof kDlcWorldName);
   nd[n] = {name, kDlcWorldId};
   WorldEntry* old = *data;
@@ -66,10 +82,10 @@ void WorldListAdd() {
 }
 
 void ArmDlcStart(uint8_t* settings);
-bool g_active;     // see EpilogueActive
+bool g_active;                 // see EpilogueActive
 uint8_t g_baseWorlds[0x5000];  // settings block with the world list of the start of the game
-uint32_t g_baseMission;  // the mission it started with (pop0_root)
-bool g_autoStart;  // /world:DLCWorld on the command line (tests): start without the menu
+uint32_t g_baseMission;        // the mission it started with (pop0_root)
+bool g_autoStart;              // /world:DLCWorld on the command line (tests): start without the menu
 typedef void(__cdecl* LoadWorldsFn)(void* settings, int flag);
 LoadWorldsFn g_loadWorlds;
 void __cdecl LoadWorldsHook(void* settings, int flag) {
@@ -80,7 +96,8 @@ void __cdecl LoadWorldsHook(void* settings, int flag) {
   // For SelectGame: +0x798 number of worlds, then entries of 0x208 bytes {char name[0x200], u32 id, u8 default}. The default
   // world (POP0WORLD) was filled in by the call.
   memcpy(g_baseWorlds + 0x798, (uint8_t*)settings + 0x798, 4 + 2 * 0x208);
-  Log("base worlds: %u, first '%.32s' %08x", *(uint32_t*)(g_baseWorlds + 0x798), (char*)g_baseWorlds + 0x79c, *(uint32_t*)(g_baseWorlds + 0x99c));
+  Log("base worlds: %u, first '%.32s' %08x", *(uint32_t*)(g_baseWorlds + 0x798), (char*)g_baseWorlds + 0x79c,
+      *(uint32_t*)(g_baseWorlds + 0x99c));
 }
 
 typedef void(__thiscall* ForgeCloseFn)(uint8_t* mgr, uint32_t handle);
@@ -95,8 +112,7 @@ void __fastcall ForgeCloseHook(uint8_t* mgr, void*, uint32_t handle) {
       name = *(const char**)ents[i] ? *(const char**)ents[i] : "?";
       rc = *(int*)(ents[i] + 0x28);
     }
-  Log("ForgeClose(handle %u = %s) rc %d -> %d  ret=%08x", handle, name, rc, rc - 1,
-      (unsigned)(uintptr_t)_ReturnAddress());
+  Log("ForgeClose(handle %u = %s) rc %d -> %d  ret=%08x", handle, name, rc, rc - 1, (unsigned)(uintptr_t)_ReturnAddress());
   g_forgeClose(mgr, handle);
 }
 
@@ -177,7 +193,10 @@ void __fastcall LodMountHook(void* self, void*) {
   if (!mgr) return;
   void** vt = *(void***)mgr;
   static const char kName[] = "PC_lod_dlc";
-  if (!(((AvailFn)vt[0x38 / 4])(mgr, kName) & 0xff)) { Log("lod_dlc: forge not available"); return; }
+  if (!(((AvailFn)vt[0x38 / 4])(mgr, kName) & 0xff)) {
+    Log("lod_dlc: forge not available");
+    return;
+  }
   uint32_t handle = 0;
   uint32_t r = ((OpenFn)vt[0x3C / 4])(mgr, kName, 1, *(uint8_t*)Sym("g_ForgeFlag"), &handle, 0, 0);
   Log("lod_dlc: mounted %s -> %u handle %u", kName, r & 0xff, handle);
@@ -196,10 +215,14 @@ void __cdecl LoadEntryHook(uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
   if (c == 6) LogAddressSpace("  before the DLC entry");  // an area of the Epilogue
   if (g_entryLog > 20 && g_entryLog <= 30) {
     uint32_t* sp = (uint32_t*)&a;
-    char buf[400] = ""; int n = 0, k = 0;
+    char buf[400] = "";
+    int n = 0, k = 0;
     Section text = ExeSection(".text");
     for (int i = 0; i < 400 && k < 30 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
-      if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+      if (sp[i] >= text.start && sp[i] < text.end) {
+        n += sprintf(buf + n, " %x", sp[i]);
+        k++;
+      }
     Log("  stack:%s", buf);
   }
   c = RedirectLodEntry(a, c);  // same forge as the queued read (see QueueReadHook)
@@ -212,8 +235,8 @@ SetMissionFn g_setMission;
 void __fastcall SetMissionHook(void* slot, void*, void** h) {
   uint8_t* mgr = *(uint8_t**)Sym("g_MissionMgrPtr");
   uint32_t* hp = h ? (uint32_t*)*h : nullptr;
-  Log("SetMission slot=%p (mgr+%x) handle=%p [%08x %08x %08x %08x] ret=%08x", slot, mgr ? (unsigned)((uint8_t*)slot - mgr) : 0,
-      hp, hp ? hp[0] : 0, hp ? hp[1] : 0, hp ? hp[2] : 0, hp ? hp[3] : 0, (unsigned)(uintptr_t)_ReturnAddress());
+  Log("SetMission slot=%p (mgr+%x) handle=%p [%08x %08x %08x %08x] ret=%08x", slot, mgr ? (unsigned)((uint8_t*)slot - mgr) : 0, hp,
+      hp ? hp[0] : 0, hp ? hp[1] : 0, hp ? hp[2] : 0, hp ? hp[3] : 0, (unsigned)(uintptr_t)_ReturnAddress());
   if (mgr && slot == mgr + 0x28 && hp && hp[3] != kDlcMissionId && !g_baseMission) g_baseMission = hp[3];
   g_setMission(slot, h);
 }
@@ -223,12 +246,19 @@ typedef void(__cdecl* RequestLoadFn)(uint32_t, uint32_t, uint32_t, uint32_t, uin
 RequestLoadFn g_requestLoad;
 int g_reqLog;
 void __cdecl RequestLoadHook(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f, uint32_t g) {
-  if (++g_reqLog > 400) { g_requestLoad(a, b, c, d, e, f, g); return; }
+  if (++g_reqLog > 400) {
+    g_requestLoad(a, b, c, d, e, f, g);
+    return;
+  }
   uint32_t* sp = (uint32_t*)&a;
-  char buf[400] = ""; int n = 0, k = 0;
+  char buf[400] = "";
+  int n = 0, k = 0;
   Section text = ExeSection(".text");
   for (int i = -1; i < 300 && k < 14 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
-    if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+    if (sp[i] >= text.start && sp[i] < text.end) {
+      n += sprintf(buf + n, " %x", sp[i]);
+      k++;
+    }
   Log("RequestLoad #%d: %08x %08x %08x %08x %08x %08x %08x stack:%s", g_reqLog, a, b, c, d, e, f, g, buf);
   g_requestLoad(a, b, c, d, e, f, g);
 }
@@ -242,10 +272,14 @@ void* g_flowObj;
 void __fastcall StartFlowHook(void* self, void*) {
   g_flowObj = self;
   uint32_t* sp = (uint32_t*)&self;
-  char buf[300] = ""; int n = 0, k = 0;
+  char buf[300] = "";
+  int n = 0, k = 0;
   Section text = ExeSection(".text");
   for (int i = -1; i < 200 && k < 12 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
-    if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+    if (sp[i] >= text.start && sp[i] < text.end) {
+      n += sprintf(buf + n, " %x", sp[i]);
+      k++;
+    }
   Log("StartMissionFlow this=%p stack:%s", self, buf);
   g_startFlow(self);
 }
@@ -255,10 +289,14 @@ typedef void(__thiscall* SlotStartFn)(void* self);
 SlotStartFn g_slotStart;
 void __fastcall SlotStartHook(void* self, void*) {
   uint32_t* sp = (uint32_t*)&self;
-  char buf[300] = ""; int n = 0, k = 0;
+  char buf[300] = "";
+  int n = 0, k = 0;
   Section text = ExeSection(".text");
   for (int i = -1; i < 200 && k < 14 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
-    if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+    if (sp[i] >= text.start && sp[i] < text.end) {
+      n += sprintf(buf + n, " %x", sp[i]);
+      k++;
+    }
   Log("SlotStart this=%p stack:%s", self, buf);
   g_slotStart(self);
 }
@@ -270,7 +308,11 @@ int g_objReqLog;
 uint8_t __fastcall ObjReqHook(void* self, void*, void* a1, void* a2, void* a3) {
   if (++g_objReqLog <= 600) {
     uint32_t v1 = 0, v2 = 0, v3 = 0;
-    __try { v1 = *(uint32_t*)a1; v2 = *(uint32_t*)a2; v3 = *(uint32_t*)a3; } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try {
+      v1 = *(uint32_t*)a1;
+      v2 = *(uint32_t*)a2;
+      v3 = *(uint32_t*)a3;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
     Log("ObjReq #%d this=%p a1=%p[%08x] a2=%p[%08x] a3=%p[%08x] ret=%08x", g_objReqLog, self, a1, v1, a2, v2, a3, v3,
         (unsigned)(uintptr_t)_ReturnAddress());
   }
@@ -341,8 +383,9 @@ void TryStartDlc() {
   ++g_frames;
   bool loaded = (g_dlcHandle[2] & 0x10000000) && g_dlcHandle[0];
   if (!loaded) {
-    if (g_frames % 300 == 0) Log("dlc start: mission %08x not loaded yet (handle [%08x %08x %08x %08x])", kDlcMissionId,
-                                 g_dlcHandle[0], g_dlcHandle[1], g_dlcHandle[2], g_dlcHandle[3]);
+    if (g_frames % 300 == 0)
+      Log("dlc start: mission %08x not loaded yet (handle [%08x %08x %08x %08x])", kDlcMissionId, g_dlcHandle[0], g_dlcHandle[1],
+          g_dlcHandle[2], g_dlcHandle[3]);
     return;
   }
   if (g_frames < 120) return;  // front end settled
@@ -364,9 +407,9 @@ void TryStartDlc() {
 //   main menu (PreGameMainMenuHandler_m): item 0 = New Game -> state 0x6E97D0 calls 0x6E94E0, event 11 ->
 //   loading screen; the game manager then loads the set mission.
 // The press is repeated every 30 PeekMessage calls (the first stops can come before the video has started).
-constexpr uint32_t kPreGameMenuClass = 0xe9095210;   // PreGameMenuHandler_m
-constexpr uint32_t kStartScreenClass = 0x3d86ec61;   // StartMenuE3Handler_m
-constexpr uint32_t kMainMenuClass = 0x5bd7a72e;      // PreGameMainMenuHandler_m
+constexpr uint32_t kPreGameMenuClass = 0xe9095210;  // PreGameMenuHandler_m
+constexpr uint32_t kStartScreenClass = 0x3d86ec61;  // StartMenuE3Handler_m
+constexpr uint32_t kMainMenuClass = 0x5bd7a72e;     // PreGameMainMenuHandler_m
 typedef uint8_t*(__thiscall* FindMenuFn)(void* unused, uint32_t classId);
 typedef void*(__thiscall* MovieMgrGetFn)(void* host);
 typedef void(__thiscall* MovieStopAllFn)(void* movieMgr);
@@ -385,7 +428,10 @@ char g_testLoad[1024];
 typedef void(__thiscall* LoadPageUpdateFn)(uint8_t* state);
 typedef void(__thiscall* PostEventFn)(void* sm, int ev);
 LoadPageUpdateFn g_loadPageUpdate;
-struct { const char* text; void* wide; } g_testLoadName;
+struct {
+  const char* text;
+  void* wide;
+} g_testLoadName;
 char g_testLoadCur[512];
 int g_loadPageFrames;
 int g_testLoadTry;  // UNSEALED_TEST_LOADSAVE may list candidates separated by '|'; one per visit of the page
@@ -442,8 +488,8 @@ typedef void(__thiscall* LoadDoneFn)(uint8_t* pregame, uint32_t* res);
 LoadDoneFn g_loadDone;
 void __fastcall LoadDoneHook(uint8_t* pregame, void*, uint32_t* res) {
   if (res)
-    Log("save: load done: %08x %08x %08x %08x | +40 %08x %08x %08x %08x", res[0], res[1], res[2], res[3], res[16], res[17],
-        res[18], res[19]);
+    Log("save: load done: %08x %08x %08x %08x | +40 %08x %08x %08x %08x", res[0], res[1], res[2], res[3], res[16], res[17], res[18],
+        res[19]);
   g_loadDone(pregame, res);
 }
 
@@ -463,7 +509,7 @@ void TryNewGame() {
   if (!page) return;
   const char* which = page == find(nullptr, kStartScreenClass) ? "start screen"
                       : page == find(nullptr, kMainMenuClass)  ? "main menu"
-                                                                : nullptr;
+                                                               : nullptr;
   if (page == find(nullptr, kLoadGameClass)) return;
   if (g_loadPageFrames < 0) g_loadPageFrames = 0;  // test load: back on a menu, allow the next candidate
   if (!which) return;
@@ -486,8 +532,7 @@ void __fastcall EnterGameHook(void* state, void*) {
   g_enterGame(state);
   uint8_t* mgr = *(uint8_t**)Sym("g_OnDemandMgrPtr");
   if (!g_active || !mgr) return;
-  Log("on-demand: entering the game, loading was %s, %u queued", mgr[0x28] ? "on" : "off (New Game)",
-      *(uint32_t*)(mgr + 0x30) & 0x3fff);
+  Log("on-demand: entering the game, loading was %s, %u queued", mgr[0x28] ? "on" : "off (New Game)", *(uint32_t*)(mgr + 0x30) & 0x3fff);
   mgr[0x28] = 1;
 }
 
@@ -522,7 +567,7 @@ bool EpilogueInstalled() {
 // starts, with the music of the menu, and is paused again as the start screen does it. A reset under the pause loses the pause:
 // the menu stays silent and New game plays for some 3 seconds behind the loading screen.
 // Call every frame before New game / Load game, true once the reset is done.
-int g_switchFrames = -1;  // frames since the switch, -1: nothing to wait for
+int g_switchFrames = -1;               // frames since the switch, -1: nothing to wait for
 void EndMenuPause(uint8_t* pregame) {  // PreGameMenuHandler: +0x1c0 handle of the pause, +0x1c4 it is on
   auto* pause = *(void**)(pregame + 0x1c0);
   if (!pregame[0x1c4] || !pause) return;
@@ -547,16 +592,20 @@ bool SwitchDone(uint8_t* pregame) {
   if (g_switchFrames < 0) return true;
   if (!g_switchFrames) requested = false, running = 0;
   auto request = Sym("World_RequestReset");  // mov eax, [engine]; or byte [eax+0xe0], 0x10; ret
-  if (!request) { g_switchFrames = -1; return true; }
+  if (!request) {
+    g_switchFrames = -1;
+    return true;
+  }
   uint8_t* engine = **(uint8_t***)(request + 1);
   ++g_switchFrames;
   if (!requested) {
-    void* h = ((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), g_active ? kDlcMissionId : g_baseMission, 0);
+    void* h =
+        ((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), g_active ? kDlcMissionId : g_baseMission, 0);
     auto* hp = (uint32_t*)h;
     bool loaded = hp && (hp[2] & 0x10000000) && hp[0];
     if (h) ((void(__thiscall*)(void*))Sym("Handle_Release"))(&h);
     if (loaded && g_switchFrames >= 5) {
-      ((void(*)())request)();
+      ((void (*)())request)();
       ((void(__cdecl*)(int))Sym("MissionUpdate_Enable"))(1);
       EndMenuPause(pregame);
       requested = true;
@@ -582,11 +631,14 @@ bool SelectGame(bool epilogue) {
   auto release = (void(__thiscall*)(void*))Sym("Handle_Release");
   // Story state the Epilogue sets (energize.cpp): the base game gets back what it had.
   static uint32_t region, progress;
-  auto* game = ((uint8_t*(*)())Sym("PopGamePlayMgr_Get"))();
+  auto* game = ((uint8_t* (*)())Sym("PopGamePlayMgr_Get"))();
   if (epilogue) {
     auto loaded = [] { return g_dlcHandle && (g_dlcHandle[2] & 0x10000000) && g_dlcHandle[0]; };
     LoadDlcWorldNow();
-    if (!loaded()) { Log("select: the DLC world did NOT load"); return false; }
+    if (!loaded()) {
+      Log("select: the DLC world did NOT load");
+      return false;
+    }
     if (game) region = *(uint32_t*)(game + 0x13c), progress = *(uint32_t*)(game + 0x164);
     g_active = true;
     void* h = g_dlcHandle;
@@ -595,7 +647,10 @@ bool SelectGame(bool epilogue) {
     g_dlcHandle = nullptr;
   } else {
     // The engine unloaded the base world when the mission changed: load it again, as at startup.
-    if (!g_baseMission || !*(uint32_t*)(g_baseWorlds + 0x798)) { Log("select: base world unknown"); return false; }
+    if (!g_baseMission || !*(uint32_t*)(g_baseWorlds + 0x798)) {
+      Log("select: base world unknown");
+      return false;
+    }
     g_active = false;
     SettingsTick();
     WallsTick();
@@ -644,6 +699,6 @@ void InstallWorldHooks() {
     g_loadPageUpdate = (LoadPageUpdateFn)Detour(Sym("PreGame_LoadPageUpdate"), (void*)&LoadPageUpdateHook, 5, nullptr);
   }
   Log("LodMount hook %s", g_lodMount ? "ok" : "FAILED");
-  Log("world hooks: LoadWorlds %s, RegionMount %s, ForgeClose %s", g_loadWorlds ? "ok" : "FAILED",
-      g_regionMount ? "ok" : "FAILED", g_forgeClose ? "ok" : "FAILED");
+  Log("world hooks: LoadWorlds %s, RegionMount %s, ForgeClose %s", g_loadWorlds ? "ok" : "FAILED", g_regionMount ? "ok" : "FAILED",
+      g_forgeClose ? "ok" : "FAILED");
 }

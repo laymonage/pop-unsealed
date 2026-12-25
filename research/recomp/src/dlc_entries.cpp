@@ -206,20 +206,17 @@ REX_HOOK_RAW(sub_823B71C8) {
   }
   const Job& j = g_jobs[g_next++];
   if (j.id == kDlcWorldEntry) {  // the world entry itself is loaded at boot; a second request is a no-op
-    REXLOG_INFO("dlcent: [{}/{}] {}:{} id={:08X} '{}' skipped, loaded at boot", g_next, g_jobs.size(), j.forge, j.index,
-                j.id, j.name);
+    REXLOG_INFO("dlcent: [{}/{}] {}:{} id={:08X} '{}' skipped, loaded at boot", g_next, g_jobs.size(), j.forge, j.index, j.id, j.name);
     ++g_ok;
     return;
   }
   u32 fid = ForgeId(base, j.forge);
   if (!fid) {
-    REXLOG_INFO("dlcent: [{}/{}] {}:{} {:08X} '{}' SKIPPED, forge not registered", g_next, g_jobs.size(), j.forge,
-                j.index, j.id, j.name);
+    REXLOG_INFO("dlcent: [{}/{}] {}:{} {:08X} '{}' SKIPPED, forge not registered", g_next, g_jobs.size(), j.forge, j.index, j.id, j.name);
     ++g_fail;
     return;
   }
-  REXLOG_INFO("dlcent: [{}/{}] request {}:{} id={:08X} '{}' forge id {}", g_next, g_jobs.size(), j.forge, j.index, j.id,
-              j.name, fid);
+  REXLOG_INFO("dlcent: [{}/{}] request {}:{} id={:08X} '{}' forge id {}", g_next, g_jobs.size(), j.forge, j.index, j.id, j.name, fid);
   g_inflight.store(j.id);
   g_issued_at = now;
   rex::ppc::Call<void>(ctx, base, sub_82A0F1E8, 1u, fid, 0u, j.id, kRequestCtx, 0u, 0u, 0u);

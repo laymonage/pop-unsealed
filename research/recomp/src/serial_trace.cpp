@@ -193,20 +193,19 @@ REX_HOOK_RAW(sub_829EA450) {
 REX_HOOK_RAW(sub_829E2B70) {
   if (!Light() && g_active && std::this_thread::get_id() == g_thread) {
     u32 cur = Be32(base, ctx.r3.u32 + 16);
-    Emit({4, static_cast<u8>(ctx.r5.u32), static_cast<u16>(ctx.r6.u32), Offset(cur),
-          ctx.r7.u32, static_cast<u32>(ctx.lr)});
+    Emit({4, static_cast<u8>(ctx.r5.u32), static_cast<u16>(ctx.r6.u32), Offset(cur), ctx.r7.u32, static_cast<u32>(ctx.lr)});
   }
   __imp__sub_829E2B70(ctx, base);
 }
 
 // Nested object instantiators other than sub_82A0E350: each pushes a frame.
-#define NEST_HOOK(sym)                                                                       \
-  REX_HOOK_RAW(sym) {                                                                        \
-    u32 ser = ctx.r3.u32;                                                                    \
-    bool nest = g_active && std::this_thread::get_id() == g_thread;                          \
-    if (nest) g_frames.emplace_back();                                                       \
-    __imp__##sym(ctx, base);                                                                 \
-    if (nest) EndFrame(base, ser);                                                           \
+#define NEST_HOOK(sym)                                              \
+  REX_HOOK_RAW(sym) {                                               \
+    u32 ser = ctx.r3.u32;                                           \
+    bool nest = g_active && std::this_thread::get_id() == g_thread; \
+    if (nest) g_frames.emplace_back();                              \
+    __imp__##sym(ctx, base);                                        \
+    if (nest) EndFrame(base, ser);                                  \
   }
 NEST_HOOK(sub_82A0E278)
 NEST_HOOK(sub_82A0E418)

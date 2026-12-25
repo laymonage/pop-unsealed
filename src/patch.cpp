@@ -27,8 +27,16 @@ Section ExeSection(const char* name) {
 static int ParsePattern(const char* p, uint8_t* bytes, uint8_t* mask, int max) {
   int n = 0;
   while (*p && n < max) {
-    if (*p == ' ') { p++; continue; }
-    if (p[0] == '?') { bytes[n] = 0; mask[n++] = 0; p += (p[1] == '?') ? 2 : 1; continue; }
+    if (*p == ' ') {
+      p++;
+      continue;
+    }
+    if (p[0] == '?') {
+      bytes[n] = 0;
+      mask[n++] = 0;
+      p += (p[1] == '?') ? 2 : 1;
+      continue;
+    }
     char h[3] = {p[0], p[1], 0};
     bytes[n] = (uint8_t)strtoul(h, nullptr, 16);
     mask[n++] = 1;

@@ -22,7 +22,10 @@ constexpr int kClashAttack = 6;
 // to the push below.
 typedef float(__thiscall* RoomFn)(uint8_t* m);
 RoomFn g_room;
-struct { bool set, clash; float extra; } g_next;  // for the push that follows
+struct {
+  bool set, clash;
+  float extra;
+} g_next;                     // for the push that follows
 int AttackType(uint8_t* m) {  // of the complex attack, as in 0x7DEF80; -1 = none
   void* sel = *(void**)(Foe(m) + 0x250);
   auto* a = sel ? ((uint8_t*(__thiscall*)(void*))(*(void***)sel)[0x14 / 4])(sel) : nullptr;
@@ -39,7 +42,12 @@ float __fastcall RoomHook(uint8_t* m, void*) {
   return 0;
 }
 
-struct alignas(16) Hit { float dist, pad[3], pos[4], normal[4]; int type; uint8_t moved; uint8_t pad2[11]; };  // moved: to a zone of the entity
+struct alignas(16) Hit {
+  float dist, pad[3], pos[4], normal[4];
+  int type;
+  uint8_t moved;
+  uint8_t pad2[11];
+};  // moved: to a zone of the entity
 static_assert(sizeof(Hit) == 0x40);
 float Dot(const float* a, const float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
@@ -99,7 +107,8 @@ void WallsTick() {
   WriteMem((uintptr_t)g_dirs + 2, g_wide ? &none : &seven, 1);
   WriteMem((uintptr_t)g_dirs + 11, g_wide ? &none : &one, 1);
   uint8_t* m = DuelMgr();
-  Log("walls: the Prince looks %.0f m far, %d directions%s", g_range, g_wide ? 8 : 6, m && Entity(Prince(m)) ? " (he is there already)" : "");
+  Log("walls: the Prince looks %.0f m far, %d directions%s", g_range, g_wide ? 8 : 6,
+      m && Entity(Prince(m)) ? " (he is there already)" : "");
 }
 
 void InstallWallHooks() {
@@ -113,7 +122,7 @@ void InstallWallHooks() {
   auto* scan = (uint8_t*)Sym("Fighter_WallScan") + 0xee;
   auto* init = (uint8_t*)Sym("Prince_FightInit") + 0x1d;
   static const uint8_t kSeven[] = {0x83, 0xFE, 0x07, 0x0F, 0x84}, kOne[] = {0x83, 0xFE, 0x01, 0x0F, 0x84};  // cmp esi, 7 / 1; je
-  static const uint8_t kLoad[] = {0xF3, 0x0F, 0x10, 0x05};                                                   // movss xmm0, [8.0]
+  static const uint8_t kLoad[] = {0xF3, 0x0F, 0x10, 0x05};                                                  // movss xmm0, [8.0]
   if (!memcmp(scan, kSeven, sizeof kSeven) && !memcmp(scan + 9, kOne, sizeof kOne) && !memcmp(init, kLoad, sizeof kLoad) &&
       **(float**)(init + 4) == 8.0f) {
     const float* range = &g_range;

@@ -10,6 +10,9 @@ struct ForgeObjects {
   // or the entry with id `entryId` when entry == nullptr. Empty vector when not found.
   static std::vector<uint8_t> Read(const char* forgePath, const char* entry, uint32_t entryId, uint32_t objId);
   // Names of the forge entries that start with `prefix` (e.g. "LocalizationPackage_"), with their entry ids.
-  struct EntryInfo { char name[128]; uint32_t id; };
+  struct EntryInfo {
+    char name[128];
+    uint32_t id;
+  };
   static std::vector<EntryInfo> List(const char* forgePath, const char* prefix);
 };

@@ -3,7 +3,9 @@
 #include <cstdint>
 
 // Exe image helpers (the game exe = GetModuleHandle(nullptr)).
-struct Section { uintptr_t start, end; };
+struct Section {
+  uintptr_t start, end;
+};
 Section ExeSection(const char* name);
 uint32_t ExeTimestamp();
 

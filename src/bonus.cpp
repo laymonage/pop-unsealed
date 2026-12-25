@@ -34,11 +34,14 @@
 
 namespace {
 
-constexpr uint32_t kPreGameClass = 0xe9095210, kStartScreenClass = 0x3d86ec61, kMainMenuClass = 0x5bd7a72e, kExtrasClass = 0x34d308b3, kDlcPageClass = 0x35f0eb94;
-constexpr uint32_t kDomain = 0xbaef29d8;  // LocMagmaPregame
+constexpr uint32_t kPreGameClass = 0xe9095210, kStartScreenClass = 0x3d86ec61, kMainMenuClass = 0x5bd7a72e, kExtrasClass = 0x34d308b3,
+                   kDlcPageClass = 0x35f0eb94;
+constexpr uint32_t kDomain = 0xbaef29d8;                                                  // LocMagmaPregame
 constexpr uint32_t kList = 0x0d88dcda, kSelectText = 0x86c5dd9f, kBackText = 0x1fcc8c25;  // widgets of the page
 // Text keys {domain, crc32(name)}; the last ones are answered by DlcUiText.
-struct Key { uint32_t domain, crc; };
+struct Key {
+  uint32_t domain, crc;
+};
 const Key kNew = {kDomain, 0xd16ddcb9}, kLoad = {kDomain, 0x00c9a377}, kExtras = {kDomain, 0x45312201}, kQuit = {kDomain, 0xd45aaa9e};
 const Key kSelect = {kDomain, 0x2858ad10}, kBack = {kDomain, 0xfa3ebc3c};
 const Key kBonus = {kDomain, kTextBonusContent}, kEpilogue = {kDomain, kTextEpilogue}, kChoose = {kDomain, kTextNewOrLoad};
@@ -67,10 +70,17 @@ bool Pressed(int action, void* event) {
 void* ListItem(void* list, int i) { return ((void*(__thiscall*)(void*, int))Sym("List_ItemAt"))(list, i); }
 void SetItemText(void* item, Key k) { ((void(__cdecl*)(void*, Key))Sym("ListItem_SetText"))(item, k); }
 void AddItem(void* list, const wchar_t* text) {
-  struct WStr { void* alloc; union { wchar_t buf[8]; const wchar_t* ptr; }; uint32_t size, cap; } s = {};
+  struct WStr {
+    void* alloc;
+    union {
+      wchar_t buf[8];
+      const wchar_t* ptr;
+    };
+    uint32_t size, cap;
+  } s = {};
   s.ptr = text;
   s.size = (uint32_t)wcslen(text);
-  s.cap = s.size < 8 ? 8 : s.size;  // from 8 on the pointer is used
+  s.cap = s.size < 8 ? 8 : s.size;                                                 // from 8 on the pointer is used
   ((void(__thiscall*)(void*, const void*, int))Sym("List_AddItem"))(list, &s, 0);  // copies the text
 }
 int ListCount(void* list) { return (int)((*(uint8_t**)((uint8_t*)list + 0x84) - *(uint8_t**)((uint8_t*)list + 0x80)) / 0x54); }
@@ -82,13 +92,13 @@ void SetPlaying(uint8_t* menu, bool on) { ((void(__thiscall*)(void*, int, int))(
 constexpr uint32_t kHoldFrame = 45;
 
 // ---- state ----
-Choice g_pending;       // New / Load chosen in the pop-up, carried out by the main menu state
-bool g_mainSkipped;     // main menu state entered without its page
-bool g_popup;           // the pop-up is open
-int g_choice = -1;      // result of the pop-up
+Choice g_pending;    // New / Load chosen in the pop-up, carried out by the main menu state
+bool g_mainSkipped;  // main menu state entered without its page
+bool g_popup;        // the pop-up is open
+int g_choice = -1;   // result of the pop-up
 int g_wait;
-bool g_shortcut;         // go to the Epilogue's saves at the next main menu
-bool g_shortcutPress;    // Load game was pressed by us
+bool g_shortcut;                // go to the Epilogue's saves at the next main menu
+bool g_shortcutPress;           // Load game was pressed by us
 uintptr_t g_enterId, g_exitId;  // class id operands in the Extras state
 
 void SetExtrasPage(uint32_t classId) {
@@ -132,7 +142,10 @@ uint8_t __fastcall MainBindHook(uint8_t* model, void*, uint8_t* arg) {  // arg =
   uint8_t r = g_mainBind(model, arg);
   void* list = r ? *(void**)(model + 0x50) : nullptr;
   if (!list) return r;
-  if (ListCount(list) != 5) { Log("bonus: main menu has %d entries, not 5: left alone", ListCount(list)); return r; }
+  if (ListCount(list) != 5) {
+    Log("bonus: main menu has %d entries, not 5: left alone", ListCount(list));
+    return r;
+  }
   LoadPageWith(arg);
   if (!PatchPage()) return r;
   AddItem(list, L"Bonus Content");
@@ -191,7 +204,10 @@ bool PatchMainMenu() {
 // +0x50 (free) the list.
 uint8_t __fastcall PageBind(uint8_t* model, void*, void* arg) {
   uint8_t r = ((BindFn)Sym("MenuModel_Bind"))(model, arg);
-  if (!r) { Log("bonus: page NOT bound"); return r; }
+  if (!r) {
+    Log("bonus: page NOT bound");
+    return r;
+  }
   void* menu = *(void**)(model + 0x14);
   auto setText = (void(__cdecl*)(void*, uint32_t, Key))Sym("MenuText_Set");
   ((void(__cdecl*)(void*, Key))Sym("MenuText_SetTitle"))(menu, kBonus);
@@ -201,7 +217,10 @@ uint8_t __fastcall PageBind(uint8_t* model, void*, void* arg) {
   void* content = widget ? *(void**)(widget + 0xc) : nullptr;
   void* list = content ? ((void*(__thiscall*)(void*, void*))(*(void***)content)[2])(content, *(void**)Sym("g_MagmaListType")) : nullptr;
   *(void**)(model + 0x50) = list;
-  if (!list) { Log("bonus: page has no list (widget %p)", widget); return r; }
+  if (!list) {
+    Log("bonus: page has no list (widget %p)", widget);
+    return r;
+  }
   widget[0x20] |= 1;
   int before = ListCount(list);
   if (!before) AddItem(list, L"Epilogue");
@@ -239,11 +258,14 @@ void __fastcall PageClose(uint8_t* model, void*, void* arg) {
 // answers Cancel although the second line is Load game.
 constexpr uint32_t kPopupClass = 0x8d2ace5e;
 enum { kButtonA, kButtonX, kButtonY, kButtonB };
-bool g_canLoad;            // the second line is Load game
-bool g_xDown;              // X is held
-int g_keyAnswer;           // X or B was released at g_keyTime: the answer, whichever line has the focus
+bool g_canLoad;   // the second line is Load game
+bool g_xDown;     // X is held
+int g_keyAnswer;  // X or B was released at g_keyTime: the answer, whichever line has the focus
 DWORD g_keyTime;
-void SetKeyAnswer(Choice c) { g_keyAnswer = c; g_keyTime = GetTickCount(); }
+void SetKeyAnswer(Choice c) {
+  g_keyAnswer = c;
+  g_keyTime = GetTickCount();
+}
 
 typedef uint32_t(__thiscall* InputFn)(void* device, int button, int context);
 InputFn g_inputPressed, g_inputReleased;
@@ -279,10 +301,12 @@ void HookMenuInput() {
 
 // Icon of the second line: child 0 of the button's menu; its content (+0xC) draws the MapSpec at +0x18.
 void*& IconSpec(uint8_t* content) { return *(void**)(content + 0x18); }
-uint8_t* g_icon;       // content changed for our pop-up; the game uses the same pop-up for its own questions
+uint8_t* g_icon;  // content changed for our pop-up; the game uses the same pop-up for its own questions
 void* g_iconBefore;
 
-void* FindMapSpec(void* package, const char* name) { return ((void*(__cdecl*)(void*, const char*))Sym("Magma_FindMapSpec"))(package, name); }
+void* FindMapSpec(void* package, const char* name) {
+  return ((void*(__cdecl*)(void*, const char*))Sym("Magma_FindMapSpec"))(package, name);
+}
 
 // The loaded package that has the MapSpec `spec` (packages: +0x20 begin, +0x24 end of the pointers to their objects), found through the
 // registered menu pages (handles; page +0x74 model, +0x10 package).
@@ -316,7 +340,10 @@ void ShowLoadIcon() {
   auto* icon = child && child != *(uint8_t***)(menu + 0x28) ? *(uint8_t**)(child[0] + 0xc) : nullptr;
   void* package = icon ? PackageOf(IconSpec(icon)) : nullptr;
   void* spec = package ? FindMapSpec(package, "PC_button_x_MapSpec") : nullptr;
-  if (!spec) { Log("bonus: icon of button X NOT found (icon %p, package %p)", icon, package); return; }
+  if (!spec) {
+    Log("bonus: icon of button X NOT found (icon %p, package %p)", icon, package);
+    return;
+  }
   g_icon = icon;
   g_iconBefore = IconSpec(icon);
   IconSpec(icon) = spec;
@@ -362,10 +389,16 @@ void ShowPopup() {
   g_canLoad = EpilogueSaveExists();
   bool completed = GameCompleted();
   Log("bonus: pop-up, Epilogue save %d, main game completed %d", g_canLoad, completed);
-  struct { void* fn; uint32_t pad; void* self; void* call; } done = {nullptr, 0, &g_choice, (void*)&PopupResult};
+  struct {
+    void* fn;
+    uint32_t pad;
+    void* self;
+    void* call;
+  } done = {nullptr, 0, &g_choice, (void*)&PopupResult};
   uint32_t params[16] = {};
   ((void*(__thiscall*)(void*, const Key*, int, const void*, const Key*, int, const Key*, int))Sym("Popup_Ctor"))(
-      params, g_canLoad || completed ? &kChoose : &kSpoilers, 0, &done, &kNew, kNewGame, g_canLoad ? &kLoad : &kCancel, g_canLoad ? kLoadGame : kNone);
+      params, g_canLoad || completed ? &kChoose : &kSpoilers, 0, &done, &kNew, kNewGame, g_canLoad ? &kLoad : &kCancel,
+      g_canLoad ? kLoadGame : kNone);
   if (uint8_t* page = g_popupBack ? nullptr : Page(kPopupClass)) {
     void** slot = *(void***)page + 0x44 / 4;
     void* hook = (void*)&PopupBackHook;
@@ -413,7 +446,10 @@ bool PatchPage() {
   if (!page) return false;
   done = true;
   auto* make = (uint8_t*)(*(void***)page)[0x34 / 4];
-  if (make[0x1d] != 0xC7 || make[0x1e] != 0x06) { Log("bonus: page model NOT found"); return false; }
+  if (make[0x1d] != 0xC7 || make[0x1e] != 0x06) {
+    Log("bonus: page model NOT found");
+    return false;
+  }
   auto vt = *(uintptr_t*)(make + 0x1f);
   void* bind = (void*)&PageBind;
   void* press = (void*)&PagePress;
@@ -470,7 +506,8 @@ BOOL WINAPI FindNextHook(HANDLE h, LPWIN32_FIND_DATAW d) {
   while (r && !WantSave(*d)) r = g_findNext(h, d);
   if (!r) {
     DWORD e = GetLastError();
-    Log("bonus: save list for the %s: %d saves, %d of the other game left out", EpilogueActive() ? "Epilogue" : "base game", g_shown, g_hidden);
+    Log("bonus: save list for the %s: %d saves, %d of the other game left out", EpilogueActive() ? "Epilogue" : "base game", g_shown,
+        g_hidden);
     g_find = INVALID_HANDLE_VALUE;
     SetLastError(e);
   }
@@ -558,9 +595,11 @@ bool MayDelete(uint8_t* device, int index) {
   return ok;
 }
 
-typedef uint32_t(__thiscall* WriteFn)(uint8_t* device, int index, const wchar_t* title, void*, void*, const char* info, void*, void*, void*);
+typedef uint32_t(__thiscall* WriteFn)(uint8_t* device, int index, const wchar_t* title, void*, void*, const char* info, void*, void*,
+                                      void*);
 WriteFn g_writeSave;
-uint32_t __fastcall WriteSaveHook(uint8_t* device, void*, int index, const wchar_t* title, void* c, void* d, const char* info, void* f, void* g, void* h) {
+uint32_t __fastcall WriteSaveHook(uint8_t* device, void*, int index, const wchar_t* title, void* c, void* d, const char* info, void* f,
+                                  void* g, void* h) {
   Log("save: writing %.32s", info ? info + 4 : "");
   if (!MayDelete(device, index)) index = -2;
   return g_writeSave(device, index, title, c, d, info, f, g, h);
@@ -691,11 +730,17 @@ void __fastcall ExtrasUpdateHook(uint8_t* state, void*) {
     // Switch to the Epilogue (some 20 ms and a few frames) while the pop-up closes, then close the page. The next page must not queue its film before
     // this one has ended.
     if (!g_wait) Select(true);
-    if (!SwitchDone(pregame) || !ListReady()) { g_wait = 1; return; }
+    if (!SwitchDone(pregame) || !ListReady()) {
+      g_wait = 1;
+      return;
+    }
     if (++g_wait == 30 && menu) LeavePage(page, menu);
     if (g_wait <= 30) return;
     static int ended;
-    if (FilmPlaying(pregame)) { ended = 0; return; }
+    if (FilmPlaying(pregame)) {
+      ended = 0;
+      return;
+    }
     if (g_choice == kLoadGame && ++ended < 30) return;  // the next page plays the same film: let the player close it
     g_pending = (Choice)g_choice;
     g_choice = -1;
@@ -718,7 +763,10 @@ void InstallOutfits() {
   if (!ConfigOn("Extras", "UnlockOutfits") || !EpilogueInstalled()) return;
   static const uint8_t kYes[] = {0xB0, 0x01, 0xC3};  // mov al, 1; ret
   auto* f = (const uint8_t*)Sym("Outfits_Unlocked");
-  if (f[0] != 0xE8) { Log("bonus: outfits: unexpected code"); return; }
+  if (f[0] != 0xE8) {
+    Log("bonus: outfits: unexpected code");
+    return;
+  }
   WriteMem((uintptr_t)f, kYes, sizeof kYes);
   Log("bonus: the two outfits are unlocked (unsealed.ini)");
 }
@@ -734,7 +782,10 @@ void MenuShortcutTick() {
 }
 
 void InstallBonusMenu() {
-  if (!EpilogueInstalled()) { Log("bonus: the Epilogue's files are missing, no menu entry"); return; }
+  if (!EpilogueInstalled()) {
+    Log("bonus: the Epilogue's files are missing, no menu entry");
+    return;
+  }
   uintptr_t enter = Sym("ExtrasState_Enter"), exit = Sym("ExtrasState_Exit");
   g_enterId = enter + 0x37, g_exitId = exit + 0xe;
   if (!enter || !exit || *(uint32_t*)g_enterId != kExtrasClass || *(uint32_t*)g_exitId != kExtrasClass) {
@@ -743,17 +794,24 @@ void InstallBonusMenu() {
   }
   static const uint8_t kUpdate[] = {0x53, 0x56, 0x57, 0x8B, 0xF9};  // push ebx; push esi; push edi; mov edi, ecx
   static const uint8_t kExit[] = {0x56, 0x57, 0x8B, 0xF1, 0x8B, 0x0D};
-  if (memcmp((void*)Sym("MainState_Exit"), kExit, sizeof kExit)) { Log("bonus: main menu state NOT recognised, no menu entry"); return; }
+  if (memcmp((void*)Sym("MainState_Exit"), kExit, sizeof kExit)) {
+    Log("bonus: main menu state NOT recognised, no menu entry");
+    return;
+  }
   g_mainEnter = (StateFn)Detour(Sym("MainState_Enter"), (void*)&MainEnterHook, 5, nullptr);
   g_mainUpdate = (StateFn)Detour(Sym("MainState_Update"), (void*)&MainUpdateHook, sizeof kUpdate, kUpdate);
   g_mainExit = (StateFn)Detour(Sym("MainState_Exit"), (void*)&MainExitHook, 10, nullptr);
   g_extrasUpdate = (StateFn)Detour(Sym("ExtrasState_Update"), (void*)&ExtrasUpdateHook, sizeof kUpdate, kUpdate);
   static const uint8_t kEnter[] = {0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x0C};
   g_extrasEnter = (StateFn)Detour(enter, (void*)&ExtrasEnterHook, sizeof kEnter, kEnter);
-  if (!g_mainEnter || !g_mainUpdate || !g_mainExit || !g_extrasEnter || !g_extrasUpdate) { Log("bonus: state hooks FAILED, no menu entry"); return; }
+  if (!g_mainEnter || !g_mainUpdate || !g_mainExit || !g_extrasEnter || !g_extrasUpdate) {
+    Log("bonus: state hooks FAILED, no menu entry");
+    return;
+  }
   HookMenuInput();
   static const uint8_t kPicture[] = {0x83, 0xEC, 0x3C, 0x83, 0x79, 0x74, 0x00};  // sub esp, 3Ch; cmp dword ptr [ecx+74h], 0
-  static const uint8_t kLoading[] = {0x83, 0xEC, 0x08, 0x53, 0x56, 0x57, 0x8B, 0xF1};  // sub esp, 8; push ebx; push esi; push edi; mov esi, ecx
+  static const uint8_t kLoading[] = {0x83, 0xEC, 0x08, 0x53,
+                                     0x56, 0x57, 0x8B, 0xF1};  // sub esp, 8; push ebx; push esi; push edi; mov esi, ecx
   g_loadingSetup = (LoadingFn)Detour(Sym("LoadingScreen_Setup"), (void*)&LoadingSetupHook, sizeof kLoading, kLoading);
   if (!g_loadingSetup) Log("loading screen: hook FAILED");
   g_picture = (PictureFn)Detour(Sym("LoadPage_Picture"), (void*)&PictureHook, sizeof kPicture, kPicture);
@@ -766,6 +824,7 @@ void InstallBonusMenu() {
   g_listSaves = (ListFn)Detour(Sym("SaveDevice_List"), (void*)&ListSavesHook, sizeof kList, kList);
   g_findNext = (FindNextFn)HookIat("KERNEL32.dll", "FindNextFileW", (void*)&FindNextHook, nullptr);
   g_findFirst = (FindFirstFn)HookIat("KERNEL32.dll", "FindFirstFileW", (void*)&FindFirstHook, nullptr);
-  Log("bonus: menu entry %s, save list filter %s", PatchMainMenu() ? "ok" : "FAILED", g_listSaves && g_findFirst && g_findNext ? "ok" : "FAILED");
+  Log("bonus: menu entry %s, save list filter %s", PatchMainMenu() ? "ok" : "FAILED",
+      g_listSaves && g_findFirst && g_findNext ? "ok" : "FAILED");
   MenuShortcutArm(true);
 }

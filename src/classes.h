@@ -23,10 +23,9 @@ extern const struct NewClassDef {
   const char* parent;
   uint32_t extSize;
   ExtSerializeFn ser;
-  bool opaque;  // ser reads the whole wrapped body; the parent Serialize is not called
+  bool opaque;        // ser reads the whole wrapped body; the parent Serialize is not called
   bool nativePrefix;  // the wrapped body starts with the native parent's body (SerializeNativePrefix); blob = the rest
 } kNewClasses[];
 extern const int kNewClassCount;
-void SerializeNativePrefix(void* obj, uint8_t* ext, Serializer* s, void(__thiscall* native)(void*, Serializer*),
-                           const char* name);
+void SerializeNativePrefix(void* obj, uint8_t* ext, Serializer* s, void(__thiscall* native)(void*, Serializer*), const char* name);
 bool IsDlcClass(uint32_t id);  // one of the classes registered by RegisterDlcClasses

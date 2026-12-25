@@ -37,7 +37,8 @@ void Place(HWND wnd, int& x, int& y, int& w, int& h) {
   y = r.top + (h < sh ? (sh - h) / 2 : 0);
 }
 
-HWND WINAPI CreateHook(DWORD ex, LPCSTR cls, LPCSTR title, DWORD style, int x, int y, int w, int h, HWND parent, HMENU menu, HINSTANCE inst, LPVOID p) {
+HWND WINAPI CreateHook(DWORD ex, LPCSTR cls, LPCSTR title, DWORD style, int x, int y, int w, int h, HWND parent, HMENU menu, HINSTANCE inst,
+                       LPVOID p) {
   bool game = !IS_INTRESOURCE(cls) && !strcmp(cls, "PrinceOfPersia");
   if (game) {
     Log("display: engine's window %d x %d", w, h);
@@ -78,13 +79,22 @@ void InstallDisplayHooks() {
   Section rd = ExeSection(".rdata");
   uintptr_t at = 0;
   for (uintptr_t p = rd.start; p + sizeof kOff <= rd.end; p++)
-    if (!memcmp((void*)p, kOn, sizeof kOn)) { at = p; break; }
-  if (!at || *(char*)(at + sizeof kOn)) { Log("display: full screen switch NOT found, full screen"); return; }
+    if (!memcmp((void*)p, kOn, sizeof kOn)) {
+      at = p;
+      break;
+    }
+  if (!at || *(char*)(at + sizeof kOn)) {
+    Log("display: full screen switch NOT found, full screen");
+    return;
+  }
   g_create = (CreateFn)HookIat("USER32.dll", "CreateWindowExA", (void*)&CreateHook, nullptr);
   g_setLong = (SetLongFn)HookIat("USER32.dll", "SetWindowLongA", (void*)&SetLongHook, nullptr);
   g_setPos = (SetPosFn)HookIat("USER32.dll", "SetWindowPos", (void*)&SetPosHook, nullptr);
   g_adjust = (AdjustFn)HookIat("USER32.dll", "AdjustWindowRect", (void*)&AdjustHook, nullptr);
-  if (!g_create || !g_setLong || !g_setPos || !g_adjust) { Log("display: window functions NOT hooked, full screen"); return; }
+  if (!g_create || !g_setLong || !g_setPos || !g_adjust) {
+    Log("display: window functions NOT hooked, full screen");
+    return;
+  }
   SetProcessDPIAware();  // else Windows scales the window when the desktop does not run at 100 %
   WriteMem(at, kOff, sizeof kOff);
   Log("display: %s", mode);

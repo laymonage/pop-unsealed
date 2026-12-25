@@ -53,7 +53,10 @@ Glyph SingleQuote(const Glyph& dbl, uint16_t code, int first) {
 
 FontPatch AddSingleQuotes(uint8_t* blob, uint32_t size) {
   if (!Find(blob, size < 0x100 ? size : 0x100, kFontName, sizeof kFontName - 1)) return FontPatch::OtherFont;
-  const uint8_t* tag = Find(blob, size, "\x0A" "PixmapFont", 11);
+  const uint8_t* tag = Find(blob, size,
+                            "\x0A"
+                            "PixmapFont",
+                            11);
   if (!tag) return FontPatch::BadLayout;
   uint32_t cnt = (uint32_t)(tag - blob) + 11;
   if (cnt + 2 > size) return FontPatch::BadLayout;
@@ -68,7 +71,11 @@ FontPatch AddSingleQuotes(uint8_t* blob, uint32_t size) {
   Glyph add[2];
   const uint8_t* tex = Find(blob + end, size - end < 64 ? size - end : 64, "TGA32", 5);
   if (!page20 || !tex || (uint32_t)(tex - blob) + 5 + 16 + sizeof add > size) return FontPatch::BadLayout;
-  auto index = [&](uint16_t code) { uint16_t v; memcpy(&v, blob + page20 + 2 * (code & 0xFF), 2); return v; };
+  auto index = [&](uint16_t code) {
+    uint16_t v;
+    memcpy(&v, blob + page20 + 2 * (code & 0xFF), 2);
+    return v;
+  };
   if (index(0x2018) || index(0x2019)) return FontPatch::AlreadyThere;
   Glyph left, right;
   if (!index(0x201C) || !index(0x201D) || index(0x201C) >= n || index(0x201D) >= n) return FontPatch::BadLayout;
@@ -94,7 +101,12 @@ FontPatch AddSingleQuotes(uint8_t* blob, uint32_t size) {
 #ifndef FONT_TEST
 namespace {
 
-struct FontEntry { uint32_t a, b; uint8_t* blob; uint32_t size; uint8_t rest[0x1C]; };
+struct FontEntry {
+  uint32_t a, b;
+  uint8_t* blob;
+  uint32_t size;
+  uint8_t rest[0x1C];
+};
 static_assert(sizeof(FontEntry) == 0x2C);
 
 typedef void(__thiscall* SerializeFn)(uint8_t* self, Serializer* s);
@@ -111,7 +123,9 @@ void __fastcall SerializeHook(uint8_t* self, void*, Serializer* s) {
     done += r == FontPatch::Done;
     bad += r == FontPatch::BadLayout;
   }
-  if (done || bad) Log("font: curly single quotes added to %u of %u language tables of \"%s\"%s", done, n, kFontName, bad ? " (others: UNEXPECTED LAYOUT)" : "");
+  if (done || bad)
+    Log("font: curly single quotes added to %u of %u language tables of \"%s\"%s", done, n, kFontName,
+        bad ? " (others: UNEXPECTED LAYOUT)" : "");
 }
 
 }  // namespace

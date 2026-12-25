@@ -29,7 +29,8 @@ uint8_t __fastcall WantsTarget(void* op, void*) {
   static bool lost;  // only for the log
   if (lost != !target) {
     lost = !target;
-    Log("effects: operator %p %s", op, lost ? (g_testOff ? "has no target, its effect ends (test)" : "has no target, its effect goes on") : "has a target");
+    Log("effects: operator %p %s", op,
+        lost ? (g_testOff ? "has no target, its effect ends (test)" : "has no target, its effect goes on") : "has a target");
   }
   return g_testOff ? r : 0;
 }

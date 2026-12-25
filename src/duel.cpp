@@ -81,12 +81,15 @@ void LogSpawner(const char* tag, uint8_t* sp);
 
 void LogMgr(const char* tag) {
   uint8_t* m = DuelMgr();
-  if (!m) { Log("duel %s: no manager", tag); return; }
+  if (!m) {
+    Log("duel %s: no manager", tag);
+    return;
+  }
   void* arena = SlotObj(m + 0x764);
   void* ent = SlotObj(m + 0x760);
   void* enemy = SlotObj(m + 0x2a0);
-  Log("duel %s: state=%d arenaEnt=%08x arena=%p enemy=%p(%s %08x)", tag, *(int*)(m + 0x34), ObjId(ent), arena, enemy,
-      ClassOf(enemy), ObjId(enemy));
+  Log("duel %s: state=%d arenaEnt=%08x arena=%p enemy=%p(%s %08x)", tag, *(int*)(m + 0x34), ObjId(ent), arena, enemy, ClassOf(enemy),
+      ObjId(enemy));
 }
 
 // ---- diagnostics hooks ----
@@ -124,8 +127,8 @@ uint8_t __fastcall GetEnemyHook(uint8_t* mgr, void*, uint8_t* arena, void* out) 
   // +0x3c is the spawner's Entity, not its NPCSpawner component (reading +0x5c of the Entity crashed).
   void* spEntity = arena ? SlotObj(arena + 0x3c) : nullptr;
   auto* sp = (uint8_t*)NPCSpawnerOf(spEntity);
-  Log("duel: GetArenaEnemy arena %p -> %d (spawner entity %08x, NPCSpawner %p, npc %p) ret=%08x", arena, r,
-      ObjId(spEntity), sp, sp ? SlotObj(sp + 0x5c) : nullptr, (unsigned)ret);
+  Log("duel: GetArenaEnemy arena %p -> %d (spawner entity %08x, NPCSpawner %p, npc %p) ret=%08x", arena, r, ObjId(spEntity), sp,
+      sp ? SlotObj(sp + 0x5c) : nullptr, (unsigned)ret);
   return r;
 }
 
@@ -141,7 +144,12 @@ void __fastcall StopHook(void* mgr, void*) {
 constexpr int kMaxSpawners = 64;
 // Diagnostics: spawners that were asked for an NPC. Their level section can unload at any time, so a spawner is looked up
 // again through its entity's id before each read (reading a freed one crashed after the Water Tank fights).
-struct Tracked { uint32_t entity; uint8_t* sp; uint32_t count; void* npc; };
+struct Tracked {
+  uint32_t entity;
+  uint8_t* sp;
+  uint32_t count;
+  void* npc;
+};
 Tracked g_spawners[kMaxSpawners];
 int g_spawnerCount;
 bool g_trackAll;  // UNSEALED_TEST_TRACKALL: track every spawner, to test unloading without a fight
@@ -155,8 +163,8 @@ void Track(uint8_t* sp) {
 }
 
 void __fastcall RequestSpawnHook(uint8_t* sp, void*) {
-  Log("duel: NPCSpawner %08x RequestSpawn (count %u, npc %p) ret=%08x", ObjId(sp), *(uint32_t*)(sp + 0x58),
-      SlotObj(sp + 0x5c), (unsigned)(uintptr_t)_ReturnAddress());
+  Log("duel: NPCSpawner %08x RequestSpawn (count %u, npc %p) ret=%08x", ObjId(sp), *(uint32_t*)(sp + 0x58), SlotObj(sp + 0x5c),
+      (unsigned)(uintptr_t)_ReturnAddress());
   Track(sp);
   g_requestSpawn(sp);
 }
@@ -168,7 +176,10 @@ void __fastcall ResetHook(uint8_t* sp, void*) {
 // ---- TU EnemySpawnEventSeed / EnemySpawnEvent ----
 // Wrapped body of the seed (EventSeed::Serialize: link tag + inline event): u8 tag, then the event as
 // objId, classId, u32 len, blob = EntityEvent fields (12 bytes), u32 arena entity id, u8 flags[6].
-struct SpawnEvent { uint32_t entity; uint8_t f[6]; };
+struct SpawnEvent {
+  uint32_t entity;
+  uint8_t f[6];
+};
 bool ParseSpawnSeed(void* seed, SpawnEvent* out) {
   uint32_t len;
   const uint8_t* b = DlcOpaqueBlob(seed, &len);
@@ -231,7 +242,10 @@ void EnemySpawn(const SpawnEvent& ev) {
   if (!ev.f[0]) return;
   void* spEntity = SlotObj((uint8_t*)((SlotFn)Sym("DuelArena_CurrentSpawner"))(arena));
   auto* sp = (uint8_t*)NPCSpawnerOf(spEntity);
-  if (!sp) { Log("duel: EnemySpawnEvent: arena has no spawner"); return; }
+  if (!sp) {
+    Log("duel: EnemySpawnEvent: arena has no spawner");
+    return;
+  }
   if (!SlotObj(sp + 0x5c)) {
     ((VoidFn)Sym("NPCSpawner_RequestSpawn"))(sp);
     return;
@@ -246,9 +260,12 @@ void EnemySpawn(const SpawnEvent& ev) {
 
 void __fastcall SpawnSeedFire(void* seed, void*, uint32_t, uint32_t, uint32_t) {
   SpawnEvent ev;
-  if (!ParseSpawnSeed(seed, &ev)) { Log("duel: EnemySpawnEventSeed %08x: bad blob", ObjId(seed)); return; }
-  Log("duel: EnemySpawnEvent seed %08x arena entity %08x flags %u %u %u %u %u %u", ObjId(seed), ev.entity, ev.f[0],
-      ev.f[1], ev.f[2], ev.f[3], ev.f[4], ev.f[5]);
+  if (!ParseSpawnSeed(seed, &ev)) {
+    Log("duel: EnemySpawnEventSeed %08x: bad blob", ObjId(seed));
+    return;
+  }
+  Log("duel: EnemySpawnEvent seed %08x arena entity %08x flags %u %u %u %u %u %u", ObjId(seed), ev.entity, ev.f[0], ev.f[1], ev.f[2],
+      ev.f[3], ev.f[4], ev.f[5]);
   LogMgr("before");
   EnemySpawn(ev);
   LogMgr("after");
@@ -267,7 +284,8 @@ void __fastcall NpcSpawnedHook(uint8_t* mgr, void*, void* ev) {
   g_npcSpawned(mgr, ev);
   if (shift && (*(int*)(mgr + 0x34) == 1 || *(int*)(mgr + 0x34) == 3)) {
     *(int*)(mgr + 0x34) = 0;
-    if (void* npc = SlotObj(mgr + 0x2a0)) ((void(__thiscall*)(void*, void*, int))Sym("DuelMgr_SetSidekickOut"))(mgr, npc, 1);  // waits for the end of the shape-shift
+    if (void* npc = SlotObj(mgr + 0x2a0))
+      ((void(__thiscall*)(void*, void*, int))Sym("DuelMgr_SetSidekickOut"))(mgr, npc, 1);  // waits for the end of the shape-shift
   }
   if (tu && *(int*)(mgr + 0x34) == 3) *(int*)(mgr + 0x34) = 4;
   LogMgr("after");
@@ -295,30 +313,42 @@ BOOL WINAPI QpcHook(LARGE_INTEGER* out) {
 void SpeedInit() {
   char v[16];
   uint32_t n = GetEnvironmentVariableA("UNSEALED_TEST_SPEED", v, sizeof v);
-  if (!n || n >= sizeof v || (g_speedMax = atoi(v)) < 2) { g_speedMax = 0; return; }
+  if (!n || n >= sizeof v || (g_speedMax = atoi(v)) < 2) {
+    g_speedMax = 0;
+    return;
+  }
   if (GetEnvironmentVariableA("UNSEALED_TEST_SPEEDSECS", v, sizeof v)) g_speedSecs = atoi(v);
   InitializeCriticalSection(&g_qpcLock);
   g_qpc = QueryPerformanceCounter;
-  Log("test: UNSEALED_TEST_SPEED=%d %s", g_speedMax, HookIat("KERNEL32.dll", "QueryPerformanceCounter", (void*)&QpcHook, nullptr) ? "ok" : "FAILED");
+  Log("test: UNSEALED_TEST_SPEED=%d %s", g_speedMax,
+      HookIat("KERNEL32.dll", "QueryPerformanceCounter", (void*)&QpcHook, nullptr) ? "ok" : "FAILED");
 }
 
 // ---- Test only: UNSEALED_TEST_TELEPORT="seconds:x,y,z[;seconds:x,y,z..]" moves the Prince there that long after he first exists ----
 // A stop written "seconds:@ENTITYID" goes to that entity's position (lifted 1 m), looked up when the stop is due.
-struct { int n, next; float t[8], pos[8][3]; uint32_t ent[8]; ULONGLONG t0; } g_tele;
+struct {
+  int n, next;
+  float t[8], pos[8][3];
+  uint32_t ent[8];
+  ULONGLONG t0;
+} g_tele;
 void TeleportInit() {
   char v[256];
   uint32_t n = GetEnvironmentVariableA("UNSEALED_TEST_TELEPORT", v, sizeof v);
   if (!n || n >= sizeof v) return;
   for (const char* p = v; p && g_tele.n < 8; p = strchr(p, ';') ? strchr(p, ';') + 1 : nullptr) {
     float* q = g_tele.pos[g_tele.n];
-    if (sscanf(p, "%f:@%x", &g_tele.t[g_tele.n], &g_tele.ent[g_tele.n]) == 2) { g_tele.n++; continue; }
+    if (sscanf(p, "%f:@%x", &g_tele.t[g_tele.n], &g_tele.ent[g_tele.n]) == 2) {
+      g_tele.n++;
+      continue;
+    }
     if (sscanf(p, "%f:%f,%f,%f", &g_tele.t[g_tele.n], &q[0], &q[1], &q[2]) != 4) break;
     g_tele.n++;
   }
   Log("test: UNSEALED_TEST_TELEPORT=%s (%d stops)", v, g_tele.n);
 }
 void* MoveEntity(void* e, const float* p) {
-  typedef void(__thiscall* SetPosFn)(void*, const float*);
+  typedef void(__thiscall * SetPosFn)(void*, const float*);
   void* phys = ((SlotFn)Sym("Entity_GetPhysComp"))(e);  // same two calls as SetPosClip (0x7C4370), mode 2
   if (phys) ((SetPosFn)Sym("PhysComp_SetPosition"))(phys, p);
   ((SetPosFn)Sym("Entity_SetPosition"))(e, p);
@@ -346,8 +376,14 @@ void TeleportTick() {
   float* q = g_tele.pos[g_tele.next];
   if (uint32_t id = g_tele.ent[g_tele.next]) {
     auto* e = (uint8_t*)ObjById(id);
-    if (!e) { Log("test: teleport target %08x not loaded", id); g_tele.next++; return; }
-    q[0] = *(float*)(e + 0x40); q[1] = *(float*)(e + 0x44); q[2] = *(float*)(e + 0x48) + 1;
+    if (!e) {
+      Log("test: teleport target %08x not loaded", id);
+      g_tele.next++;
+      return;
+    }
+    q[0] = *(float*)(e + 0x40);
+    q[1] = *(float*)(e + 0x44);
+    q[2] = *(float*)(e + 0x48) + 1;
   }
   g_tele.next++;
   alignas(16) float p[4] = {q[0], q[1], q[2], 1.0f};
@@ -357,11 +393,22 @@ void TeleportTick() {
 
 // Spawner tick list (world +0x74 -> +8): a spawner spawns from its tick (0x944840) while enabled (+0xc == 0xff) and
 // pending (+0x55 & 2), automatically when +0x54 & 1, else on request (+0x58).
-struct SpawnerState { uint8_t* sp; uint8_t en, d, f54, f55; uint32_t req; void* npc; };
+struct SpawnerState {
+  uint8_t* sp;
+  uint8_t en, d, f54, f55;
+  uint32_t req;
+  void* npc;
+};
 SpawnerState g_spState[64];
 int g_spStates, g_spLogged;
 void LogSpawner(const char* tag, uint8_t* sp) {
-  SpawnerState n = {sp, sp[0xc], sp[0xd], (uint8_t)(sp[0x54] & 1), (uint8_t)(sp[0x55] & 2), *(uint32_t*)(sp + 0x58), SlotObj(sp + 0x5c)};  // other bits are junk
+  SpawnerState n = {sp,
+                    sp[0xc],
+                    sp[0xd],
+                    (uint8_t)(sp[0x54] & 1),
+                    (uint8_t)(sp[0x55] & 2),
+                    *(uint32_t*)(sp + 0x58),
+                    SlotObj(sp + 0x5c)};  // other bits are junk
   int i = 0;
   while (i < g_spStates && g_spState[i].sp != sp) i++;
   if (i == 64 || g_spLogged > 200) return;
@@ -370,8 +417,8 @@ void LogSpawner(const char* tag, uint8_t* sp) {
   g_spState[i] = n;
   if (same && tag[0] == 't') return;
   g_spLogged++;
-  Log("spawner %s: entity %08x (%p) enabled %02x d %02x auto %u pending %u req %u npc %p", tag, ObjId(*(void**)(sp + 8)), sp,
-      n.en, n.d, n.f54, n.f55 >> 1, n.req, n.npc);
+  Log("spawner %s: entity %08x (%p) enabled %02x d %02x auto %u pending %u req %u npc %p", tag, ObjId(*(void**)(sp + 8)), sp, n.en, n.d,
+      n.f54, n.f55 >> 1, n.req, n.npc);
 }
 VoidFn g_spTick;
 void __fastcall SpawnerTickHook(uint8_t* sp, void*) {
@@ -394,16 +441,20 @@ void* g_lastArena;
 // actor+0x254 = health interface (vtbl+0x14: u8 health, see EnemyLifeCondition 0x7EBA10).
 bool g_duelLog;
 bool g_testElikaUp;  // UNSEALED_TEST_ELIKAUP: Elika does not start the duel knocked down
-int g_testDamage;  // UNSEALED_TEST_DAMAGE=N: enemy damage times N
+int g_testDamage;    // UNSEALED_TEST_DAMAGE=N: enemy damage times N
 // The enemy's health interface: vtbl+8 = current, +0xc = set, +0x10 = max, +0x20 = subtract.
 typedef void(__thiscall* HpFn)(void* hp, int v);
 HpFn g_hpSet, g_hpSub;
 int HpGet(void* hp, int slot) { return ((int(__thiscall*)(void*))(*(void***)hp)[slot])(hp); }
 void HpLog(const char* what, void* hp, int v, uint32_t* sp) {
-  char buf[200] = ""; int n = 0, k = 0;
+  char buf[200] = "";
+  int n = 0, k = 0;
   Section text = ExeSection(".text");
   for (int i = 0; i < 300 && k < 9 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
-    if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+    if (sp[i] >= text.start && sp[i] < text.end) {
+      n += sprintf(buf + n, " %x", sp[i]);
+      k++;
+    }
   Log("test: hp %d %s %d stack:%s", HpGet(hp, 2), what, v, buf);
 }
 void __fastcall HpSetHook(void* hp, void*, int v) {
@@ -423,11 +474,15 @@ LONG CALLBACK HpWatchVeh(EXCEPTION_POINTERS* x) {
   x->ContextRecord->Dr6 = 0;
   static uint32_t last;
   if (*g_hpWatch == last) return EXCEPTION_CONTINUE_EXECUTION;
-  char buf[200] = ""; int n = 0, k = 0;
+  char buf[200] = "";
+  int n = 0, k = 0;
   Section text = ExeSection(".text");
   auto* sp = (uint32_t*)x->ContextRecord->Esp;
   for (int i = 0; i < 600 && k < 14 && !IsBadReadPtr(&sp[i], 4); i++)
-    if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+    if (sp[i] >= text.start && sp[i] < text.end) {
+      n += sprintf(buf + n, " %x", sp[i]);
+      k++;
+    }
   Log("test: hp now %u eip=%08x stack:%s", *g_hpWatch, x->ContextRecord->Eip, buf);
   last = *g_hpWatch;
   return EXCEPTION_CONTINUE_EXECUTION;
@@ -477,14 +532,20 @@ void __fastcall SendEventHook(uint8_t* ev, void*, void* target) {
     auto* atk = st ? ((uint8_t*(__thiscall*)(void*))(*(void***)st)[5])(st) : nullptr;
     if (st && !atk) atk = ((uint8_t*(__thiscall*)(void*))(*(void***)st)[6])(st);
     Log("test: duel event %d (%g, %d) -> %s, Prince attack %08x stance %d damage type %d", t, *(float*)(ev + 0x18), *(int*)(ev + 0x1c),
-        target == SlotObj(m + 0x2a0) ? "enemy" : target == SlotObj(m + 0x40) ? "Prince" : ClassOf(target),
+        target == SlotObj(m + 0x2a0)  ? "enemy"
+        : target == SlotObj(m + 0x40) ? "Prince"
+                                      : ClassOf(target),
         atk ? *(uint32_t*)(atk + 0x18) : 0, atk ? *(int*)(atk + 0x1c) : 0, atk ? *(int*)(atk + 0x34) : 0);
     if (t == 1 || t == 40 || t == 48 || t == 52) {
-      char buf[200] = ""; int n = 0, k = 0;
+      char buf[200] = "";
+      int n = 0, k = 0;
       Section text = ExeSection(".text");
       auto* sp = (uint32_t*)&target;
       for (int i = 0; i < 400 && k < 12 && (uintptr_t)&sp[i + 1] <= __readfsdword(4); i++)
-        if (sp[i] >= text.start && sp[i] < text.end) { n += sprintf(buf + n, " %x", sp[i]); k++; }
+        if (sp[i] >= text.start && sp[i] < text.end) {
+          n += sprintf(buf + n, " %x", sp[i]);
+          k++;
+        }
       Log("test:   sender stack%s", buf);
     }
   }
@@ -517,7 +578,8 @@ void DuelLogTick() {
   ULONGLONG t = GetTickCount64();
   if (h == last && t - lastT < 2000) return;
   float dx = *(float*)(e + 0x40) - *(float*)(p + 0x40), dy = *(float*)(e + 0x44) - *(float*)(p + 0x44);
-  Log("test: enemy health %d%% %d/%d (%p vt %p) pos %.1f %.1f dist2 %.1f", h, HpGet(hp, 2), HpGet(hp, 4), hp, *hp, *(float*)(e + 0x40), *(float*)(e + 0x44), dx * dx + dy * dy);
+  Log("test: enemy health %d%% %d/%d (%p vt %p) pos %.1f %.1f dist2 %.1f", h, HpGet(hp, 2), HpGet(hp, 4), hp, *hp, *(float*)(e + 0x40),
+      *(float*)(e + 0x44), dx * dx + dy * dy);
   last = h;
   lastT = t;
 }
@@ -542,7 +604,11 @@ void GotoElikaTick() {
 // Test only: UNSEALED_TEST_LEDGE="x0,y,step,seconds,x1[,dx[,dy]]": from 2 s after the duel starts, put the enemy at x0,y and the Prince at
 // x0+dx,y+dy (default -2, 0), then step further every `seconds` until x1 or until a struggle starts (to find and test the King's ledge).
 // More arenas: separate their settings with ';' (used in order, each from the start of that arena's fight).
-struct { float x, y, step, secs, x1, dx, dy; ULONGLONG next; bool on; } g_ledge;
+struct {
+  float x, y, step, secs, x1, dx, dy;
+  ULONGLONG next;
+  bool on;
+} g_ledge;
 char g_ledgeCfg[200];
 int g_ledgeArena;
 bool LedgeNext() {
@@ -551,7 +617,8 @@ bool LedgeNext() {
   g_ledgeArena++;
   g_ledge = {};
   g_ledge.dx = -2;
-  return p && sscanf(p, "%f,%f,%f,%f,%f,%f,%f", &g_ledge.x, &g_ledge.y, &g_ledge.step, &g_ledge.secs, &g_ledge.x1, &g_ledge.dx, &g_ledge.dy) >= 5;
+  return p && sscanf(p, "%f,%f,%f,%f,%f,%f,%f", &g_ledge.x, &g_ledge.y, &g_ledge.step, &g_ledge.secs, &g_ledge.x1, &g_ledge.dx,
+                     &g_ledge.dy) >= 5;
 }
 void LedgeTick() {
   static void* arena;
@@ -595,11 +662,15 @@ bool DuelDropEnemy() {
   uint8_t* m = DuelMgr();
   auto* arena = m && *(int*)(m + 0x34) == 0 ? (uint8_t*)SlotObj(m + 0x764) : nullptr;
   auto* sp = arena ? (uint8_t*)NPCSpawnerOf(SlotObj((uint8_t*)((SlotFn)Sym("DuelArena_CurrentSpawner"))(arena))) : nullptr;
-  if (!sp) { Log("duel: no spawner to take the enemy back"); return false; }
+  if (!sp) {
+    Log("duel: no spawner to take the enemy back");
+    return false;
+  }
   uint8_t* actor = m + 0x2a0;
   ((VoidFn)Sym("NPCSpawner_Reset"))(sp);
   fighters::SetState(actor, 0x98);
-  uint8_t arenaFlags[3];  // set by the arena for this slot (+0x25b = plays his entrance); the TU has a second clear function that keeps them
+  uint8_t
+      arenaFlags[3];  // set by the arena for this slot (+0x25b = plays his entrance); the TU has a second clear function that keeps them
   memcpy(arenaFlags, actor + 0x25b, 3);
   ((VoidFn)Sym("DuelActor_Clear"))(actor);
   memcpy(actor + 0x25b, arenaFlags, 3);
@@ -664,8 +735,7 @@ void DuelTick() {
     uint32_t c = *(uint32_t*)(t.sp + 0x58);
     void* npc = SlotObj(t.sp + 0x5c);
     if (c != t.count || npc != t.npc) {
-      Log("duel: NPCSpawner of %08x count %u -> %u, npc %p -> %p (%s %08x)", t.entity, t.count, c, t.npc, npc,
-          ClassOf(npc), ObjId(npc));
+      Log("duel: NPCSpawner of %08x count %u -> %u, npc %p -> %p (%s %08x)", t.entity, t.count, c, t.npc, npc, ClassOf(npc), ObjId(npc));
       t.count = c;
       t.npc = npc;
     }
@@ -700,9 +770,8 @@ void InstallDuelHooks() {
   InstallShapeShiftHooks();
   InstallWallHooks();
   OverrideDlcVirtual("EnemySpawnEventSeed", 9, (void*)&SpawnSeedFire, nullptr);
-  Log("duel hooks: %s %s %s %s %s %s %s", g_arenaEvent ? "ok" : "FAIL", g_genericSpawn ? "ok" : "FAIL",
-      g_getEnemy ? "ok" : "FAIL", g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL",
-      g_npcSpawned ? "ok" : "FAIL");
+  Log("duel hooks: %s %s %s %s %s %s %s", g_arenaEvent ? "ok" : "FAIL", g_genericSpawn ? "ok" : "FAIL", g_getEnemy ? "ok" : "FAIL",
+      g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL", g_npcSpawned ? "ok" : "FAIL");
 }
 
 void DuelForgetArena() {

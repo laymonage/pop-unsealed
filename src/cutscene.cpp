@@ -16,32 +16,39 @@
 
 namespace {
 
-constexpr uint32_t kPlayerActor = 0xfc17d602, kActingClip = 0xf4928ee7, kSoundPlayClip = 0xa22a1bcd, kCreditsClip = 0x1883c49f, kVideoClip = 0x3811e504;
-constexpr int kPlaying = 3;          // Scene +0x68
-constexpr int kRunning = 2;          // Clip +0x51 & 7; from 3 on it has ended
-constexpr float kSpeed = 30;         // at most
-constexpr float kMaxStep = 0.5f;     // game seconds in one frame: 30 times at 60 fps, less at lower frame rates
+constexpr uint32_t kPlayerActor = 0xfc17d602, kActingClip = 0xf4928ee7, kSoundPlayClip = 0xa22a1bcd, kCreditsClip = 0x1883c49f,
+                   kVideoClip = 0x3811e504;
+constexpr int kPlaying = 3;       // Scene +0x68
+constexpr int kRunning = 2;       // Clip +0x51 & 7; from 3 on it has ended
+constexpr float kSpeed = 30;      // at most
+constexpr float kMaxStep = 0.5f;  // game seconds in one frame: 30 times at 60 fps, less at lower frame rates
 constexpr DWORD kHoldMs = 500, kGapMs = 300;
 
 int g_key = VK_SPACE;
-int g_testAfter = -1;                // UNSEALED_TEST_SKIP=ms: as if the key was held from that long after a cutscene's start
-uint32_t g_testScene; DWORD g_testSceneAt, g_firstUpdate;  // UNSEALED_TEST_SCENE=seconds:entity: start that entity's scene
+int g_testAfter = -1;  // UNSEALED_TEST_SKIP=ms: as if the key was held from that long after a cutscene's start
+uint32_t g_testScene;
+DWORD g_testSceneAt, g_firstUpdate;  // UNSEALED_TEST_SCENE=seconds:entity: start that entity's scene
 
-bool g_testClips;                    // UNSEALED_TEST_CLIPS=1: log the clips of the cutscenes as they start and end
+bool g_testClips;  // UNSEALED_TEST_CLIPS=1: log the clips of the cutscenes as they start and end
 
-bool g_acting;                       // set by the scenes' updates of this frame, taken by the clock's next update
-bool g_playing;                      // the same for a cutscene in state 3, moving the Prince or not
-bool g_carry;                        // the key is still held from the skip of an earlier part of the scene: go on without a new hold
+bool g_acting;   // set by the scenes' updates of this frame, taken by the clock's next update
+bool g_playing;  // the same for a cutscene in state 3, moving the Prince or not
+bool g_carry;    // the key is still held from the skip of an earlier part of the scene: go on without a new hold
 bool g_skipping;
 DWORD g_since, g_lastActing, g_heldSince;  // 0 = not
-bool g_released;                     // the key was up since the cutscene began: a jump into it does not count as holding
+bool g_released;                           // the key was up since the cutscene began: a jump into it does not count as holding
 
-struct Array { uint8_t** data; uint32_t packed; uint32_t size() const { return packed & 0x3fff; } };
+struct Array {
+  uint8_t** data;
+  uint32_t packed;
+  uint32_t size() const { return packed & 0x3fff; }
+};
 Array& At(uint8_t* o, int off) { return *(Array*)(o + off); }
 int State(const uint8_t* clip) { return clip[0x51] & 7; }
 bool IsA(void* o, uint32_t cls) {
-  auto* d = ((ClassDesc*(__thiscall*)(void*))(*(void***)o)[5])(o);
-  for (; d; d = d->parent) if (d->id == cls) return true;
+  auto* d = ((ClassDesc * (__thiscall*)(void*))(*(void***)o)[5])(o);
+  for (; d; d = d->parent)
+    if (d->id == cls) return true;
   return false;
 }
 
@@ -62,9 +69,13 @@ bool MovesPrince(uint8_t* scene) {
 }
 
 bool IsSpeech(uint32_t sound) {  // has a subtitle
-  static struct { uint32_t sound; bool speech; } seen[64];
+  static struct {
+    uint32_t sound;
+    bool speech;
+  } seen[64];
   static uint32_t n;
-  for (auto& s : seen) if (s.sound == sound) return s.speech;
+  for (auto& s : seen)
+    if (s.sound == sound) return s.speech;
   uint32_t str = ~0u, kind = 6;
   uint8_t flag = 0;
   auto* mgr = *(void**)Sym("g_OasisMgr");
@@ -104,7 +115,9 @@ void StopSounds() {
   auto* mgr = *(uint8_t**)Sym("g_SoundMgrPtr");
   if (!mgr) return;
   auto* lock = *(CRITICAL_SECTION**)mgr;
-  struct { uint32_t sound, emitter; } stop[32];
+  struct {
+    uint32_t sound, emitter;
+  } stop[32];
   int n = 0;
   EnterCriticalSection(lock);
   for (uint32_t i = 0; i < At(mgr, 0x28).size() && n < 32; i++) {
@@ -115,7 +128,8 @@ void StopSounds() {
     if (waited || IsSpeech(e[1])) stop[n++] = {e[1], e[3]};
   }
   LeaveCriticalSection(lock);
-  for (int i = 0; i < n; i++) ((void(__thiscall*)(void*, uint32_t, uint32_t, float))Sym("SoundMgr_Stop"))(mgr, stop[i].sound, stop[i].emitter, 0);
+  for (int i = 0; i < n; i++)
+    ((void(__thiscall*)(void*, uint32_t, uint32_t, float))Sym("SoundMgr_Stop"))(mgr, stop[i].sound, stop[i].emitter, 0);
   g_stopped += n;
   if (n) ClearSubtitles();
 }
@@ -148,7 +162,10 @@ bool Video(uint8_t* scene, bool stop) {
   return plays;
 }
 void LogClips(uint8_t* scene) {
-  static struct { uint8_t* clip; int state; } seen[1024];
+  static struct {
+    uint8_t* clip;
+    int state;
+  } seen[1024];
   static int n;
   for (uint32_t i = 0; i < At(scene, 0x1c).size(); i++) {
     uint8_t* actor = At(scene, 0x1c).data[i];
@@ -156,11 +173,14 @@ void LogClips(uint8_t* scene) {
       uint8_t* clip = At(actor, 0xc).data[k];
       int j = 0;
       while (j < n && seen[j].clip != clip) j++;
-      if (j == n) { if (n == 1024) return; seen[n++] = {clip, 0}; }
+      if (j == n) {
+        if (n == 1024) return;
+        seen[n++] = {clip, 0};
+      }
       if (seen[j].state == State(clip)) continue;
-      auto id = [](void* o) { return ((ClassDesc*(__thiscall*)(void*))(*(void***)o)[5])(o)->id; };
-      Log("clip %p class %08x actor %u (%08x): state %d -> %d, t %.2f / %.2f %.2f %.2f", clip, id(clip), i, id(actor), seen[j].state, State(clip),
-          *(float*)(clip + 0x4c), *(float*)(clip + 0x58), *(float*)(clip + 0x5c), *(float*)(clip + 0x60));
+      auto id = [](void* o) { return ((ClassDesc * (__thiscall*)(void*))(*(void***)o)[5])(o)->id; };
+      Log("clip %p class %08x actor %u (%08x): state %d -> %d, t %.2f / %.2f %.2f %.2f", clip, id(clip), i, id(actor), seen[j].state,
+          State(clip), *(float*)(clip + 0x4c), *(float*)(clip + 0x58), *(float*)(clip + 0x5c), *(float*)(clip + 0x60));
       seen[j].state = State(clip);
     }
   }
@@ -181,9 +201,13 @@ void __fastcall UpdateHook(uint8_t* scene, void*) {
   g_update(scene);
   if (!scene[0x7a]) return;
   int now = *(int*)(scene + 0x68);
-  if (now != before && (now >= kPlaying || before == kPlaying)) Log("cutscene %08x: state %d -> %d", DuelObjId(*(void**)(scene + 8)), before, now);
+  if (now != before && (now >= kPlaying || before == kPlaying))
+    Log("cutscene %08x: state %d -> %d", DuelObjId(*(void**)(scene + 8)), before, now);
   if (g_testClips) LogClips(scene);
-  if (now != kPlaying) { if (scene == g_stoppedIn) g_stoppedVideo = nullptr; return; }
+  if (now != kPlaying) {
+    if (scene == g_stoppedIn) g_stoppedVideo = nullptr;
+    return;
+  }
   g_playing = true;
   if (Video(scene, g_skipping) || MovesPrince(scene)) g_acting = true;
   if (g_skipping) NoteWaiting(scene);
@@ -233,14 +257,20 @@ void __fastcall ClockHook(uint8_t* time, void*) {
     g_skipping = false;
   }
   if (g_since && !g_skipping) {
-    if (!KeyHeld()) { g_released = true; g_heldSince = 0; }
-    else if (g_released || g_testAfter >= 0) {
+    if (!KeyHeld()) {
+      g_released = true;
+      g_heldSince = 0;
+    } else if (g_released || g_testAfter >= 0) {
       if (!g_heldSince) g_heldSince = now;
-      if (now - g_heldSince >= kHoldMs) { g_skipping = true; g_stopped = g_removed = 0; Log("cutscene: skipping after %.1f s", (now - g_since) / 1000.0); }
+      if (now - g_heldSince >= kHoldMs) {
+        g_skipping = true;
+        g_stopped = g_removed = 0;
+        Log("cutscene: skipping after %.1f s", (now - g_since) / 1000.0);
+      }
     }
   }
   static bool wasActing;
-  if (g_skipping && (acting || wasActing)) StopSounds();  // once more after the end; what the fight says then is not touched
+  if (g_skipping && (acting || wasActing)) StopSounds();     // once more after the end; what the fight says then is not touched
   if (g_skipping && wasActing && !acting) ClearSubtitles();  // also those whose sound had already ended
   wasActing = acting;
   g_waits = 0;
@@ -255,9 +285,13 @@ void __fastcall ClockHook(uint8_t* time, void*) {
 }
 
 int KeyCode(const char* name) {  // 0 = unknown
-  static const struct { const char* name; int vk; } kNames[] = {{"Space", VK_SPACE}, {"Enter", VK_RETURN}, {"Tab", VK_TAB}, {"Backspace", VK_BACK},
-    {"Shift", VK_SHIFT}, {"Ctrl", VK_CONTROL}, {"Delete", VK_DELETE}, {"End", VK_END}};
-  for (auto& k : kNames) if (!_stricmp(name, k.name)) return k.vk;
+  static const struct {
+    const char* name;
+    int vk;
+  } kNames[] = {{"Space", VK_SPACE}, {"Enter", VK_RETURN}, {"Tab", VK_TAB},       {"Backspace", VK_BACK},
+                {"Shift", VK_SHIFT}, {"Ctrl", VK_CONTROL}, {"Delete", VK_DELETE}, {"End", VK_END}};
+  for (auto& k : kNames)
+    if (!_stricmp(name, k.name)) return k.vk;
   if (name[0] && !name[1]) {
     int c = name[0] >= 'a' && name[0] <= 'z' ? name[0] - 32 : name[0];
     return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ? c : 0;
@@ -274,7 +308,10 @@ typedef char**(__thiscall* LogoNameFn)(void* host, char** out);
 LogoNameFn g_logoName;
 char** __fastcall LogoNameHook(void* host, void*, char** out) {
   char** r = g_logoName(host, out);
-  if (*r) { size_t n = strlen(*r); if (n) (*r)[n - 1] = '_'; }  // .bi_
+  if (*r) {
+    size_t n = strlen(*r);
+    if (n) (*r)[n - 1] = '_';
+  }  // .bi_
   Log("startup: Ubisoft logo skipped");
   return r;
 }
@@ -289,13 +326,20 @@ void InstallCutsceneSkip() {
   g_testClips = GetEnvironmentVariableA("UNSEALED_TEST_CLIPS", v, sizeof v) != 0;
   if (GetEnvironmentVariableA("UNSEALED_TEST_SCENE", v, sizeof v)) {
     char* colon = strchr(v, ':');
-    if (colon) { g_testSceneAt = (DWORD)(atof(v) * 1000); g_testScene = strtoul(colon + 1, nullptr, 16); }
+    if (colon) {
+      g_testSceneAt = (DWORD)(atof(v) * 1000);
+      g_testScene = strtoul(colon + 1, nullptr, 16);
+    }
   }
   bool on = ConfigOn("Cutscenes", "HoldToSkip");
   if (!on && g_testAfter < 0 && !g_testScene && !g_testClips) return;
   ConfigText("Cutscenes", "SkipKey", v, sizeof v);
-  if (v[0] && !(g_key = KeyCode(v))) { g_key = VK_SPACE; Log("cutscene: SkipKey=%s is not known, Space is used", v); }
-  static const uint8_t kUpdate[] = {0x56, 0x8B, 0xF1, 0xF7, 0x46, 0x14, 0xFF, 0x3F, 0x00, 0x00};  // push esi; mov esi, ecx; test [esi+0x14], 0x3fff
+  if (v[0] && !(g_key = KeyCode(v))) {
+    g_key = VK_SPACE;
+    Log("cutscene: SkipKey=%s is not known, Space is used", v);
+  }
+  static const uint8_t kUpdate[] = {0x56, 0x8B, 0xF1, 0xF7, 0x46,
+                                    0x14, 0xFF, 0x3F, 0x00, 0x00};  // push esi; mov esi, ecx; test [esi+0x14], 0x3fff
   g_update = (UpdateFn)Detour(Sym("Scene_Update"), (void*)&UpdateHook, sizeof kUpdate, kUpdate);
   if (g_update && (on || g_testAfter >= 0)) g_clock = (ClockFn)RedirectCall(Sym("TimeMgr_UpdateCall"), (void*)&ClockHook);
   Log("cutscene hooks: %s, key %02x", g_update && (g_clock || !on) ? "ok" : "FAIL", g_key);

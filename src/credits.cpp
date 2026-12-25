@@ -15,11 +15,18 @@ namespace {
 
 constexpr uint32_t kAddon = 0xe77f4b5e;
 constexpr uint32_t kMax = 8;
-struct PArray { void** data; uint32_t packed; };  // count | capacity << 14
+struct PArray {
+  void** data;
+  uint32_t packed;
+};  // count | capacity << 14
 uint8_t** g_manager;
 
 // The engine reads an entry as handle -> object.
-struct Handle { void* obj; uint32_t pad; uint32_t flags; };
+struct Handle {
+  void* obj;
+  uint32_t pad;
+  uint32_t flags;
+};
 Handle g_handles[kMax];
 void* g_list[kMax];
 
@@ -38,7 +45,12 @@ uint32_t EpilogueCredits(const uint8_t* page) {
     uint32_t id;
     memcpy(&id, b + 4 + 4 * i, 4);
     void* credit = DuelObjById(id);
-    if (!credit) { static bool logged; if (!logged) Log("credits: %08x is not loaded, the main game's list stays", id); logged = true; return 0; }
+    if (!credit) {
+      static bool logged;
+      if (!logged) Log("credits: %08x is not loaded, the main game's list stays", id);
+      logged = true;
+      return 0;
+    }
     g_handles[i] = {credit, 0, 0x10000001};
     g_list[i] = &g_handles[i];
   }
@@ -78,7 +90,10 @@ void InstallCreditsHook() {
   g_testMenu = GetEnvironmentVariableA("UNSEALED_TEST_CREDITS", nullptr, 0) != 0;
   static const uint8_t kExpect[] = {0x83, 0xEC, 0x20, 0x53, 0x8B, 0x5C, 0x24, 0x28};  // sub esp, 0x20; push ebx; mov ebx, [esp+0x28]
   auto* f = (uint8_t*)Sym("CreditsPage_Fill");
-  if (f[0x27] != 0x8B || f[0x28] != 0x2D) { Log("credits: unexpected code"); return; }  // mov ebp, [CreditManager]
+  if (f[0x27] != 0x8B || f[0x28] != 0x2D) {
+    Log("credits: unexpected code");
+    return;
+  }  // mov ebp, [CreditManager]
   g_manager = *(uint8_t***)(f + 0x29);
   g_fill = (FillFn)Detour((uintptr_t)f, (void*)&FillHook, sizeof kExpect, kExpect);
   static const uint8_t kNext[] = {0x56, 0x8B, 0xF1, 0x8B, 0x86, 0x98, 0x00, 0x00, 0x00};  // push esi; mov esi, ecx; mov eax, [esi+0x98]

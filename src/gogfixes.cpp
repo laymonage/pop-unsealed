@@ -19,11 +19,15 @@ void InstallGogFixes() {
   auto* stub = (uint8_t*)VirtualAlloc(nullptr, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
   if (!stub) return;
   auto rel = [](uint8_t* operand, uintptr_t target) { *(int32_t*)operand = (int32_t)(target - ((uintptr_t)operand + 4)); };
-  memcpy(stub, (void*)load, 5);                                   // mov eax, [camera]
-  stub[5] = 0x85; stub[6] = 0xC0;                                 // test eax, eax
-  stub[7] = 0x0F; stub[8] = 0x84; rel(stub + 9, noRotation);      // je <no rotation>
-  memcpy(stub + 13, (void*)(load + 5), 5);                        // push eax; lea ecx, [esp+74]
-  stub[18] = 0xE9; rel(stub + 19, back);                          // jmp back to the call
+  memcpy(stub, (void*)load, 5);  // mov eax, [camera]
+  stub[5] = 0x85;
+  stub[6] = 0xC0;  // test eax, eax
+  stub[7] = 0x0F;
+  stub[8] = 0x84;
+  rel(stub + 9, noRotation);                // je <no rotation>
+  memcpy(stub + 13, (void*)(load + 5), 5);  // push eax; lea ecx, [esp+74]
+  stub[18] = 0xE9;
+  rel(stub + 19, back);  // jmp back to the call
   FlushInstructionCache(GetCurrentProcess(), stub, 32);
   uint8_t jmp[10] = {0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90, 0x90};
   int32_t d = (int32_t)((uintptr_t)stub - (load + 5));

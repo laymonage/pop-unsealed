@@ -13,7 +13,12 @@
 
 namespace {
 
-struct Kept { const char* what; uint32_t id; bool block; void* handle; };
+struct Kept {
+  const char* what;
+  uint32_t id;
+  bool block;
+  void* handle;
+};
 Kept g_kept[] = {
     {"Human_Fight_Addon", 0xb6d04430, true},
     {"Hunter", 0xb6d04432, true},
@@ -41,12 +46,16 @@ void* __fastcall FindHook(void* kit, void*, uint32_t id) {
   for (const Kept& k : g_kept) {
     auto* b = k.block ? (const uint8_t*)Obj(k) : nullptr;
     if (!b) continue;
-    struct Entry { uint32_t id; void* action; };
+    struct Entry {
+      uint32_t id;
+      void* action;
+    };
     auto* e = *(const Entry* const*)(b + 0x18);
     uint32_t lo = 0, hi = *(const uint32_t*)(b + 0x1c) & 0x3fff;
     while (lo < hi) {
       uint32_t mid = (lo + hi) / 2;
-      if (e[mid].id < id) lo = mid + 1; else hi = mid;
+      if (e[mid].id < id) lo = mid + 1;
+      else hi = mid;
     }
     if (lo >= (*(const uint32_t*)(b + 0x1c) & 0x3fff) || e[lo].id != id) continue;
     static int n;
@@ -63,7 +72,10 @@ constexpr uint32_t kAnimSet = 0x3c3c22e3;
 constexpr uint32_t kPairs[][2] = {{0xe1144000, 0xe114400a}, {0x958ec000, 0x958ec005}, {0xe1144005, 0xe114400f},
                                   {0x8c294009, 0x8c29400e}, {0xe22e8005, 0xe22e800f}, {0xe22e800a, 0xe22e8014}};
 void* g_anims[sizeof kPairs / sizeof kPairs[0]];  // Elika's animations: only the pairs refer to them
-struct { uint8_t* set; uint32_t count, added; } g_pairs;
+struct {
+  uint8_t* set;
+  uint32_t count, added;
+} g_pairs;
 
 uint32_t PairCount(const uint8_t* set) { return *(const uint32_t*)(set + 0x10) & 0x3fff; }
 void ResizePairs(uint8_t* set, uint32_t n) { ((void(__thiscall*)(void*, uint32_t, int))Sym("AnimPairs_Resize"))(set + 0xc, n, 0); }
@@ -74,7 +86,10 @@ void AddAnimPairs() {
   uint32_t added = 0;
   for (auto& p : kPairs) {
     void *a = DuelObjById(p[0]), *b = DuelObjById(p[1]);
-    if (!a || !b) { Log("actions: animation pair %08x %08x: not loaded (%d %d)", p[0], p[1], a != nullptr, b != nullptr); continue; }
+    if (!a || !b) {
+      Log("actions: animation pair %08x %08x: not loaded (%d %d)", p[0], p[1], a != nullptr, b != nullptr);
+      continue;
+    }
     uint32_t** e = *(uint32_t***)(set + 0xc);
     bool there = false;
     for (uint32_t i = 0; i < n && !there; i++) there = e[2 * i] && (void*)e[2 * i][0] == a && e[2 * i + 1] && (void*)e[2 * i + 1][0] == b;

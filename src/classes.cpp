@@ -34,7 +34,12 @@ struct NewClass {
 NewClass g_cls[kMax];
 int g_count;
 
-struct VirtualOverride { const char* cls; int slot; void* fn; void** native; };
+struct VirtualOverride {
+  const char* cls;
+  int slot;
+  void* fn;
+  void** native;
+};
 VirtualOverride g_vover[16];
 int g_vcount;
 
@@ -52,29 +57,36 @@ void SerializeChain(NewClass& c, void* obj, Serializer* s) {
     c.def->ser(obj, (uint8_t*)obj + c.extOff, s);
     return;
   }
-  if (c.parentNew)
-    SerializeChain(*c.parentNew, obj, s);
-  else
-    ((SerializeFn)c.nativeSerialize)(obj, s);
+  if (c.parentNew) SerializeChain(*c.parentNew, obj, s);
+  else ((SerializeFn)c.nativeSerialize)(obj, s);
   if (c.def->ser) c.def->ser(obj, (uint8_t*)obj + c.extOff, s);
 }
 
-template <int I> void __fastcall SerializeThunk(void* obj, void*, Serializer* s) { SerializeChain(g_cls[I], obj, s); }
-template <int I> ClassDesc* __fastcall GetDescThunk(void*, void*) { return &g_cls[I].desc; }
-template <int I> uint32_t __fastcall GetIdThunk(void*, void*) { return g_cls[I].id; }
+template <int I>
+void __fastcall SerializeThunk(void* obj, void*, Serializer* s) {
+  SerializeChain(g_cls[I], obj, s);
+}
+template <int I>
+ClassDesc* __fastcall GetDescThunk(void*, void*) {
+  return &g_cls[I].desc;
+}
+template <int I>
+uint32_t __fastcall GetIdThunk(void*, void*) {
+  return g_cls[I].id;
+}
 
 // Same two steps as the engine's own create fns (e.g. 0x44AC30) when mem == NULL: raw alloc with
 // 0x522AC0(size, align, heap) then the memory tracker (vtbl+4, thiscall, 8 args, callee pops).
 typedef void*(__cdecl* RawAllocFn)(uint32_t size, uint32_t align, uint32_t heap);
-typedef void*(__thiscall* TrackFn)(void* t, uint32_t kind, uint32_t size, void* p, uint32_t, uint32_t, uint32_t,
-                                   uint32_t, uint32_t);
+typedef void*(__thiscall* TrackFn)(void* t, uint32_t kind, uint32_t size, void* p, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 void* AllocObject(uint32_t size, uint32_t align) {
   void* p = ((RawAllocFn)Sym("Alloc2"))(size, align, *(uint32_t*)Sym("g_ObjHeap"));
   void* t = **(void***)Sym("g_MemTracker");
   return ((TrackFn)(*(void***)t)[1])(t, 2, size, p, 0, 0, 0, 0, 0);
 }
 
-template <int I> void* __cdecl CreateThunk(uint32_t objId, void* mem) {
+template <int I>
+void* __cdecl CreateThunk(uint32_t objId, void* mem) {
   NewClass& c = g_cls[I];
   if (!mem) mem = AllocObject(c.size, c.desc.align);
   memset(mem, 0, c.size);
@@ -100,7 +112,8 @@ template <int I> void* __cdecl CreateThunk(uint32_t objId, void* mem) {
   return obj;
 }
 
-template <int... I> void* const* MakeCreates(std::integer_sequence<int, I...>) {
+template <int... I>
+void* const* MakeCreates(std::integer_sequence<int, I...>) {
   static void* const arr[] = {(void*)&CreateThunk<I>...};
   return arr;
 }
@@ -160,7 +173,10 @@ void RegisterDlcClasses(uintptr_t classMgr) {
     c.creator = c.native;
     if (!c.native->create) {
       // Abstract PC class (no create fn): borrow the smallest concrete child's constructor.
-      struct Entry { uint32_t id; ClassDesc* d; };
+      struct Entry {
+        uint32_t id;
+        ClassDesc* d;
+      };
       auto* data = *(Entry**)(classMgr + 8);
       uint32_t n = *(uint32_t*)(classMgr + 12) & 0x3fff;
       ClassDesc* best = nullptr;
@@ -191,14 +207,17 @@ void RegisterDlcClasses(uintptr_t classMgr) {
     d.align = c.native->align;
     ((RegisterFn)E.RegisterClassFn)(classMgr, &d);
     g_count++;
-    Log("registered %-26s id=%08x parent=%-22s native=%s size=%u ext@%u%s%s", c.def->name, c.id, c.def->parent,
-        c.native->name, c.size, c.extOff, c.creator != c.native ? " via " : "", c.creator != c.native ? c.creator->name : "");
+    Log("registered %-26s id=%08x parent=%-22s native=%s size=%u ext@%u%s%s", c.def->name, c.id, c.def->parent, c.native->name, c.size,
+        c.extOff, c.creator != c.native ? " via " : "", c.creator != c.native ? c.creator->name : "");
   }
 }
 
 void CheckDlcClasses() {
   // The map must be sorted by id after Validate, or the engine's binary search misses us.
-  struct Entry { uint32_t id; ClassDesc* d; };
+  struct Entry {
+    uint32_t id;
+    ClassDesc* d;
+  };
   auto* data = *(Entry**)(E.ClassMgr + 8);
   uint32_t n = *(uint32_t*)(E.ClassMgr + 12) & 0x3fff;
   bool sorted = true;

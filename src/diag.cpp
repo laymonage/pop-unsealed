@@ -13,7 +13,10 @@
 
 namespace {
 
-struct Rec { uint32_t classId, objId; void* obj; };
+struct Rec {
+  uint32_t classId, objId;
+  void* obj;
+};
 constexpr int kRing = 16;
 Rec g_ring[kRing];
 volatile LONG g_ringPos;
@@ -29,7 +32,8 @@ void* __fastcall CreateObjectHook(uintptr_t mgr, void*, uint32_t classId, uint32
   void* obj = g_createTramp(mgr, classId, objId);
   LONG i = InterlockedIncrement(&g_ringPos) % kRing;
   g_ring[i] = {classId, objId, obj};
-  if (obj && (classId == 0x6e3c9c6f || classId == 0x4cf9455e || classId == 0x4a70de43 || IsDlcClass(classId))) LocObjectCreated(classId, objId, obj);
+  if (obj && (classId == 0x6e3c9c6f || classId == 0x4cf9455e || classId == 0x4a70de43 || IsDlcClass(classId)))
+    LocObjectCreated(classId, objId, obj);
   if (!obj && !FindClass(classId)) {
     bool seen = false;
     for (int k = 0; k < g_unknownCount; k++) seen |= g_unknown[k] == classId;
@@ -54,7 +58,7 @@ const char* GuessClass(uint32_t v) {
     if (vt < 0xD00000 || vt > 0xEF0000) return nullptr;
     uint32_t fn = ((uint32_t*)vt)[5];
     if (fn < 0x401000 || fn > 0xD00000) return nullptr;
-    auto* d = ((ClassDesc * (__thiscall*)(uint32_t))fn)(v);
+    auto* d = ((ClassDesc * (__thiscall*)(uint32_t)) fn)(v);
     return d && d->name ? d->name : nullptr;
   } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
 }
@@ -70,15 +74,25 @@ void WriteCrashDump(EXCEPTION_POINTERS* ep) {
     HMODULE dbghelp = LoadLibraryA("dbghelp.dll");
     write = dbghelp ? (MiniDumpWriteDumpFn)GetProcAddress(dbghelp, "MiniDumpWriteDump") : nullptr;
   }
-  if (!write) { Log("  crash dump: dbghelp unavailable"); return; }
+  if (!write) {
+    Log("  crash dump: dbghelp unavailable");
+    return;
+  }
   SYSTEMTIME t;
   GetLocalTime(&t);
   char path[MAX_PATH];
-  sprintf(path, "%s\\crash_%04d%02d%02d_%02d%02d%02d_%ld.dmp", LogDir(), t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute,
-          t.wSecond, g_dumpCount);
+  sprintf(path, "%s\\crash_%04d%02d%02d_%02d%02d%02d_%ld.dmp", LogDir(), t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond,
+          g_dumpCount);
   HANDLE f = CreateFileA(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-  if (f == INVALID_HANDLE_VALUE) { Log("  crash dump: cannot create %s", path); return; }
-  struct { DWORD tid; EXCEPTION_POINTERS* ep; BOOL client; } info = {GetCurrentThreadId(), ep, FALSE};
+  if (f == INVALID_HANDLE_VALUE) {
+    Log("  crash dump: cannot create %s", path);
+    return;
+  }
+  struct {
+    DWORD tid;
+    EXCEPTION_POINTERS* ep;
+    BOOL client;
+  } info = {GetCurrentThreadId(), ep, FALSE};
   // MiniDumpWithDataSegs | WithIndirectlyReferencedMemory | WithUnloadedModules | WithThreadInfo | WithProcessThreadData
   const int type = 0x1 | 0x40 | 0x20 | 0x1000 | 0x100;
   BOOL ok = write(GetCurrentProcess(), GetCurrentProcessId(), f, type, &info, nullptr, nullptr);
@@ -88,36 +102,48 @@ void WriteCrashDump(EXCEPTION_POINTERS* ep) {
 
 LONG Report(EXCEPTION_POINTERS* ep) {
   auto* er = ep->ExceptionRecord;
-  if (er->ExceptionCode != EXCEPTION_ACCESS_VIOLATION && er->ExceptionCode != EXCEPTION_INT_DIVIDE_BY_ZERO && er->ExceptionCode != EXCEPTION_ILLEGAL_INSTRUCTION) return EXCEPTION_CONTINUE_SEARCH;
+  if (er->ExceptionCode != EXCEPTION_ACCESS_VIOLATION && er->ExceptionCode != EXCEPTION_INT_DIVIDE_BY_ZERO &&
+      er->ExceptionCode != EXCEPTION_ILLEGAL_INSTRUCTION)
+    return EXCEPTION_CONTINUE_SEARCH;
   if (InterlockedIncrement(&g_avCount) > 8) return EXCEPTION_CONTINUE_SEARCH;
   auto* c = ep->ContextRecord;
   Log("AV at %08x (%s %08x)  eax=%08x ebx=%08x ecx=%08x edx=%08x esi=%08x edi=%08x ebp=%08x esp=%08x",
-      (unsigned)(uintptr_t)er->ExceptionAddress, er->ExceptionInformation[0] ? "write" : "read",
-      (unsigned)er->ExceptionInformation[1], c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
+      (unsigned)(uintptr_t)er->ExceptionAddress, er->ExceptionInformation[0] ? "write" : "read", (unsigned)er->ExceptionInformation[1],
+      c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
   auto* sp = (uint32_t*)c->Esp;
   // Dwords readable above esp (the faulting thread's own stack: TEB StackBase at fs:[4]).
   const int avail = (int)(((uint32_t)__readfsdword(4) - c->Esp) / 4);
-  if (avail < 64) { WriteCrashDump(ep); return EXCEPTION_CONTINUE_SEARCH; }  // foreign/odd stack: dump only
+  if (avail < 64) {
+    WriteCrashDump(ep);
+    return EXCEPTION_CONTINUE_SEARCH;
+  }  // foreign/odd stack: dump only
   if ((uintptr_t)er->ExceptionAddress == 0x4da414) {  // mesh instance record fill: dump the compiled-mesh header
     __try {
       auto* q = (uint32_t*)(c->Esi - 0x10);
-      Log("  MESHFILL cm hdr %p: %08x %08x %08x %08x | %08x %08x %08x %08x | arr {%08x %08x}", q, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7],
-          ((uint32_t*)c->Edi)[0], ((uint32_t*)c->Edi)[1]);
+      Log("  MESHFILL cm hdr %p: %08x %08x %08x %08x | %08x %08x %08x %08x | arr {%08x %08x}", q, q[0], q[1], q[2], q[3], q[4], q[5], q[6],
+          q[7], ((uint32_t*)c->Edi)[0], ((uint32_t*)c->Edi)[1]);
       uint32_t* mesh = nullptr;
-      for (int i = 0; i < 64; i++) if (GuessClass(sp[i]) && !strcmp(GuessClass(sp[i]), "Mesh")) { mesh = (uint32_t*)sp[i]; break; }
+      for (int i = 0; i < 64; i++)
+        if (GuessClass(sp[i]) && !strcmp(GuessClass(sp[i]), "Mesh")) {
+          mesh = (uint32_t*)sp[i];
+          break;
+        }
       if (mesh) {
         Log("  MESHFILL mesh %p:", mesh);
-        for (int i = 0; i < 15; i += 5) Log("    %08x %08x %08x %08x %08x", mesh[i], mesh[i+1], mesh[i+2], mesh[i+3], mesh[i+4]);
+        for (int i = 0; i < 15; i += 5) Log("    %08x %08x %08x %08x %08x", mesh[i], mesh[i + 1], mesh[i + 2], mesh[i + 3], mesh[i + 4]);
         auto* cm = (uint32_t*)mesh[0x38 / 4];
-        if (cm) { Log("  MESHFILL cm obj %p: %08x %08x %08x %08x %08x %08x", cm, cm[0], cm[1], cm[2], cm[3], cm[4], cm[5]);
-          auto* d = (uint32_t*)cm[1]; Log("  MESHFILL cm data %p: %08x %08x %08x %08x %08x %08x %08x %08x", d, d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7]); }
+        if (cm) {
+          Log("  MESHFILL cm obj %p: %08x %08x %08x %08x %08x %08x", cm, cm[0], cm[1], cm[2], cm[3], cm[4], cm[5]);
+          auto* d = (uint32_t*)cm[1];
+          Log("  MESHFILL cm data %p: %08x %08x %08x %08x %08x %08x %08x %08x", d, d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7]);
+        }
       }
     } __except (EXCEPTION_EXECUTE_HANDLER) { Log("  MESHFILL dump failed"); }
   }
   LogAddressSpace("  at the crash");
   for (int i = 0; i < 24; i += 8)
-    Log("  stack+%02x: %08x %08x %08x %08x %08x %08x %08x %08x", i * 4, sp[i], sp[i + 1], sp[i + 2], sp[i + 3],
-        sp[i + 4], sp[i + 5], sp[i + 6], sp[i + 7]);
+    Log("  stack+%02x: %08x %08x %08x %08x %08x %08x %08x %08x", i * 4, sp[i], sp[i + 1], sp[i + 2], sp[i + 3], sp[i + 4], sp[i + 5],
+        sp[i + 6], sp[i + 7]);
   {
     char buf[512] = "";
     int n = 0, k = 0;
@@ -182,7 +208,10 @@ typedef void(__thiscall* ReadObjectFn)(Serializer*, void**);
 ReadObjectFn g_readTramp[2];
 
 #pragma pack(push, 1)
-struct ExtRec { uint8_t depth, tid, fn, pad; uint32_t objId, classId, pos0, pos1; };
+struct ExtRec {
+  uint8_t depth, tid, fn, pad;
+  uint32_t objId, classId, pos0, pos1;
+};
 #pragma pack(pop)
 
 // Heap bin check (arena struct at 0xF981BC, bin heads at +0x12C): a head < 0x10000 means the heap was clobbered.
@@ -192,7 +221,11 @@ void HeapCheck(const ExtRec& r) {
   auto* bins = (uint32_t*)(0xF981BC + 0x12C);
   static uint32_t base[64];
   static bool have;
-  if (!have) { memcpy(base, bins, sizeof base); have = true; return; }
+  if (!have) {
+    memcpy(base, bins, sizeof base);
+    have = true;
+    return;
+  }
   for (int i = 0; i < 64; i++)
     if (bins[i] && bins[i] < 0x10000 && bins[i] != base[i]) {
       g_heapBad = true;
@@ -225,8 +258,7 @@ void __fastcall ReadObjectVariantHook(Serializer* s, void*, void** out) { Traced
 typedef uint32_t(__thiscall* OpenForgeFn)(void*, const char*, uint32_t, uint32_t, uint32_t*, uint32_t, uint32_t);
 OpenForgeFn g_openForgeTramp;
 
-uint32_t __fastcall OpenForgeHook(void* mgr, void*, const char* name, uint32_t a, uint32_t b, uint32_t* handle,
-                                  uint32_t c, uint32_t d) {
+uint32_t __fastcall OpenForgeHook(void* mgr, void*, const char* name, uint32_t a, uint32_t b, uint32_t* handle, uint32_t c, uint32_t d) {
   Log("OpenForge(%s, %u, %u, -, %u, %u) ...", name, a & 0xff, b & 0xff, c, d);
   uint32_t r = g_openForgeTramp(mgr, name, a, b, handle, c, d);
   Log("OpenForge(%s) -> %u handle %08x", name, r & 0xff, handle ? *handle : 0);
@@ -273,7 +305,14 @@ void InstallDiag() {
   AddVectoredExceptionHandler(0, Veh);
   if (getenv("UNSEALED_TEST_CRASH")) {  // test hook for the crash log + dump: AV on a worker thread after N ms
     static DWORD ms = atoi(getenv("UNSEALED_TEST_CRASH"));
-    CreateThread(nullptr, 0, [](void*) -> DWORD { Sleep(ms); *(volatile int*)0 = 1; return 0; }, nullptr, 0, nullptr);
+    CreateThread(
+        nullptr, 0,
+        [](void*) -> DWORD {
+          Sleep(ms);
+          *(volatile int*)0 = 1;
+          return 0;
+        },
+        nullptr, 0, nullptr);
   }
   static const uint8_t kOpenProlog[] = {0x83, 0xEC, 0x0C, 0x53, 0x55};
   g_openForgeTramp = (OpenForgeFn)Detour(Sym("OpenForge"), (void*)&OpenForgeHook, 5, kOpenProlog);

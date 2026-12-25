@@ -25,11 +25,7 @@ static inline __attribute__((always_inline)) u32 recomp_trace_chk(u32 a, u32 w, 
 #undef REX_LOAD_U64
 
 #define REX_RAW_ADDR(x) (base + UNSEALED_TRACE_ADDR(x, 16) + REX_PHYS_HOST_OFFSET(x))
-#define REX_LOAD_U8(x) \
-  (*reinterpret_cast<volatile u8*>(base + UNSEALED_TRACE_ADDR(x, 1) + REX_PHYS_HOST_OFFSET(x)))
-#define REX_LOAD_U16(x) \
-  __builtin_bswap16(*reinterpret_cast<volatile u16*>(base + UNSEALED_TRACE_ADDR(x, 2) + REX_PHYS_HOST_OFFSET(x)))
-#define REX_LOAD_U32(x) \
-  __builtin_bswap32(*reinterpret_cast<volatile u32*>(base + UNSEALED_TRACE_ADDR(x, 4) + REX_PHYS_HOST_OFFSET(x)))
-#define REX_LOAD_U64(x) \
-  __builtin_bswap64(*reinterpret_cast<volatile u64*>(base + UNSEALED_TRACE_ADDR(x, 8) + REX_PHYS_HOST_OFFSET(x)))
+#define REX_LOAD_U8(x)  (*reinterpret_cast<volatile u8*>(base + UNSEALED_TRACE_ADDR(x, 1) + REX_PHYS_HOST_OFFSET(x)))
+#define REX_LOAD_U16(x) __builtin_bswap16(*reinterpret_cast<volatile u16*>(base + UNSEALED_TRACE_ADDR(x, 2) + REX_PHYS_HOST_OFFSET(x)))
+#define REX_LOAD_U32(x) __builtin_bswap32(*reinterpret_cast<volatile u32*>(base + UNSEALED_TRACE_ADDR(x, 4) + REX_PHYS_HOST_OFFSET(x)))
+#define REX_LOAD_U64(x) __builtin_bswap64(*reinterpret_cast<volatile u64*>(base + UNSEALED_TRACE_ADDR(x, 8) + REX_PHYS_HOST_OFFSET(x)))

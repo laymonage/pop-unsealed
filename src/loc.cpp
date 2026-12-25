@@ -26,7 +26,6 @@ bool Seen(uint32_t k) {  // true the first time k is passed
   return true;
 }
 
-
 // ---- DLC data tables --------------------------------------------------------------------------------------
 // On the 360 the title update merges two tables from the Epilogue world into the game when the DLC world is
 // loaded: DLCLocalizationAddon registers the DLC LocalizationPackages with the LocalizationManager (their strings
@@ -35,22 +34,32 @@ bool Seen(uint32_t k) {  // true the first time k is passed
 // (they are only referenced from the DLCWorldComponent blob), so neither table reached the PC engine: every DLC
 // dialogue had no subtitle entry. We read both tables straight from the converted forges and answer the engine's
 // lookups ourselves whenever the base tables miss.
-struct DlcString { uint32_t id; std::wstring text; };
-struct DlcOasis { uint32_t str, sound, kind; uint8_t flag; };
+struct DlcString {
+  uint32_t id;
+  std::wstring text;
+};
+struct DlcOasis {
+  uint32_t str, sound, kind;
+  uint8_t flag;
+};
 std::vector<DlcString> g_dlcStr;
 std::vector<DlcOasis> g_dlcOasis;
-uint32_t g_dlcLang = 0xFFFFFFFF;  // language enum of the loaded DLC package
+uint32_t g_dlcLang = 0xFFFFFFFF;     // language enum of the loaded DLC package
 char g_dlcLangName[32] = "English";  // its name ("LocalizationPackage_<name>")
 CRITICAL_SECTION g_dlcCs;
 volatile LONG g_dlcState;  // 0 = not tried, 1 = loading, 2 = done
 
-constexpr uint32_t kLocStringClass = 0x5fc9ce4d;      // LocalizedString
-constexpr uint32_t kExtraOasisInfoClass = 0x50ed52f8; // ExtraOasisInfo
-constexpr uint32_t kDlcOasisObj = 0xe5298007;         // DLCExtraOasisInfoAddon object in the DLCWorld entry
+constexpr uint32_t kLocStringClass = 0x5fc9ce4d;       // LocalizedString
+constexpr uint32_t kExtraOasisInfoClass = 0x50ed52f8;  // ExtraOasisInfo
+constexpr uint32_t kDlcOasisObj = 0xe5298007;          // DLCExtraOasisInfoAddon object in the DLCWorld entry
 const char kLodForge[] = "DataPC_lod_dlc.forge";
 const char kWorldForge[] = "DataPC_DLCWorld.forge";
 
-uint32_t U32(const uint8_t* p) { uint32_t v; memcpy(&v, p, 4); return v; }
+uint32_t U32(const uint8_t* p) {
+  uint32_t v;
+  memcpy(&v, p, 4);
+  return v;
+}
 
 // LocalizationPackage body: class id, language, count, then per string
 //   {u8 0, u32 objId, u32 classId(LocalizedString), u32 id, u32 chars, wchar text[chars], 7 bytes}
@@ -95,7 +104,10 @@ uint32_t MainLanguage() {
 }
 
 void LoadDlcTables() {
-  if (GetFileAttributesA(kLodForge) == INVALID_FILE_ATTRIBUTES) { Log("loc: no %s, DLC string tables off", kLodForge); return; }
+  if (GetFileAttributesA(kLodForge) == INVALID_FILE_ATTRIBUTES) {
+    Log("loc: no %s, DLC string tables off", kLodForge);
+    return;
+  }
   uint32_t lang = MainLanguage();
   // The DLC has no package for some languages (Polish, Chinese, Hungarian, Russian): use English there.
   std::vector<DlcString> eng, match;
@@ -104,11 +116,24 @@ void LoadDlcTables() {
     auto body = ForgeObjects::Read(kLodForge, e.name, 0, e.id);
     std::vector<DlcString> v;
     uint32_t l = 0;
-    if (!ParsePackage(body, &l, &v)) { Log("loc: %s does not parse (%u bytes)", e.name, (unsigned)body.size()); continue; }
-    if (!strcmp(e.name, "LocalizationPackage_English")) { eng = v; engLang = l; }
-    if (l == lang) { match = v; strncpy(g_dlcLangName, e.name + 20, sizeof g_dlcLangName - 1); }
+    if (!ParsePackage(body, &l, &v)) {
+      Log("loc: %s does not parse (%u bytes)", e.name, (unsigned)body.size());
+      continue;
+    }
+    if (!strcmp(e.name, "LocalizationPackage_English")) {
+      eng = v;
+      engLang = l;
+    }
+    if (l == lang) {
+      match = v;
+      strncpy(g_dlcLangName, e.name + 20, sizeof g_dlcLangName - 1);
+    }
   }
-  if (match.empty() && !eng.empty()) { match = eng; lang = engLang; strcpy(g_dlcLangName, "English"); }
+  if (match.empty() && !eng.empty()) {
+    match = eng;
+    lang = engLang;
+    strcpy(g_dlcLangName, "English");
+  }
   std::stable_sort(match.begin(), match.end(), [](const DlcString& a, const DlcString& b) { return a.id < b.id; });
   g_dlcStr = std::move(match);
   g_dlcLang = lang;
@@ -120,8 +145,8 @@ void LoadDlcTables() {
     else Log("loc: DLCExtraOasisInfoAddon does not parse (%u bytes)", (unsigned)body.size());
     std::stable_sort(g_dlcOasis.begin(), g_dlcOasis.end(), [](const DlcOasis& a, const DlcOasis& b) { return a.sound < b.sound; });
   }
-  Log("loc: DLC tables: %u strings (language %u, game language %u), %u dialogue entries", (unsigned)g_dlcStr.size(),
-      g_dlcLang, MainLanguage(), (unsigned)g_dlcOasis.size());
+  Log("loc: DLC tables: %u strings (language %u, game language %u), %u dialogue entries", (unsigned)g_dlcStr.size(), g_dlcLang,
+      MainLanguage(), (unsigned)g_dlcOasis.size());
 }
 
 // Loads once, on the first lookup that misses in the base tables. Safe to call from any thread.
@@ -177,7 +202,10 @@ int g_nameLogged;
 
 // Entry layout (class derived from the vtable at 0xD3A1C8): +0 vtable, +8 std::wstring (+0xC buffer or pointer,
 // +0x1C size, +0x20 capacity), +0x24 hash. Answers are clones of a live entry; a small ring keeps several alive.
-struct FakeSlot { uint8_t e[0x40]; wchar_t text[256]; };
+struct FakeSlot {
+  uint8_t e[0x40];
+  wchar_t text[256];
+};
 FakeSlot g_fake[64];
 int g_fakeNext;
 uint8_t g_fakeTemplate[0x40];
@@ -204,7 +232,10 @@ void __fastcall AreaCodeHook(uint8_t* self, void*, char** out) {
                                       0x60ae003a, 0x60ae003f, 0x60ae0044, 0x60ae0049, 0x60ae004e};
   uint32_t area = *(uint32_t*)(self + 0x14c);
   static uint32_t last = 1;
-  if (area != last) { last = area; Log("area: id %08x, world %08x", area, *(uint32_t*)(self + 0x150)); }
+  if (area != last) {
+    last = area;
+    Log("area: id %08x, world %08x", area, *(uint32_t*)(self + 0x150));
+  }
   for (int i = 0; i < 11; i++)
     if (kAreas[i] == area) {
       char code[8];
@@ -239,7 +270,7 @@ void* FakeEntry(void* self, uint32_t hash, const wchar_t* text) {
 constexpr uint32_t kPregameDomain = 0xbaef29d8;   // LocMagmaPregame: here only the Bonus content menu
 constexpr uint32_t kTutorialDomain = 0x9f36e49d;  // LocMagmaTutorials: tutorial text by name
 
-constexpr uint32_t kIntoTheStorm = 0x7985954b;    // "Into The Storm", the loading screen's title for a new game
+constexpr uint32_t kIntoTheStorm = 0x7985954b;  // "Into The Storm", the loading screen's title for a new game
 
 void* __fastcall NameFindHook(void* self, void*, const uint32_t* key) {
   void* r = g_nameFind(self, key);
@@ -257,10 +288,16 @@ void* __fastcall NameFindHook(void* self, void*, const uint32_t* key) {
   if (!text && (epilogueArea || (key[0] == kPregameDomain && key[1] == kTextEpilogue))) text = EpilogueWord();  // X00 (unmapped area)
   if (text) {
     r = FakeEntry(self, key[1], text);
-    if (g_nameLogged < 40 && Seen(key[1] + 1)) { g_nameLogged++; Log("namemap: DLC key %08x %08x -> '%ls'", key[0], key[1], r ? text : L"(no clone source)"); }
+    if (g_nameLogged < 40 && Seen(key[1] + 1)) {
+      g_nameLogged++;
+      Log("namemap: DLC key %08x %08x -> '%ls'", key[0], key[1], r ? text : L"(no clone source)");
+    }
     return r;
   }
-  if (key[0] == kNameDomain && g_nameLogged < 60 && Seen(key[1] ^ 0x5555)) { g_nameLogged++; Log("namemap: miss key %08x %08x", key[0], key[1]); }
+  if (key[0] == kNameDomain && g_nameLogged < 60 && Seen(key[1] ^ 0x5555)) {
+    g_nameLogged++;
+    Log("namemap: miss key %08x %08x", key[0], key[1]);
+  }
   return r;
 }
 
@@ -280,7 +317,8 @@ void __fastcall GetStringHook(void* mgr, void*, uint32_t id, void* out) {
   const DlcString* d = nullptr;
   // `out` is the engine's string slot: a single wchar_t* (nullptr or an allocation), assigned by WString_Assign.
   if (!inBase && id != 0xFFFFFFFF && DlcReady() && (d = FindDlcString(id))) {
-    if (g_strLogged < 3) Log("locstr: assigning id %u out=%p *out=%p text=%p len=%u", id, out, *(void**)out, d->text.c_str(), (unsigned)d->text.size());
+    if (g_strLogged < 3)
+      Log("locstr: assigning id %u out=%p *out=%p text=%p len=%u", id, out, *(void**)out, d->text.c_str(), (unsigned)d->text.size());
     ((AssignWFn)Sym("WString_Assign"))(out, d->text.c_str());
   }
   if (g_strLogged < 600 && Seen(id * 31 + 7)) {
@@ -319,7 +357,8 @@ uint32_t LocDlcLanguage() { return g_dlcLang == 0xFFFFFFFF ? 1 : g_dlcLang; }
 
 void LocObjectCreated(unsigned classId, unsigned objId, void* obj) {
   static int n;
-  if (n++ < 150) Log("loc: created class %08x (%s) obj %08x at %p", classId, FindClass(classId) ? FindClass(classId)->name : "?", objId, obj);
+  if (n++ < 150)
+    Log("loc: created class %08x (%s) obj %08x at %p", classId, FindClass(classId) ? FindClass(classId)->name : "?", objId, obj);
 }
 
 // UNSEALED_LOC_SELFTEST=<seconds>: after that delay, once in the DLC world, calls the three lookups the way the game
@@ -335,7 +374,8 @@ DWORD WINAPI SelfTest(void* arg) {
     const wchar_t* w = !o ? L"(null)" : *(uint32_t*)(o + 0x20) >= 8 ? *(const wchar_t**)(o + 0xC) : (const wchar_t*)(o + 0xC);
     Log("selftest: area %s key %08x -> %p '%ls'", code, key[1], e, w);
   }
-  for (const char* nm : {"DLC_TUT_SPRINT", "DLC_TUT_SPRINT_EXIT", "DLC_TUT_MK_WEAK", "DLC_TUT_MK_WEAK_EXIT", "DLCCollectedFrescoText", "TUT_FIGHT_ELIKA_KO_EXIT"}) {
+  for (const char* nm : {"DLC_TUT_SPRINT", "DLC_TUT_SPRINT_EXIT", "DLC_TUT_MK_WEAK", "DLC_TUT_MK_WEAK_EXIT", "DLCCollectedFrescoText",
+                         "TUT_FIGHT_ELIKA_KO_EXIT"}) {
     uint32_t key[2] = {kTutorialDomain, Crc32Upper(nm)};
     void* e = NameFindHook(*(void**)Sym("g_NameMap"), nullptr, key);
     uint8_t* o = (uint8_t*)e;

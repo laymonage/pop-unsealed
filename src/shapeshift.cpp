@@ -32,7 +32,8 @@ struct Form {
   int subType;
   const char* name;
   uint32_t start, end, princeStart, princeLoop, princeEnd;
-  float seconds[5], dist[5];  // by difficulty (duel manager +0x880): time until he changes, and the distance needed for it (GoDuelDataAddon)
+  float seconds[5],
+      dist[5];  // by difficulty (duel manager +0x880): time until he changes, and the distance needed for it (GoDuelDataAddon)
 };
 const Form kForms[] = {
     {kHunter, "Hunter", 0xe16980d0, 0xe2e55f7f, 0xe16980bb, 0xe16980bd, 0xe2e55f74, {15, 25, 20, 15, 15}, {8, 8, 8, 8, 12}},
@@ -56,10 +57,14 @@ struct {
   double next;
   uint8_t wait;  // the enemy slot's +0x259
 } g;
-bool g_afterLedge;         // TU manager +0xba9: from the won struggle until the new enemy is there
-const void* g_newcomer;    // the last enemy that came from a shape-shift
-struct { void* who; double since; } g_timer;
-float g_testEvery;  // UNSEALED_TEST_SHIFT=seconds: shift that often, in both directions; negative: only the Warrior, the Hunter keeps to his rules
+bool g_afterLedge;       // TU manager +0xba9: from the won struggle until the new enemy is there
+const void* g_newcomer;  // the last enemy that came from a shape-shift
+struct {
+  void* who;
+  double since;
+} g_timer;
+float
+    g_testEvery;  // UNSEALED_TEST_SHIFT=seconds: shift that often, in both directions; negative: only the Warrior, the Hunter keeps to his rules
 void* g_vtable[10];
 
 void Go(Step s) {
@@ -83,9 +88,7 @@ void SetHealth(uint8_t* actor, int v) {
   if (h && v >= 0) ((void(__thiscall*)(void*, int))(*(void***)h)[3])(h, v);
 }
 // "Out of the fight": the behaviour does nothing of its own (TU 826CD778).
-void SetOut(uint8_t* m, void* entity, bool out) {
-  ((void(__thiscall*)(void*, void*, int))Sym("DuelMgr_SetSidekickOut"))(m, entity, out);
-}
+void SetOut(uint8_t* m, void* entity, bool out) { ((void(__thiscall*)(void*, void*, int))Sym("DuelMgr_SetSidekickOut"))(m, entity, out); }
 // While set, the end of the enemy's fight behaviour does not end the duel (0x802230, TU 8271FBF8: behaviour +0x7c).
 void KeepDuel(uint8_t* m, bool on) {
   if (auto* iface = *(uint8_t**)(Foe(m) + 0x244)) iface[0x10] = on;
@@ -182,7 +185,8 @@ void RemoveOld(uint8_t* m) {
   g.healthCap = goal ? *(int*)(goal + 0x76c) : -1;
   memcpy(g.place, e + 0x10, sizeof g.place);
   g.wait = a[0x259];
-  Log("shift: %s removed (health %d, cap %d) at %.1f %.1f %.1f", g.from->name, g.health, g.healthCap, g.place[3][0], g.place[3][1], g.place[3][2]);
+  Log("shift: %s removed (health %d, cap %d) at %.1f %.1f %.1f", g.from->name, g.health, g.healthCap, g.place[3][0], g.place[3][1],
+      g.place[3][2]);
   g.next = Now() + kLoadTime;
   Go(kGone);
   if (!DuelDropEnemy()) return;
@@ -228,7 +232,8 @@ void Run(uint8_t* m) {
       if (g_testEvery != 0 && Usable(Foe(m))) {
         static uint32_t last;
         uint32_t action = Current(Foe(m));
-        if (action != last) Log("test: the new enemy: state %d, action %08x (%.2f s)", State(Foe(m)), action, action ? Length(Foe(m), action) : 0);
+        if (action != last)
+          Log("test: the new enemy: state %d, action %08x (%.2f s)", State(Foe(m)), action, action ? Length(Foe(m), action) : 0);
         last = action;
       }
       if (*(void**)(Prince(m) + 0x240) && Done(Prince(m))) PlayPrince(m, g.from->princeLoop, true);
@@ -245,7 +250,9 @@ void Run(uint8_t* m) {
 }
 
 // ---- triggers ----
-bool ShiftArena(uint8_t* m) { return m && EpilogueActive() && DuelEventFlag(1) && *(int*)(m + 0x34) == 0 && Usable(Prince(m)) && Usable(Foe(m)); }
+bool ShiftArena(uint8_t* m) {
+  return m && EpilogueActive() && DuelEventFlag(1) && *(int*)(m + 0x34) == 0 && Usable(Prince(m)) && Usable(Foe(m));
+}
 bool TheEnemy(uint8_t* m, uint8_t* goal) { return *(uint8_t**)(goal + 0x14) == Entity(Foe(m)); }
 
 // A step of the enemy's goal (0x806230, TU 826CB508); the TU's new step comes just before it. true = no attack now.
@@ -290,7 +297,8 @@ float __fastcall DistanceHook(uint8_t* goal, void*, uint8_t plain) {
     return g_distance(goal, plain);
   float d = *(float*)(*(uint8_t**)(goal + 0x18) + 0x134 + 0x88 * level);
   static const void* told;
-  if (told != g_timer.who) Log("shift: due, the %s backs off to %.1f m (without it %.1f m), now %.1f m", f->name, d, g_distance(goal, plain), Dist(m));
+  if (told != g_timer.who)
+    Log("shift: due, the %s backs off to %.1f m (without it %.1f m), now %.1f m", f->name, d, g_distance(goal, plain), Dist(m));
   told = g_timer.who;
   return d;
 }
@@ -316,8 +324,9 @@ typedef uint8_t(__thiscall* BarFn)(uint8_t* self, void* arg);
 BarFn g_bar;
 uint8_t __fastcall BarHook(uint8_t* self, void*, void* arg) {
   uint8_t* m = DuelMgr();
-  if (!m || !ShapeShiftSpawning() || *(int*)(m + 0x34) != 0 || (m[0x784] & 1) || !*(void**)(self + 0x54) || !self[0x52]) return g_bar(self, arg);
-  auto* menu = Entity(self + 0xc);  // the same handle layout
+  if (!m || !ShapeShiftSpawning() || *(int*)(m + 0x34) != 0 || (m[0x784] & 1) || !*(void**)(self + 0x54) || !self[0x52])
+    return g_bar(self, arg);
+  auto* menu = Entity(self + 0xc);                  // the same handle layout
   if (menu && menu[0xc1]) return g_bar(self, arg);  // has to be hidden now
   static double last;
   if (Now() - last > 5 || Now() < last) Log("shift: the health bar stays (%u%%)", self[0x50]);
@@ -385,7 +394,11 @@ uint8_t* ShapeShiftSetup(uint8_t* o) {
 
 void ShapeShiftTick() {
   uint8_t* m = DuelMgr();
-  if (!m) { g = {}; g_afterLedge = false; return; }
+  if (!m) {
+    g = {};
+    g_afterLedge = false;
+    return;
+  }
   if (!g.obj) return;
   if (*(uint8_t**)(m + 0x774) != g.obj && *(uint8_t**)(m + 0x778) != g.obj) {
     Log("shift: dropped by the duel manager");

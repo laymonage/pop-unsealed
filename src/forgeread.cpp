@@ -11,9 +11,19 @@ long Lzo2aDecompress(const uint8_t* src, size_t srcLen, uint8_t* dst, size_t dst
   uint8_t *op = dst, *opEnd = dst + dstLen;
   uint32_t b = 0;
   unsigned k = 0;
-#define NEED_IP(n) if ((size_t)(ipEnd - ip) < (n)) return -1
-#define NEEDBITS(j) if (k < (j)) { NEED_IP(1); b |= (uint32_t)(*ip++) << k; k += 8; }
-#define DUMPBITS(j) { b >>= (j); k -= (j); }
+#define NEED_IP(n) \
+  if ((size_t)(ipEnd - ip) < (n)) return -1
+#define NEEDBITS(j)              \
+  if (k < (j)) {                 \
+    NEED_IP(1);                  \
+    b |= (uint32_t)(*ip++) << k; \
+    k += 8;                      \
+  }
+#define DUMPBITS(j) \
+  {                 \
+    b >>= (j);      \
+    k -= (j);       \
+  }
   for (;;) {
     NEEDBITS(1);
     if (!(b & 1)) {
@@ -45,7 +55,11 @@ long Lzo2aDecompress(const uint8_t* src, size_t srcLen, uint8_t* dst, size_t dst
         if (t == 0) {
           t = 255;
           NEED_IP(1);
-          while (*ip == 0) { t += 255; ip++; NEED_IP(1); }
+          while (*ip == 0) {
+            t += 255;
+            ip++;
+            NEED_IP(1);
+          }
           t += *ip++;
         }
         t += 9;
@@ -67,10 +81,11 @@ long Lzo2aDecompress(const uint8_t* src, size_t srcLen, uint8_t* dst, size_t dst
 
 struct File {
   HANDLE h = INVALID_HANDLE_VALUE;
-  ~File() { if (h != INVALID_HANDLE_VALUE) CloseHandle(h); }
+  ~File() {
+    if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+  }
   bool Open(const char* path) {
-    h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
-                    FILE_ATTRIBUTE_NORMAL, nullptr);
+    h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     return h != INVALID_HANDLE_VALUE;
   }
   bool ReadAt(uint64_t off, void* dst, uint32_t n) {
@@ -82,10 +97,17 @@ struct File {
 };
 
 #pragma pack(push, 1)
-struct IndexEntry { uint64_t offset; uint32_t id, size; };
+struct IndexEntry {
+  uint64_t offset;
+  uint32_t id, size;
+};
 #pragma pack(pop)
 
-struct EntryRec { uint64_t offset; uint32_t id, size; char name[128]; };
+struct EntryRec {
+  uint64_t offset;
+  uint32_t id, size;
+  char name[128];
+};
 
 // Walks the forge's block list (tools/forge.py).
 bool ListEntries(File& f, std::vector<EntryRec>& out) {
@@ -105,8 +127,7 @@ bool ListEntries(File& f, std::vector<EntryRec>& out) {
     if (count > 100000) return false;
     std::vector<IndexEntry> idx(count);
     std::vector<uint8_t> names((size_t)count * 188);
-    if (count && (!f.ReadAt(idxOff, idx.data(), count * 16) || !f.ReadAt(nameOff, names.data(), (uint32_t)names.size())))
-      return false;
+    if (count && (!f.ReadAt(idxOff, idx.data(), count * 16) || !f.ReadAt(nameOff, names.data(), (uint32_t)names.size()))) return false;
     for (uint32_t i = 0; i < count; i++) {
       EntryRec r;
       r.offset = idx[i].offset;
@@ -123,7 +144,10 @@ bool ListEntries(File& f, std::vector<EntryRec>& out) {
 
 constexpr uint32_t kFileDataHeader = 0x1B8;
 
-struct Chunk { uint32_t usize, csize; uint64_t pos; };  // pos = file offset of the compressed data
+struct Chunk {
+  uint32_t usize, csize;
+  uint64_t pos;
+};  // pos = file offset of the compressed data
 
 // Parses a compressed block header at `pos`; fills chunks and returns the offset after the block.
 bool ParseBlock(File& f, uint64_t pos, std::vector<Chunk>& chunks, uint64_t* end) {
@@ -146,7 +170,10 @@ bool ParseBlock(File& f, uint64_t pos, std::vector<Chunk>& chunks, uint64_t* end
 bool DecodeChunk(File& f, const Chunk& c, uint8_t* dst) {
   std::vector<uint8_t> comp(c.csize);
   if (!f.ReadAt(c.pos, comp.data(), c.csize)) return false;
-  if (c.csize == c.usize) { memcpy(dst, comp.data(), c.usize); return true; }
+  if (c.csize == c.usize) {
+    memcpy(dst, comp.data(), c.usize);
+    return true;
+  }
   return Lzo2aDecompress(comp.data(), c.csize, dst, c.usize) == (long)c.usize;
 }
 

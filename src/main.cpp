@@ -125,8 +125,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
   if (reason == DLL_PROCESS_ATTACH) {
     DisableThreadLibraryCalls(inst);
     LogOpen();
-    g_realGetCommandLineA =
-        (GetCommandLineAFn)HookIat("KERNEL32.dll", "GetCommandLineA", (void*)&GetCommandLineAHook, &g_cmdSlot);
+    g_realGetCommandLineA = (GetCommandLineAFn)HookIat("KERNEL32.dll", "GetCommandLineA", (void*)&GetCommandLineAHook, &g_cmdSlot);
     Log("dllmain: GetCommandLineA IAT hook %s", g_realGetCommandLineA ? "set" : "FAILED");
   }
   return TRUE;

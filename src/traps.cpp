@@ -44,7 +44,8 @@ void __fastcall ComputeHook(uint8_t* self, void*) {
   float pos = Along((float)t, length, total, *(float*)(self + 0x20), *(float*)(self + 0x28)) / length;
   static int told[3];
   if (mode >= 0 && mode < 3 && !told[mode]++)
-    Log("traps: mode %d: %.1f m in %.2f s, eased over %.2f m (%.2f m/s2)", mode, length, total, *(float*)(self + 0x20), *(float*)(self + 0x28));
+    Log("traps: mode %d: %.1f m in %.2f s, eased over %.2f m (%.2f m/s2)", mode, length, total, *(float*)(self + 0x20),
+        *(float*)(self + 0x28));
   *(float*)(self + 0x64) = pos;
 }
 // End of a loop: turning round or starting the clock again, which the TU no longer does for this type; it only limits the position to 0..1.
@@ -57,7 +58,7 @@ void __fastcall WrapHook(uint8_t* self, void*) {
 }  // namespace
 
 void InstallTrapHooks() {
-  static const uint8_t kCompute[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};  // push ebp; mov ebp, esp; and esp, -16
+  static const uint8_t kCompute[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};     // push ebp; mov ebp, esp; and esp, -16
   static const uint8_t kWrap[] = {0x51, 0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x14};  // push ecx; push esi; mov esi, ecx; mov eax, [esi+0x14]
   g_wrap = (ModFn)Detour(Sym("ProgMod_Wrap"), (void*)&WrapHook, sizeof kWrap, kWrap);
   if (g_wrap) g_compute = (ModFn)Detour(Sym("ProgMod_Compute"), (void*)&ComputeHook, sizeof kCompute, kCompute);

@@ -18,15 +18,20 @@ constexpr uint32_t kAddon = 0xdec10069;
 constexpr uint32_t kLevels = 5, kRow = 9;  // GlobalDifficultySettings: float 2, int 5, float 2
 
 // Single values: offset in PC's settings, in the addon's body after the rows (before / after the id list), in the TU's addon.
-struct Value { uint32_t settings, body; bool afterList; const char* what; uint32_t v, old; };
+struct Value {
+  uint32_t settings, body;
+  bool afterList;
+  const char* what;
+  uint32_t v, old;
+};
 Value g_values[] = {
     {0x08, 8, false, "pace: time step (low half)"},  // +0x08, u64: with time, his losses and his health the enemy's level goes down
     {0x0c, 12, false, "pace: time step (high half)"},
-    {0x20, 0, false, "pace: divisor 1"},  // +0x10
-    {0x24, 4, false, "pace: divisor 2"},  // +0x14
-    {0x3c, 16, false, "complex attack: slow motion"},  // +0x18
-    {0x94, 20, false, "wait before Elika is fetched"},  // +0x1c
-    {0x4c, 0, true, "Elika down: time"},  // +0x28
+    {0x20, 0, false, "pace: divisor 1"},                           // +0x10
+    {0x24, 4, false, "pace: divisor 2"},                           // +0x14
+    {0x3c, 16, false, "complex attack: slow motion"},              // +0x18
+    {0x94, 20, false, "wait before Elika is fetched"},             // +0x1c
+    {0x4c, 0, true, "Elika down: time"},                           // +0x28
     {0x50, 4, true, "Elika down: wait before she can be helped"},  // +0x2c
 };
 uint8_t* g_changed;  // the settings object that got the addon's values
@@ -48,12 +53,16 @@ bool Load() {
   const uint32_t rows = kLevels * (8 + sizeof g_rows[0]), list = rows + 24;
   uint32_t ids = 0;
   if (len >= list + 4) memcpy(&ids, b + list, 4);
-  if (len < list + 4 || ids > 100 || len < list + 4 + ids * 4 + 8) { Log("settings: unexpected addon body"); return false; }
+  if (len < list + 4 || ids > 100 || len < list + 4 + ids * 4 + 8) {
+    Log("settings: unexpected addon body");
+    return false;
+  }
   for (Value& v : g_values) memcpy(&v.v, b + (v.afterList ? list + 4 + ids * 4 : rows) + v.body, 4);
   from = addon;
   const float* r = g_rows[1];
   auto* n = (const int*)r;
-  Log("settings: Epilogue difficulty table, level 1: %.2f %.2f / %d %d %d %d / %d / %.2f / %.2f", r[0], r[1], n[2], n[3], n[4], n[5], n[6], r[7], r[8]);
+  Log("settings: Epilogue difficulty table, level 1: %.2f %.2f / %d %d %d %d / %d / %.2f / %.2f", r[0], r[1], n[2], n[3], n[4], n[5], n[6],
+      r[7], r[8]);
   return true;
 }
 
@@ -92,7 +101,10 @@ void SettingsTick() {
 void InstallSettingsHooks() {
   auto* f = (const uint8_t*)Sym("GameplaySettings_Difficulty");
   static const uint8_t kStart[] = {0x56, 0x8B, 0xF1, 0xE8}, kEnd[] = {0x8D, 0x84, 0x86, 0x4C, 0x02, 0x00, 0x00, 0x5E, 0xC3};
-  if (memcmp(f, kStart, sizeof kStart) || memcmp(f + 0x11, kEnd, sizeof kEnd)) { Log("settings: unexpected code, the main game's difficulty table stays"); return; }
+  if (memcmp(f, kStart, sizeof kStart) || memcmp(f + 0x11, kEnd, sizeof kEnd)) {
+    Log("settings: unexpected code, the main game's difficulty table stays");
+    return;
+  }
   uint8_t jmp[5] = {0xE9};
   *(int32_t*)(jmp + 1) = (int32_t)((uintptr_t)&RowHook - ((uintptr_t)f + 5));
   WriteMem((uintptr_t)f, jmp, sizeof jmp);

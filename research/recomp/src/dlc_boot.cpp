@@ -64,12 +64,10 @@ void ActivateDlc(PPCContext& ctx, u8* base, u32 loader) {
     return;
   }
   u32 pkg = Be32(base, arr);  // package object, vtable 0x820764E0, +36 = "DLCxxxxxxxx:" device name
-  REXLOG_INFO("dlcboot: activating DLC package {:08X} '{}' ({} found)", pkg,
-              reinterpret_cast<const char*>(base + pkg + 36), n);
+  REXLOG_INFO("dlcboot: activating DLC package {:08X} '{}' ({} found)", pkg, reinterpret_cast<const char*>(base + pkg + 36), n);
   rex::ppc::Call<void>(ctx, base, sub_82471510, ev + 104, pkg);
   rex::ppc::Call<void>(ctx, base, sub_8263E718, game, pkg);
-  REXLOG_INFO("dlcboot: activated, lod_dlc forge id (loader+12)={:08X} game+888={:08X}", Be32(base, loader + 12),
-              Be32(base, game + 888));
+  REXLOG_INFO("dlcboot: activated, lod_dlc forge id (loader+12)={:08X} game+888={:08X}", Be32(base, loader + 12), Be32(base, game + 888));
 }
 
 }  // namespace

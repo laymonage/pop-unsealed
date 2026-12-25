@@ -31,8 +31,8 @@ void SerializeOpaque(void* obj, uint8_t* ext, Serializer* s) {
 // Classes whose 360 body is their PC-native parent's body followed by new fields. The parent's own Serialize reads
 // its part, so the native code this object inherits works on real data; only the tail stays an opaque blob.
 bool HasNativePrefix(const char* name) {
-  static const char* const k[] = {"DuelPackAddon", "EnableGraphRuleExecution2", "PlayVocalizationExecution2",
-                                  "FXPopTargetEntityOperator2", "MagicPlateEnergizeComponentParams"};
+  static const char* const k[] = {"DuelPackAddon", "EnableGraphRuleExecution2", "PlayVocalizationExecution2", "FXPopTargetEntityOperator2",
+                                  "MagicPlateEnergizeComponentParams"};
   for (const char* n : k)
     if (!strcmp(n, name)) return true;
   return false;
@@ -40,8 +40,7 @@ bool HasNativePrefix(const char* name) {
 
 }  // namespace
 
-void SerializeNativePrefix(void* obj, uint8_t* ext, Serializer* s, void(__thiscall* native)(void*, Serializer*),
-                           const char* name) {
+void SerializeNativePrefix(void* obj, uint8_t* ext, Serializer* s, void(__thiscall* native)(void*, Serializer*), const char* name) {
   auto* e = (OpaqueExt*)ext;
   uint32_t len = SerGet<uint32_t>(s);
   uint32_t start = SerPos(s);

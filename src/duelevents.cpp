@@ -77,7 +77,8 @@ void __fastcall EventHook(uint8_t* goal, void*, uint8_t* ev) {
       case kMustDeflect: MustDeflect(m, goal); return;
       case kBlockHit: HidePrompt(m, goal, true); break;
       case 0x27: HidePrompt(m, goal, false); break;
-      case 0x10: case 0x11:
+      case 0x10:
+      case 0x11:
         if (*(int*)(goal + 0x3b0) <= 1) HidePrompt(m, goal, false);
         break;
     }
@@ -103,7 +104,10 @@ void __fastcall EnemyDamageHook(uint8_t* goal, void*, uint8_t* ev) {
   int type = *(int*)(ev + 0x18);
   uint8_t* m = DuelMgr();
   if (*(int*)(ev + 0x14) == kDamage && m && EpilogueActive()) {
-    if (type == kClashDamage) { Log("clash: the lost clash does not hurt the enemy"); return; }
+    if (type == kClashDamage) {
+      Log("clash: the lost clash does not hurt the enemy");
+      return;
+    }
     if (type == kBreakable && DuelEventFlag(5)) {
       if (*(uint8_t**)(goal + 0x14) == Entity(Foe(m)) && *(uint8_t**)(Foe(m) + 0x248) && (*(uint8_t**)(Foe(m) + 0x248))[0x5f0])
         ((void(__thiscall*)(uint8_t*, int))Sym("DuelGoal_EnterWeakState"))(goal, 3);  // as the native code does before the damage
@@ -121,10 +125,12 @@ void __fastcall HurtHook(uint8_t* self, void*) {
   g_hurt(self);  // sends OpponentHurtBeg
   uint8_t* m = DuelMgr();
   if (g_testGuard && m && Usable(Prince(m)) && Usable(Foe(m)))
-    Log("test: hurt: %s, fight state %d, thrown %u, guard %u, enemy attack %p", *(uint8_t**)(Prince(m) + 0x244) == self + 0x68 ? "Prince" : "other",
-        *(int*)(m + 0x34), self[0x458], Guarding(Prince(m)), CurrentAttack(*(void**)(Foe(m) + 0x250)));
+    Log("test: hurt: %s, fight state %d, thrown %u, guard %u, enemy attack %p",
+        *(uint8_t**)(Prince(m) + 0x244) == self + 0x68 ? "Prince" : "other", *(int*)(m + 0x34), self[0x458], Guarding(Prince(m)),
+        CurrentAttack(*(void**)(Foe(m) + 0x250)));
   if (!m || !EpilogueActive() || *(int*)(m + 0x34) == 1 || !Usable(Prince(m)) || !Usable(Foe(m))) return;
-  if (*(uint8_t**)(Prince(m) + 0x244) != self + 0x68 || self[0x458] || !PrinceGuards(m)) return;  // +0x458: the hit throws him at a wall or a ledge
+  if (*(uint8_t**)(Prince(m) + 0x244) != self + 0x68 || self[0x458] || !PrinceGuards(m))
+    return;  // +0x458: the hit throws him at a wall or a ledge
   if (!CurrentAttack(*(void**)(Foe(m) + 0x250))) return;
   Log("deflect: the Prince is hurt while he guards");
   ((void(__thiscall*)(uint8_t*, int, void*, float, int))Sym("DuelMgr_SendEvent"))(m, kMustDeflect, Entity(Foe(m)), 0, 0);
@@ -167,7 +173,8 @@ uint32_t __fastcall AttackableHook(uint8_t* m, void*) {
 typedef uint8_t(__thiscall* MayChangeFn)(uint8_t* goal, int mode);
 MayChangeFn g_mayChange;
 uint8_t __fastcall MayChangeHook(uint8_t* goal, void*, int mode) {
-  if (*(int*)(goal + 0x630) != mode || !goal[0x63b] || !EpilogueActive() || !ClashStunned(*(uint8_t**)(goal + 0x14))) return g_mayChange(goal, mode);
+  if (*(int*)(goal + 0x630) != mode || !goal[0x63b] || !EpilogueActive() || !ClashStunned(*(uint8_t**)(goal + 0x14)))
+    return g_mayChange(goal, mode);
   uint8_t forced = goal[0x63b];
   goal[0x63b] = 0;
   uint8_t r = g_mayChange(goal, mode);
@@ -180,8 +187,16 @@ uint8_t __fastcall MayChangeHook(uint8_t* goal, void*, int mode) {
 
 // The King's weak state. PC takes it from the list in the goal's data (+0x64, count +0x68), which has one entry: damage x100. The TU takes the list
 // of the difficulty from his DLCBehaviorAddon (b6d04083, GoDuelDataAddon +4 + 0x34 * level + 0x28); no other enemy of the Epilogue has an entry.
-struct WeakState { void* vtable; int type; float seconds, damage, struggle; uint8_t flags[4]; };
-bool IsKing(const uint8_t* e) { int t = *(const int*)(e + 0xc4 + 8); return t == 0xd || t == 0x12; }  // as in clash.cpp
+struct WeakState {
+  void* vtable;
+  int type;
+  float seconds, damage, struggle;
+  uint8_t flags[4];
+};
+bool IsKing(const uint8_t* e) {
+  int t = *(const int*)(e + 0xc4 + 8);
+  return t == 0xd || t == 0x12;
+}  // as in clash.cpp
 WeakState g_kingWeak[] = {{0, 1, 3, 100, 1}, {0, 1, 3, 175, .4f}, {0, 1, 3, 90, .75f}, {0, 1, 3, 45, 1}, {0, 0, 0, 0, 1}};
 typedef void(__thiscall* WeakFn)(uint8_t* goal, int type);
 WeakFn g_weak;
@@ -201,7 +216,8 @@ void __fastcall WeakHook(uint8_t* goal, void*, int type) {
   g_weak(goal, type);
   list = oldList;
   count = oldCount;
-  Log("duel: the King is weak (type %d, level %d): damage x%g, struggle x%g", type, level, *(float*)(goal + 0x75c), *(float*)(goal + 0x760));
+  Log("duel: the King is weak (type %d, level %d): damage x%g, struggle x%g", type, level, *(float*)(goal + 0x75c),
+      *(float*)(goal + 0x760));
 }
 
 // Elika is needed next to the Prince (0x8173A0, TU 82732C90). PC teleports her when she is more than 5 m away at another height, more than 8 m away,
@@ -241,7 +257,9 @@ bool InstallElikaHook() {
   auto* f = (uint8_t*)Sym("DuelMgr_FetchElika");
   static const uint8_t kBlocked[] = {0xF3, 0x0F, 0x10, 0x44, 0x24, 0x70};  // movss xmm0, [esp+0x70]
   static const uint8_t kTeleport[] = {0x89, 0x16, 0x8B, 0x15}, kEnd[] = {0x8D, 0x8C, 0x24, 0xE0, 0x00, 0x00, 0x00};
-  if (memcmp(f + 0x1ca, kBlocked, sizeof kBlocked) || memcmp(f + 0x311, kTeleport, sizeof kTeleport) || memcmp(f + 0x366, kEnd, sizeof kEnd)) return false;
+  if (memcmp(f + 0x1ca, kBlocked, sizeof kBlocked) || memcmp(f + 0x311, kTeleport, sizeof kTeleport) ||
+      memcmp(f + 0x366, kEnd, sizeof kEnd))
+    return false;
   g_noTeleport = f + 0x366;
   g_blockedNext = Detour((uintptr_t)f + 0x1ca, (void*)&BlockedStub, sizeof kBlocked, kBlocked);
   g_teleport = Detour((uintptr_t)f + 0x311, (void*)&TeleportStub, 8, nullptr);  // mov [esi], edx; mov edx, [clock + 4]
@@ -256,13 +274,15 @@ bool InstallDuelEventHooks() {
   g_onEvent = (EventFn)Detour(Sym("DuelGoal_OnEvent"), (void*)&EventHook, sizeof kEvent, kEvent);
   static const uint8_t kHurt[] = {0x83, 0xEC, 0x0C, 0x53, 0x56, 0x8B, 0xF1};  // sub esp, 0xc; push ebx; push esi; mov esi, ecx
   g_hurt = (HurtFn)Detour(Sym("DuelFighter_HurtEnter"), (void*)&HurtHook, sizeof kHurt, kHurt);
-  static const uint8_t kStep[] = {0x51, 0x56, 0x8B, 0xF1, 0x83, 0xBE, 0x2C, 0x06, 0x00, 0x00, 0x07};  // push ecx; push esi; mov esi, ecx; cmp [esi+0x62c], 7
+  static const uint8_t kStep[] = {0x51, 0x56, 0x8B, 0xF1, 0x83, 0xBE,
+                                  0x2C, 0x06, 0x00, 0x00, 0x07};  // push ecx; push esi; mov esi, ecx; cmp [esi+0x62c], 7
   g_step = (StepFn)Detour(Sym("DuelGoal_Update"), (void*)&StepHook, sizeof kStep, kStep);
   static const uint8_t kAttackable[] = {0x56, 0x8B, 0xF1, 0x83, 0x7E, 0x34, 0x00};  // push esi; mov esi, ecx; cmp [esi+0x34], 0
   g_attackable = (AttackableFn)Detour(Sym("DuelMgr_PrinceAttackable"), (void*)&AttackableHook, sizeof kAttackable, kAttackable);
   static const uint8_t kWeak[] = {0x56, 0x8B, 0x71, 0x18, 0x33, 0xD2};  // push esi; mov esi, [ecx+0x18]; xor edx, edx
   g_weak = (WeakFn)Detour(Sym("DuelGoal_EnterWeakState"), (void*)&WeakHook, sizeof kWeak, kWeak);
-  static const uint8_t kPrinceDamage[] = {0x56, 0x8B, 0xF1, 0x8B, 0x8E, 0x04, 0x09, 0x00, 0x00};  // push esi; mov esi, ecx; mov ecx, [esi+0x904]
+  static const uint8_t kPrinceDamage[] = {0x56, 0x8B, 0xF1, 0x8B, 0x8E,
+                                          0x04, 0x09, 0x00, 0x00};  // push esi; mov esi, ecx; mov ecx, [esi+0x904]
   g_princeDamage = (DamageFn)Detour(Sym("DuelFighter_OnDamage"), (void*)&PrinceDamageHook, sizeof kPrinceDamage, kPrinceDamage);
   static const uint8_t kEnemyDamage[] = {0x53, 0x56, 0x57, 0x8B, 0x7C, 0x24, 0x10};  // push ebx; push esi; push edi; mov edi, [esp+0x10]
   g_enemyDamage = (DamageFn)Detour(Sym("DuelGoal_OnDamage"), (void*)&EnemyDamageHook, sizeof kEnemyDamage, kEnemyDamage);
@@ -270,6 +290,7 @@ bool InstallDuelEventHooks() {
   g_mayChange = (MayChangeFn)Detour(Sym("DuelGoal_MayChangeMode"), (void*)&MayChangeHook, sizeof kMayChange, kMayChange);
   Log("duel mode hook: %s", g_mayChange ? "ok" : "FAIL");
   Log("duel damage hooks: %s %s", g_princeDamage ? "ok" : "FAIL", g_enemyDamage ? "ok" : "FAIL");
-  Log("duel event hooks: %s %s %s %s %s %s", g_weak ? "ok" : "FAIL", InstallElikaHook() ? "ok" : "FAIL", g_attackable ? "ok" : "FAIL", g_onEvent ? "ok" : "FAIL", g_hurt ? "ok" : "FAIL", g_step ? "ok" : "FAIL");
+  Log("duel event hooks: %s %s %s %s %s %s", g_weak ? "ok" : "FAIL", InstallElikaHook() ? "ok" : "FAIL", g_attackable ? "ok" : "FAIL",
+      g_onEvent ? "ok" : "FAIL", g_hurt ? "ok" : "FAIL", g_step ? "ok" : "FAIL");
   return g_onEvent != nullptr;
 }

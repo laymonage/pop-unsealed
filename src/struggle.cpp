@@ -37,17 +37,24 @@ struct Reader {
   bool ok = true;
   uint32_t U32() {
     uint32_t v = 0;
-    if (end - p < 4) { ok = false; return 0; }
+    if (end - p < 4) {
+      ok = false;
+      return 0;
+    }
     memcpy(&v, p, 4);
     p += 4;
     return v;
   }
   uint8_t U8() {
-    if (p >= end) { ok = false; return 0; }
+    if (p >= end) {
+      ok = false;
+      return 0;
+    }
     return *p++;
   }
   void OffSets() {  // ActionOffSet: id, class, three null links in all known data
-    U32(); U32();
+    U32();
+    U32();
     for (int i = 0; i < 3; i++)
       if (U8() != 3) ok = false;
   }
@@ -68,18 +75,22 @@ uint32_t StruggleActionId(void* pack, int list, int type, int enemySubType) {
       uint32_t n = r.U32();
       for (uint32_t k = 0; k < n && r.ok; k++) {
         if (r.U8() != 0) return 0;
-        r.U32(); r.U32();
+        r.U32();
+        r.U32();
         uint32_t size = r.U32();
         if (!r.ok || size > (uint32_t)(r.end - r.p)) return 0;
         Reader e{r.p, r.p + size};
         r.p += size;
         if ((int)e.U32() != type || l != list) continue;
-        e.U32(); e.U32(); e.U32();       // DuelAction id, class, weight
+        e.U32();
+        e.U32();
+        e.U32();  // DuelAction id, class, weight
         uint32_t action = e.U32();
         e.OffSets();
         for (uint32_t alts = e.U32(); alts && e.ok; alts--) {
           if (e.U8() != 0) return 0;
-          e.U32(); e.U32();
+          e.U32();
+          e.U32();
           int sub = (int)e.U32();
           uint32_t alt = e.U32();
           e.OffSets();
@@ -108,14 +119,12 @@ uint8_t __fastcall NeedsElikaHook(void* data, void*, int subType) {
 
 typedef uint8_t(__thiscall* IsImmuneFn)(void* pack, int weakState);
 IsImmuneFn g_isImmune;  // called at the three places where the TU also tests f[5]
-uint8_t __fastcall IsImmuneHook(void* pack, void*, int weakState) {
-  return g_isImmune(pack, weakState) || DuelEventFlag(5) ? 1 : 0;
-}
+uint8_t __fastcall IsImmuneHook(void* pack, void*, int weakState) { return g_isImmune(pack, weakState) || DuelEventFlag(5) ? 1 : 0; }
 
 void LogStruggle(const char* what, uint8_t* s) {
   Log("struggle %s: type %d, Prince %s, Elika %p, strength %g, result %g, +5c %d +6d %d, flag3 %d", what, *(int*)(s + 0x70),
-      *(void**)(s + 0xc) == *(void**)(s + 0x14) ? "attacks" : "defends", *(void**)(s + 0x1c), *(float*)(s + 0x60),
-      *(float*)(s + 0x2c), s[0x5c], s[0x6d], KingFight());
+      *(void**)(s + 0xc) == *(void**)(s + 0x14) ? "attacks" : "defends", *(void**)(s + 0x1c), *(float*)(s + 0x60), *(float*)(s + 0x2c),
+      s[0x5c], s[0x6d], KingFight());
 }
 
 typedef uint8_t(__thiscall* InitFn)(uint8_t* s);
@@ -145,7 +154,8 @@ void __fastcall EndHook(uint8_t* s, void*, uint32_t playActions) {
   LogStruggle("end", s);
   g_seen = false;
   // The Prince has won at a ledge: the Warrior does not fall but becomes the Hunter (TU 825F9E40, and 82635B30 without the events).
-  if ((playActions & 0xff) && *(void**)(s + 0xc) == *(void**)(s + 0x14) && *(float*)(s + 0x2c) >= 1 && (*(int*)(s + 0x70) == 2 || g_testWall) && ShapeShiftAfterLedge()) {
+  if ((playActions & 0xff) && *(void**)(s + 0xc) == *(void**)(s + 0x14) && *(float*)(s + 0x2c) >= 1 &&
+      (*(int*)(s + 0x70) == 2 || g_testWall) && ShapeShiftAfterLedge()) {
     g_noEvents = true;
     g_end(s, 0);
     g_noEvents = false;
@@ -202,7 +212,10 @@ void InstallStruggleHooks() {
   uintptr_t end = Sym("Struggle_End"), send = Sym("DuelMgr_SendEvent");
   int sends = 0;
   for (uintptr_t p = end; p < end + 0x200 && sends < 2; p++)
-    if (*(uint8_t*)p == 0xe8 && p + 5 + *(int32_t*)(p + 1) == send) { RedirectCall(p, (void*)&EndEventHook); sends++; }
+    if (*(uint8_t*)p == 0xe8 && p + 5 + *(int32_t*)(p + 1) == send) {
+      RedirectCall(p, (void*)&EndEventHook);
+      sends++;
+    }
   if (sends != 2) Log("struggle: %d events found at the end, not 2", sends);
   g_needsElika = (NeedsElikaFn)Detour(Sym("StruggleData_NeedsElika"), (void*)&NeedsElikaHook, 6, nullptr);
   g_isImmune = (IsImmuneFn)Detour(Sym("DuelPack_IsImmune"), (void*)&IsImmuneHook, 6, nullptr);

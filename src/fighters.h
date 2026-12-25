@@ -27,7 +27,8 @@ inline float Dist(uint8_t* m) {
   return sqrtf(x * x + y * y + z * z);
 }
 // The interface's virtual functions (offset = PC slot).
-template <class... A> inline uint32_t Call(const uint8_t* actor, int slot, A... args) {
+template <class... A>
+inline uint32_t Call(const uint8_t* actor, int slot, A... args) {
   void* i = *(void* const*)(actor + 0x244);
   return ((uint32_t(__thiscall*)(void*, A...))(*(void***)i)[slot / 4])(i, args...);
 }
@@ -38,14 +39,16 @@ inline int State(const uint8_t* a) { return *(int*)(*(uint8_t* const*)(a + 0x244
 // again: start over although this action is the current one (without it a finished action stays finished).
 inline void Play(const uint8_t* actor, uint32_t action, bool again = false) {
   ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))Sym("Action_Play"))(*(void* const*)(actor + 0x240), action, again, 0,
-                                                                                          0xffffffff);
+                                                                                         0xffffffff);
 }
 inline bool Done(const uint8_t* actor) {
   return ((uint8_t(__thiscall*)(void*, int, int))Sym("Action_IsDone"))(*(void* const*)(actor + 0x240), 0, 1);
 }
 // Only valid while an action runs (Done() false).
 inline float Time(const uint8_t* actor) { return ((float(__thiscall*)(void*, int))Sym("Action_Time"))(*(void* const*)(actor + 0x240), 0); }
-inline float Ratio(const uint8_t* actor) { return ((float(__thiscall*)(void*, int))Sym("Action_Ratio"))(*(void* const*)(actor + 0x240), 0); }
+inline float Ratio(const uint8_t* actor) {
+  return ((float(__thiscall*)(void*, int))Sym("Action_Ratio"))(*(void* const*)(actor + 0x240), 0);
+}
 
 inline float Length(const uint8_t* actor, uint32_t action) {
   auto* kit = *(uint8_t* const*)(actor + 0x240);
@@ -70,7 +73,9 @@ inline void SetState(const uint8_t* actor, int role, int step = -1) {
   uint32_t path[6];  // the engine's: vtable, array {int* ids, count}, storage
   ((void(__thiscall*)(void*))Sym("StatePath_Ctor"))(path);
   int* ids = (int*)path[1];
-  ids[0] = kFight; ids[1] = role; ids[2] = step;
+  ids[0] = kFight;
+  ids[1] = role;
+  ids[2] = step;
   ((void(__thiscall*)(void*, void*, void*))Sym("GameState_Set"))(mgr, e + 0xc4, path);
   ((void(__thiscall*)(void*))Sym("StatePath_Dtor"))(path);
 }

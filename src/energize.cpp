@@ -29,8 +29,7 @@ void LogPowers(const char* tag, uint8_t* mgr) {
   uint32_t n = *(uint32_t*)(mgr + 0x14) & 0x3fff;
   char buf[160] = "";
   int k = 0;
-  for (uint32_t i = 0; i < n && i < 12; i++)
-    k += sprintf(buf + k, " %u:%s", *(uint32_t*)(arr[i] + 4), arr[i][0x18] ? "on" : "off");
+  for (uint32_t i = 0; i < n && i < 12; i++) k += sprintf(buf + k, " %u:%s", *(uint32_t*)(arr[i] + 4), arr[i][0x18] ? "on" : "off");
   Log("energize: %s: powers%s", tag, buf);
 }
 
@@ -65,7 +64,7 @@ void StartDlcGame() {
   uint32_t np = *(uint32_t*)(mgr + 0x14) & 0x3fff;
   bool off = false;
   for (uint32_t i = 0; i < np; i++) off |= *(uint32_t*)(pw[i] + 4) - 1 < 5 && !pw[i][0x18];
-  auto* game = ((uint8_t*(*)())Sym("PopGamePlayMgr_Get"))();
+  auto* game = ((uint8_t* (*)())Sym("PopGamePlayMgr_Get"))();
   if (!game || (!off && *(uint32_t*)(game + 0x164) == 4)) return;
   *(uint32_t*)(game + 0x13c) = kLastRegion;  // where the story leads (area 11)
   *(uint32_t*)(game + 0x164) = 4;            // story progress
@@ -101,14 +100,16 @@ uint8_t* EnergizeParams(uint8_t* plate) {  // nullptr when the plate has another
   return d && d->id == kEnergizeParams ? params : nullptr;
 }
 
-struct Timer { uint64_t due; };  // 0 = stopped
+struct Timer {
+  uint64_t due;
+};  // 0 = stopped
 struct Wall {
   uint32_t entity;
   float delay, lead, duration;
   Timer appear, warn, end;
   bool princeWasOn, elikaDone;  // +0x37, +0x38
-  void* fx[2];  // handles of the running appearance and warning effects
-  bool off;     // turned off once (TU +0xA8)
+  void* fx[2];                  // handles of the running appearance and warning effects
+  bool off;                     // turned off once (TU +0xA8)
 };
 constexpr int kMaxWalls = 12, kMaxPlates = 24;
 struct Plate {
@@ -179,7 +180,10 @@ void StopFx(Wall& w, void* entity) {
 }
 void PlayFx(Wall& w, int i, uint32_t fxId, void* entity) {
   void* fx = ObjById(fxId);
-  if (!fx) { Log("energize: effect %08x is not loaded", fxId); return; }
+  if (!fx) {
+    Log("energize: effect %08x is not loaded", fxId);
+    return;
+  }
   void* h = nullptr;
   ((FxPlayFn)Sym("FX_Play"))(&h, fx, entity);
   if (w.fx[i]) ((HandleReleaseFn)Sym("Handle_Release"))(&w.fx[i]);
@@ -216,7 +220,13 @@ bool Near(const uint8_t* entity, const float* p, float r) {
   return d2 <= r * r;
 }
 
-struct Actor { uint8_t* entity; int mode; bool magic; int magicStep; const float* magicTarget; };
+struct Actor {
+  uint8_t* entity;
+  int mode;
+  bool magic;
+  int magicStep;
+  const float* magicTarget;
+};
 Actor GetActor(const char* global) {
   Actor a = {nullptr, -1, false, 0, nullptr};
   auto* m = *(uint8_t**)Sym(global);
@@ -385,7 +395,10 @@ void EnergizeTick() {
     if (ok) g_plateCount++;
   }
   if (na) g_fxFresh = false;
-  if (!g_plateCount) { ReleaseEffects(); return; }
+  if (!g_plateCount) {
+    ReleaseEffects();
+    return;
+  }
   uint64_t now = Now();
   Actor prince = GetActor("g_PrincePtr"), elika = GetActor("g_ElikaPtr");
   for (int i = g_plateCount - 1; i >= 0; i--) {

@@ -55,12 +55,15 @@ bool ResolveEngine() {
     Log("ResolveEngine: Validate call site mismatch");
     return false;
   }
-  Log("engine: build=%s (%08x), %d symbols, ReadObject=%08x ClassMgr=%08x", E.build, ts, kSigCount,
-      (unsigned)E.ReadObject, (unsigned)E.ClassMgr);
+  Log("engine: build=%s (%08x), %d symbols, ReadObject=%08x ClassMgr=%08x", E.build, ts, kSigCount, (unsigned)E.ReadObject,
+      (unsigned)E.ClassMgr);
   return true;
 }
 
-struct ClassEntry { uint32_t id; ClassDesc* desc; };
+struct ClassEntry {
+  uint32_t id;
+  ClassDesc* desc;
+};
 
 ClassDesc* FindClass(uint32_t id) {
   auto* data = *(ClassEntry**)(E.ClassMgr + 8);

@@ -6,7 +6,7 @@
 struct Engine {
   const char* build;
   // functions
-  uintptr_t RegisterClassFn;     // thiscall(ClassMgr, ClassDesc*)
+  uintptr_t RegisterClassFn;   // thiscall(ClassMgr, ClassDesc*)
   uintptr_t Validate;          // thiscall(ClassMgr)
   uintptr_t ValidateCallSite;  // `call Validate` inside RegisterClasses
   uintptr_t ReadObject;        // thiscall(Serializer, Obj**)
@@ -15,8 +15,8 @@ struct Engine {
   uintptr_t Refill;            // thiscall(Serializer)
   uintptr_t ClassAlloc;        // thiscall(ClassMgr, align, size)  (0x4E9D70)
   // globals
-  uintptr_t ClassMgr;          // static object
-  uintptr_t ObjMgrPtr;         // [ObjMgrPtr] = object manager
+  uintptr_t ClassMgr;   // static object
+  uintptr_t ObjMgrPtr;  // [ObjMgrPtr] = object manager
 };
 extern Engine E;
 
@@ -39,24 +39,24 @@ static_assert(sizeof(Serializer) == 0x30);
 
 // ClassDesc (0x80 bytes), see pc_engine_map.md section 1.
 struct ClassDesc {
-  void* fields;          // +00
-  uint32_t fieldCount;   // +04 (u16)
-  void* aux[6];          // +08..+1C
-  const char* name;      // +20
-  uint32_t parentId;     // +24
-  uint32_t id;           // +28
-  uint32_t size;         // +2C
-  uint32_t flags;        // +30
-  uint32_t r34;          // +34
-  uint32_t r38;          // +38 = -1
-  void* rt3c;            // +3C runtime: fields copy
-  ClassDesc* parent;     // +40 runtime
-  uint32_t rt44[7];      // +44..+5C
-  uint32_t index;        // +60
-  uint32_t range;        // +64 = 0x7FFF7FFF
-  void* create;          // +68 cdecl Obj*(u32 objId, void* mem)
-  void* cb[4];           // +6C..+78
-  uint32_t align;        // +7C (u8)
+  void* fields;         // +00
+  uint32_t fieldCount;  // +04 (u16)
+  void* aux[6];         // +08..+1C
+  const char* name;     // +20
+  uint32_t parentId;    // +24
+  uint32_t id;          // +28
+  uint32_t size;        // +2C
+  uint32_t flags;       // +30
+  uint32_t r34;         // +34
+  uint32_t r38;         // +38 = -1
+  void* rt3c;           // +3C runtime: fields copy
+  ClassDesc* parent;    // +40 runtime
+  uint32_t rt44[7];     // +44..+5C
+  uint32_t index;       // +60
+  uint32_t range;       // +64 = 0x7FFF7FFF
+  void* create;         // +68 cdecl Obj*(u32 objId, void* mem)
+  void* cb[4];          // +6C..+78
+  uint32_t align;       // +7C (u8)
 };
 static_assert(sizeof(ClassDesc) == 0x80);
 
@@ -65,5 +65,10 @@ ClassDesc* FindClass(uint32_t id);  // linear search of the ClassManager map
 // Serializer helpers.
 void SerRead(Serializer* s, void* dst, uint32_t n);
 uint32_t SerPos(Serializer* s);  // bytes of the payload consumed so far
-template <class T> T SerGet(Serializer* s) { T v; SerRead(s, &v, sizeof v); return v; }
+template <class T>
+T SerGet(Serializer* s) {
+  T v;
+  SerRead(s, &v, sizeof v);
+  return v;
+}
 void* SerReadObject(Serializer* s, void** out);
