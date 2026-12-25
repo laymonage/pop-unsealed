@@ -209,6 +209,16 @@ Fields: +0x18 duration, +0x1c top speed, +0x20 length of the acceleration, +0x24
 **Done 2026-12-24 (`traps.cpp`).** Position from the clock with the TU's profile for modes 1 and 2. Seen in the log at two Chimney traps (GOG): back and forth, 8 m in
 10 s, and looping, 9 m in 2 s over many loops, both with 1 m of easing at each end. Nobody has compared the traps with the 360 on screen yet.
 
+**Completed 2026-12-25: wall blobs were missing** (seen by hand after loading a save: some of the moving black blobs in the corridor of area 02 were not there). The
+port had only half of the change. The blobs (`BhvTremor`) rest until something moves near them; each blob wakes the next one when it is close, at the start of its way.
+* The TU restarts the mover's clock when a blob is switched on or off: new functions 0x827E5790 and 0x827E5818 (-> 0x8234E860), in the table 0x8205E8C4 of its state
+  machine; PC table 0xD68730, entries 1 and 3. Without it a blob starts in the middle of its way and wakes the next one up to a round (12 s) late.
+* On PC the clock goes on for 2-3 s of loading in which no mover is updated; on the 360 there is no such gap in a new game (loading a save was not looked at there).
+  Movers that have not moved yet now start when the gap ends.
+
+Checked: pictures of the corridor on GOG with that save, before and after. Start of the blobs in a new game, seconds after loading, 360 (recompiled) / PC: 3.8/3.8,
+4.4/4.3, 5.5/5.3, 6.2/5.9, 11.3/10.9, 14.7/14.0, 18.1/17.2. The second chain (paths E331Dxxx) starts 7 s earlier on PC than on the 360; so it did with PC's own motion code. Not looked into.
+
 ## B. Attack on a hurt Prince
 TU 826CDEE0 skips the test "state 9 (hurt)" when manager +0xba2 (DLC) is set; disc 8269ADF8 and PC 0x7C89E0 (`DuelMgr_PrinceAttackable`) always test. `clash.cpp` calls the PC function too.
 
