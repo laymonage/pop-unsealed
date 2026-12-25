@@ -182,7 +182,8 @@ def visual_studio():
 
 
 def build_host():
-    if os.path.exists(HOST_EXE) and os.path.getmtime(HOST_EXE) > os.path.getmtime(HOST_SRC):
+    # the release has the program but not its source
+    if os.path.exists(HOST_EXE) and (not os.path.exists(HOST_SRC) or os.path.getmtime(HOST_EXE) > os.path.getmtime(HOST_SRC)):
         return
     d = os.path.dirname(HOST_EXE)
     os.makedirs(d, exist_ok=True)
