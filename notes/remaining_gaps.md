@@ -4,7 +4,7 @@ Research of 2026-12-24, at commit 855353b; gaps 1-7 were then ported the same da
 game was started, nothing was built, and the 360 version was not watched. "Inferred" marks what a player would notice but nobody has seen.
 Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
 
-**All three searches are ported (2026-12-25)** except two small points, see "Third search: what was ported" at the end. A fourth search the same day found one tiny gap and a few faults of the port: "Fourth search". A fifth found one fault of the port, **V, not fixed yet**: "Fifth search".
+**All three searches are ported (2026-12-25)** except two small points, see "Third search: what was ported" at the end. A fourth search the same day found one tiny gap and a few faults of the port: "Fourth search". A fifth found one fault of the port, V (fixed), and W (open, no effect seen): "Fifth search".
 
 ## Overview, in suggested order of work
 
@@ -414,8 +414,13 @@ TU as C++ with the PPC instructions as comments), the port's code of 24-25 Decem
 normal there: `d = at - hit.pos; missing = (radius + extra) - |d| - |dot(d, push)|` (d not normalised in the dot product), and if missing > 0.0005 `push += d / |d| * missing`: straight back. Same result at a wall
 faced squarely. Calculated for room 1.68 + 7.19, wall 5 m ahead: at 30 degrees TU 3.9 m back, port 4.5 m, 2.3 of them sideways; at 45 degrees 5.3 m, 3.8 sideways. Never seen in a log (two pushes, about 0.9 m along one axis).
 
-**W.** TU hit records have the original point and normal at +0x40 / +0x50 (8273BB28), before 82733C10 (PC 0x818420) moves the hit to a zone of the entity at fighter interface +0x810 and sets +0x34 (`Hit::edge`, which has
-nothing to do with edges). 826EDED8 uses the originals then; the PC record has no room for them. First log `hit.edge` in PushHook in each arena; if it is never 1, drop this.
+**V done 2026-12-25 (`walls.cpp`), seen in the log** (GOG, area 3): edge 5.43 m ahead at 44 degrees: moved by (2.48 2.40), straight back; the old formula gives 4.98 m along the normal. Squarely: 4.73 m back.
+Recipe: `out/shift_ini.sh` with `REPOP_TEST_CLASH=pppppppppppp REPOP_TEST_LEDGE="-80.5,-73,0.05,6,-79,7,4"` (the 7th value is new: the Prince's sideways offset). The probe (0x7D7D00) reads the stored scan, not a new ray:
+after a long sprint its points are where he started, and right after a test's teleport they still follow his old facing.
+
+**W.** TU hit records have the original point and normal at +0x40 / +0x50 (8273BB28), before 82733C10 (PC 0x818420) moves the hit to a zone of the entity at fighter interface +0x810 and sets +0x34 (`Hit::moved`, called `edge` before, which has
+nothing to do with edges). 826EDED8 uses the originals then; the PC record has no room for them. Each hit is logged now ("walls: direction ..., moved 0/1"). **It does
+happen:** 1 of 7 hits in area 10 (13.2 m away, so without effect), none of 55 in area 3 and of 8 in area 8. Area 5: no clash within the test's time; the King's hall: no hit. Not ported; no case with an effect seen.
 
 **The two open faults of the fourth search cannot happen in play** as far as traced: `NpcSpawnedHook` (a refusal needs arena +0x53, which `DuelNextEnemy` clears; 39 of 39 logged spawns fine) and `DuelNextEnemy` with an NPC
 already there (39 of 39 logged: none). A smaller one, never seen: with f1, if another spawner's NPC reports first, state 1 may stay instead of 4.
