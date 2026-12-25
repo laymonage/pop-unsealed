@@ -110,7 +110,7 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
 * **Clash stun:** nothing in the TU keeps the enemy from charging out of it. State 0x19 has only a transition for message 7, its parent accepts
   message 0 (interaction) with a condition that is always true (826CB640); the may-charge check 826DDF20 (slot 0x1b4) tests guard and running
   interactions only. So at level 4 the King charges 2.5-3.6 s after the stun began if the Prince is 6 m away by then (see the end for the stun's length).
-* Test letter `n` in REPOP_TEST_CLASH = this charge is left to the normal AI (`wn`: stun, then the normal AI). `out/fsmx.py` lists the
+* Test letter `n` in REPOP_TEST_CLASH = this charge is left to the normal AI (`wn`: stun, then the normal AI). `tools/x360fsm.py` lists the
   transitions of a TU state machine builder (82748170 = enemy).
 
 ## Camera, button prompt, slow motion (2026-12-22, `clash.cpp`)

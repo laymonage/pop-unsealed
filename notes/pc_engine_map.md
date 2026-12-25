@@ -121,7 +121,7 @@ where `packed & 0x3fff` = count and `(packed >> 14) & 0x3fff` = capacity. std::s
   `DataPC_DLCWorld_Ext.forge` is excluded and nothing else opens it.
 * Streamed sounds use a separate system: `0xAC7610` builds `"DataPC_StreamedSounds%s.forge"` with the
   language code, and `0xAC7B40` gives "DataPC_StreamedSounds.forge" / "...1.forge". Stream manager
-  `[0xF954F8]` (ctor `0xAC8AD0`): +0 BigFile*[3], +0xC file[3]; slot 0 = common, 2 = language, 1 (…1.forge) is
+  `[0xF954F8]` (ctor `0xAC8AD0`): +0 BigFile*[3], +0xC file[3]; slot 0 = common, 2 = language, 1 (â€¦1.forge) is
   never opened. `0xAC7880` thiscall(slots, slot, path) opens one. Open by name `0xCDE730`: id = hex tail of
   "<Language>_BAO_0x<id>", localized = first 3 letters equal the language code -> slot 2, else slot [mgr+0x8C].
   Lookup is **by id** only: `0x509BD0` cdecl(bf, id, u64* off, u32* size) from `0xAC8740` (request; slot in ebp
@@ -217,3 +217,22 @@ Steam VAs. 0x8462E0 requests a world reset (bit 0x10 of [0xF38694]+0xE0; done in
 mission of a mission slot (RequestLoad 0x516810, SetMission 0xA88F30). 0x407150 LoadWorlds(settings): +0x798 number of worlds, entries of 0x208 bytes from
 +0x79C {name[0x200], id, default}. Save device (vtable 0xD7D9CC): 0x8EF0A0 list, 0x8EF270 write, 0x8E3800 delete, +4/+8 list (0x21C bytes per entry, path
 at +8), +0x68 state (0 idle). See "Bonus content menu" in `playtest4_handoff.md`.
+
+## Steam and GOG builds
+
+* Steam: `PrinceOfPersia_Launcher.exe`, built 2008-11-18 (time stamp 492309b0), .text encrypted by SteamStub until it runs. `tools/pcdump.py` starts the game for about 20 s and
+  writes the decrypted image (SteamAppId=19980 in the environment avoids the restart through the Ubisoft launcher).
+* GOG: `Prince of Persia.exe`, built 2008-11-12 (491b2932), not encrypted. The `PrinceOfPersia_Launcher.exe` there is only a launcher.
+* Same section layout, but the code is at other addresses. The loader finds everything by byte patterns that match exactly once in both (`tools/pcsig.py` ->
+  `src_pc/sigs_generated.h`; `--update NAME` adds one quickly). Addresses in the notes are Steam's unless marked.
+
+## Findings behind the loader (details in the comments of the named file)
+
+* Auto-mount only looks into each forge and closes it again. The world load opens it by the world's name from the WorldManager's list, so DLCWorld has to be added there first (`dlcworld.cpp`).
+* Whatever the engine frees later must come from its own allocator (`String_Alloc`): a string of the DLL in the world list crashed on every quit.
+* A mission starts only through the front end. `/world` + `/mission` alone never start one, in the main game neither.
+* The LOD system reads everything from PC_lod. Reads of DLC-only entries have to go to PC_lod_dlc, both the queued read and LoadEntry's handle; changing only one unbalances
+  the reference counts.
+* The classes that only the TU has are registered with the constructor of their nearest PC ancestor and a copied vtable (`classes.cpp`). For an abstract parent the smallest
+  concrete child stands in.
+* The Ubisoft launcher passes arguments, and then the game ignores `scimitar.ini`; `main.cpp` appends the ini's command line.

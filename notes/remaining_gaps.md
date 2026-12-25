@@ -340,7 +340,7 @@ functions of equal shape; struct sizes and offsets were left out as noise. Whate
 # Third search: what was ported (2026-12-25)
 
 Tested on GOG only (new game -> King; saved game in area 3 -> Warrior, shape-shift), with the data of `out/pc_new3`. All runs ended with a normal quit, exit code 0. Not tested on Steam (every new
-signature matches exactly once in both builds). `out/king_test.sh`: the King without a saved game; the fight stops at the sprint tip, which waits for a key.
+signature matches exactly once in both builds). `tools/scenarios/king_fight.sh`: the King without a saved game; the fight stops at the sprint tip, which waits for a key.
 
 | # | Where | State |
 |---|---|---|
@@ -350,7 +350,7 @@ signature matches exactly once in both builds). `out/king_test.sh`: the King wit
 | N | `bonus.cpp` InstallOutfits, repop.ini `[Extras] UnlockOutfits`, off | Log only, the outfits menu not looked at. PC: the question 0x6C9C70 is answered with yes; the flag in the save is left alone (the TU sets it) |
 | O | `shapeshift.cpp` BarHook | Seen in the log at each of 3 changes |
 | P | `duel.cpp` DuelNextEnemy, spawner +0x8c | PC offset is the same (0x6B2390). Newcomers visible in screenshots |
-| Q | `audio.py` keep_dlc_values | 12 events name their curve, all four curve objects are shipped and linked; not listened to. +0x60 of 0046b308 too |
+| Q | `audio.py` dlc_changes | 12 events name their curve, all four curve objects are shipped and linked; not listened to. +0x60 of 0046b308 too |
 | R | `walls.cpp` WallsTick | On. Back to 8 m and 6 directions when the main game is selected (log). In one run the Prince lost two ledge struggles in area 3, fell and was saved by Elika; no older log of area 3 has that. Fits the wider scan, not proven |
 | S | see below | |
 | J | `actions.cpp` AddAnimPairs | **It was a real gap:** the live set had 1813 pairs and none of the six, and Elika's six animations were not even loaded. Now held and added, taken away again when the DLC world is left |
@@ -362,7 +362,7 @@ signature matches exactly once in both builds). `out/king_test.sh`: the King wit
 was not traced; the enemy's next chain comes a moment later. (2) ChargeAction's guard variants, practically unreachable. Not a gap after all:
 sound header +0xc0 of 0047585b/5c/64 and 00477547 lies in the XMAWAVEFORMAT behind the 164-byte header, which PC does not have.
 
-**Traps:** `keep_dlc_values` must stay with events. Applied to sound headers it also copied sample rates (22050 -> 32000) onto PC's own audio data. `pcsig.py --update` merged into a local cache that was older than the
+**Traps:** `dlc_changes` must stay with events. Applied to sound headers it also copied sample rates (22050 -> 32000) onto PC's own audio data. `pcsig.py --update` merged into a local cache that was older than the
 header in git and dropped three signatures (crash at the first clash); it now stops with a message. `convert.py` does not write `EKShadersPC_dlc.bin` (tools/shaders.py does): copy it into a new output folder.
 
 # Fourth search, 2026-12-25
@@ -417,7 +417,7 @@ normal there: `d = at - hit.pos; missing = (radius + extra) - |d| - |dot(d, push
 faced squarely. Calculated for room 1.68 + 7.19, wall 5 m ahead: at 30 degrees TU 3.9 m back, port 4.5 m, 2.3 of them sideways; at 45 degrees 5.3 m, 3.8 sideways. Never seen in a log (two pushes, about 0.9 m along one axis).
 
 **V done 2026-12-25 (`walls.cpp`), seen in the log** (GOG, area 3): edge 5.43 m ahead at 44 degrees: moved by (2.48 2.40), straight back; the old formula gives 4.98 m along the normal. Squarely: 4.73 m back.
-Recipe: `out/shift_ini.sh` with `REPOP_TEST_CLASH=pppppppppppp REPOP_TEST_LEDGE="-80.5,-73,0.05,6,-79,7,4"` (the 7th value is new: the Prince's sideways offset). The probe (0x7D7D00) reads the stored scan, not a new ray:
+Recipe: `tools/scenarios/from_save.sh` with `REPOP_TEST_CLASH=pppppppppppp REPOP_TEST_LEDGE="-80.5,-73,0.05,6,-79,7,4"` (the 7th value is new: the Prince's sideways offset). The probe (0x7D7D00) reads the stored scan, not a new ray:
 after a long sprint its points are where he started, and right after a test's teleport they still follow his old facing.
 
 **W.** TU hit records have the original point and normal at +0x40 / +0x50 (8273BB28), before 82733C10 (PC 0x818420) moves the hit to a zone of the entity at fighter interface +0x810 and sets +0x34 (`Hit::moved`, called `edge` before, which has
@@ -448,4 +448,4 @@ Static comparison with the TU plus the user's logs; nobody watched a 360.
   Own speeds: Hunter's clash attack bf42dcda 0.8, bf42d561 1 (no slow motion), Warrior bf42c31c and bf42c3a8 1, King bf42c6dd 0.5. The main game has such attacks too (36 of 174).
 * Deflect prompt: slow motion 0.4 / 0 / 1.0 / 0.5 as in TU 8272D458. In the user's logs it is on screen for about 1.2 s, 0.8 s for some of those after a hit; 8 successes, 6 failures.
 * Sprint clash prompt: tap at least every 0.25 s, as in the TU.
-* `python out/cad.py` lists the attacks of the DLC data, `out/cad_main.py` counts those of the main game.
+* `python tools/duel_attacks.py dlc` lists the attacks of the DLC data, `... main` those of the main game.

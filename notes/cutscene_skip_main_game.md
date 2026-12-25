@@ -22,7 +22,7 @@
 * **Still open: shots without the Prince** (guards, scenery) run at normal speed, 1 to 7 s each in the opening, because there is no running
   ActingClip of his. Idea, not tried: keep going while the same scene is in state 3 and the player has no control. The difficulty is the reason
   for the present rule: scenes that contain a fight are in state 3 during the fight as well. A sign for "a fight or the player's control has begun"
-  is needed; test it on Epilogue scenes with intro, fight and outro in one (`out/skip_run.sh`, runs n5, n8), which must not get worse.
+  is needed; test it on Epilogue scenes with intro, fight and outro in one (`tools/scenarios/from_save.sh` with `SKIP`, runs n5, n8), which must not get worse.
 * The user tried the opening on Steam with a real key: video, sound and logo setting work.
 * Not done: the videos 52894000, 54be884d, 54be884f.
 
@@ -39,7 +39,7 @@
 5. Healing a fertile ground (`*_CIN_*TimeHealing`), collapses and chases: does the player really have control when the speed is normal again?
 Scenes without the cutscene flag, or without an animation of the Prince, are not sped up. That is intended, but may surprise in the main game.
 
-## How to test (GOG, `D:\Games\Non-Steam\Prince of Persia`; the Steam copy is the user's)
+## How to test (GOG copy)
 Build: `cmd //c 'tools\build_pc.bat'` -> `out/build/pc/dinput8.dll`. Runner: `tools/pctest.py` (read its docstring); it copies the DLL and data in,
 runs windowed, and takes everything out again. Rules: tell the user before a window opens; check that they are not playing
 (`tasklist | grep -i prince`); one run at a time; **always `--docs` with a copy**, never the real saves.

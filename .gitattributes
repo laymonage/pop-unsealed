@@ -5,3 +5,5 @@ src_pc/sigs_generated.h      linguist-generated
 src_pc/classes_table.inc     linguist-generated
 src_pc/dlcstrings.inc        linguist-generated
 notes/main_game_cutscenes.txt linguist-generated
+*.bat                         text eol=crlf
+*.sh                          text eol=lf
