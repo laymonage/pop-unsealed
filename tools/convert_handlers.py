@@ -218,6 +218,19 @@ ENTITY = 0x0984415E
 PLATFORM_MARKER = (7776, 32)  # u32 after a u32 1 at the end of the body: 360 value -> PC value (as TextureMap, Mesh)
 
 
+MESH = 0x415D9568
+
+
+def mesh_trailer(conv, out: bytearray):
+    """A Mesh ends with u32 4, the platform marker (7776 -> 32), u32 n, n material ids. No reader of the marker was found on the PC."""
+    p = out.rfind(struct.pack("<II", 4, PLATFORM_MARKER[0]))
+    if p < 0 or p + 12 > len(out) or p + 12 + 4 * struct.unpack_from("<I", out, p + 8)[0] != len(out):
+        conv.stats["mesh_trailer_missing"] += 1
+        return
+    struct.pack_into("<I", out, p + 4, PLATFORM_MARKER[1])
+    conv.stats["mesh_trailer"] += 1
+
+
 @handler(GRASSPATTERN)
 def grass_pattern(conv, oid, body, m):
     """GrassPattern: the tracer saw the embedded CompiledGrassPattern as a byte array (u32 class id, u32 size, then size

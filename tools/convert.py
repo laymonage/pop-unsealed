@@ -64,7 +64,7 @@ import nestmap
 import datafile
 import forge
 import objindex
-from convert_handlers import (BLOB, ENTITY, HANDLERS, convert_blobs, convert_env_object,
+from convert_handlers import (BLOB, ENTITY, HANDLERS, MESH, mesh_trailer, convert_blobs, convert_env_object,
                               grass_instances, convert_split_blobs, swap_runs)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -259,6 +259,8 @@ class Converter:
                 if m[i] in CODE_NAMES and m[i] != BLOB:
                     self.left[cid][CODE_NAMES[m[i]]] += m[i + 1]
             self.apply_remap(oid, cid, out)
+            if cid == MESH:
+                mesh_trailer(self, out)
             if cid == ENTITY and 1 in m[::2]:
                 out = grass_instances(self, body, out, m)
         if self.nest is not None:
