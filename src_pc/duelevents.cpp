@@ -6,8 +6,13 @@
 // - The enemy's state is not reset by its timer while an interaction runs (826FE710, PC 0x7EFA90).
 // - The enemy may attack a Prince who is hurt (826CDEE0, PC 0x7C89E0).
 // - The King's weak state goes by the difficulty (826FF930, PC 0x7F0B90).
+// - A lost clash (damage type 0x11) does not hurt the Prince (8277D290, PC 0x74C350) nor the enemy (82713308, PC 0x7FF340), and an enemy that is
+//   immune by the arena's flag f5 loses nothing by a breakable object (type 0x10) either.
+// - The attack that follows a charge does not start the timer of the enemy's phase (8272CB10, 82743344).
 #include "duelevents.h"
+#include "clash.h"
 #include "dlcworld.h"
+#include "duel.h"
 #include "engine.h"
 #include "fighters.h"
 #include "log.h"
@@ -21,6 +26,7 @@ using namespace fighters;
 
 namespace {
 
+constexpr int kComplexBeg = 0x3b, kDamage = 1, kBreakable = 0x10, kClashDamage = 0x11;  // damage type: event +0x18
 constexpr int kHurtBeg = 0xd, kMustDeflect = 0x41, kBlockHit = 0x40;
 bool g_testGuard;  // REPOP_TEST_DEFLECT=1: as if the Prince guarded whenever he is hurt
 
@@ -77,7 +83,35 @@ void __fastcall EventHook(uint8_t* goal, void*, uint8_t* ev) {
     }
   }
   g_onEvent(goal, ev);
+  // +0x639: the end of this complex attack starts the timer +0x640.
+  if (type == kComplexBeg && m && EpilogueActive() && ClashAttackRuns() && *(uint8_t**)(goal + 0x14) == Entity(Foe(m)) && goal[0x639]) {
+    goal[0x639] = 0;
+    Log("duel: the attack after the charge does not start the phase timer");
+  }
   ShapeShiftOnEvent(goal, type);
+}
+
+// Damage for the Prince (self +0x904: the duel manager, +0x990: he can be hurt, +0x900: type of the last damage) and for the enemy.
+typedef void(__thiscall* DamageFn)(uint8_t* self, uint8_t* ev);
+DamageFn g_princeDamage, g_enemyDamage;
+void __fastcall PrinceDamageHook(uint8_t* self, void*, uint8_t* ev) {
+  if (*(int*)(ev + 0x14) != kDamage || *(int*)(ev + 0x18) != kClashDamage || !EpilogueActive()) return g_princeDamage(self, ev);
+  if (*(void**)(self + 0x904) && self[0x990]) *(int*)(self + 0x900) = kClashDamage;
+  Log("clash: the lost clash does not hurt the Prince");
+}
+void __fastcall EnemyDamageHook(uint8_t* goal, void*, uint8_t* ev) {
+  int type = *(int*)(ev + 0x18);
+  uint8_t* m = DuelMgr();
+  if (*(int*)(ev + 0x14) == kDamage && m && EpilogueActive()) {
+    if (type == kClashDamage) { Log("clash: the lost clash does not hurt the enemy"); return; }
+    if (type == kBreakable && DuelEventFlag(5)) {
+      if (*(uint8_t**)(goal + 0x14) == Entity(Foe(m)) && *(uint8_t**)(Foe(m) + 0x248) && (*(uint8_t**)(Foe(m) + 0x248))[0x5f0])
+        ((void(__thiscall*)(uint8_t*, int))Sym("DuelGoal_EnterWeakState"))(goal, 3);  // as the native code does before the damage
+      Log("duel: the enemy is immune to the breakable object");
+      return;
+    }
+  }
+  g_enemyDamage(goal, ev);
 }
 
 // A fighter's hurt state begins. self = the fighter, his interface is inside, at +0x68.
@@ -212,6 +246,11 @@ bool InstallDuelEventHooks() {
   g_attackable = (AttackableFn)Detour(Sym("DuelMgr_PrinceAttackable"), (void*)&AttackableHook, sizeof kAttackable, kAttackable);
   static const uint8_t kWeak[] = {0x56, 0x8B, 0x71, 0x18, 0x33, 0xD2};  // push esi; mov esi, [ecx+0x18]; xor edx, edx
   g_weak = (WeakFn)Detour(Sym("DuelGoal_EnterWeakState"), (void*)&WeakHook, sizeof kWeak, kWeak);
+  static const uint8_t kPrinceDamage[] = {0x56, 0x8B, 0xF1, 0x8B, 0x8E, 0x04, 0x09, 0x00, 0x00};  // push esi; mov esi, ecx; mov ecx, [esi+0x904]
+  g_princeDamage = (DamageFn)Detour(Sym("DuelFighter_OnDamage"), (void*)&PrinceDamageHook, sizeof kPrinceDamage, kPrinceDamage);
+  static const uint8_t kEnemyDamage[] = {0x53, 0x56, 0x57, 0x8B, 0x7C, 0x24, 0x10};  // push ebx; push esi; push edi; mov edi, [esp+0x10]
+  g_enemyDamage = (DamageFn)Detour(Sym("DuelGoal_OnDamage"), (void*)&EnemyDamageHook, sizeof kEnemyDamage, kEnemyDamage);
+  Log("duel damage hooks: %s %s", g_princeDamage ? "ok" : "FAIL", g_enemyDamage ? "ok" : "FAIL");
   Log("duel event hooks: %s %s %s %s %s %s", g_weak ? "ok" : "FAIL", InstallElikaHook() ? "ok" : "FAIL", g_attackable ? "ok" : "FAIL", g_onEvent ? "ok" : "FAIL", g_hurt ? "ok" : "FAIL", g_step ? "ok" : "FAIL");
   return g_onEvent != nullptr;
 }

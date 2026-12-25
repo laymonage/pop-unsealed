@@ -683,6 +683,8 @@ void ClashTick() {
 bool ClashTestReady() {
   uint8_t* m = DuelMgr();
   if (!g_tests[0]) return true;
+bool ClashAttackRuns() { return g_after.enemy != nullptr; }
+
   if (!Usable(Prince(m)) || !Usable(Foe(m)) || g.obj || Busy(m)) return false;
   int p = State(Prince(m)), e = State(Foe(m));
   return p == 7 && (e == 6 || e == 7);
