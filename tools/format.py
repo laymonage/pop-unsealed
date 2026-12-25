@@ -43,5 +43,6 @@ if __name__ == "__main__":
         r = subprocess.run([exe, "--dry-run", "-Werror", *files], cwd=ROOT, capture_output=True, text=True)
         bad = sorted({l.split(":")[0] for l in r.stderr.splitlines() if "clang-format-violations" in l})
         print("\n".join(bad) or "all %d files are formatted" % len(files)); sys.exit(bool(r.returncode))
-    subprocess.run([exe, "-i", *files], cwd=ROOT, check=True)
+    for _ in range(2):  # moving a comment can take clang-format a second pass
+        subprocess.run([exe, "-i", *files], cwd=ROOT, check=True)
     if mode == "--staged": subprocess.run(["git", "add", "--", *files], cwd=ROOT, check=True)

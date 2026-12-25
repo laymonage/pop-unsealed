@@ -47,8 +47,8 @@ Both were data that stayed big-endian: a black square, and a crash on the way do
   `src/hints.cpp`.
 - Tested with the Hammam save: launch, flight, walls and achievement guard on GOG and Steam; walls warning and expiring on GOG only; new start on GOG
   (powers and 6 traps on).
-- Not tested: standing on a wall (it must stay while the Prince or Elika is on it), the other plates (Hammam, Tomb, Ballroom), whether traps being on
-  from the start changes areas 01-04, saving and loading after the plate.
+- Confirmed by hand on Steam: the plates work, also after saving and loading, up to the end of the Epilogue. Not looked at in particular: a wall staying while
+  the Prince or Elika stands on it, traps being on from the start in areas 01-04.
 - The replayed cutscene: its trigger `DLC_05_BBL_TRG_PowerIntro` has no `SaveGameComponent`, in the 360 forge neither, so nothing records that it
   played. The power itself is saved, so the plate already glows. Looks like the DLC's own behaviour; not compared with a running 360 build.
 
