@@ -39,7 +39,7 @@ Order: replaced engine behaviour first, values last.
 | 4 | Hunter's distance (E), life bar (O), next enemy (P, S), entrance and smoke (1) | `shapeshift.cpp`, `duel.cpp`, `effects.cpp` | several changes in a row, a change while someone falls or is stunned | done 2026-12-25, seen in the log; one fault fixed (change against stun) |
 | 5 | Lost clash hurts nobody (K), blocked charge (L), room at the contact (M, V), wall scan (R) | `clash.cpp`, `walls.cpp`, `duelevents.cpp` | the refusal (L) was never seen; R once came with two lost ledge struggles, cause not settled; W is not ported | done 2026-12-25: K, L, M, V seen in the log; R read only; W still not ported |
 | 6 | Deflect prompt (5), state timer waits, Elika on foot | `duelevents.cpp` | successful and failed deflect | done 2026-12-25: deflect seen in play, both ways; Elika on foot seen in the log; timer read only |
-| 7 | Rules switched on again (3), line queue (H) | `graphs.cpp` | lines that never come or repeat; a second visit and a loaded save | open |
+| 7 | Rules switched on again (3), line queue (H) | `graphs.cpp` | lines that never come or repeat; a second visit and a loaded save | done 2026-12-25: rules, second visit and loaded save seen in the log; one fault fixed (rule books back 5 frames late after a reset); scripted lines seen in the log; the area conversations were not played again |
 | 8 | Elika's six animations (J), duel packs | `actions.cpp` | given back when the main game is selected | open |
 | 9 | Settings and difficulty (C, 6) | `settings.cpp` | switching games back and forth, a save loaded in between | open |
 | 10 | Credits (2), loading picture (I), outfits (N) | `credits.cpp`, `bonus.cpp` | credits after the real ending: never seen | open |

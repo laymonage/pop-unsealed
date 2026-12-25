@@ -6,6 +6,10 @@
 // then the variables whose object is not in the graph yet) and removes them with it (+0x3C). PC has no such class, the
 // addon is an opaque object here, so without this code the Prince and Elika do not talk during play.
 //
+// When: the engine calls slot +0x3C of every world component at the start of each frame (TU 82197920, PC 0x84D540), before the
+// graphs run. The TU's DLCWorldComponent (82189DC8) adds the rule books there if they are not in, so also in the frame of a world
+// reset. Adding them later leaves the graphs without them for some frames after each reset.
+//
 // A rule finds its variable through a handle by object id, so creating the variable under its id is enough to connect it.
 // It also goes into the graph's array because Graph::Reset (vtable slot 12, 0x96BEA0) resets the variables listed there.
 #include "graphs.h"
@@ -53,6 +57,7 @@ typedef void*(__thiscall* ObjFindFn)(void* objMgr, uint32_t id);
 typedef void*(__thiscall* HandleByIdFn)(void* registry, uint32_t id, uint32_t flag);
 typedef void*(__thiscall* HandleOfFn)(void* registry, void* obj);
 typedef void(__thiscall* PtrAddFn)(void* array, void** elem, void* allocator);
+typedef void(__thiscall* RemoveBookFn)(void* graph, void* rulebook);
 typedef void*(__cdecl* CreateFn)(uint32_t objId, void* mem);
 
 void* ObjById(uint32_t id) {
@@ -145,21 +150,13 @@ void Apply(Addon& a) {
   Log("graphs: %s: rulebook %08x and %u of %u variables added to graph %08x", a.what, a.rulebookId, nvars, head[2], a.graphId);
 }
 
-// Graph::RemoveRuleBook (TU 0x8244BDD8): rulebook vtable +0x34 (reset), then drop its handle from the array.
+// The engine's Graph::RemoveRuleBook (TU 0x8244BDD8) stops the rules that run, so that what they switched off comes back.
 void Remove(Addon& a) {
   if (ObjById(a.graphId) != a.graph) {
     a.applied = false;
     return;
   }  // the graph is gone
-  PArray* r = RuleBooks(a.graph);
-  for (uint32_t i = 0; i < (r->packed & 0x3fff); i++) {
-    void* h = r->data[i];
-    if (*(void**)h != a.rulebook) continue;
-    (*(VoidFn**)a.rulebook)[13](a.rulebook);
-    EraseAt(r, i);
-    Release(h);
-    break;
-  }
+  ((RemoveBookFn)Sym("Graph_RemoveRuleBook"))(a.graph, a.rulebook);
   PArray* v = Variables(a.graph);
   for (void*& var : a.vars) {
     for (uint32_t i = 0; var && i < (v->packed & 0x3fff); i++)
@@ -177,7 +174,7 @@ void Reattach(Addon& a) {
   if (ObjById(a.graphId) != a.graph) {
     a.applied = false;
     return;
-  }  // a new graph: applied again by the next tick
+  }  // a new graph: applied again in the next frame
   PArray* r = RuleBooks(a.graph);
   for (uint32_t i = 0; i < (r->packed & 0x3fff); i++)
     if (*(void**)r->data[i] == a.rulebook) return;
@@ -186,16 +183,23 @@ void Reattach(Addon& a) {
   if (n++ < 40) Log("graphs: %s: graph was reset, rulebook added again", a.what);
 }
 
+bool g_armed;
+
+// DLCWorldComponent slot 15, every frame.
+VoidFn g_componentUpdate;
+void __fastcall ComponentUpdate(void* component, void*) {
+  g_componentUpdate(component);
+  if (!g_armed || !EpilogueActive()) return;
+  for (Addon& a : g_addons)
+    if (a.applied) Reattach(a);
+    else if (!a.failed) Apply(a);
+}
+
 void Tick() {
   bool loaded = ObjById(kComponentId) != nullptr;
   static bool held;  // the DLC world was there: let go of its objects once it is unloaded
   if (loaded) held = true;
-  if (loaded && EpilogueActive()) {
-    for (Addon& a : g_addons)
-      if (a.applied) Reattach(a);
-      else if (!a.failed) Apply(a);
-    return;
-  }
+  if (loaded && EpilogueActive()) return;
   bool any = false;
   for (Addon& a : g_addons)
     if (a.applied) Remove(a), any = true;
@@ -209,8 +213,6 @@ void Tick() {
   ReleaseDlcActions();
   Hold();  // for the next time the DLC world loads
 }
-
-bool g_armed;
 
 // EnableGraphRuleExecution2: switches a rule on or off (+0x58 graph, +0x5c rule handles) while it runs. New in the TU: with the "restore" flag
 // (its +0x68, here the byte left in the object's blob) it remembers the rule's state at the start (8218A720) and puts it back at the end
@@ -271,6 +273,7 @@ void __fastcall LineStart(uint8_t* exec, void*) {
 }  // namespace
 
 void InstallGraphHooks() {
+  OverrideDlcVirtual("DLCWorldComponent", 15, (void*)&ComponentUpdate, (void**)&g_componentUpdate);
   OverrideDlcVirtual("PlayVocalizationExecution2", 13, (void*)&LineStart, nullptr);
   OverrideDlcVirtual("EnableGraphRuleExecution2", 13, (void*)&RuleStart, (void**)&g_ruleStart);
   OverrideDlcVirtual("EnableGraphRuleExecution2", 14, (void*)&RuleStop, (void**)&g_ruleStop);

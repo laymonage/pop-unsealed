@@ -290,6 +290,7 @@ static const SigDef kSigs[] = {
     { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
     { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
     { "Outfit_IsUnlocked", "56 8B 74 24 08 81 FE D9 3C 4E 10", 0, 0 },
+    { "Graph_RemoveRuleBook", "51 56 89 4C 24 04 57 B9 ?? ?? ?? ??", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -575,3 +576,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_FrontEndObjectsPtr               0xf0e868    0xf0e868
 // g_MagmaListType                    0xdda658    0xdda4d8
 // Outfit_IsUnlocked                  0x6ca7e0    0x6c9da0
+// Graph_RemoveRuleBook               0x9bd8a0    0x9bd5f0

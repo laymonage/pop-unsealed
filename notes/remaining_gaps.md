@@ -490,3 +490,18 @@ For tests: `from_save.sh` loads the newest save in `SAVES`. An autosave made aft
   ("hidden by the game"). In all test logs every prompt has an end.
 * **State timer:** TU 826FE710 leaves out only the timer +0x660 while an interaction is pending or active, not +0x640; so does `StepHook`. Read only.
 * **Elika on foot** (82732C90): same condition, only where she is fetched because of the 8 m. In the log of 7 fights with the King (18.5 m away), one of them the user's.
+
+## Row 7: rules switched on again, line queue
+
+* **Fault, fixed (`graphs.cpp`): the Epilogue's rule books came back late after a world reset** (load, new game, quit to the menu). The TU's world component adds them at the start of every frame if they are not
+  in (82197920 -> 82189DC8); we looked only every 16th time, and 5 frames without them were seen after a load. No rule of the main game was seen to start in that gap, so what a player would have noticed is not
+  known. Now they are added at the same place in the frame as in the TU: in the log in the same millisecond as the reset.
+* **Taking the books out** (switch to the main game) left out that the TU first stops the rules that run (8244BDD8). It did no harm only because the world reset of the switch mostly came first. Now the engine's own function
+  does it (PC 0x9BD8A0). That it finds rules still running was not seen: in the runs the reset had always stopped them before.
+* **Rules after a load:** a save made in the Epilogue holds the main game's rules as "off", and after a load they stay off when the Epilogue's rule ends. The TU does the same, by the code: the reset applies the
+  save (8235CFB8, PC 0x8B3780) after resetting the graphs and before the books are back. The next reset switches them all on, so nothing gets into the main game.
+* Rule 32c24007 (tutorial) starts and is switched off again in the first graph update of a visit. That is the order inside the engine, not a delay of ours.
+* **Line queue:** arguments, line id (+0x6C), category and the readers (8280E6C0, talk prompt 826215B0) are the same as in the TU. Only the ten `PlayVocalizationExecution2` of the DLC use our function, the main game
+  has none. Read only, except for the line of the sprint attack, which is in the log of the King's fight.
+* Runs, all with exit code 0: GOG: King's first fight; new game, quit, new game again, quit, switch to the main game (up to its Load page); a save loaded, quit, loaded again. Steam: a save loaded; the call that takes the books out ran on GOG only.
+* Not covered: the area conversations (ODD rules) were not played through; whether one repeats after a load is not known. Their tags are in the save.

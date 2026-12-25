@@ -55,7 +55,8 @@ without moving in one run); tapping SPACE dismisses it and he attacks. The "Clas
 * Hold the addon and rulebook handles **before** the DLCWorld entry loads (`ArmGraphAddons`, called from dlcworld.cpp). They are only
   referenced from opaque blobs, and the message pump does not run during the first load.
 * A graph reset (load a save, new game, back to the menu) **empties the dynamic rulebook array** (GraphRuleBook slot 13,
-  0x9AC520), so the tick attaches the rulebooks again.
+  0x9AC520). The rulebooks are attached again in the same frame, from slot +0x3C of the DLCWorldComponent, which the engine calls for every
+  world component at the start of each frame (PC 0x84D540, TU 82197920 -> 82189DC8). Taking them out: the engine's `Graph::RemoveRuleBook` (0x9BD8A0).
 * Variables: GraphVariable (vtbl, id, f32 value +8, f32 default +C). Rules find them through a handle by object id; the graph's
   array at +0x54 is for its reset (slot 12) and destructor, which **frees** them. So create them with the class's create
   function and mem = null (heap). `ClassManager::CreateObject` outside of a load returns the loader's scratch memory.
