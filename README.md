@@ -48,7 +48,10 @@ into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skip
 | `Menu.EpilogueSaves` | 1 | opens the Epilogue's saved games at once |
 | `Cutscenes.HoldToSkip` | 1 | hold jump (Space, or A on a controller) for half a second to skip a cutscene |
 | `Cutscenes.SkipKey` | Space | one more key that skips |
+| `Steam.Overlay` | 0 | starts the Steam overlay, which Steam switches off for this game. New: please report if the controls misbehave with it |
 | `Extras.UnlockOutfits` | 0 | unlocks the two outfits that the Xbox 360 game unlocks with the Epilogue |
+
+An update keeps your `unsealed.ini`, so settings that are new in it are missing there. Add them by hand, for example `[Steam]` and below it `Overlay=1`.
 
 The resolution is set in the launcher (`Launcher.Skip=0`) or in the game's options.
 

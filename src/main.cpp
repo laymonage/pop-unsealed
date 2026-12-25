@@ -23,6 +23,7 @@
 #include "hints.h"
 #include "settings.h"
 #include "shaders.h"
+#include "steam.h"
 #include "traps.h"
 #include "engine.h"
 #include "log.h"
@@ -119,6 +120,7 @@ LPSTR Start() {
   if (g_cmdFunc) WriteMem((uintptr_t)g_cmdFunc, g_cmdSaved, sizeof g_cmdSaved);
   Init();
   InstallDisplayHooks();
+  InstallSteamOverlay();
   return MergeIniCommandLine(g_cmdLine);
 }
 
