@@ -81,7 +81,7 @@ INI = ""
 if "--ini" in sys.argv: INI = sys.argv[sys.argv.index("--ini") + 1]; args.remove(INI)
 DISPLAY = "windowed"
 if "--display" in sys.argv: DISPLAY = sys.argv[sys.argv.index("--display") + 1]; args.remove(DISPLAY)
-INI = ",".join(["Display.DisplayMode=" + DISPLAY] + [x for x in INI.split(",") if x and not x.startswith("Display.DisplayMode=")])
+INI = ",".join(["Display.DisplayMode=" + DISPLAY] + ([] if "Startup.SkipLogo" in INI else ["Startup.SkipLogo=1"]) + [x for x in INI.split(",") if x and not x.startswith("Display.DisplayMode=")])
 MASH = None
 if "--mash" in sys.argv: MASH = sys.argv[sys.argv.index("--mash") + 1]; args.remove(MASH)
 COMBO = None  # --combo "T0-T1:tok tok"
