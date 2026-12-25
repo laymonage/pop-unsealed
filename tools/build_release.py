@@ -1,6 +1,6 @@
 """Pack the release: a folder and a zip that run without Python, compilers or ffmpeg on the player's computer.
 
-Usage: python tools/build_release.py [--version V]              -> out/release/pop-unsealed-V/ and .zip
+Usage: python tools/build_release.py [--version V]              -> out/release/pop-unsealed-V/ and .zip, ffmpeg-source.tar
        python tools/build_release.py expected PLAIN_DIR DISC_DIR
            writes data/expected.json: SHA-256 of converted files (without and with the 360 disc) that were tested in the game
 
@@ -87,8 +87,13 @@ def build(version):
     copy(os.path.join(ROOT, "src", "unsealed.ini"), out, "files", "unsealed.ini")
     copy(os.path.join(BUILD, "pc", "setup", "Setup.exe"), out, "Setup.exe")
     copy(os.path.join(ROOT, "LICENSE"), out, "LICENSE.txt")
-    for f in os.listdir(os.path.join(BUILD, "ffmpeg")):
-        copy(os.path.join(BUILD, "ffmpeg", f), out, "ffmpeg", f)
+    for f in ("README.md", "THIRD-PARTY.md"):
+        copy(os.path.join(ROOT, f), out, f)
+    for f in ("ffmpeg", "libvorbis", "libogg", "mingw-w64-runtime"):
+        copy(os.path.join(BUILD, "ffmpeg", f + "-LICENSE.txt"), out, "ffmpeg", f + "-LICENSE.txt")
+    copy(os.path.join(BUILD, "ffmpeg", "ffmpeg.exe"), out, "ffmpeg", "ffmpeg.exe")
+    # ffmpeg's license wants its source offered in the same place as the program: a second download of the release
+    copy(os.path.join(BUILD, "ffmpeg", "ffmpeg-source.tar"), os.path.dirname(out), "ffmpeg-source.tar")
     os.makedirs(os.path.join(out, "assets"))
     with open(os.path.join(out, "assets", "Put your Xbox 360 files here.txt"), "w", newline="\r\n") as fh:
         fh.write(ASSETS)

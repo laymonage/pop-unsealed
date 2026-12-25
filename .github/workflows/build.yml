@@ -51,7 +51,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: pop-unsealed
-          path: out/release/*.zip
+          path: |
+            out/release/*.zip
+            out/release/ffmpeg-source.tar
           if-no-files-found: error
 
   publish:
@@ -64,7 +66,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: pop-unsealed
-      - run: gh release create "$TAG" *.zip --repo "$REPO" --draft --verify-tag --generate-notes
+      - run: gh release create "$TAG" *.zip ffmpeg-source.tar --repo "$REPO" --draft --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
