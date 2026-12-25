@@ -4,7 +4,7 @@
 (keyboard, controller, fight intro and outro, credits, quit to menu during a skip).
 
 ## State
-* The skip is on in the main game too (`repop.ini [Cutscenes] HoldToSkip=1`). Tried there, with the test switch only: the opening and two
+* The skip is on in the main game too (`repop.ini [Cutscenes] HoldToSkip=1`). Tried there: the opening and two
   visions (below). The comment in `src_pc/repop.ini` and `notes/config.md` call it hardly tested: change both once it is.
 * Code: `src_pc/cutscene.cpp` only (250 lines, commented). How it works and why nothing is cut: `notes/config.md`, "Skipping a cutscene". In
   short: the game's clock runs up to 30 times faster while a cutscene (Scene +0x7a) moves the Prince; speech and videos are stopped, other sounds stay in
@@ -23,7 +23,8 @@
   ActingClip of his. Idea, not tried: keep going while the same scene is in state 3 and the player has no control. The difficulty is the reason
   for the present rule: scenes that contain a fight are in state 3 during the fight as well. A sign for "a fight or the player's control has begun"
   is needed; test it on Epilogue scenes with intro, fight and outro in one (`out/skip_run.sh`, runs n5, n8), which must not get worse.
-* Not done: sound, a real key, the videos 52894000, 54be884d, 54be884f.
+* The user tried the opening on Steam with a real key: video, sound and logo setting work.
+* Not done: the videos 52894000, 54be884d, 54be884f.
 
 ## What is different in the main game
 `notes/main_game_cutscenes.txt` lists all 297 objects with a cutscene the skip can react to (id, name, area, what is in it), made by
