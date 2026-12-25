@@ -1,13 +1,13 @@
 // Force DLC forge entries through the game's load-on-demand path so that every DLC
 // object gets deserialized (and recorded by src/serial_trace.cpp).
 //
-// Opt-in: REPOP_LOAD_DLC_ENTRIES=all | <forge>:<a>-<b>[,<forge>:<i>...]
+// Opt-in: UNSEALED_LOAD_DLC_ENTRIES=all | <forge>:<a>-<b>[,<forge>:<i>...]
 //   <forge> = DLCWorld | DLCWorld_Ext | lod_dlc  (Data360_<forge>.forge)
 //   indices are forge-relative, in tools/forge.py order (0 = GlobalMetaFile)
-//   e.g. REPOP_LOAD_DLC_ENTRIES=DLCWorld:2-5,lod_dlc:1-13
-// Optional: REPOP_DLC_DIR (default assets/epilogue, relative to the cwd) for the
-// forge index; REPOP_LOAD_DLC_DELAY seconds after the DLCWorld entry loaded (default 5).
-// Needs REPOP_AUTOSTART_DLC=1 + the DLCWorld command line (see dlc_boot.cpp).
+//   e.g. UNSEALED_LOAD_DLC_ENTRIES=DLCWorld:2-5,lod_dlc:1-13
+// Optional: UNSEALED_DLC_DIR (default assets/epilogue, relative to the cwd) for the
+// forge index; UNSEALED_LOAD_DLC_DELAY seconds after the DLCWorld entry loaded (default 5).
+// Needs UNSEALED_AUTOSTART_DLC=1 + the DLCWorld command line (see dlc_boot.cpp).
 //
 // Mechanism (guest, title-updated default.xex):
 //   sub_82A0F1E8(slot, forgeId, r5, entryId, r7=0x82DDD7F8, cb=0, cbctx=0, 0)
@@ -21,7 +21,7 @@
 // Requests are issued one at a time from the main thread (hook on the per-frame
 // world update sub_823B71C8); the next one goes out after sub_829B92B0 returns.
 
-#include "generated/default/repop_funcs.h"
+#include "generated/default/recomp_funcs.h"
 
 #include <rex/ppc/hook.h>
 
@@ -89,7 +89,7 @@ std::vector<std::pair<u32, std::string>> ReadForgeIndex(const std::string& path)
 }
 
 std::vector<Job> ParseSpec(const char* spec) {
-  const char* dir_env = std::getenv("REPOP_DLC_DIR");
+  const char* dir_env = std::getenv("UNSEALED_DLC_DIR");
   std::string dir = dir_env && *dir_env ? dir_env : "assets/epilogue";
   const char* forges[] = {"DLCWorld", "DLCWorld_Ext", "lod_dlc"};
   std::vector<Job> jobs;
@@ -161,7 +161,7 @@ REX_HOOK_RAW(sub_829B92B0) {
   auto t0 = std::chrono::steady_clock::now();
   __imp__sub_829B92B0(ctx, base);
   if (entry == kDlcWorldEntry && !g_world_loaded.exchange(true)) {
-    const char* d = std::getenv("REPOP_LOAD_DLC_DELAY");
+    const char* d = std::getenv("UNSEALED_LOAD_DLC_DELAY");
     std::lock_guard lock(g_mutex);
     g_ready_at = std::chrono::steady_clock::now() + std::chrono::seconds(d && *d ? std::atoi(d) : 5);
   }
@@ -177,7 +177,7 @@ REX_HOOK_RAW(sub_823B71C8) {
   __imp__sub_823B71C8(ctx, base);
   if (!g_inited) {
     g_inited = true;
-    const char* spec = std::getenv("REPOP_LOAD_DLC_ENTRIES");
+    const char* spec = std::getenv("UNSEALED_LOAD_DLC_ENTRIES");
     if (spec && *spec) {
       g_jobs = ParseSpec(spec);
       g_enabled = !g_jobs.empty();

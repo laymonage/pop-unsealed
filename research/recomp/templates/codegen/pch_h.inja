@@ -118,8 +118,8 @@ extern const rex::ppc::PPCCallUsage kPPCCallUsage[];
 #define REX_LOAD_STRING(x, len) \
   std::string_view(reinterpret_cast<const char*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)), (len))
 
-// repop: trace guest loads (src/repop_load_trace.h)
-#include "repop_load_trace.h"
+// recomp: trace guest loads (src/recomp_load_trace.h)
+#include "recomp_load_trace.h"
 
 #define REX_STORE_U8(x, y) \
   (*reinterpret_cast<volatile u8*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = (y))

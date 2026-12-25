@@ -1,4 +1,4 @@
-// Start the Epilogue DLC without the front-end menu (opt-in: REPOP_AUTOSTART_DLC=1).
+// Start the Epilogue DLC without the front-end menu (opt-in: UNSEALED_AUTOSTART_DLC=1).
 //
 // Use with scimitar.ini COMMANDLINE /world:DLCWorld ... /mission:DLC_Root /startupmenu:off.
 //
@@ -22,7 +22,7 @@
 // enumeration, wait for it, and activate the first DLC package exactly as the
 // menu does.
 
-#include "generated/default/repop_funcs.h"
+#include "generated/default/recomp_funcs.h"
 
 #include <rex/ppc/hook.h>
 
@@ -45,7 +45,7 @@ u32 Be32(u8* base, u32 addr) {
 }
 
 bool AutostartEnabled() {
-  const char* env = std::getenv("REPOP_AUTOSTART_DLC");
+  const char* env = std::getenv("UNSEALED_AUTOSTART_DLC");
   return env && *env == '1';
 }
 

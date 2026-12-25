@@ -1,7 +1,7 @@
 """Condense what we learned from the Xbox 360 game into data/, so that converting the Epilogue needs only the DLC and the PC game.
 
 The converter's knowledge about the DLC's objects comes from sources that nobody but a researcher has: traces of the recompiled
-360 game (src/serial_trace.cpp), its main game's forges and the executables of both platforms. This script extracts the facts
+360 game (research/recomp/src/serial_trace.cpp), its main game's forges and the executables of both platforms. This script extracts the facts
 that tools/convert.py and tools/shaders.py need. The result holds layouts, ids and numbers, no game content.
 
 Writes

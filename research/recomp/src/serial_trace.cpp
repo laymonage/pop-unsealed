@@ -14,7 +14,7 @@
 // body offset P - (dst - base), P = body bytes filled so far.
 //
 // Output: binary file of 16-byte records (little-endian), path from env
-// REPOP_TRACE (tracing is off when it is unset):
+// UNSEALED_TRACE (tracing is off when it is unset):
 //   u8 type, u8 width, u16 aux, u32 a, u32 b, u32 c
 //   1 OBJ_BEGIN  a=object id  b=body size   c=header class id
 //   2 OBJ_END    a=object id  b=bytes filled c=final read offset
@@ -28,9 +28,9 @@
 //   sub_8217EDD8 and then run the new object's Serialize; the 2nd such read inside
 //   a frame marks the instantiation (tag 2/3 paths do fewer reads). Records nest
 //   properly (BEGIN/END pairs, depth = open BEGINs).
-// Env REPOP_TRACE_LIGHT=1 emits only types 1, 2, 5, 6 (no LOAD/ARRAY).
+// Env UNSEALED_TRACE_LIGHT=1 emits only types 1, 2, 5, 6 (no LOAD/ARRAY).
 
-#include "generated/default/repop_funcs.h"
+#include "generated/default/recomp_funcs.h"
 
 #include <rex/ppc/hook.h>
 
@@ -44,8 +44,8 @@
 #include <vector>
 
 extern "C" {
-u32 g_repop_trace_lo = 0;
-u32 g_repop_trace_span = 0;
+u32 g_recomp_trace_lo = 0;
+u32 g_recomp_trace_span = 0;
 }
 
 namespace {
@@ -70,7 +70,7 @@ std::unordered_map<const char*, u32> g_fn_cache;
 
 bool Light() {
   static const bool v = [] {
-    const char* e = std::getenv("REPOP_TRACE_LIGHT");
+    const char* e = std::getenv("UNSEALED_TRACE_LIGHT");
     return e && *e == '1';
   }();
   return v;
@@ -82,13 +82,13 @@ struct Frame {
 };
 std::vector<Frame> g_frames;
 
-// Tracing is opt-in: nothing is written unless REPOP_TRACE names an output file.
+// Tracing is opt-in: nothing is written unless UNSEALED_TRACE names an output file.
 void Emit(const Rec& r) {
   static bool tried = false;
   if (!g_out) {
     if (tried) return;
     tried = true;
-    const char* p = std::getenv("REPOP_TRACE");
+    const char* p = std::getenv("UNSEALED_TRACE");
     if (!p || !*p) return;
     g_out = std::fopen(p, "wb");
     if (!g_out) return;
@@ -121,7 +121,7 @@ void EndFrame(u8* base, u32 ser) {
 
 }  // namespace
 
-extern "C" void repop_trace_hit(u32 addr, u32 width, const char* fn) {
+extern "C" void recomp_trace_hit(u32 addr, u32 width, const char* fn) {
   if (Light() || !g_active || std::this_thread::get_id() != g_thread) return;
   Rec r{3, static_cast<u8>(width), 0, Offset(addr), 0, FnAddr(fn)};
   std::memcpy(&r.b, g_base + addr, 4);
@@ -154,8 +154,8 @@ REX_HOOK_RAW(sub_82A0E350) {
       g_q = 0;
       g_obj = g_pending_id;
       Emit({1, 0, 0, g_obj, Be32(base, ser + 28), g_pending_class});
-      g_repop_trace_lo = g_buf;
-      g_repop_trace_span = Light() ? 0 : kBufSize;
+      g_recomp_trace_lo = g_buf;
+      g_recomp_trace_span = Light() ? 0 : kBufSize;
       g_frames.clear();
     }
   }
@@ -165,7 +165,7 @@ REX_HOOK_RAW(sub_82A0E350) {
   if (nest) EndFrame(base, ser);
   if (top) {
     std::lock_guard lock(g_mutex);
-    g_repop_trace_span = 0;
+    g_recomp_trace_span = 0;
     Emit({2, 0, 0, g_obj, g_filled, Offset(Be32(base, ser + 16))});
     g_active = false;
     std::fflush(g_out);
@@ -180,7 +180,7 @@ REX_HOOK_RAW(sub_829EA450) {
     if (dst - buf < kBufSize) {
       if (buf != g_buf) {
         g_buf = buf;
-        g_repop_trace_lo = buf;
+        g_recomp_trace_lo = buf;
       }
       g_q = g_filled - (dst - buf);
       g_filled += n;

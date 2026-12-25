@@ -1,6 +1,6 @@
 """Nested-object extents of the DLC objects, from the runtime trace (light traces are enough).
 
-Input: trace files written by src/serial_trace.cpp with the NEST records
+Input: trace files written by research/recomp/src/serial_trace.cpp with the NEST records
   5 NEST_BEGIN a=body offset of the nested objId  b=class id  c=object id
   6 NEST_END   a=body offset just past the nested object's last byte
 (plus 1 OBJ_BEGIN / 2 OBJ_END).  Body = last bodySize bytes of the forge object,

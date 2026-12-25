@@ -4,6 +4,6 @@ for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\
 if not defined VS echo Visual Studio with the C++ tools was not found & exit /b 1
 call "%VS%\VC\Auxiliary\Build\vcvars64.bat" >nul
 set PATH=%VS%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;%VS%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;%PATH%
-cd /d "%~dp0.."
+cd /d "%~dp0..\research\recomp"
 cmake --preset win-amd64 || exit /b 1
 cmake --build --preset win-amd64-debug
