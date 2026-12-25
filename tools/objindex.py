@@ -26,9 +26,10 @@ import zlib
 
 import datafile
 import forge
+import games
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-PC_DIR = "D:/Games/Steam/steamapps/common/Prince of Persia"
+PC_DIR = games.STEAM or games.GOG
 X360_DIR = os.path.join(ROOT, "assets", "base")
 DLC_DIR = os.path.join(ROOT, "assets", "epilogue")
 
@@ -63,13 +64,19 @@ def index_forge(task):
     return side, path, rows
 
 
+def is_ours(path):
+    """A forge of the Epilogue, which the PC game does not have by itself"""
+    name = os.path.basename(path).lower()
+    return "dlcworld" in name or name.endswith("_dlc.forge")
+
+
 def forges(pc_dir, x_dir, dlc_dir, sounds):
     out = []
     for side, d, pre in (("pc", pc_dir, "DataPC"), ("base", x_dir, "Data360"), ("dlc", dlc_dir, "Data360")):
         for p in sorted(glob.glob(os.path.join(d, pre + "*.forge"))):
             if side == "base" and os.path.exists(os.path.join(dlc_dir, os.path.basename(p))):
                 continue  # DLC files are hard-linked into assets/base as well
-            if side == "pc" and os.path.exists(os.path.join(dlc_dir, os.path.basename(p).replace("DataPC", "Data360"))):
+            if side == "pc" and is_ours(p):
                 continue  # the mod is installed there: our own converted files
             if not sounds and "StreamedSounds" in p:
                 continue

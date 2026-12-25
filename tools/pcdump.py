@@ -9,8 +9,9 @@ PointerToRawData = VirtualAddress), so file offset == RVA.  Imports stay resolve
 (IAT holds live addresses); OUT.imports.json maps IAT slots to module!export.
 """
 import ctypes as C, ctypes.wintypes as W, json, os, struct, subprocess, sys, time
+import games
 
-GAME = r"D:\Games\Steam\steamapps\common\Prince of Persia"
+GAME = games.STEAM
 EXE = "PrinceOfPersia_Launcher.exe"
 k32 = C.WinDLL("kernel32", use_last_error=True)
 psapi = C.WinDLL("psapi", use_last_error=True)

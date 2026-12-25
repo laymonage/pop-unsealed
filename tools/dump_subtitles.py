@@ -8,7 +8,8 @@ import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datafile, forge
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GAME = sys.argv[1] if len(sys.argv) > 1 else r"D:\Games\Non-Steam\Prince of Persia"
+import games  # noqa: E402
+GAME = sys.argv[1] if len(sys.argv) > 1 else games.ANY
 PC, OUT = os.path.join(ROOT, "out", "pc"), os.path.join(ROOT, "out", "subtitles")
 STRING, OASIS = struct.pack("<I", 0x5fc9ce4d), struct.pack("<I", 0x50ed52f8)
 PACKAGE = "LocalizationPackage_English"

@@ -150,7 +150,7 @@ See `epilogue_hints.md`, `pc_engine_map.md`, `dlc_class_serialize.md`.
   from the start changes areas 01-04, saving and loading after the plate.
 - The replayed cutscene: its trigger `DLC_05_BBL_TRG_PowerIntro` has no `SaveGameComponent`, in the 360 forge neither, so nothing records that it
   played. The power itself is saved, so the plate already glows. Looks like the DLC's own behaviour; not compared with a running 360 build.
-- Test: `bash out/pctest/run_plate.sh 66 "54,64" --combo "44-60:0x57+0x20*0.8 0x45 0x45 ..."` (about 40 x `0x45`), with a copy of the save folder in
+- Test: `SECS=66 SHOTS=54,64 bash tools/scenarios/from_save.sh --combo "44-60:0x57+0x20*0.8 0x45 0x45 ..."` (about 40 x `0x45`), with a copy of the save folder in
   `out/pctest/docs` (`--docs`). `REPOP_TEST_SPEEDSECS=N` limits the speed-up to the first N seconds. Prefix `G=` (empty) for Steam.
 - Next: finding 4 (font glyphs), then 6 ("Bonus content" menu).
 

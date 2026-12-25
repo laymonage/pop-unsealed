@@ -39,9 +39,10 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   Only the PID it started is killed.  See notes/pc_engine_map.md.
 """
 import atexit, ctypes as C, ctypes.wintypes as W, os, re, shutil, struct, subprocess, sys, tempfile, time, zlib
+import games
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this checkout (worktrees: own build + out/pctest)
 GOG = "--gog" in sys.argv
-GAME = r"D:\Games\Non-Steam\Prince of Persia" if GOG else r"D:\Games\Steam\steamapps\common\Prince of Persia"
+GAME = games.GOG if GOG else games.STEAM
 EXE = "Prince of Persia.exe" if GOG else "PrinceOfPersia_Launcher.exe"
 SRC = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else os.path.join(ROOT, "out", "pc")
 DLL = os.environ.get("PCTEST_DLL") or os.path.join(ROOT, "out", "build", "pc", "dinput8.dll")  # another build, to compare

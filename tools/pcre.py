@@ -18,10 +18,11 @@ CLI:
 """
 import os, re, struct, sys
 import capstone
+import games
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DUMP = os.path.join(ROOT, "out", "pcexe", "pop_dump.exe")
-GAME_EXE = r"D:\Games\Steam\steamapps\common\Prince of Persia\PrinceOfPersia_Launcher.exe"
+GAME_EXE = os.path.join(games.STEAM, "PrinceOfPersia_Launcher.exe")
 BASE = 0x400000
 IMG = open(DUMP, "rb").read()
 TEXT = (0x401000, 0x401000 + 0x924000)
