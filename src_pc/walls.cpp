@@ -39,7 +39,7 @@ float __fastcall RoomHook(uint8_t* m, void*) {
   return 0;
 }
 
-struct alignas(16) Hit { float dist, pad[3], pos[4], normal[4]; int type; uint8_t edge; uint8_t pad2[11]; };
+struct alignas(16) Hit { float dist, pad[3], pos[4], normal[4]; int type; uint8_t moved; uint8_t pad2[11]; };  // moved: to a zone of the entity
 static_assert(sizeof(Hit) == 0x40);
 float Dot(const float* a, const float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
@@ -57,19 +57,24 @@ uint8_t __fastcall PushHook(uint8_t* self, void*, float* pos, float radius, uint
   float at[3], push[3] = {};
   memcpy(at, entity + 0x40, sizeof at);
   bool moved = false;
-  auto probe = [&](int dir, float r) {
+  // The clash's extra room (straight = true) counts from the point that was hit, straight back; the ordinary room along the wall's normal.
+  auto probe = [&](int dir, float r, bool straight) {
     Hit hit = {};
     typedef uint8_t(__thiscall * ProbeFn)(uint8_t*, Hit*, void*, float, int, float);
     if (!((ProbeFn)Sym("Fighter_WallProbe"))(self - 0x68, &hit, *(void**)(self + 0x14), 0, dir, r - body)) return;
     float to[3] = {at[0] - hit.pos[0], at[1] - hit.pos[1], at[2] - hit.pos[2]};
-    float missing = r - std::fabs(Dot(push, hit.normal)) - std::fabs(Dot(to, hit.normal));
-    if (missing <= 0.0005f) return;
-    for (int i = 0; i < 3; i++) push[i] += hit.normal[i] * missing;
+    float away = std::sqrt(Dot(to, to));
+    float missing = straight ? r - away - std::fabs(Dot(to, push))  // `to` is not normalised here in the TU either
+                             : r - std::fabs(Dot(push, hit.normal)) - std::fabs(Dot(to, hit.normal));
+    Log("walls: direction %d, room %.2f%s: wall at %.2f (%.2f %.2f %.2f), normal (%.2f %.2f %.2f), type %d, moved %d, missing %.2f", dir, r,
+        straight ? " straight" : "", away, to[0], to[1], to[2], hit.normal[0], hit.normal[1], hit.normal[2], hit.type, hit.moved, missing);
+    if (missing <= 0.0005f || (straight && away <= 0)) return;
+    for (int i = 0; i < 3; i++) push[i] += straight ? to[i] / away * missing : hit.normal[i] * missing;
     moved = true;
   };
   for (int dir = next.clash ? 0 : 2; dir < (next.clash ? 8 : 7); dir++) {
-    probe(dir, radius);
-    if (!dir && next.extra > 0) probe(dir, radius + next.extra);
+    probe(dir, radius, false);
+    if (!dir && next.extra > 0) probe(dir, radius + next.extra, true);
   }
   Log("walls: %s attack, room %.2f + %.2f: the Prince %s (%.2f %.2f %.2f)", next.clash ? "clash" : "complex", radius, next.extra,
       moved ? "is moved by" : "stays", push[0], push[1], push[2]);
