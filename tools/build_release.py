@@ -1,0 +1,101 @@
+"""Pack the release: a folder and a zip that run without Python, compilers or ffmpeg on the player's computer.
+
+Usage: python tools/build_release.py [--version V]              -> out/release/pop-unsealed-V/ and .zip
+       python tools/build_release.py expected PLAIN_DIR DISC_DIR
+           writes data/expected.json: SHA-256 of converted files (without and with the 360 disc) that were tested in the game
+
+Before: tools\\build_pc.bat, tools/ffmpeg/build.sh (-> out/build/ffmpeg) and once python tools/shaders.py (builds fxhost.exe).
+Python itself is copied from the installation that runs this script; only the parts that the converter needs.
+"""
+import argparse
+import json
+import os
+import py_compile
+import shutil
+import sys
+import zipfile
+
+import portdata
+import setup
+import shaders
+
+ROOT = setup.ROOT
+BUILD = os.path.join(ROOT, "out", "build")
+SCRIPTS = ["setup", "games", "portdata", "stfs", "xiso", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
+           "lzo2a", "x360tex"]
+NO_LIB = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "pydoc_data", "venv", "lib2to3", "__pycache__", "msilib",
+          "sqlite3", "curses", "dbm", "unittest", "wsgiref", "_pyrepl"}
+EXTENSIONS = ["_ctypes.pyd", "libffi-8.dll", "_lzma.pyd", "_bz2.pyd", "_multiprocessing.pyd", "_queue.pyd", "_socket.pyd", "select.pyd",
+              "_overlapped.pyd"]
+
+
+def python(out):
+    base = sys.base_prefix
+    os.makedirs(out)
+    dll = "python%d%d" % sys.version_info[:2]
+    for f in ("python.exe", "python3.dll", dll + ".dll", "vcruntime140.dll", "vcruntime140_1.dll", "LICENSE.txt"):
+        shutil.copyfile(os.path.join(base, f), os.path.join(out, f))
+    for f in EXTENSIONS:
+        shutil.copyfile(os.path.join(base, "DLLs", f), os.path.join(out, f))
+    lib = os.path.join(base, "Lib")
+    tmp = os.path.join(out, "tmp.pyc")
+    with zipfile.ZipFile(os.path.join(out, dll + ".zip"), "w", zipfile.ZIP_DEFLATED) as z:
+        for d, dirs, files in os.walk(lib):
+            dirs[:] = sorted(x for x in dirs if x not in NO_LIB)
+            for f in sorted(files):
+                if f.endswith(".py"):
+                    rel = os.path.relpath(os.path.join(d, f), lib)
+                    py_compile.compile(os.path.join(d, f), tmp, "<python>/" + rel.replace("\\", "/"), doraise=True, optimize=0,
+                                       invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+                    z.write(tmp, rel + "c")
+    os.remove(tmp)
+    # with this file Python ignores the registry, environment variables and any other installation
+    with open(os.path.join(out, dll + "._pth"), "w") as fh:
+        fh.write(f"{dll}.zip\n.\n..\\tools\n")
+
+
+def copy(src, *dst):
+    path = os.path.join(*dst)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    shutil.copyfile(src, path)
+
+
+def build(version):
+    name = "pop-unsealed-" + version
+    out = os.path.join(ROOT, "out", "release", name)
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    python(os.path.join(out, "python"))
+    for s in SCRIPTS:
+        copy(os.path.join(ROOT, "tools", s + ".py"), out, "tools", s + ".py")
+    copy(os.path.join(ROOT, "tools", "native", "lzo2a.dll"), out, "tools", "native", "lzo2a.dll")
+    copy(shaders.HOST_EXE, out, "out", "build", "fxhost", "fxhost.exe")
+    for f in os.listdir(portdata.DIR):
+        copy(os.path.join(portdata.DIR, f), out, "data", f)
+    copy(os.path.join(BUILD, "pc", "dinput8.dll"), out, "files", "dinput8.dll")
+    copy(os.path.join(BUILD, "pc", "launcher", "d3d9.dll"), out, "files", "d3d9.dll")
+    copy(os.path.join(ROOT, "src", "unsealed.ini"), out, "files", "unsealed.ini")
+    copy(os.path.join(BUILD, "pc", "setup", "Setup.exe"), out, "Setup.exe")
+    copy(os.path.join(ROOT, "LICENSE"), out, "LICENSE.txt")
+    for f in os.listdir(os.path.join(BUILD, "ffmpeg")):
+        copy(os.path.join(BUILD, "ffmpeg", f), out, "ffmpeg", f)
+    path = shutil.make_archive(out, "zip", os.path.dirname(out), name)
+    size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
+    print("%s: %.1f MB, unpacked %.1f MB" % (path, os.path.getsize(path) / 1e6, size / 1e6))
+
+
+def expected(plain, disc):
+    data = {k: {f: setup.sha256(os.path.join(d, f)) for f in setup.CONVERTED} for k, d in (("plain", plain), ("disc", disc))}
+    with open(setup.EXPECTED, "w", newline="\n") as fh:
+        json.dump(data, fh, indent=1)
+        fh.write("\n")
+    print("wrote", setup.EXPECTED)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["expected"] and len(sys.argv) == 4:
+        expected(*sys.argv[2:])
+    else:
+        ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        ap.add_argument("--version", default="dev")
+        build(ap.parse_args().version)

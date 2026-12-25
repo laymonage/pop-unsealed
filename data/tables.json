@@ -266,5 +266,18 @@
   "0000000002096007",
   "0000008080268b04",
   "0700d189e2136b4d"
- ]
+ ],
+ "dlc_files": {
+  "Data360_DLCWorld.forge": "45e6509a77fce853462464c29436928bebd3722d50100416f7fb2548fe9d6189",
+  "Data360_DLCWorld_Ext.forge": "c60556d234cab145dc40390a44b73cb7e856b1503f9265706420d8418901896a",
+  "Data360_StreamedSoundsEng_dlc.forge": "87f409e578f0a467083efcc2c741c87abcf7d010cb10953c70e30a7c965bb87a",
+  "Data360_StreamedSoundsFre_dlc.forge": "7c2937cd3eb0f30d9b44ed91d069d8cd88007ac490f874fb04d76c722a790c38",
+  "Data360_StreamedSoundsGer_dlc.forge": "68c73ffd8b6e0f859696dc8372b16cb4acf67cc80a08b07894f3b590cfc0559f",
+  "Data360_StreamedSoundsIta_dlc.forge": "9121bafc0841641c85874a496b92ff470aa5198344cf248e587015dc216a3567",
+  "Data360_StreamedSoundsSpa_dlc.forge": "df587dcc53b256f16791dfa02abca1ddd4e423bf8480c43347e87c1581e61b33",
+  "Data360_StreamedSounds_dlc.forge": "9caa429d2b7b52b569c29984879d475cf0190e308cb7d1426ab7645faa0f9d9d",
+  "Data360_lod_dlc.forge": "c80cb1b3ddb046fa4192de3d309baf2237652f0cabe69d7b7b30422d52706bb6",
+  "ekshadersxenoncompress_dlc.bin": "c940d5af54d9577e57b71d6da51e5652915f12b17dc07ac45a72502a568c1b97",
+  "spa.bin": "e388b8bb0049ea1c409f43278478fba1b8619d42532b24e062a3a04dd1d21e43"
+ }
 }
