@@ -15,6 +15,7 @@
 #include "effects.h"
 #include "energize.h"
 #include "font.h"
+#include "gogfixes.h"
 #include "graphs.h"
 #include "hints.h"
 #include "settings.h"
@@ -63,6 +64,7 @@ void Init() {
   InstallBonusMenu();
   InstallOutfits();
   InstallCutsceneSkip();
+  InstallGogFixes();
   Log("init: done");
 }
 

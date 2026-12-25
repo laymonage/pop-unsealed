@@ -157,8 +157,10 @@ The main game's table is the same on PC and 360. Columns: +0, +4, +8..+0x14, +0x
 
 Achievements: 12 PopAchievement* conditions, graph addon e6128005, counters in DLCGamePlayAddon, DLCGameStageEvent. The stage event seems to serve only them.
 
-* **Main-game bug, not ours:** closing the game during the opening cutscene crashes (0xC0000005, GOG 0040787b, OperatorBillboardViewPlane without a camera).
-  A build from before these changes does it too. Not fixed.
+* **Bug of the GOG exe, fixed (2026-12-25, `gogfixes.cpp`):** closing the game during the Epilogue's opening crashed (0xC0000005, GOG 0040787b).
+  OperatorBillboardViewPlane (GOG 0x9855B0) reads the camera singleton [0xF454A0] on a worker thread after it has been destroyed. The Steam exe
+  has a null check there (0x985AE8, then no rotation); the DLL adds the same one to the GOG exe. The code pattern does not occur in the Steam exe.
+  Quit at 22 s: crash with an older build, exit code 0 with the fix; also 0 at 18 s and 30 s.
 
 ## Checked, no gap found
 
