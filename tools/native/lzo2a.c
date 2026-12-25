@@ -1,5 +1,5 @@
 /* LZO2A decompressor for Scimitar compressed blocks.
- * Build: clang -O2 -shared -o lzo2a.dll lzo2a.c
+ * Build: tools/native/build.bat
  * Returns number of bytes written, or a negative error code. */
 #include <stddef.h>
 #include <stdint.h>

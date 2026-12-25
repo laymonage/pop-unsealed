@@ -5,9 +5,10 @@ The game uses a save folder of its own, out/fight_saves/<fight>, with one save i
 the Prince is moved to the fight a few seconds later. The saves come from out/pctest/fight_saves (copied once, see FIGHTS).
 """
 import os, shutil, subprocess, sys
+import games
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GAME = r"D:\Games\Steam\steamapps\common\Prince of Persia"
+GAME = games.STEAM
 EXE = "PrinceOfPersia_Launcher.exe"
 SAVES = os.path.join(ROOT, "out", "pctest", "fight_saves")
 # Name, folder, where the Prince is moved to: @entity (1 m above it) or x,y,z.

@@ -1,6 +1,6 @@
 /* Applies one decrypted XEX delta-patch block (the entries after the 24-byte
  * block info) to a PE image, mirroring rexglue-sdk's LZXApplyDelta.
- * Build (see tools/native/build.sh): links libmspack's lzxd.c from the SDK. */
+ * Build (see tools/native/build.bat): links libmspack's lzxd.c from the SDK. */
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>

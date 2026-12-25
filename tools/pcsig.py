@@ -17,11 +17,12 @@ Usage: python tools/pcsig.py [--verify-only] [--update] [name ...]     (--update
 """
 import json, os, re, struct, sys
 import capstone, pefile
+import games
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = 0x400000
 STEAM_DUMP = os.path.join(ROOT, "out", "pcexe", "pop_dump.exe")
-GOG_EXE = r"D:\Games\Non-Steam\Prince of Persia\Prince of Persia.exe"
+GOG_EXE = os.path.join(games.GOG, "Prince of Persia.exe")
 TEXT_LO, TEXT_HI = 0x401000, 0x401000 + 0x923f1c
 VA_LO, VA_HI = 0x400000, 0x1110000
 

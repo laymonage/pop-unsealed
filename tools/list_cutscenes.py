@@ -12,7 +12,8 @@ from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datafile, forge
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GAME = sys.argv[1] if len(sys.argv) > 1 else r"D:\Games\Non-Steam\Prince of Persia"
+import games  # noqa: E402
+GAME = sys.argv[1] if len(sys.argv) > 1 else games.ANY
 le = lambda v: struct.pack("<I", v)
 SCENE, PLAYER, ACTING, SOUND, SAVE, CREDITS = 0x18b8c0de, 0xfc17d602, 0xf4928ee7, 0xa22a1bcd, 0x89febc19, 0x1883c49f
 DUEL = zlib.crc32(b"DuelArenaEvent")

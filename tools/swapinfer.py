@@ -50,11 +50,12 @@ from dataclasses import dataclass, field
 
 import datafile
 import forge
+import games
 
-PC_DIR = "D:/Games/Steam/steamapps/common/Prince of Persia"
+PC_DIR = games.STEAM
 X360_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "base")
 SUFFIXES = ["BASE", "POP0WORLD", "DE", "HC", "JCT", "LR", "OB", "RC", "lod"]
-DEFAULT_OUT = "C:/Users/sage/AppData/Local/Temp/claude/s/258610380501/scratchpad/swapmap.json"
+DEFAULT_OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "out", "traces", "swapmap.json")
 
 WIDTHS = (8, 4, 2, 1)
 COST = {1: 1.0, 2: 1.0, 4: 1.0, 8: 2.1}  # fewest units; w8 only if 4+4 fails

@@ -10,9 +10,10 @@ Usage: python tools/install_pc.py install|uninstall [--gog] [--game DIR] [--boot
   uninstall: removes exactly those files (repop.ini only if it was not changed). Crash logs/dumps in <game>\\repop_logs are left in place.
 """
 import os, shutil, sys
+import games
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = (sys.argv[sys.argv.index("--game") + 1] if "--game" in sys.argv else
-        r"D:\Games\Non-Steam\Prince of Persia" if "--gog" in sys.argv else r"D:\Games\Steam\steamapps\common\Prince of Persia")
+        games.GOG if "--gog" in sys.argv else games.STEAM)
 FORGES = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge", "DataPC_StreamedSounds_dlc.forge"] + [
     "DataPC_StreamedSounds%s_dlc.forge" % l for l in ("Eng", "Fre", "Ger", "Ita", "Spa")] + ["EKShadersPC_dlc.bin"]
 INI, BAK = os.path.join(GAME, "scimitar.ini"), os.path.join(GAME, "scimitar.ini.repop_bak")
