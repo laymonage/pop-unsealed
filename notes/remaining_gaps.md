@@ -439,3 +439,13 @@ already there (39 of 39 logged: none). A smaller one, never seen: with f1, if an
 
 **Coverage:** below 0x826C0000 about 170 functions without a twin were judged only by callers, callees and strings (they look like loading, containers, Xbox), and about 290 small ones, constructors and menu handlers only by
 script. Above it about 30 tiny ones. Not covered: vector code from 0x82840000 up; the PC side of some data questions (taken to equal the disc). struggle, energize and hints were only checked in part.
+
+## "Some quick-time events feel too quick" (user, 2026-12-25): checked, no fault found
+Static comparison with the TU plus the user's logs; nobody watched a 360.
+* Slow motion of a complex attack (TU 827206F0, PC 0x802A40): same code. The attack's own speed (DuelComplexAttackData +0x28) counts unless it is -1, then the
+  difficulty row's +0 (+4 for type 5). Our rows equal the 360 data.
+* **The Epilogue is quicker by design:** level 1 runs at 0.40 instead of the main game's 0.25, level 2 at 0.40 instead of 0.35, level 3 at 0.45 instead of 0.40.
+  Own speeds: Hunter's clash attack bf42dcda 0.8, bf42d561 1 (no slow motion), Warrior bf42c31c and bf42c3a8 1, King bf42c6dd 0.5. The main game has such attacks too (36 of 174).
+* Deflect prompt: slow motion 0.4 / 0 / 1.0 / 0.5 as in TU 8272D458. In the user's logs it is on screen for about 1.2 s, 0.8 s for some of those after a hit; 8 successes, 6 failures.
+* Sprint clash prompt: tap at least every 0.25 s, as in the TU.
+* `python out/cad.py` lists the attacks of the DLC data, `out/cad_main.py` counts those of the main game.
