@@ -213,7 +213,7 @@ std::vector<uint8_t> BuildBlob(uint32_t lo, uint32_t hi) {
 }
 
 void OpenPack() {
-  if (GetEnvironmentVariableA("REPOP_TEST_NOSHADERS", nullptr, 0)) { Log("test: shader pack not loaded"); return; }
+  if (GetEnvironmentVariableA("UNSEALED_TEST_NOSHADERS", nullptr, 0)) { Log("test: shader pack not loaded"); return; }
   char path[MAX_PATH];
   GetModuleFileNameA(nullptr, path, MAX_PATH);
   char* slash = strrchr(path, '\\');
@@ -250,10 +250,10 @@ const PackEntry* Find(uint32_t lo, uint32_t hi) {
   return nullptr;
 }
 
-// Test only (REPOP_TEST_SHADERCOMPILE=N): build every N-th pack entry here and compare it with the pack, hashes aside.
+// Test only (UNSEALED_TEST_SHADERCOMPILE=N): build every N-th pack entry here and compare it with the pack, hashes aside.
 void SelfTest() {
   char v[16] = "";
-  if (!GetEnvironmentVariableA("REPOP_TEST_SHADERCOMPILE", v, sizeof v)) return;
+  if (!GetEnvironmentVariableA("UNSEALED_TEST_SHADERCOMPILE", v, sizeof v)) return;
   uint32_t step = atoi(v) > 0 ? atoi(v) : 100, same = 0, total = 0, t0 = GetTickCount();
   for (uint32_t i = 0; i < g_count; i += step, total++) {
     auto b = BuildBlob(g_entries[i].lo, g_entries[i].hi);

@@ -1,4 +1,4 @@
-// Window (repop.ini [Display] DisplayMode: fullscreen = the game's own, borderless, windowed). The engine has a windowed mode, but it always
+// Window (unsealed.ini [Display] DisplayMode: fullscreen = the game's own, borderless, windowed). The engine has a windowed mode, but it always
 // ends its command line with "/fullScreen:on" (0x402547). That text is changed to ":off"; the window the engine then makes (0x4017A0, 0x4D3630) has a
 // title bar, client area = resolution, at 0,0. windowed: moved to the middle of the screen. borderless: no frame, as large as the screen; Direct3D
 // stretches a smaller resolution to it, and the menu mouse is scaled by the client area (0xAB8D10).

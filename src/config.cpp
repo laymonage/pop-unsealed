@@ -6,7 +6,7 @@ static bool Path(char (&path)[MAX_PATH + 16]) {
   DWORD n = GetModuleFileNameA(nullptr, path, MAX_PATH);
   if (!n || n >= MAX_PATH) return false;
   char* slash = strrchr(path, '\\');
-  strcpy(slash ? slash + 1 : path, "repop.ini");
+  strcpy(slash ? slash + 1 : path, "unsealed.ini");
   return true;
 }
 bool ConfigOn(const char* section, const char* key) {

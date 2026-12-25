@@ -12,7 +12,7 @@
 namespace {
 
 thread_local bool t_asking;
-bool g_testOff;  // REPOP_TEST_SMOKEOFF=1: as without this file
+bool g_testOff;  // UNSEALED_TEST_SMOKEOFF=1: as without this file
 
 typedef uint8_t(__thiscall* WantsFn)(void* op);
 typedef void(__thiscall* TargetFn)(void* op, void** out);
@@ -46,7 +46,7 @@ uint8_t __fastcall FinishedHook(void* effect, void*) {
 }  // namespace
 
 void InstallEffectHooks() {
-  g_testOff = GetEnvironmentVariableA("REPOP_TEST_SMOKEOFF", nullptr, 0) != 0;
+  g_testOff = GetEnvironmentVariableA("UNSEALED_TEST_SMOKEOFF", nullptr, 0) != 0;
   OverrideDlcVirtual("FXPopTargetEntityOperator2", 0x44 / 4, (void*)&WantsTarget, (void**)&g_wants);
   static const uint8_t kFinished[] = {0x83, 0xEC, 0x0C, 0x53, 0x57};  // sub esp, 0xc; push ebx; push edi
   g_finished = (FinishedFn)Detour(Sym("FxInstance_Finished"), (void*)&FinishedHook, sizeof kFinished, kFinished);

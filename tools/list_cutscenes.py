@@ -3,7 +3,7 @@
 An object counts if it holds a Scene (18b8c0de) with a PlayerActor and an ActingClip: those are the ones the skip reacts to. The classes are
 found by their id in the object's bytes, so the clip counts are good, but whether the scene has its cutscene flag (+0x7a) is only known in the
 game (loader log: "cutscene <id>: state 2 -> 3").
-Columns: entity id (for REPOP_TEST_SCENE), name, forge, entry (area), clips, V = SoundPlayClips, S = AUTOSAV written, M = checkpoint in memory,
+Columns: entity id (for UNSEALED_TEST_SCENE), name, forge, entry (area), clips, V = SoundPlayClips, S = AUTOSAV written, M = checkpoint in memory,
 D = duel arena event, C = credits, and other class names with Video/Movie/Bink in them.
 Usage: python tools/list_cutscenes.py [GAME DIR] > notes/main_game_cutscenes.txt      (about 10 s)
 """

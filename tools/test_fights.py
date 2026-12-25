@@ -30,8 +30,8 @@ def environment(folder, place):
     os.makedirs(save, exist_ok=True)
     for f in os.listdir(os.path.join(SAVES, folder)):
         shutil.copy2(os.path.join(SAVES, folder, f), save)
-    return dict(os.environ, SteamAppId="19980", SteamGameId="19980", REPOP_TEST_DOCS=docs,
-                REPOP_TEST_TELEPORT="5:" + place, REPOP_MANUAL_MENU="1")
+    return dict(os.environ, SteamAppId="19980", SteamGameId="19980", UNSEALED_TEST_DOCS=docs,
+                UNSEALED_TEST_TELEPORT="5:" + place, UNSEALED_MANUAL_MENU="1")
 
 
 def main():

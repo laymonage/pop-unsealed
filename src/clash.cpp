@@ -56,9 +56,9 @@ const float kStartTime[4] = {0.267f, 0.267f, 0.4f, 0.4f};  // the sprint begins 
 constexpr uint32_t kPrinceReact = 0xb7394014, kPrinceSprint = 0xb7394010, kPrinceReactLoop = 0xb7394015;
 const uint32_t kPrinceStop[2] = {0xb739400c, 0xb739400b};  // [the sprint cycle was in its first half]
 
-// Test only, REPOP_TEST_CLASH=letters, one for each charge, then from the start again, at most one charge in 10 s: p = the Prince charges
+// Test only, UNSEALED_TEST_CLASH=letters, one for each charge, then from the start again, at most one charge in 10 s: p = the Prince charges
 // on his own and taps, s = he charges but does not tap, e = the enemy charges, k = nothing (one charge with real keys),
-// n = no test, the normal game; g = n, and the Prince guards for 2 s until the guard runs out, again and again; w = p, and the right button of the quick-time event is pressed for him. REPOP_TEST_CLASHMAX=metres: only from nearer than this.
+// n = no test, the normal game; g = n, and the Prince guards for 2 s until the guard runs out, again and again; w = p, and the right button of the quick-time event is pressed for him. UNSEALED_TEST_CLASHMAX=metres: only from nearer than this.
 char g_tests[16];
 int g_testAt;
 float g_testMax = 1000;
@@ -708,9 +708,9 @@ bool ClashTestReady() {
 }
 
 void InstallClashHooks() {
-  if (GetEnvironmentVariableA("REPOP_TEST_CLASH", g_tests, sizeof g_tests) >= sizeof g_tests) g_tests[0] = 0;
+  if (GetEnvironmentVariableA("UNSEALED_TEST_CLASH", g_tests, sizeof g_tests) >= sizeof g_tests) g_tests[0] = 0;
   char max[16];
-  if (GetEnvironmentVariableA("REPOP_TEST_CLASHMAX", max, sizeof max)) g_testMax = (float)atof(max);
+  if (GetEnvironmentVariableA("UNSEALED_TEST_CLASHMAX", max, sizeof max)) g_testMax = (float)atof(max);
   if (strchr(g_tests, 'w')) g_pressed = (InputFn)Detour(Sym("Input_Pressed"), (void*)&PressedHook, 5, nullptr);
   srand(GetTickCount());
   g_create = (CreateFn)Detour(Sym("DuelMgr_CreateInteraction"), (void*)&CreateHook, 7, nullptr);

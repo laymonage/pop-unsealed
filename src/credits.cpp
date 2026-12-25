@@ -25,7 +25,7 @@ void* g_list[kMax];
 
 // Only for the credits after the ending. PopCreditsClip marks the page (+0x9c, 0x6C2590) before it opens it; Extras > Credits in the main menu
 // does not and stays the main game's.
-bool g_testMenu;  // REPOP_TEST_CREDITS=1: there too, to look at the list quickly
+bool g_testMenu;  // UNSEALED_TEST_CREDITS=1: there too, to look at the list quickly
 uint32_t EpilogueCredits(const uint8_t* page) {
   void* addon = (page[0x9c] || g_testMenu) && EpilogueActive() ? DuelObjById(kAddon) : nullptr;
   if (!addon) return 0;
@@ -75,7 +75,7 @@ void __fastcall NextHook(uint8_t* page, void*) {
 }  // namespace
 
 void InstallCreditsHook() {
-  g_testMenu = GetEnvironmentVariableA("REPOP_TEST_CREDITS", nullptr, 0) != 0;
+  g_testMenu = GetEnvironmentVariableA("UNSEALED_TEST_CREDITS", nullptr, 0) != 0;
   static const uint8_t kExpect[] = {0x83, 0xEC, 0x20, 0x53, 0x8B, 0x5C, 0x24, 0x28};  // sub esp, 0x20; push ebx; mov ebx, [esp+0x28]
   auto* f = (uint8_t*)Sym("CreditsPage_Fill");
   if (f[0x27] != 0x8B || f[0x28] != 0x2D) { Log("credits: unexpected code"); return; }  // mov ebp, [CreditManager]

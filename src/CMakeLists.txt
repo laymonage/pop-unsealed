@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
-project(repop_pc CXX)
+project(unsealed CXX)
 
 # 32-bit PC loader for the Epilogue port. Built as dinput8.dll (proxy) so it can be dropped
 # into the game folder of either the Steam or the GOG build without touching game files.
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-  message(FATAL_ERROR "src_pc must be built for x86 (use tools/build_pc.bat)")
+  message(FATAL_ERROR "src must be built for x86 (use tools/build_pc.bat)")
 endif()
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -13,7 +13,7 @@ add_library(dinput8 SHARED
   dinput8.def)
 target_compile_features(dinput8 PRIVATE cxx_std_20)
 target_compile_options(dinput8 PRIVATE /W3 /GS- /utf-8 /Zi)
-target_link_options(dinput8 PRIVATE /DEBUG /OPT:REF /SAFESEH:NO)
+target_link_options(dinput8 PRIVATE /DEBUG /OPT:REF /SAFESEH:NO /PDBALTPATH:%_PDB%)
 target_compile_definitions(dinput8 PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 
 # Skips the Ubisoft launcher; goes into the game's Launcher folder.
@@ -22,4 +22,5 @@ set_target_properties(launcher_d3d9 PROPERTIES OUTPUT_NAME d3d9 RUNTIME_OUTPUT_D
 target_compile_features(launcher_d3d9 PRIVATE cxx_std_20)
 target_compile_options(launcher_d3d9 PRIVATE /W3 /GS- /utf-8)
 target_compile_definitions(launcher_d3d9 PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_link_options(launcher_d3d9 PRIVATE /PDBALTPATH:%_PDB%)  # no local path in the file
 target_link_libraries(launcher_d3d9 PRIVATE user32)

@@ -59,7 +59,7 @@ struct {
 bool g_afterLedge;         // TU manager +0xba9: from the won struggle until the new enemy is there
 const void* g_newcomer;    // the last enemy that came from a shape-shift
 struct { void* who; double since; } g_timer;
-float g_testEvery;  // REPOP_TEST_SHIFT=seconds: shift that often, in both directions; negative: only the Warrior, the Hunter keeps to his rules
+float g_testEvery;  // UNSEALED_TEST_SHIFT=seconds: shift that often, in both directions; negative: only the Warrior, the Hunter keeps to his rules
 void* g_vtable[10];
 
 void Go(Step s) {
@@ -401,7 +401,7 @@ void ShapeShiftTick() {
 
 void InstallShapeShiftHooks() {
   char v[16];
-  if (GetEnvironmentVariableA("REPOP_TEST_SHIFT", v, sizeof v)) g_testEvery = (float)atof(v);
+  if (GetEnvironmentVariableA("UNSEALED_TEST_SHIFT", v, sizeof v)) g_testEvery = (float)atof(v);
   static const uint8_t kEvent[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};  // push ebp; mov ebp, esp; and esp, -16
   bool events = InstallDuelEventHooks();
   g_face = (FaceFn)Detour(Sym("DuelFighter_FaceOpponent"), (void*)&FaceHook, sizeof kEvent, kEvent);

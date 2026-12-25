@@ -3,11 +3,11 @@
 Usage: python tools/install_pc.py install|uninstall [--gog] [--game DIR] [--boot]
   install: copies out/build/pc/dinput8.dll and hard-links (or copies) the converted DLC forges from out/pc. The game starts
   normally; the Epilogue is in the main menu under "Bonus content". Refuses to overwrite files that are already there.
-  Also copies out/build/pc/launcher/d3d9.dll into the game's Launcher folder (skips the launcher) and writes repop.ini (settings,
-  template src_pc/repop.ini) unless there is one.
+  Also copies out/build/pc/launcher/d3d9.dll into the game's Launcher folder (skips the launcher) and writes unsealed.ini (settings,
+  template src/unsealed.ini) unless there is one.
   --boot (tests): also writes scimitar.ini ([PC] COMMANDLINE=/world:DLCWorld), which boots straight into the Epilogue. An
-  existing scimitar.ini is renamed to scimitar.ini.repop_bak and restored on uninstall.
-  uninstall: removes exactly those files (repop.ini only if it was not changed). Crash logs/dumps in <game>\\repop_logs are left in place.
+  existing scimitar.ini is renamed to scimitar.ini.unsealed_bak and restored on uninstall.
+  uninstall: removes exactly those files (unsealed.ini only if it was not changed). Crash logs/dumps in <game>\\unsealed_logs are left in place.
 """
 import os, shutil, sys
 import games
@@ -16,9 +16,9 @@ GAME = (sys.argv[sys.argv.index("--game") + 1] if "--game" in sys.argv else
         games.GOG if "--gog" in sys.argv else games.STEAM)
 FORGES = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge", "DataPC_StreamedSounds_dlc.forge"] + [
     "DataPC_StreamedSounds%s_dlc.forge" % l for l in ("Eng", "Fre", "Ger", "Ita", "Spa")] + ["EKShadersPC_dlc.bin"]
-INI, BAK = os.path.join(GAME, "scimitar.ini"), os.path.join(GAME, "scimitar.ini.repop_bak")
+INI, BAK = os.path.join(GAME, "scimitar.ini"), os.path.join(GAME, "scimitar.ini.unsealed_bak")
 LAUNCHER = os.path.join("Launcher", "d3d9.dll")
-SETTINGS, TEMPLATE = os.path.join(GAME, "repop.ini"), os.path.join(ROOT, "src_pc", "repop.ini")
+SETTINGS, TEMPLATE = os.path.join(GAME, "unsealed.ini"), os.path.join(ROOT, "src", "unsealed.ini")
 BOOT = "[PC]\nCOMMANDLINE=/world:DLCWorld\n"
 
 
@@ -41,7 +41,7 @@ def install():
 
 def uninstall():
     if os.path.exists(INI) and open(INI, errors="replace").read() == BOOT: os.remove(INI); print("removed scimitar.ini")  # only ours
-    if os.path.exists(SETTINGS) and open(SETTINGS, "rb").read() == open(TEMPLATE, "rb").read(): os.remove(SETTINGS); print("removed repop.ini")
+    if os.path.exists(SETTINGS) and open(SETTINGS, "rb").read() == open(TEMPLATE, "rb").read(): os.remove(SETTINGS); print("removed unsealed.ini")
     for f in ["dinput8.dll", LAUNCHER] + FORGES:
         p = os.path.join(GAME, f)
         if os.path.exists(p): os.remove(p); print("removed", f)

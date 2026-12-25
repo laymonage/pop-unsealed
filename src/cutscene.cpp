@@ -1,4 +1,4 @@
-// Skip a cutscene by holding a key (repop.ini [Cutscenes] HoldToSkip, SkipKey). Our own addition, neither game has it.
+// Skip a cutscene by holding a key (unsealed.ini [Cutscenes] HoldToSkip, SkipKey). Our own addition, neither game has it.
 //
 // A cutscene is a Scene (class 18b8c0de) with +0x7a set. Everything that has to happen in it or after it (start of the fight, spawns, positions,
 // autosaves, credits) is a clip on its timeline, and a scene often contains the intro, the fight and the outro. The engine's own ways to
@@ -24,10 +24,10 @@ constexpr float kMaxStep = 0.5f;     // game seconds in one frame: 30 times at 6
 constexpr DWORD kHoldMs = 500, kGapMs = 300;
 
 int g_key = VK_SPACE;
-int g_testAfter = -1;                // REPOP_TEST_SKIP=ms: as if the key was held from that long after a cutscene's start
-uint32_t g_testScene; DWORD g_testSceneAt, g_firstUpdate;  // REPOP_TEST_SCENE=seconds:entity: start that entity's scene
+int g_testAfter = -1;                // UNSEALED_TEST_SKIP=ms: as if the key was held from that long after a cutscene's start
+uint32_t g_testScene; DWORD g_testSceneAt, g_firstUpdate;  // UNSEALED_TEST_SCENE=seconds:entity: start that entity's scene
 
-bool g_testClips;                    // REPOP_TEST_CLIPS=1: log the clips of the cutscenes as they start and end
+bool g_testClips;                    // UNSEALED_TEST_CLIPS=1: log the clips of the cutscenes as they start and end
 
 bool g_acting;                       // set by the scenes' updates of this frame, taken by the clock's next update
 bool g_playing;                      // the same for a cutscene in state 3, moving the Prince or not
@@ -285,9 +285,9 @@ void InstallCutsceneSkip() {
     g_logoName = (LogoNameFn)RedirectCall(Sym("LogoName_Call"), (void*)&LogoNameHook);
     if (!g_logoName) Log("startup: SkipLogo FAIL");
   }
-  if (GetEnvironmentVariableA("REPOP_TEST_SKIP", v, sizeof v)) g_testAfter = atoi(v);
-  g_testClips = GetEnvironmentVariableA("REPOP_TEST_CLIPS", v, sizeof v) != 0;
-  if (GetEnvironmentVariableA("REPOP_TEST_SCENE", v, sizeof v)) {
+  if (GetEnvironmentVariableA("UNSEALED_TEST_SKIP", v, sizeof v)) g_testAfter = atoi(v);
+  g_testClips = GetEnvironmentVariableA("UNSEALED_TEST_CLIPS", v, sizeof v) != 0;
+  if (GetEnvironmentVariableA("UNSEALED_TEST_SCENE", v, sizeof v)) {
     char* colon = strchr(v, ':');
     if (colon) { g_testSceneAt = (DWORD)(atof(v) * 1000); g_testScene = strtoul(colon + 1, nullptr, 16); }
   }

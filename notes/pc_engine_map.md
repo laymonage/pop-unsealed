@@ -126,7 +126,7 @@ where `packed & 0x3fff` = count and `(packed >> 14) & 0x3fff` = capacity. std::s
   "<Language>_BAO_0x<id>", localized = first 3 letters equal the language code -> slot 2, else slot [mgr+0x8C].
   Lookup is **by id** only: `0x509BD0` cdecl(bf, id, u64* off, u32* size) from `0xAC8740` (request; slot in ebp
   -> request+4) and `0xAC7500` (exists). Read `0xAC84A0` takes the file as [mgr+0xC+request.slot*4]; otherwise the
-  slot is only compared for equality. src_pc/streams.cpp opens the `_dlc` forges as extra slots 3/4 (see there).
+  slot is only compared for equality. src/streams.cpp opens the `_dlc` forges as extra slots 3/4 (see there).
 
 ## 4. Command line / scimitar.ini
 
@@ -187,7 +187,7 @@ world=DLCWorld and mission=DLC_Root. At 4 s it **crashed: c0000005 at 0x51777D**
 CreateObject for an unregistered classId) while loading PC_DLCWorld's root object during auto-mount. All added
 files were removed afterwards. The baseline run (no extra files) did not crash in 30 s.
 
-## 7. Localization, subtitles, save names (Steam VAs; GOG: see src_pc/sigs_generated.h)
+## 7. Localization, subtitles, save names (Steam VAs; GOG: see src/sigs_generated.h)
 
 * **LocalizationManager** (class 0x4a70de43, singleton `[0xF38280]`, ctor 0x9A9980, vtbl 0xD8A6A0): +0x10 = Handle to the
   *current* LocalizationPackage (handle: +0 object, +8 flags, bit 0x10000000 = loaded); +8 = array of SuppPackagesHandle
@@ -207,8 +207,8 @@ files were removed afterwards. The baseline run (no extra files) did not crash i
   pairs, e.g. crc("TL") = "Temple") is looked up with **`NameMapFind` 0x4E94A0** thiscall([0xF0E83C], u32 key[2] =
   {0xBD56F760, crc32(UPPER(code))}) -> entry (+8 std::wstring, +0x24 hash) or NULL. The area code comes from a switch over
   the area id (TU 0x82659E58: 0x60AE0015.. -> "X01".."X0B", default "X00"). Save names (0x8F8E10) use
-  `L"NAME_ERROR"` on NULL; `src_pc/loc.cpp` answers the X00..X0B keys with a clone of a live entry.
-* The DLL (`src_pc/loc.cpp`, `forgeread.cpp`) reads the DLC package of the game's language from DataPC_lod_dlc.forge and
+  `L"NAME_ERROR"` on NULL; `src/loc.cpp` answers the X00..X0B keys with a clone of a live entry.
+* The DLL (`src/loc.cpp`, `forgeread.cpp`) reads the DLC package of the game's language from DataPC_lod_dlc.forge and
   the dialogue table (object 0xE5298007 of the DLCWorld entry) straight from the forges, and answers the lookups that
   miss in the base tables.
 
@@ -216,7 +216,7 @@ files were removed afterwards. The baseline run (no extra files) did not crash i
 Steam VAs. 0x8462E0 requests a world reset (bit 0x10 of [0xF38694]+0xE0; done in the frame tick at 0x896EAB, which calls 0x892FB0). 0x406EE0 starts the
 mission of a mission slot (RequestLoad 0x516810, SetMission 0xA88F30). 0x407150 LoadWorlds(settings): +0x798 number of worlds, entries of 0x208 bytes from
 +0x79C {name[0x200], id, default}. Save device (vtable 0xD7D9CC): 0x8EF0A0 list, 0x8EF270 write, 0x8E3800 delete, +4/+8 list (0x21C bytes per entry, path
-at +8), +0x68 state (0 idle). See "Bonus content menu" in `playtest4_handoff.md`.
+at +8), +0x68 state (0 idle). See `menu.md`.
 
 ## Steam and GOG builds
 
@@ -224,7 +224,7 @@ at +8), +0x68 state (0 idle). See "Bonus content menu" in `playtest4_handoff.md`
   writes the decrypted image (SteamAppId=19980 in the environment avoids the restart through the Ubisoft launcher).
 * GOG: `Prince of Persia.exe`, built 2008-11-12 (491b2932), not encrypted. The `PrinceOfPersia_Launcher.exe` there is only a launcher.
 * Same section layout, but the code is at other addresses. The loader finds everything by byte patterns that match exactly once in both (`tools/pcsig.py` ->
-  `src_pc/sigs_generated.h`; `--update NAME` adds one quickly). Addresses in the notes are Steam's unless marked.
+  `src/sigs_generated.h`; `--update NAME` adds one quickly). Addresses in the notes are Steam's unless marked.
 
 ## Findings behind the loader (details in the comments of the named file)
 

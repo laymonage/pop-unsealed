@@ -373,11 +373,11 @@ typedef void(__thiscall* MovieStopAllFn)(void* movieMgr);
 bool g_newGameDone;
 int g_newGameFrames;
 
-// ---- Test only: Load Game instead of New Game (env REPOP_TEST_LOADSAVE = save file name without extension) ----
+// ---- Test only: Load Game instead of New Game (env UNSEALED_TEST_LOADSAVE = save file name without extension) ----
 constexpr uint32_t kLoadGameClass = 0xa8963292;  // PreGameLoadGameMenuHandler_m
 char g_testLoad[1024];
 
-// Test only (REPOP_TEST_LOADSAVE): load the save named by the variable from the Load Game page.
+// Test only (UNSEALED_TEST_LOADSAVE): load the save named by the variable from the Load Game page.
 // The page's press handler (PreGame_LoadPageUpdate, 0x6CC910) stores a pointer to the selected
 // name (engine string, first dword char*) in pregame+0x1c8 and posts event 9 to the front-end state
 // machine; the loading state then passes the text to SaveMgr_LoadRequest. We do the same after the
@@ -388,7 +388,7 @@ LoadPageUpdateFn g_loadPageUpdate;
 struct { const char* text; void* wide; } g_testLoadName;
 char g_testLoadCur[512];
 int g_loadPageFrames;
-int g_testLoadTry;  // REPOP_TEST_LOADSAVE may list candidates separated by '|'; one per visit of the page
+int g_testLoadTry;  // UNSEALED_TEST_LOADSAVE may list candidates separated by '|'; one per visit of the page
 void __fastcall LoadPageUpdateHook(uint8_t* state, void*) {
   if (g_testLoad[0] && g_loadPageFrames >= 0) {
     uint8_t* pregame = *(uint8_t**)(state + 0xc);
@@ -448,7 +448,7 @@ void __fastcall LoadDoneHook(uint8_t* pregame, void*, uint32_t* res) {
 }
 
 void TryNewGame() {
-  static const bool manual = GetEnvironmentVariableA("REPOP_MANUAL_MENU", nullptr, 0) != 0;  // test: drive the menus by clicks
+  static const bool manual = GetEnvironmentVariableA("UNSEALED_MANUAL_MENU", nullptr, 0) != 0;  // test: drive the menus by clicks
   if (!g_startDone || g_newGameDone || manual) return;
   if (++g_newGameFrames % 30) return;
   auto find = (FindMenuFn)Sym("MenuFindHandler");
@@ -636,8 +636,8 @@ void InstallWorldHooks() {
   g_enterGame = (EnterGameFn)Detour(Sym("PreGame_EnterGame"), (void*)&EnterGameHook, 5, nullptr);
   if (!g_enterGame) Log("PreGame_EnterGame hook FAILED");
   InstallStreamHooks();
-  if (GetEnvironmentVariableA("REPOP_TEST_LOADSAVE", g_testLoad, sizeof g_testLoad) >= sizeof g_testLoad) g_testLoad[0] = 0;
-  if (g_testLoad[0]) Log("test: REPOP_TEST_LOADSAVE=%s (Load Game instead of New Game)", g_testLoad);
+  if (GetEnvironmentVariableA("UNSEALED_TEST_LOADSAVE", g_testLoad, sizeof g_testLoad) >= sizeof g_testLoad) g_testLoad[0] = 0;
+  if (g_testLoad[0]) Log("test: UNSEALED_TEST_LOADSAVE=%s (Load Game instead of New Game)", g_testLoad);
   if (g_testLoad[0]) {
     g_loadRequest = (LoadRequestFn)Detour(Sym("SaveMgr_LoadRequest"), (void*)&LoadRequestHook, 10, nullptr);
     g_loadDone = (LoadDoneFn)Detour(Sym("PreGame_LoadDone"), (void*)&LoadDoneHook, 7, nullptr);

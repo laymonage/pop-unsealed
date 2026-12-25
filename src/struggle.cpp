@@ -140,7 +140,7 @@ void __fastcall StartHook(uint8_t* s, void*) {
 typedef void(__thiscall* EndFn)(uint8_t* s, uint32_t playActions);
 EndFn g_end;
 bool g_noEvents;
-bool g_testWall;  // REPOP_TEST_SHIFTWALL: a won wall struggle counts as well
+bool g_testWall;  // UNSEALED_TEST_SHIFTWALL: a won wall struggle counts as well
 void __fastcall EndHook(uint8_t* s, void*, uint32_t playActions) {
   LogStruggle("end", s);
   g_seen = false;
@@ -187,7 +187,7 @@ void __fastcall PlayWinnerHook(void* p, void*, uint32_t action, uint32_t a, uint
 bool StruggleSeen(bool reset) { return reset ? g_seen = false : g_seen; }
 
 void InstallStruggleHooks() {
-  g_testWall = GetEnvironmentVariableA("REPOP_TEST_SHIFTWALL", nullptr, 0) != 0;
+  g_testWall = GetEnvironmentVariableA("UNSEALED_TEST_SHIFTWALL", nullptr, 0) != 0;
   InstallActionHooks();
   // The first two Action_Play calls of Struggle_Start: actor +0x10, then actor +0xc.
   uintptr_t start = Sym("Struggle_Start"), play = Sym("Action_Play"), site[2] = {};

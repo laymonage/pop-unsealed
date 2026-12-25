@@ -28,7 +28,7 @@ namespace {
 
 constexpr int kComplexBeg = 0x3b, kDamage = 1, kBreakable = 0x10, kClashDamage = 0x11;  // damage type: event +0x18
 constexpr int kHurtBeg = 0xd, kMustDeflect = 0x41, kBlockHit = 0x40;
-bool g_testGuard;  // REPOP_TEST_DEFLECT=1: as if the Prince guarded whenever he is hurt
+bool g_testGuard;  // UNSEALED_TEST_DEFLECT=1: as if the Prince guarded whenever he is hurt
 
 bool PrinceGuards(uint8_t* m) { return g_testGuard || Guarding(Prince(m)); }
 // The attack that a selector (actor +0x250, goal +0x5f8) is busy with; +0x30 = its type.
@@ -251,7 +251,7 @@ bool InstallElikaHook() {
 }  // namespace
 
 bool InstallDuelEventHooks() {
-  g_testGuard = GetEnvironmentVariableA("REPOP_TEST_DEFLECT", nullptr, 0) != 0;
+  g_testGuard = GetEnvironmentVariableA("UNSEALED_TEST_DEFLECT", nullptr, 0) != 0;
   static const uint8_t kEvent[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};  // push ebp; mov ebp, esp; and esp, -16
   g_onEvent = (EventFn)Detour(Sym("DuelGoal_OnEvent"), (void*)&EventHook, sizeof kEvent, kEvent);
   static const uint8_t kHurt[] = {0x83, 0xEC, 0x0C, 0x53, 0x56, 0x8B, 0xF1};  // sub esp, 0xc; push ebx; push esi; mov esi, ecx

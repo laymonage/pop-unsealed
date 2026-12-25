@@ -59,7 +59,7 @@ const char* GuessClass(uint32_t v) {
   } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
 }
 
-// Minidump of the faulting process into repop_logs\crash_<time>.dmp (stacks, exe .data, memory referenced from
+// Minidump of the faulting process into unsealed_logs\crash_<time>.dmp (stacks, exe .data, memory referenced from
 // stacks/registers). dbghelp is loaded on demand. At most 2 per session (first-chance: the game may handle some).
 typedef BOOL(WINAPI* MiniDumpWriteDumpFn)(HANDLE, DWORD, HANDLE, int, const void*, const void*, const void*);
 volatile LONG g_dumpCount;
@@ -170,7 +170,7 @@ LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
   return rc;
 }
 
-// Object extent trace (env REPOP_OBJTRACE = output path). For every ReadObject call,
+// Object extent trace (env UNSEALED_OBJTRACE = output path). For every ReadObject call,
 // 20-byte records: u8 depth, u8 thread tag, u8 fn (0 ReadObject, 1 variant), u8 0,
 // u32 objId, u32 classId, u32 pos0, u32 pos1 (payload positions before/after, SerPos).
 // Compared with convert.py's out/pc/extents.jsonl by tools/pcobjcmp.py.
@@ -235,7 +235,7 @@ uint32_t __fastcall OpenForgeHook(void* mgr, void*, const char* name, uint32_t a
 
 }  // namespace
 
-// Test only: REPOP_TEST_DOCS=<dir> stands in for the Documents folder, so test runs never touch the real saves.
+// Test only: UNSEALED_TEST_DOCS=<dir> stands in for the Documents folder, so test runs never touch the real saves.
 typedef HRESULT(WINAPI* FolderWFn)(HWND, int, HANDLE, DWORD, LPWSTR);
 typedef HRESULT(WINAPI* FolderAFn)(HWND, int, HANDLE, DWORD, LPSTR);
 FolderWFn g_folderW;
@@ -255,14 +255,14 @@ HRESULT WINAPI FolderAHook(HWND w, int id, HANDLE t, DWORD f, LPSTR out) {
   return S_OK;
 }
 void InstallTestDocs() {
-  uint32_t n = GetEnvironmentVariableA("REPOP_TEST_DOCS", g_docsA, sizeof g_docsA);
+  uint32_t n = GetEnvironmentVariableA("UNSEALED_TEST_DOCS", g_docsA, sizeof g_docsA);
   if (!n) return;
-  bool ok = n < sizeof g_docsA && GetEnvironmentVariableW(L"REPOP_TEST_DOCS", g_docsW, MAX_PATH) &&
+  bool ok = n < sizeof g_docsA && GetEnvironmentVariableW(L"UNSEALED_TEST_DOCS", g_docsW, MAX_PATH) &&
             GetFileAttributesW(g_docsW) != INVALID_FILE_ATTRIBUTES &&
             (g_folderW = (FolderWFn)HookIat("SHELL32.dll", "SHGetFolderPathW", (void*)&FolderWHook, nullptr)) &&
             (g_folderA = (FolderAFn)HookIat("SHELL32.dll", "SHGetFolderPathA", (void*)&FolderAHook, nullptr));
   if (ok) return;
-  Log("test: REPOP_TEST_DOCS could not be applied, stopping so that the real saves are not touched");
+  Log("test: UNSEALED_TEST_DOCS could not be applied, stopping so that the real saves are not touched");
   ExitProcess(3);
 }
 
@@ -271,13 +271,13 @@ void InstallDiag() {
   static const uint8_t kCreateProlog[] = {0x51, 0x8B, 0x54, 0x24, 0x08, 0x53};
   g_createTramp = (CreateObjectFn)Detour(E.CreateObject, (void*)&CreateObjectHook, 6, kCreateProlog);
   AddVectoredExceptionHandler(0, Veh);
-  if (getenv("REPOP_TEST_CRASH")) {  // test hook for the crash log + dump: AV on a worker thread after N ms
-    static DWORD ms = atoi(getenv("REPOP_TEST_CRASH"));
+  if (getenv("UNSEALED_TEST_CRASH")) {  // test hook for the crash log + dump: AV on a worker thread after N ms
+    static DWORD ms = atoi(getenv("UNSEALED_TEST_CRASH"));
     CreateThread(nullptr, 0, [](void*) -> DWORD { Sleep(ms); *(volatile int*)0 = 1; return 0; }, nullptr, 0, nullptr);
   }
   static const uint8_t kOpenProlog[] = {0x83, 0xEC, 0x0C, 0x53, 0x55};
   g_openForgeTramp = (OpenForgeFn)Detour(Sym("OpenForge"), (void*)&OpenForgeHook, 5, kOpenProlog);
-  if (const char* path = getenv("REPOP_OBJTRACE")) {
+  if (const char* path = getenv("UNSEALED_OBJTRACE")) {
     InitializeCriticalSection(&g_traceCs);
     g_objTrace = fopen(path, "wb");
     static const uint8_t kReadProlog[] = {0x83, 0xEC, 0x08, 0x53, 0x56};

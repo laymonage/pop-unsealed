@@ -257,7 +257,7 @@ void InstallGraphHooks() {
 }
 
 void ArmGraphAddons() {
-  const char* m = getenv("REPOP_GRAPHS");  // =0: test without the addons
+  const char* m = getenv("UNSEALED_GRAPHS");  // =0: test without the addons
   if (g_armed || (m && !strcmp(m, "0"))) return;
   Hold();
   g_armed = true;

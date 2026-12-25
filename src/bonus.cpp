@@ -13,7 +13,7 @@
 //  * reuse the Extras state for the page: the state gets its page by class id, so the two ids in its enter and exit functions
 //    are switched, and its update is ours while the page is open;
 //  * go through the main menu state for New / Load, which knows both transitions, without showing the menu (g_pending).
-// repop.ini [Menu] EpilogueSaves=1 presses the buttons for the player: start screen, then the main menu's Load game with the Epilogue
+// unsealed.ini [Menu] EpilogueSaves=1 presses the buttons for the player: start screen, then the main menu's Load game with the Epilogue
 // selected (g_shortcut).
 //
 // Selecting New game or Load game in the main menu selects the base game again. SelectGame (dlcworld.cpp) does the switch.
@@ -720,7 +720,7 @@ void InstallOutfits() {
   auto* f = (const uint8_t*)Sym("Outfits_Unlocked");
   if (f[0] != 0xE8) { Log("bonus: outfits: unexpected code"); return; }
   WriteMem((uintptr_t)f, kYes, sizeof kYes);
-  Log("bonus: the two outfits are unlocked (repop.ini)");
+  Log("bonus: the two outfits are unlocked (unsealed.ini)");
 }
 
 void MenuShortcutTick() {

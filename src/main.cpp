@@ -1,4 +1,4 @@
-// repop PC loader: dinput8.dll proxy for Prince of Persia (2008), Steam and GOG builds.
+// pop-unsealed loader: dinput8.dll proxy for Prince of Persia (2008), Steam and GOG builds.
 // Load order: the OS loads us as a static import of the game exe. In DllMain the exe's IAT is
 // already bound, but on Steam the .text is still SteamStub-encrypted. So DllMain only swaps the
 // exe's IAT slot for KERNEL32!GetCommandLineA; the CRT calls it once, after decryption and

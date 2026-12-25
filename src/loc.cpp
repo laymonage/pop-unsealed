@@ -322,7 +322,7 @@ void LocObjectCreated(unsigned classId, unsigned objId, void* obj) {
   if (n++ < 150) Log("loc: created class %08x (%s) obj %08x at %p", classId, FindClass(classId) ? FindClass(classId)->name : "?", objId, obj);
 }
 
-// REPOP_LOC_SELFTEST=<seconds>: after that delay, once in the DLC world, calls the three lookups the way the game
+// UNSEALED_LOC_SELFTEST=<seconds>: after that delay, once in the DLC world, calls the three lookups the way the game
 // does and logs the results (for tools/pctest.py runs, where nobody saves a game or reads subtitles).
 DWORD WINAPI SelfTest(void* arg) {
   Sleep((DWORD)(uintptr_t)arg * 1000);
@@ -362,7 +362,7 @@ DWORD WINAPI SelfTest(void* arg) {
 }
 
 void InstallLocHooks() {
-  if (const char* t = getenv("REPOP_LOC_SELFTEST")) CreateThread(nullptr, 0, SelfTest, (void*)(uintptr_t)atoi(t), 0, nullptr);
+  if (const char* t = getenv("UNSEALED_LOC_SELFTEST")) CreateThread(nullptr, 0, SelfTest, (void*)(uintptr_t)atoi(t), 0, nullptr);
   g_nameFind = (NameFindFn)Detour(Sym("NameMapFind"), (void*)&NameFindHook, 6, nullptr);
   g_getString = (GetStringFn)Detour(Sym("LocMgr_GetString"), (void*)&GetStringHook, 11, nullptr);
   g_oasis = (OasisFindFn)Detour(Sym("OasisMgr_Find"), (void*)&OasisHook, 5, nullptr);

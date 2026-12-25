@@ -18,24 +18,24 @@ void LogOpen() {
   char path[MAX_PATH];
   GetModuleFileNameA(nullptr, path, MAX_PATH);
   char* slash = strrchr(path, '\\');
-  strcpy(slash ? slash + 1 : path, "repop_logs");
+  strcpy(slash ? slash + 1 : path, "unsealed_logs");
   strcpy(g_dir, path);
-  strcpy(slash ? slash + 1 : path, "repop_dlc.log");
-  // Keep the last 9 sessions' logs: repop_logs\repop_dlc.N.log, 1 = newest.
+  strcpy(slash ? slash + 1 : path, "unsealed.log");
+  // Keep the last 9 sessions' logs: unsealed_logs\unsealed.N.log, 1 = newest.
   if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) {
     char from[MAX_PATH], to[MAX_PATH];
     for (int i = 8; i >= 1; i--) {
-      sprintf(from, "%s\\repop_dlc.%d.log", g_dir, i);
-      sprintf(to, "%s\\repop_dlc.%d.log", g_dir, i + 1);
+      sprintf(from, "%s\\unsealed.%d.log", g_dir, i);
+      sprintf(to, "%s\\unsealed.%d.log", g_dir, i + 1);
       MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING);
     }
-    sprintf(to, "%s\\repop_dlc.1.log", LogDir());
+    sprintf(to, "%s\\unsealed.1.log", LogDir());
     MoveFileExA(path, to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED);
   }
   g_log = fopen(path, "w");
   SYSTEMTIME t;
   GetLocalTime(&t);
-  if (g_log) fprintf(g_log, "repop loader log, session started %04d-%02d-%02d %02d:%02d:%02d\n", t.wYear, t.wMonth, t.wDay,
+  if (g_log) fprintf(g_log, "pop-unsealed log, session started %04d-%02d-%02d %02d:%02d:%02d\n", t.wYear, t.wMonth, t.wDay,
                      t.wHour, t.wMinute, t.wSecond);
 }
 

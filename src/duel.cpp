@@ -144,7 +144,7 @@ constexpr int kMaxSpawners = 64;
 struct Tracked { uint32_t entity; uint8_t* sp; uint32_t count; void* npc; };
 Tracked g_spawners[kMaxSpawners];
 int g_spawnerCount;
-bool g_trackAll;  // REPOP_TEST_TRACKALL: track every spawner, to test unloading without a fight
+bool g_trackAll;  // UNSEALED_TEST_TRACKALL: track every spawner, to test unloading without a fight
 void Track(uint8_t* sp) {
   for (int i = 0; i < g_spawnerCount; i++)
     if (g_spawners[i].sp == sp) return;
@@ -273,10 +273,10 @@ void __fastcall NpcSpawnedHook(uint8_t* mgr, void*, void* ev) {
   LogMgr("after");
 }
 
-// ---- Test only: REPOP_TEST_SPEED=N runs the game clock N times faster from the Prince's first frame to the duel start ----
+// ---- Test only: UNSEALED_TEST_SPEED=N runs the game clock N times faster from the Prince's first frame to the duel start ----
 typedef BOOL(WINAPI* QpcFn)(LARGE_INTEGER*);
 QpcFn g_qpc;
-int g_speedMax, g_speed = 1, g_speedSecs;  // REPOP_TEST_SPEEDSECS=N: only for the first N seconds
+int g_speedMax, g_speed = 1, g_speedSecs;  // UNSEALED_TEST_SPEEDSECS=N: only for the first N seconds
 CRITICAL_SECTION g_qpcLock;
 LONGLONG g_qpcReal, g_qpcScaled;
 BOOL WINAPI QpcHook(LARGE_INTEGER* out) {
@@ -294,20 +294,20 @@ BOOL WINAPI QpcHook(LARGE_INTEGER* out) {
 }
 void SpeedInit() {
   char v[16];
-  uint32_t n = GetEnvironmentVariableA("REPOP_TEST_SPEED", v, sizeof v);
+  uint32_t n = GetEnvironmentVariableA("UNSEALED_TEST_SPEED", v, sizeof v);
   if (!n || n >= sizeof v || (g_speedMax = atoi(v)) < 2) { g_speedMax = 0; return; }
-  if (GetEnvironmentVariableA("REPOP_TEST_SPEEDSECS", v, sizeof v)) g_speedSecs = atoi(v);
+  if (GetEnvironmentVariableA("UNSEALED_TEST_SPEEDSECS", v, sizeof v)) g_speedSecs = atoi(v);
   InitializeCriticalSection(&g_qpcLock);
   g_qpc = QueryPerformanceCounter;
-  Log("test: REPOP_TEST_SPEED=%d %s", g_speedMax, HookIat("KERNEL32.dll", "QueryPerformanceCounter", (void*)&QpcHook, nullptr) ? "ok" : "FAILED");
+  Log("test: UNSEALED_TEST_SPEED=%d %s", g_speedMax, HookIat("KERNEL32.dll", "QueryPerformanceCounter", (void*)&QpcHook, nullptr) ? "ok" : "FAILED");
 }
 
-// ---- Test only: REPOP_TEST_TELEPORT="seconds:x,y,z[;seconds:x,y,z..]" moves the Prince there that long after he first exists ----
+// ---- Test only: UNSEALED_TEST_TELEPORT="seconds:x,y,z[;seconds:x,y,z..]" moves the Prince there that long after he first exists ----
 // A stop written "seconds:@ENTITYID" goes to that entity's position (lifted 1 m), looked up when the stop is due.
 struct { int n, next; float t[8], pos[8][3]; uint32_t ent[8]; ULONGLONG t0; } g_tele;
 void TeleportInit() {
   char v[256];
-  uint32_t n = GetEnvironmentVariableA("REPOP_TEST_TELEPORT", v, sizeof v);
+  uint32_t n = GetEnvironmentVariableA("UNSEALED_TEST_TELEPORT", v, sizeof v);
   if (!n || n >= sizeof v) return;
   for (const char* p = v; p && g_tele.n < 8; p = strchr(p, ';') ? strchr(p, ';') + 1 : nullptr) {
     float* q = g_tele.pos[g_tele.n];
@@ -315,7 +315,7 @@ void TeleportInit() {
     if (sscanf(p, "%f:%f,%f,%f", &g_tele.t[g_tele.n], &q[0], &q[1], &q[2]) != 4) break;
     g_tele.n++;
   }
-  Log("test: REPOP_TEST_TELEPORT=%s (%d stops)", v, g_tele.n);
+  Log("test: UNSEALED_TEST_TELEPORT=%s (%d stops)", v, g_tele.n);
 }
 void* MoveEntity(void* e, const float* p) {
   typedef void(__thiscall* SetPosFn)(void*, const float*);
@@ -329,7 +329,7 @@ void TeleportTick() {
   uint8_t* m = DuelMgr();
   auto* prince = m ? (uint8_t*)SlotObj(m + 0x40) : nullptr;
   // New Game: only once the King's arena is there. With a save loaded through the menu any area will do.
-  static const bool anyArea = GetEnvironmentVariableA("REPOP_MANUAL_MENU", nullptr, 0) != 0;
+  static const bool anyArea = GetEnvironmentVariableA("UNSEALED_MANUAL_MENU", nullptr, 0) != 0;
   if (!prince || !(anyArea || ObjById(0x6529c01e))) return;
   if (!g_tele.t0) {
     g_tele.t0 = GetTickCount64();
@@ -390,11 +390,11 @@ int g_tick;
 int g_lastState = -99;
 void* g_lastArena;
 
-// Test only (REPOP_TEST_DUELLOG): enemy health and distance, when they change. DuelActor = mgr+0x2a0 (enemy), +0x40 (Prince);
+// Test only (UNSEALED_TEST_DUELLOG): enemy health and distance, when they change. DuelActor = mgr+0x2a0 (enemy), +0x40 (Prince);
 // actor+0x254 = health interface (vtbl+0x14: u8 health, see EnemyLifeCondition 0x7EBA10).
 bool g_duelLog;
-bool g_testElikaUp;  // REPOP_TEST_ELIKAUP: Elika does not start the duel knocked down
-int g_testDamage;  // REPOP_TEST_DAMAGE=N: enemy damage times N
+bool g_testElikaUp;  // UNSEALED_TEST_ELIKAUP: Elika does not start the duel knocked down
+int g_testDamage;  // UNSEALED_TEST_DAMAGE=N: enemy damage times N
 // The enemy's health interface: vtbl+8 = current, +0xc = set, +0x10 = max, +0x20 = subtract.
 typedef void(__thiscall* HpFn)(void* hp, int v);
 HpFn g_hpSet, g_hpSub;
@@ -522,7 +522,7 @@ void DuelLogTick() {
   lastT = t;
 }
 
-// Test only: REPOP_TEST_GOTOELIKA=seconds: that long after the duel starts, move the Prince 1 m from Elika (mgr+0x500), once.
+// Test only: UNSEALED_TEST_GOTOELIKA=seconds: that long after the duel starts, move the Prince 1 m from Elika (mgr+0x500), once.
 float g_gotoElika;
 void GotoElikaTick() {
   static ULONGLONG t0;
@@ -539,7 +539,7 @@ void GotoElikaTick() {
   MoveEntity(p, q);
 }
 
-// Test only: REPOP_TEST_LEDGE="x0,y,step,seconds,x1[,dx[,dy]]": from 2 s after the duel starts, put the enemy at x0,y and the Prince at
+// Test only: UNSEALED_TEST_LEDGE="x0,y,step,seconds,x1[,dx[,dy]]": from 2 s after the duel starts, put the enemy at x0,y and the Prince at
 // x0+dx,y+dy (default -2, 0), then step further every `seconds` until x1 or until a struggle starts (to find and test the King's ledge).
 // More arenas: separate their settings with ';' (used in order, each from the start of that arena's fight).
 struct { float x, y, step, secs, x1, dx, dy; ULONGLONG next; bool on; } g_ledge;
@@ -673,17 +673,17 @@ void DuelTick() {
 }
 
 void InstallDuelHooks() {
-  g_duelLog = GetEnvironmentVariableA("REPOP_TEST_DUELLOG", nullptr, 0) != 0;
-  g_testElikaUp = GetEnvironmentVariableA("REPOP_TEST_ELIKAUP", nullptr, 0) != 0;
-  g_trackAll = GetEnvironmentVariableA("REPOP_TEST_TRACKALL", nullptr, 0) != 0;
+  g_duelLog = GetEnvironmentVariableA("UNSEALED_TEST_DUELLOG", nullptr, 0) != 0;
+  g_testElikaUp = GetEnvironmentVariableA("UNSEALED_TEST_ELIKAUP", nullptr, 0) != 0;
+  g_trackAll = GetEnvironmentVariableA("UNSEALED_TEST_TRACKALL", nullptr, 0) != 0;
   char dmg[16];
-  if (GetEnvironmentVariableA("REPOP_TEST_GOTOELIKA", dmg, sizeof dmg)) g_gotoElika = (float)atof(dmg);
-  GetEnvironmentVariableA("REPOP_TEST_LEDGE", g_ledgeCfg, sizeof g_ledgeCfg);
+  if (GetEnvironmentVariableA("UNSEALED_TEST_GOTOELIKA", dmg, sizeof dmg)) g_gotoElika = (float)atof(dmg);
+  GetEnvironmentVariableA("UNSEALED_TEST_LEDGE", g_ledgeCfg, sizeof g_ledgeCfg);
   if (g_duelLog) {
     g_sendEvent = (SendEventFn)Detour(Sym("Event_Send"), (void*)&SendEventHook, 7, nullptr);
     g_setAttitude = (SetAttitudeFn)Detour(Sym("DuelGoal_SetAttitude"), (void*)&SetAttitudeHook, 6, nullptr);
   }
-  if (GetEnvironmentVariableA("REPOP_TEST_DAMAGE", dmg, sizeof dmg)) g_testDamage = atoi(dmg);
+  if (GetEnvironmentVariableA("UNSEALED_TEST_DAMAGE", dmg, sizeof dmg)) g_testDamage = atoi(dmg);
   SpeedInit();
   TeleportInit();
   g_arenaEvent = (ArenaEventFn)Detour(Sym("DuelMgr_ArenaEvent"), (void*)&ArenaEventHook, 6, nullptr);

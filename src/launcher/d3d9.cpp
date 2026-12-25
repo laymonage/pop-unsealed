@@ -1,6 +1,6 @@
 // d3d9.dll for the game's Launcher folder. Steam and the GOG shortcut run Launcher\Launcher.exe, which shows a window with a "Launch
 // the game!" button and then starts "<game exe> /fullscreen". The launcher loads d3d9.dll (one function) from its own folder first.
-// With repop.ini [Launcher] Skip=1 this DLL replaces the launcher's entry point: start the game, exit. Otherwise it only passes
+// With unsealed.ini [Launcher] Skip=1 this DLL replaces the launcher's entry point: start the game, exit. Otherwise it only passes
 // Direct3DCreate9 on to the real DLL.
 #include <windows.h>
 #include <cstdint>
@@ -69,7 +69,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
   up[1] = 0;
   wchar_t ini[MAX_PATH + 16];
   lstrcpyW(ini, g_dir);
-  lstrcatW(ini, L"repop.ini");
+  lstrcatW(ini, L"unsealed.ini");
   if (!GetPrivateProfileIntW(L"Launcher", L"Skip", 0, ini)) return TRUE;
   auto* base = (uint8_t*)GetModuleHandleW(nullptr);
   auto* nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)base)->e_lfanew);
