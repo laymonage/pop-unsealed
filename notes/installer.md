@@ -20,7 +20,8 @@ Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffm
 * Everything temporary is in `<game>\unsealed_tmp` and goes away, also after a failure. 4 GB are asked for (5 with the disc). After a stop by force the next run removes it.
 * The game folder changes only at the end, by renaming, the loader last. `unsealed_files.json` lists what was installed. Files of other mods are never replaced or removed.
 * Installing again renews only the DLLs, unless converted files are damaged or the converter (scripts, `data/`, ffmpeg) is another one: then the package is needed again.
-* `unsealed.ini` is replaced or removed only if the player never changed it.
+* `unsealed.ini` is replaced or removed only if the player never changed it. Otherwise Setup adds the settings it lacks, with their comments and the template's value, and
+  says which ones; the rest stays byte for byte. A line that the player deleted comes back that way.
 
 ## Beside other mods (2026-12-25)
 

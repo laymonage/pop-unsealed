@@ -9,7 +9,7 @@ Usage: python tools/setup.py find
             file without extension) or its files. Optional, for two whispers in the Ballroom: an image of the 360 game's disc (.iso) or its files
   --tweaks  without the Epilogue: only what the mod adds to the main game (cutscene skip, launcher skip, window modes)
   install also repairs and updates. The files are converted again only when they are missing, damaged or from another converter; only then
-  the Epilogue has to be in --files. Settings (unsealed.ini) are kept.
+  the Epilogue has to be in --files. Settings (unsealed.ini) are kept; new ones are added.
 
 Output: plain lines; "@ N text" is progress in percent. Exit code 0; 1 after a line that starts with "error: "; 2 the same, but --tweaks
 would work.
@@ -332,6 +332,59 @@ def install(game, source, tweaks):
     progress(100, "Done")
 
 
+def ini_sections(lines):
+    """[(name, index of the header line, index after its last line)]; the game reads names without regard to case"""
+    heads = [(i, m[1].strip().lower()) for i, line in enumerate(lines) if (m := re.match(r"\s*\[([^\]]*)\]", line))]
+    return [(name, i, heads[k + 1][0] if k + 1 < len(heads) else len(lines)) for k, (i, name) in enumerate(heads)]
+
+
+def ini_key(line):
+    m = re.match(r"\s*([^;\[=\s][^=]*?)\s*=", line)
+    return m[1].lower() if m else None
+
+
+def add_settings(path, tmp):
+    """Add the template's settings that the player's file lacks, with their comments. What is there stays as it is, byte for byte."""
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        say("note: unsealed.ini is saved as UTF-16; new settings are not added to it.")
+        return
+    text = raw.decode("latin-1")  # any byte survives
+    eol = "\r\n" if "\r\n" in text or "\n" not in text else "\n"
+    lines = text.splitlines(keepends=True) if "\x85" not in text else re.findall(r"[^\n]*\n|[^\n]+", text)
+    with open(TEMPLATE, encoding="utf-8") as fh:
+        template = fh.read().splitlines()
+    added = []
+    for name, head, end in ini_sections(template):
+        block = []  # comments above a setting belong to it
+        for line in template[head + 1:end]:
+            block = block + [line] if line.strip() else []
+            key = ini_key(line)
+            if not key:
+                continue
+            new, block = block, []
+            mine = next((s for s in ini_sections(lines) if s[0] == name), None)  # the game reads the first one of a name
+            if mine and any(ini_key(x) == key for x in lines[mine[1] + 1:mine[2]]):
+                continue
+            if mine:
+                at = mine[2]
+                while not lines[at - 1].strip():
+                    at -= 1
+            else:
+                at, new = len(lines), ["", template[head].strip()] + new
+            if at and not lines[at - 1].endswith("\n"):
+                lines[at - 1] += eol
+            lines[at:at] = [x + eol for x in new]
+            added.append(template[head].strip() + " " + line.strip())
+    if added:
+        new = os.path.join(tmp, SETTINGS)
+        with open(new, "wb") as fh:
+            fh.write("".join(lines).encode("latin-1"))
+        os.replace(new, path)
+        say("New settings in unsealed.ini: " + ", ".join(added))
+
+
 def place(game, tmp, out, files, with_disc, old, loader):
     """Copies aside first, then renames: the loader comes last, so a stop half way leaves a game that starts."""
     ready = []
@@ -360,6 +413,8 @@ def place(game, tmp, out, files, with_disc, old, loader):
     if not os.path.exists(settings) or sha256(settings) == template:  # never touched by the player
         shutil.copyfile(TEMPLATE, settings)
         template = sha256(settings)
+    else:
+        add_settings(settings, tmp)
     listing = os.path.join(tmp, MANIFEST)
     with open(listing, "w", encoding="utf-8") as fh:
         json.dump({"converter": converter_id() if out else old.get("converter"), "disc": with_disc, "settings": template, "files": files}, fh,
