@@ -4,7 +4,7 @@ Research of 2026-12-24, at commit 855353b; gaps 1-7 were then ported the same da
 game was started, nothing was built, and the 360 version was not watched. "Inferred" marks what a player would notice but nobody has seen.
 Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
 
-**Open gaps: see "Third search, 2026-12-25" at the end.** The first two searches (the table below and "Second search") are closed except J.
+**All three searches are ported (2026-12-25)** except two small points, see "Third search: what was ported" at the end.
 
 ## Overview, in suggested order of work
 
@@ -152,7 +152,6 @@ The main game's table is the same on PC and 360. Columns: +0, +4, +8..+0x14, +0x
 * **King's WeakStateData**: reader found later, see D in "Second search".
 * **Respawn of a dead enemy** on EnemySpawnEvent (`duel.cpp`, near the flags): not ported; only reachable in area 5 and probably never happens.
 * Options menu: the TU nudges slider values by 0.005 (82647BA8, 82654320); **not negligible, it stores a flag: see N in "Third search"**. Xbox presence text (82675368): not needed on PC.
-* `duel.cpp` says "f[4] is not ported", but it is (see `clash.md`): old comment.
 
 ## 9. Left out on purpose
 
@@ -335,3 +334,31 @@ big-endian rest in other classes; textures; traps.cpp, energize.cpp, hints.cpp a
 ## Coverage of the third search
 Not compared with the TU: effects.cpp, actions.cpp, credits.cpp, settings.cpp (against the notes only). Not finished: 826584E0. Vector code is mostly not decoded. Constants were compared by script for all
 functions of equal shape; struct sizes and offsets were left out as noise. Whatever is left is probably small, but static reading cannot rule it out; only a comparison with the 360 on screen would.
+
+# Third search: what was ported (2026-12-25)
+
+Tested on GOG only (new game -> King; saved game in area 3 -> Warrior, shape-shift), with the data of `out/pc_new3`. All runs ended with a normal quit, exit code 0. Not tested on Steam (every new
+signature matches exactly once in both builds). `out/king_test.sh`: the King without a saved game; the fight stops at the sprint tip, which waits for a key.
+
+| # | Where | State |
+|---|---|---|
+| K | `duelevents.cpp` PrinceDamageHook | **Seen in the log:** the event has damage type 0x11; no event 15 (hurt) after a lost clash any more |
+| L | `clash.cpp` Blocked(m, true) | A free charge still works (3 of 3); the refusal itself (something in between) not seen |
+| M | `walls.cpp` PushHook | Runs at each contact (room 1.68 + 7.19 for the Warrior, 0.81 + 6.19 for the King). An ordinary complex attack moved the Prince 0.66 m; no clash near a wall seen |
+| N | `bonus.cpp` InstallOutfits, repop.ini `[Extras] UnlockOutfits`, off | Log only, the outfits menu not looked at. PC: the question 0x6C9C70 is answered with yes; the flag in the save is left alone (the TU sets it) |
+| O | `shapeshift.cpp` BarHook | Seen in the log at each of 3 changes |
+| P | `duel.cpp` DuelNextEnemy, spawner +0x8c | PC offset is the same (0x6B2390). Newcomers visible in screenshots |
+| Q | `audio.py` keep_dlc_values | 12 events name their curve, all four curve objects are shipped and linked; not listened to. +0x60 of 0046b308 too |
+| R | `walls.cpp` WallsTick | On. In one run the Prince lost two ledge struggles in area 3, fell and was saved by Elika; no older log of area 3 has that. Fits the wider scan, not proven |
+| S | see below | |
+| J | `actions.cpp` AddAnimPairs | **It was a real gap:** the live set had 1813 pairs and none of the six, and Elika's six animations were not even loaded. Now held and added, taken away again when the DLC world is left |
+
+**S:** damage type 0x11 does not hurt the enemy, type 0x10 not the one that is immune by f5; the attack after a charge does not start the phase timer (`duelevents.cpp`); Stop clears the event flags
+(`duel.cpp`); mesh trailer 4, 32 in all 2217 meshes (`convert_handlers.py`). None of the first three was seen happening in a test.
+
+**Left:** (1) 826D2598: in the TU an enemy's clash attack (type 6) can end before its animation does, when a following action is waiting. PC has no such condition for complex attacks and its state machine
+was not traced; the enemy's next chain comes a moment later. (2) ChargeAction's guard variants, practically unreachable. Not a gap after all:
+sound header +0xc0 of 0047585b/5c/64 and 00477547 lies in the XMAWAVEFORMAT behind the 164-byte header, which PC does not have.
+
+**Traps:** `keep_dlc_values` must stay with events. Applied to sound headers it also copied sample rates (22050 -> 32000) onto PC's own audio data. `pcsig.py --update` merged into a local cache that was older than the
+header in git and dropped three signatures (crash at the first clash); it now stops with a message. `convert.py` does not write `EKShadersPC_dlc.bin` (tools/shaders.py does): copy it into a new output folder.
