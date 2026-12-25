@@ -349,7 +349,7 @@ signature matches exactly once in both builds). `out/king_test.sh`: the King wit
 | O | `shapeshift.cpp` BarHook | Seen in the log at each of 3 changes |
 | P | `duel.cpp` DuelNextEnemy, spawner +0x8c | PC offset is the same (0x6B2390). Newcomers visible in screenshots |
 | Q | `audio.py` keep_dlc_values | 12 events name their curve, all four curve objects are shipped and linked; not listened to. +0x60 of 0046b308 too |
-| R | `walls.cpp` WallsTick | On. In one run the Prince lost two ledge struggles in area 3, fell and was saved by Elika; no older log of area 3 has that. Fits the wider scan, not proven |
+| R | `walls.cpp` WallsTick | On. Back to 8 m and 6 directions when the main game is selected (log). In one run the Prince lost two ledge struggles in area 3, fell and was saved by Elika; no older log of area 3 has that. Fits the wider scan, not proven |
 | S | see below | |
 | J | `actions.cpp` AddAnimPairs | **It was a real gap:** the live set had 1813 pairs and none of the six, and Elika's six animations were not even loaded. Now held and added, taken away again when the DLC world is left |
 

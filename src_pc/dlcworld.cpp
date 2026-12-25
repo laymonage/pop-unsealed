@@ -16,6 +16,7 @@
 #include "patch.h"
 #include "settings.h"
 #include "streams.h"
+#include "walls.h"
 #include "duel.h"
 #include "energize.h"
 #include <windows.h>
@@ -597,6 +598,7 @@ bool SelectGame(bool epilogue) {
     if (!g_baseMission || !*(uint32_t*)(g_baseWorlds + 0x798)) { Log("select: base world unknown"); return false; }
     g_active = false;
     SettingsTick();
+    WallsTick();
     g_loadWorlds(g_baseWorlds, 0);
     // Then its mission, which is not part of the world: as the engine's start of the game does (0x406EE0).
     uint8_t* registry = (uint8_t*)Sym("g_LoadedObjRegistry");
