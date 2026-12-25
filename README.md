@@ -69,6 +69,9 @@ Run **Install or repair** first. Then open an issue and say where in the game it
 
 ## Building and contributing
 
+Help is welcome: bug reports, fixes, tests in other languages. If you improve something in your own copy, please send it back as a pull request, so that everyone who uses
+the mod gets it. For larger changes, open an issue first, so that nobody does the same work twice.
+
 Start with [AGENTS.md](AGENTS.md): it explains the parts, how to build them and where the findings about the game are written down. How a release is made:
 [notes/installer.md](notes/installer.md).
 
