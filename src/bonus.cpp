@@ -756,19 +756,19 @@ void MenuShortcutArm(bool epilogue) {
   g_shortcut = on && epilogue;
 }
 
-// The TU unlocks two outfits (aa308000, ae5a8004) as soon as the Epilogue is installed (826659D8, 8265B8B8); in the main game they are the reward for
-// 1001 light seeds. The TU sets the flag in the save; here only the question for it is answered with yes (0x6C9C70, asked by 0x6CA7E0), so the
-// saves stay as they are.
+// All outfits of the skins menu. 0x6CA7E0 answers "is this outfit unlocked?" and only that menu asks it. The usual ways are a code (52585854, 13372805),
+// finishing the game, or 1001 light seeds for the two prototypes (aa308000, ae5a8004). The TU unlocks only the prototypes, as soon as the Epilogue is
+// installed (826659D8, 8265B8B8), and sets their flag in the save; here only the answer is changed, so the saves stay as they are.
 void InstallOutfits() {
-  if (!ConfigOn("Extras", "UnlockOutfits") || !EpilogueInstalled()) return;
-  static const uint8_t kYes[] = {0xB0, 0x01, 0xC3};  // mov al, 1; ret
-  auto* f = (const uint8_t*)Sym("Outfits_Unlocked");
-  if (f[0] != 0xE8) {
+  if (!ConfigOn("Extras", "UnlockOutfits")) return;
+  static const uint8_t kYes[] = {0xB0, 0x01, 0xC2, 0x04, 0x00};  // mov al, 1; ret 4
+  auto* f = (const uint8_t*)Sym("Outfit_IsUnlocked");
+  if (f[0] != 0x56) {
     Log("bonus: outfits: unexpected code");
     return;
   }
   WriteMem((uintptr_t)f, kYes, sizeof kYes);
-  Log("bonus: the two outfits are unlocked (unsealed.ini)");
+  Log("bonus: all outfits are unlocked (unsealed.ini)");
 }
 
 void MenuShortcutTick() {

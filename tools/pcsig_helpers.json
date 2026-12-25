@@ -200,7 +200,7 @@
   "Fighter_WallProbe": "0x7D7D00",
   "Fighter_WallScan": "0x822070",
   "Prince_FightInit": "0x7287A0",
-  "Outfits_Unlocked": "0x6C9C70",
+  "Outfit_IsUnlocked": "0x6CA7E0",
   "Input_Pressed": "0x528800",
   "Input_Released": "0x528860",
   "Page_SetPackage": "0xABC340",

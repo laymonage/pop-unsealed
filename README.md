@@ -49,7 +49,7 @@ into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skip
 | `Cutscenes.HoldToSkip` | 1 | hold jump (Space, or A on a controller) for half a second to skip a cutscene |
 | `Cutscenes.SkipKey` | Space | one more key that skips |
 | `Steam.Overlay` | 0 | starts the Steam overlay, which Steam switches off for this game. New: please report if the controls misbehave with it |
-| `Extras.UnlockOutfits` | 0 | unlocks the two outfits that the Xbox 360 game unlocks with the Epilogue |
+| `Extras.UnlockOutfits` | 0 | unlocks all outfits, also those that need a code, the finished game or 1001 light seeds |
 
 An update keeps your settings; Setup only adds new ones that your file does not have yet.
 

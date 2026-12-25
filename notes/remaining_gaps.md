@@ -357,7 +357,7 @@ signature matches exactly once in both builds). `tools/scenarios/king_fight.sh`:
 | K | `duelevents.cpp` PrinceDamageHook | **Seen in the log:** the event has damage type 0x11; no event 15 (hurt) after a lost clash any more |
 | L | `clash.cpp` Blocked(m, true) | A free charge still works (3 of 3); the refusal itself (something in between) not seen |
 | M | `walls.cpp` PushHook | Runs at each contact (room 1.68 + 7.19 for the Warrior, 0.81 + 6.19 for the King). An ordinary complex attack moved the Prince 0.66 m; no clash near a wall seen |
-| N | `bonus.cpp` InstallOutfits, unsealed.ini `[Extras] UnlockOutfits`, off | Log only, the outfits menu not looked at. PC: the question 0x6C9C70 is answered with yes; the flag in the save is left alone (the TU sets it) |
+| N | `bonus.cpp` InstallOutfits, unsealed.ini `[Extras] UnlockOutfits`, off | Checked in the game by the user (2026-12-25). PC: unlocks all outfits, not only the two (0x6CA7E0 is answered with yes); the flag in the save is left alone (the TU sets it) |
 | O | `shapeshift.cpp` BarHook | Seen in the log at each of 3 changes |
 | P | `duel.cpp` DuelNextEnemy, spawner +0x8c | PC offset is the same (0x6B2390). Newcomers visible in screenshots |
 | Q | `audio.py` dlc_changes | 12 events name their curve, all four curve objects are shipped and linked; not listened to. +0x60 of 0046b308 too |

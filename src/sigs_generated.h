@@ -241,7 +241,6 @@ static const SigDef kSigs[] = {
     { "Fighter_WallProbe", "83 EC 14 8B 45 08 F3 0F 10 0D ?? ?? ?? ??", 0, -6 },
     { "Fighter_WallScan", "83 EC 44 53 56 8B 75 0C 8B D9 80 7B 0C 00", 0, -6 },
     { "Prince_FightInit", "56 8B F1 E8 ?? ?? ?? ?? 8B 8E 44 0B 00 00", 0, 0 },
-    { "Outfits_Unlocked", "E8 ?? ?? ?? ?? 85 C0 74 1D 8B 80 60 01 00 00 F7 40 08 00 00 00 10 74 0E 8B 00 85 C0 74 08 F6 40 3C F0", 0, 0 },
     { "Input_Pressed", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 75 0F", 0, -5 },
     { "Input_Released", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 74 0F", 0, -5 },
     { "Page_SetPackage", "8B 44 24 04 89 41 70 C2 04 00", 0, 0 },
@@ -290,6 +289,7 @@ static const SigDef kSigs[] = {
     { "g_PauseMgrPtr", "8B 45 14 8B 2C B8 74 3F 8B 0D ?? ?? ?? ??", 1, 10 },
     { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
     { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
+    { "Outfit_IsUnlocked", "56 8B 74 24 08 81 FE D9 3C 4E 10", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -526,7 +526,6 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Fighter_WallProbe                  0x7d7d00    0x7d75a0
 // Fighter_WallScan                   0x822070    0x821de0
 // Prince_FightInit                   0x7287a0    0x7284e0
-// Outfits_Unlocked                   0x6c9c70    0x6c9230
 // Input_Pressed                      0x528800    0x528330
 // Input_Released                     0x528860    0x528390
 // Page_SetPackage                    0xabc340    0xabc5a0
@@ -575,3 +574,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_PauseMgrPtr                      0xf0e860    0xf0e860
 // g_FrontEndObjectsPtr               0xf0e868    0xf0e868
 // g_MagmaListType                    0xdda658    0xdda4d8
+// Outfit_IsUnlocked                  0x6ca7e0    0x6c9da0
