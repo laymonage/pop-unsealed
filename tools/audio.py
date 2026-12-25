@@ -159,6 +159,31 @@ def normalized(body: bytes) -> bytes:
     return bytes(b)
 
 
+def keep_dlc_values(body: bytes, bases, pc_entries):
+    """The PC game's event BAOs with the values that the DLC changed: u32 fields where the DLC's event differs from the 360 base game's and the
+    PC has that base value.  -> (entries, [(offset, old, new)]).  These are the roll-off curve of 12 events (+0x44, -1 in the base game) and
+    +0x60 of 0046b308 (meaning unknown).  Events only: sound headers differ in what belongs to the PC's own audio data (sample rate, ...)."""
+    entries = [b for _, b in parse(body)[2]]
+    if len(entries) != len(pc_entries) or any(len(b) < 0x28 or be32(b, 0x20) != 0x10000000 for b in entries):
+        return pc_entries, []
+    best = None
+    for base in bases:
+        old = [b for _, b in parse(base)[2]]
+        if [len(b) for b in old] != [len(b) for b in entries]:
+            continue
+        diff = [(i, o) for i, (a, b) in enumerate(zip(old, entries)) for o in range(0x28, len(a) - 3, 4) if a[o:o + 4] != b[o:o + 4]]
+        if best is None or len(diff) < len(best[0]):
+            best = diff, old
+    out = [(lang, bytearray(b)) for lang, b in pc_entries]
+    done = []
+    for i, o in best[0] if best else ():
+        was, now, b = be32(best[1][i], o), be32(entries[i], o), out[i][1]
+        if o + 4 <= len(b) and le32(b, o) == was:
+            struct.pack_into("<I", b, o, now)
+            done.append((o, was, now))
+    return [(lang, bytes(b)) for lang, b in out], done
+
+
 # ---------------------------------------------------------------- XMA / Ogg
 
 class Codec:
@@ -396,9 +421,15 @@ class Sounds:
                 self.conv.problem(f"SoundBao {oid:#x} {name}: PC variants differ in their BAOs; took the first")
             head, loc_flag, entries = parse(body)
             _, pc_flag, pc_entries = parse(pc, "<")
+            pc_entries, changed = keep_dlc_values(nb, v["base"].values(), pc_entries)
+            for o, was, now in changed:
+                log(f"sounds: {name}: +{o:#x} {was:#x} -> {now:#x} as in the DLC")
+            self.conv.stats["soundbao_dlc_values"] += len(changed)
             if (loc_flag, [l for l, _ in entries]) == (pc_flag, [l for l, _ in pc_entries]):
                 self.override[oid] = build_pc(head, loc_flag, pc_entries)
             else:
+                if changed:
+                    self.conv.problem(f"SoundBao {oid:#x} {name}: the DLC's values are lost (another layout)")
                 self.override[oid] = pc
                 self.pc_original.add(oid)       # PC shell: ids are PC ids already
                 whole += 1
