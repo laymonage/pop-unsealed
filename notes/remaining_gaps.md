@@ -4,7 +4,7 @@ Research of 2026-12-24, at commit 855353b; gaps 1-7 were then ported the same da
 game was started, nothing was built, and the 360 version was not watched. "Inferred" marks what a player would notice but nobody has seen.
 Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
 
-**Open gaps: see "Second search, 2026-12-24" at the end.** The table below is the first search, all closed.
+**Open gaps: see "Third search, 2026-12-25" at the end.** The first two searches (the table below and "Second search") are closed except J.
 
 ## Overview, in suggested order of work
 
@@ -151,7 +151,7 @@ The main game's table is the same on PC and 360. Columns: +0, +4, +8..+0x14, +0x
   b6d043c5: two clash attacks, changed attack flags) has **never been loaded in a run**. Elika's (b6d04219) has the main game's values and is left alone.
 * **King's WeakStateData**: reader found later, see D in "Second search".
 * **Respawn of a dead enemy** on EnemySpawnEvent (`duel.cpp`, near the flags): not ported; only reachable in area 5 and probably never happens.
-* Options menu: the TU nudges slider values by 0.005 (82647BA8, 82654320); negligible. Xbox presence text (82675368): not needed on PC.
+* Options menu: the TU nudges slider values by 0.005 (82647BA8, 82654320); **not negligible, it stores a flag: see N in "Third search"**. Xbox presence text (82675368): not needed on PC.
 * `duel.cpp` says "f[4] is not ported", but it is (see `clash.md`): old comment.
 
 ## 9. Left out on purpose
@@ -281,3 +281,57 @@ Missing objects, dangling references, shaders, textures, the 1,196 left-out stre
 836 of the 1,462 "new" functions have a disc twin with the same code. About 1,080 others (new and modified) below 0x82840000 differ; all were compared with their twin by script and the
 differences looked at, partly shortened; only a part was read in full. Not decoded: 827C9608, 827741A8, 826D2598, 826D50E0, 8280F828, 8277EAB8. Not looked at: 0x82840000
 and up (sound, renderer, physics, system libraries). Not compared: enum values in about 56 classes of variable layout. Vector code is mostly not decoded.
+
+# Third search, 2026-12-25
+
+Static reading plus old test logs: nothing was run, built or changed. It covered what the first two could not see: changed constants, functions without pdata, the code from
+0x82840000 up, the converted data, and whether the ported parts match the TU. "Confirmed" = the difference was read twice in code or data. Player effects are inferred.
+
+| # | Gap | What a player would notice | Difference | Effect | Size |
+|---|---|---|---|---|---|
+| K | A lost clash hurts the Prince | health loss and a hurt reaction after each lost clash | confirmed | likely, old logs fit | small |
+| L | The Prince may charge through obstacles | he runs against a pillar, up to our 12 s give-up | confirmed | likely | tiny |
+| M | Free place for the Prince at the clash contact | he may jump some metres near a wall | confirmed | unsure | small |
+| N | "All light seeds" flag with the DLC installed | two more outfits in the menu | confirmed | outfits read once only | tiny; **user decides** |
+| O | Enemy life bar during a shape-shift | bar flickers or shows the newcomer's health | confirmed | unsure | small |
+| P | Next enemy is not flagged at the spawner | the newcomer may be seen before he is placed | confirmed | unsure | tiny |
+| Q | Distance curve of 12 sound events lost | pillars and doors do not fade with distance | confirmed | unsure | small, converter |
+| R | Wall scan around the Prince | unknown | confirmed | unknown | small |
+| S | Low: see below | probably nothing | mixed | low | tiny each |
+
+**K.** Clash attacks (bf42dcd9..df, ea3b0089) have damage type 0x11, damage 1. TU 82789D98 -> 8277D290 returns for 0x11 (8277D3E0): no damage, no event 0xf. PC 0x74C350 knows types up to
+0x10; 0x11 takes the default path and ends as a normal hit (0x73EE60, 0x73ED20). Logs arena2 and a3b (out/pctest): event 15, "the enemy won", Prince state 9 (hurt). Not logged: that the damage event
+(+0x14 = 1, +0x18 = type) really carries 0x11; log it first. The TU also stores the type at +0x900.
+
+**L.** TU 827C1968 (827C1CFC-827C1D5C) sends a ray (826EAB00) and gives up the charge if it hits. `clash.cpp` uses `Blocked` only for the enemy's charge, not in `PrinceWants`.
+
+**M.** On event 0x3b, TU 8277C3F0 calls 826EB7E8 and 826EDED8; attack type 6 (clash) gets a flag: 1.25 * R in 8 directions, the pack's extra distance (6.2 / 7.2 m) only in direction 0.
+PC 0x733EC8 -> 0x7DEF80, 0x7E08F0 has no flag and adds the extra distance in all 5 directions it tries. The vector code is only partly decoded: log the Prince's position around 0x733F10 near a wall first.
+
+**N.** TU 82687F00 registers 826659D8, which calls 8265B8B8(1) when the content list is not empty. PC has the flag (setter 0x6C9C20, getter 0x6C9C70) but no such trigger. It is said to unlock skins
+aa308000 and ae5a8004 (check at 0x6CA7E0, not read twice). It is saved and changes the main game.
+
+**O.** TU 826D50E0 asks 827E5A20 (a new enemy is on the way) and then keeps the bar. Disc 826A6998, PC 0x7D1380 do not.
+
+**P.** TU 82731950 (82731A44) sets spawner +0x8c when +0xba4 (shape-shift arena) is set; 826283D0 uses it at the spawn. `DuelNextEnemy` (`duel.cpp`) leaves it out. Check the PC offset first.
+
+**Q.** `audio.use_pc_originals` takes PC's whole BAO, so event +0x44 stays -1 where the DLC names a roll-off BAO. Events 0046a57a/578/57b/57d/57e/57f/580, 0046a4dc, 0045fed8, 004778e4/5/6. The curve
+objects are shipped, only unused. Lost the same way, meaning unknown: +0x60 of 0046b308; header +0xc0 of 0047585b/5c/64 and 00477547.
+
+**R.** The scan for walls and ledges in 8 directions (fighter +0x30): for the Prince, PC 0x822070 (disc 8270B730) skips directions 1 and 7, TU 8273BFB0 scans all. Its range (+0x38) is 10 m in the TU
+(8275A920), 8 m on PC (0x7287A0). The one reader traced (0x7D6EB0) only asks for a body radius, so the range does not matter there.
+
+**S.** After a clash the TU does not start the phase timer (8272CB10, 82743344; PC goal +0x639, 0x7EFA90). The immune enemy also ignores damage type 0x10 "Breakable" (82713400; `IsImmuneHook`). Duel Stop
+clears +0xba2..+0xba9 (82730790; our `g_flags` stay). The enemy ignores type 0x11 (82713308; no sender found). Mesh trailer 4, 7776 is not turned into 4, 32 (convert_handlers looks for 1, 7776; no reader found).
+The enemy can go from a complex attack straight to the next (826D2598); `EnemyWon` waits for its end.
+
+**J, still open:** the DLC does fill the guard variants, but they are practically unreachable. AnimPairs: if the main game's copy of AnimSet 3c3c22e3 is the live one, Elika plays the Prince's animations in a
+shape-shift. Check while the game runs: count at +0x10 of the loaded object.
+
+## No gap found in the third search
+Engine code from 0x82840000 up (sorted by script, only outliers read); reflected fields of grown classes; the values of the 49 absent classes; clash cameras (PC 0x802946 takes the type from the data);
+big-endian rest in other classes; textures; traps.cpp, energize.cpp, hints.cpp against the TU.
+
+## Coverage of the third search
+Not compared with the TU: effects.cpp, actions.cpp, credits.cpp, settings.cpp (against the notes only). Not finished: 826584E0. Vector code is mostly not decoded. Constants were compared by script for all
+functions of equal shape; struct sizes and offsets were left out as noise. Whatever is left is probably small, but static reading cannot rule it out; only a comparison with the 360 on screen would.
