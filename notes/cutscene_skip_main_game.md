@@ -4,9 +4,9 @@
 (keyboard, controller, fight intro and outro, credits, quit to menu during a skip).
 
 ## State
-* The skip is on in the main game too (`repop.ini [Cutscenes] HoldToSkip=1`). Tried there: the opening and two
-  visions (below). The comment in `src_pc/repop.ini` and `notes/config.md` call it hardly tested: change both once it is.
-* Code: `src_pc/cutscene.cpp` only (250 lines, commented). How it works and why nothing is cut: `notes/config.md`, "Skipping a cutscene". In
+* The skip is on in the main game too (`unsealed.ini [Cutscenes] HoldToSkip=1`). Tried there: the opening and two
+  visions (below). The comment in `src/unsealed.ini` and `notes/config.md` call it hardly tested: change both once it is.
+* Code: `src/cutscene.cpp` only (250 lines, commented). How it works and why nothing is cut: `notes/config.md`, "Skipping a cutscene". In
   short: the game's clock runs up to 30 times faster while a cutscene (Scene +0x7a) moves the Prince; speech and videos are stopped, other sounds stay in
   real time.
 * The hooks do not ask which game runs. If the main game needs a rule of its own, find the difference in the data rather than testing for the world.
@@ -47,7 +47,7 @@ runs windowed, and takes everything out again. Rules: tell the user before a win
 Opening of a new main game, skipped by the test switch (no save in the folder, so Enter four times leads to a new game):
 ```
 mkdir -p "out/pctest/docs_new/Prince of Persia/Save"
-REPOP_TEST_SKIP=1500 timeout 420 python tools/pctest.py --gog dlc 75 --noini --src out/pc_new3 --docs out/pctest/docs_new \
+UNSEALED_TEST_SKIP=1500 timeout 420 python tools/pctest.py --gog dlc 75 --noini --src out/pc_new3 --docs out/pctest/docs_new \
   --press "13:0x0D,18:0x0D,23:0x0D,28:0x0D" --quit --until "AV at" --shots 21,32,40,50,60,72 > out/new.txt 2>&1
 ```
 Log: `out/pctest/gog_dlc.log`, pictures: `out/pctest/shot_<seconds>.png` (both are overwritten by the next run: copy them). The scene starts about
@@ -55,13 +55,13 @@ Log: `out/pctest/gog_dlc.log`, pictures: `out/pctest/shot_<seconds>.png` (both a
 A run without key presses stops at "Press any key"; `/startupmenu:off` does not change that.
 
 Loading a main-game save: one copy in the `--docs` folder and `--press "13:0x0D,18:0x28,21:0x0D,26:0x0D,31:0x0D"` (Load game, first entry; in the game at
-about 32 s). `REPOP_TEST_SCENE=22:54be877c` then starts the vision at about 52 s (2009 Desert save).
+about 32 s). `UNSEALED_TEST_SCENE=22:54be877c` then starts the vision at about 52 s (2009 Desert save).
 
-* `REPOP_TEST_SKIP=1500`: as if the key was held from 1.5 s after a cutscene's start. Leave it out for the comparison at normal speed.
-* `REPOP_TEST_SCENE=30:14c00002`: 30 s after the first scene update, start the scene of that entity. Its area must be loaded, so use a save
+* `UNSEALED_TEST_SKIP=1500`: as if the key was held from 1.5 s after a cutscene's start. Leave it out for the comparison at normal speed.
+* `UNSEALED_TEST_SCENE=30:14c00002`: 30 s after the first scene update, start the scene of that entity. Its area must be loaded, so use a save
   from there. A scene started like this may lack what the story does before it; compare with normal speed before blaming the skip.
-* `REPOP_TEST_CLIPS=1`: log every clip of the cutscenes as it starts and ends (states: 2 runs, 4 over, 5 its part of the scene is over).
-* `REPOP_TEST_TELEPORT="5:x,y,z"` or `"5:@entity"` with `REPOP_MANUAL_MENU=1`: move the Prince 5 s after the save is loaded.
+* `UNSEALED_TEST_CLIPS=1`: log every clip of the cutscenes as it starts and ends (states: 2 runs, 4 over, 5 its part of the scene is over).
+* `UNSEALED_TEST_TELEPORT="5:x,y,z"` or `"5:@entity"` with `UNSEALED_MANUAL_MENU=1`: move the Prince 5 s after the save is loaded.
 * Log lines: `cutscene <id>: state 2 -> 3` (starts), `3 -> 4`/`4 -> 5` (ends), `cutscene: skipping after`, `cutscene: skipped, normal speed`.
   No `skipping` line although a cutscene plays: flag or ActingClip missing, see `UpdateHook`. No `skipped` line: the scene waits for something in
   real time (a sound, perhaps a video). Several pairs of them: the scene has parts without the Prince.
@@ -73,4 +73,4 @@ file, probably far into the game). For the other areas ask the user for saves.
 
 ## Suggested order
 The shots without the Prince (above) -> a fight intro and outro -> a healing (mission with an autosave) -> the ending -> then let the user
-play on Steam -> remove "not tested" from `src_pc/repop.ini` and `notes/config.md`.
+play on Steam -> remove "not tested" from `src/unsealed.ini` and `notes/config.md`.

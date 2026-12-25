@@ -32,12 +32,12 @@ Decoder: scratch script based on `tools/dlcspec.py` (`duel_pack_addon_tail`).
 * Cluster 0x827e0000-0x82830000: 110 new/modified functions, 33 KB.
 
 ## Test recipe (Steam, copy of the user's save)
-* Save: `out/pctest/user_run8_20261221/2026-12-21 22h48m23s Ballroom.PoPSavedGame` -> only file in `out/pctest/docs/Prince of Persia/Save`.
+* Save: one made in the Ballroom before the King, as the only file in `out/pctest/docs/Prince of Persia/Save`.
 * Menu timing drifts (title screen 13-37 s), so click "Load game" every 1.5 s, then the row and Select:
   `C=$(python -c "print(';'.join('%g:0.5,0.553'%(10+1.5*i) for i in range(24))+';47:0.2,0.465;49:0.86,0.873')")`
-  `REPOP_MANUAL_MENU=1 REPOP_TEST_DUELLOG=1 REPOP_TEST_TELEPORT="5:@c31249ff" python tools/pctest.py dlc 200 --docs out/pctest/docs --clicks "$C"`
-* `REPOP_TEST_TELEPORT` accepts `seconds:@ENTITYID` (new): c31249ff = `DLC11_TRG_FightIntro_CIN` starts the fight
-  (King health 5000/5000, attacks logged with REPOP_TEST_DUELLOG).
+  `UNSEALED_MANUAL_MENU=1 UNSEALED_TEST_DUELLOG=1 UNSEALED_TEST_TELEPORT="5:@c31249ff" python tools/pctest.py dlc 200 --docs out/pctest/docs --clicks "$C"`
+* `UNSEALED_TEST_TELEPORT` accepts `seconds:@ENTITYID` (new): c31249ff = `DLC11_TRG_FightIntro_CIN` starts the fight
+  (King health 5000/5000, attacks logged with UNSEALED_TEST_DUELLOG).
 
 ## The user's account of the fight (2026-12-21) - changes the target
 * Xbox: when the King is near the ledge, a button-mash sequence starts in which the Prince's and the King's swords clash; passing it
@@ -48,11 +48,11 @@ Decoder: scratch script based on `tools/dlcspec.py` (`duel_pack_addon_tail`).
   DuelPackAddon (+2740/+2760: IPT_Ledge/IPT_Wall -> actions e940c01f / e6098637) are opaque on PC, so the PC engine finds no
   struggle action for the ledge and falls back to a failed struggle. Check first: what the PC code does when the King is projected
   onto the ledge (DuelSubState_ProjectedOnIngredient, StruggleAction lookup in the DuelPack, DuelEventType_LedgeStruggleDefeat),
-  with REPOP_TEST_DUELLOG on the Ballroom save; then how the TU picks a struggle action (not found yet by offset scans: look for
+  with UNSEALED_TEST_DUELLOG on the Ballroom save; then how the TU picks a struggle action (not found yet by offset scans: look for
   code reaching the lists through StruggleActionAddon vtable 0x82056e60 or slot 8 resolve, 0x826dd870 -> element vtbl+0x20).
 * The sprint/charge clash (states CGST_ComplexCharge_*) stays as a second step.
 
-## Ledge struggle: result (2026-12-22, `src_pc/struggle.cpp`, `src_pc/actions.cpp`)
+## Ledge struggle: result (2026-12-22, `src/struggle.cpp`, `src/actions.cpp`)
 * **Cause of "downed at once, no prompt":** `Struggle_Init` (PC 0x6935C0, TU 825F91B8) asks the struggle data whether this enemy needs
   Elika (0x7DF320). Without her the Prince's strength (+0x60) is set to 0, so the struggle is lost at once. The TU skips the check when the
   arena's `EnemySpawnEvent` has f[3] set (TU duel manager +0xba6).
@@ -72,15 +72,15 @@ Decoder: scratch script based on `tools/dlcspec.py` (`duel_pack_addon_tail`).
 
 ## Struggle test recipe
 The mod must not be installed in the game folder (`tools/install_pc.py uninstall`), only the Ballroom save in `out/pctest/docs`. Menu clicks as above, plus
-`REPOP_TEST_LEDGE="1038,42.3,0,3,1050,-1.8"` (King pinned at the ledge, Prince pushes; `"1036,42.3,0,3.5,1050,2.2"` = the King pushes),
+`UNSEALED_TEST_LEDGE="1038,42.3,0,3,1050,-1.8"` (King pinned at the ledge, Prince pushes; `"1036,42.3,0,3.5,1050,2.2"` = the King pushes),
 `--combo "80-150:L L 0x10 L 0x10 L L L" --mash "L*0.05" --shoton "struggle start" --until "arena entity c31249d0|AV at"`. Takes 90-130 s, mostly the menu.
-Arena 2 (tested 2026-12-22): append `;1061.5,42.2,0,3,1100,-1.8` to REPOP_TEST_LEDGE and stop at `arena entity c31249d2`. Elika is there, so the normal
+Arena 2 (tested 2026-12-22): append `;1061.5,42.2,0,3,1100,-1.8` to UNSEALED_TEST_LEDGE and stop at `arena entity c31249d2`. Elika is there, so the normal
 code runs (flag3 0, Elika takes part); winning ends arena 2 and sets up arena 3 (c31249d2). Arena 3 itself has not been played yet.
 
 **User's 9th play-through (2026-12-22, Steam):** won all three arenas and finished the Epilogue to the credits. Not tested by the user: the earlier fights
-with this build (the DLC action blocks are now reachable there too). Logs: `out/pctest/user_run9_20261222`.
+with this build (the DLC action blocks are now reachable there too).
 
-## Sprint clash: result (2026-12-22, `src_pc/clash.cpp`, branch `epilogue-clash`)
+## Sprint clash: result (2026-12-22, `src/clash.cpp`)
 * **How to play it:** stand still (no direction, no guard), more than 6.25 m from the enemy: evade with the jump button (Space / A), press
   again within 0.267 s, then keep tapping (at least every 0.25 s). At 6.25 m the enemy's clash attack (quick-time event) starts.
 * **Interaction:** TU type 0x10. The PC factory does not know it, so it gets an object of type 4 with a vtable of ours; the states
@@ -95,8 +95,8 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
   lost), Prince wins -> stun. GOG: real key taps, the Prince won and could hit the stunned King.
 * **Not tested:** arena 2 (f2: charge at once), Hunter / BigDefense / MonsterX, a gamepad, a full play-through with it.
 * **Ported later:** the rest of the clash, see "The remaining parts" at the end.
-* **Test:** `REPOP_TEST_CLASH=` one letter per charge: p Prince charges, s same without tapping, e enemy charges, k nothing (real keys), w = p and the
-  quick-time event is answered. With `REPOP_TEST_TELEPORT="5:@c31249ff" REPOP_TEST_LEDGE="1036,42.3,0,8,1050,-17" REPOP_TEST_DUELLOG=1 REPOP_MANUAL_MENU=1`:
+* **Test:** `UNSEALED_TEST_CLASH=` one letter per charge: p Prince charges, s same without tapping, e enemy charges, k nothing (real keys), w = p and the
+  quick-time event is answered. With `UNSEALED_TEST_TELEPORT="5:@c31249ff" UNSEALED_TEST_LEDGE="1036,42.3,0,8,1050,-17" UNSEALED_TEST_DUELLOG=1 UNSEALED_MANUAL_MENU=1`:
   `pctest.py dlc 105 --noini --docs out/pctest/docs_clash --clicks "32:0.47,0.645" --press "19:0x0D,22:0x28,22.6:0x28,23.2:0x28,24:0x0D,28.5:0x0D,40:0x0D"`
   (Bonus content -> Epilogue -> Load game); real keys: `--combo "60-105:-" --mash "0x20*0.05" --mashall`. 30-60 s of it is the menu.
 * `tools/x360lift.py [--disc] ADDR...` prints 360 functions as pseudo code.
@@ -110,7 +110,7 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
 * **Clash stun:** nothing in the TU keeps the enemy from charging out of it. State 0x19 has only a transition for message 7, its parent accepts
   message 0 (interaction) with a condition that is always true (826CB640); the may-charge check 826DDF20 (slot 0x1b4) tests guard and running
   interactions only. So at level 4 the King charges 2.5-3.6 s after the stun began if the Prince is 6 m away by then (see the end for the stun's length).
-* Test letter `n` in REPOP_TEST_CLASH = this charge is left to the normal AI (`wn`: stun, then the normal AI). `tools/x360fsm.py` lists the
+* Test letter `n` in UNSEALED_TEST_CLASH = this charge is left to the normal AI (`wn`: stun, then the normal AI). `tools/x360fsm.py` lists the
   transitions of a TU state machine builder (82748170 = enemy).
 
 ## Camera, button prompt, slow motion (2026-12-22, `clash.cpp`)
@@ -129,7 +129,7 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
 * **Tested** (King, arena 1, by script): Steam and GOG: sprint, prompt, slow motion, contact, quick-time event won, states back to normal. Steam
   only: letting go (prompt fails, 0x13a, back to normal), the King's charge (own camera, no prompt), slow motion measured: 250 ms of the game in
   375 ms. Not tested: real key taps with the prompt, the other enemies and arenas, a gamepad.
-* `REPOP_TEST_CLASHMAX=9.5` with a Prince offset of -9 in REPOP_TEST_LEDGE gives a sprint with slow motion; without it the first charge
+* `UNSEALED_TEST_CLASHMAX=9.5` with a Prince offset of -9 in UNSEALED_TEST_LEDGE gives a sprint with slow motion; without it the first charge
   starts at 10.2 m, before the fighters are placed.
 
 ## The remaining parts (2026-12-23, `clash.cpp`)
@@ -145,7 +145,7 @@ with this build (the DLC action blocks are now reachable there too). Logs: `out/
 * **f4:** a part of a complex attack with +0x1c set does not send event 0x34 (weak state) in Ballroom 1 and 2 (PC 0x802DA0). Hook in place, case not seen in a test.
 * **Tested:** King (arena 1 GOG, arenas 1 + 2 Steam, there with Elika), Warrior = BigDefense (area 3, GOG): both sides winning, stun, chain; guard and distance
   triggers. Every run ended with a normal quit, exit code 0. Not tested: Hunter, MonsterX (never fought on PC, see below), gamepad.
-* Test: letters e and g (guard runs out after 2 s); `REPOP_TEST_SPEED=5`; Warrior: `--docs out/pctest/docs_a3`, `REPOP_TEST_TELEPORT="5:@83fe8004"`.
+* Test: letters e and g (guard runs out after 2 s); `UNSEALED_TEST_SPEED=5`; Warrior: `--docs out/pctest/docs_a3`, `UNSEALED_TEST_TELEPORT="5:@83fe8004"`.
 
 ## Shape-shifting (2026-12-23, `shapeshift.cpp`, `duel.cpp`, `struggle.cpp`)
 The enemy of the arenas with EnemySpawnEvent f1 (areas 3, 5, 8, 10) changes between the Warrior (BigDefense, NPC subtype 9) and the Hunter (7). Each arena has a spawner
@@ -161,7 +161,7 @@ for both. Before this the Warrior never changed on PC.
   false while a new enemy is on his way; the running fight sets up a new enemy (0x82D160, PC: with +0x259 = 0, TU: flag +0x35e); an NPC may report in while the fight runs;
   arena +0x53 = 0, or 0x7F4A70 refuses a second boss; the slot's arena flags +0x25b..+0x25d must survive the clearing (+0x25b: see below);
   spawners take turns (PC picks one at random); 0x7CD080 reads the enemy without asking whether there is one.
-* Tested by script: areas 3 (GOG, Steam), 5, 8, 10 (GOG) with a forced first change; back by event 27, the Hunter's charge on arrival, quitting in area 3. The ledge trigger only with a won *wall* struggle (`REPOP_TEST_SHIFTWALL`), not with
+* Tested by script: areas 3 (GOG, Steam), 5, 8, 10 (GOG) with a forced first change; back by event 27, the Hunter's charge on arrival, quitting in area 3. The ledge trigger only with a won *wall* struggle (`UNSEALED_TEST_SHIFTWALL`), not with
   a real ledge.
 * **User's hand test (2026-12-23, Steam, controller):** all fights won with the picker; the real ledge trigger worked in areas 3, 5, 8 and 10, Elika's rescue changed him back,
   clashes fine. One fault: in areas 5 and 10 the Hunter came 3.7 s after the smoke (0.1-0.2 s in 3 and 8).
@@ -170,7 +170,7 @@ for both. Before this the Warrior never changed on PC.
   running), behind smoke that PC lost; for a day we skipped the entrance instead. Since 2026-12-24 the smoke stays (`effects.cpp`) and the entrance is played:
   `differences.md`, section 1 of `remaining_gaps.md`.
 * Not ported: 8261C858 (counts the changes; for an achievement?). 82675368 (value 6 when f1 is set) is not music, as first noted here, but the Xbox presence text (0x8001 = X_CONTEXT_PRESENCE).
-* Test: `REPOP_TEST_SHIFT=seconds` changes that often in both directions (negative: only the Warrior; the Hunter keeps to his rules), `REPOP_TEST_SHIFTWALL=1` lets a won wall struggle count.
+* Test: `UNSEALED_TEST_SHIFT=seconds` changes that often in both directions (negative: only the Warrior; the Hunter keeps to his rules), `UNSEALED_TEST_SHIFTWALL=1` lets a won wall struggle count.
 
 ## Epilogue music (2026-12-23, `tools/audio.py`)
 * `DLC_Start_Platforming_*_From_Silence` and `DLC_Start_Generic_Fight_From_Silence` pick one of three music types at random: 0, 1, 7 of `DLC_SoundMusicBank`. 1 and 7 are tracks

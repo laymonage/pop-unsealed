@@ -1,7 +1,7 @@
 """Build per-object byte-swap maps (Xbox 360 -> PC) from a runtime deserializer trace.
 
 The recompiled 360 game records every load its object deserializer makes (see
-src/serial_trace.cpp).  Records are 16 bytes, little-endian:
+research/recomp/src/serial_trace.cpp).  Records are 16 bytes, little-endian:
   u8 type, u8 width, u16 aux, u32 a, u32 b, u32 c
   1 OBJ_BEGIN  a=object id, b=body size, c=header class id
   2 OBJ_END    a=object id, b=bytes filled, c=final read offset

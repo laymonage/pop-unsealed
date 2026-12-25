@@ -3,7 +3,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 NAME=${NAME:-$(basename "$0" .sh)}; GAME=${GAME---gog}; DATA=${DATA:-out/pc}
 DOCS=out/pctest/docs_$NAME; LOG=out/pctest/$NAME.log
 [ "$GAME" = --gog ] && RAWLOG=out/pctest/gog_dlc.log || RAWLOG=out/pctest/steam_dlc.log
-[ -n "$SKIP" ] && export REPOP_TEST_SKIP=$SKIP
+[ -n "$SKIP" ] && export UNSEALED_TEST_SKIP=$SKIP
 
 # docs [SAVES]: a fresh documents folder for the run, with the saved games of the folder SAVES
 docs() { rm -rf "$DOCS"; mkdir -p "$DOCS/Prince of Persia/Save"; [ -z "$1" ] || cp "$1"/* "$DOCS/Prince of Persia/Save/"; }

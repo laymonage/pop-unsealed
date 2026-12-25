@@ -39,16 +39,16 @@ symptom. Whether the 360 really waits 3.7 s is still not seen; that its smoke su
 
 Only one other effect has the flag: `FX_Disparition_Boss_V02` (4a9f4000), in the Hammam's `DLC_05_BBL_SCE_SSFight_Intro` (9a581889). It probably ends early too.
 
-**Done 2026-12-24 (`src_pc/effects.cpp`), seen on screen.** Simpler than the plan below: our class's vtable slot +0x44 ("wants a target") answers no for
+**Done 2026-12-24 (`src/effects.cpp`), seen on screen.** Simpler than the plan below: our class's vtable slot +0x44 ("wants a target") answers no for
 flagged operators, but only while 0x977ED0 runs. The flag is the byte that stays in the object's blob. Area 10 on GOG: the slot is empty for about 0.2 s, the
-smoke lasts the whole 3.7 s of the entrance and then ends. `REPOP_TEST_SMOKEOFF=1` gives the old behaviour. Also run in areas 3, 5, 8 (GOG) and 10 (Steam).
+smoke lasts the whole 3.7 s of the entrance and then ends. `UNSEALED_TEST_SMOKEOFF=1` gives the old behaviour. Also run in areas 3, 5, 8 (GOG) and 10 (Steam).
 The Hammam's effect (4a9f4000) now goes on without a target too.
 
 **Hammam intro, seen on screen 2026-12-24 (GOG):** the Hunter lands, the smoke covers him, the Warrior stands there when it clears. The scene's animations last 16.33 s,
 the FXClip starts at 15.5 s, the Warrior comes at 16.4 s and the effect then gets its target. The user saw the smoke 5.5 s too early: that was the fight picker, not the
 game. It dropped the Prince into the arena from 1 m up, which counted as a deadly fall from the save's height; Elika's rescue made him and her start the scene 5.5 s late,
 the engine set the Hunter back to match, and the FXClip kept its time. Two normal play-throughs (logs of 2026-12-21) have no such delay. Not the frame rate: animation,
-game and real time run alike. For scripts: `REPOP_TEST_TELEPORT="5:-14.89,30.33,-136.10"`, not `5:@953a0001`. The picker's save is from before the three levers, so the corruption is not drained.
+game and real time run alike. For scripts: `UNSEALED_TEST_TELEPORT="5:-14.89,30.33,-136.10"`, not `5:@953a0001`. The picker's save is from before the three levers, so the corruption is not drained.
 
 **First plan:** hook 0x977ED0 and repeat its loop, but do not count a missing target for flagged operators. Instance +0xac = array of 0x20-byte entries,
 +0xb0 & 0x3fff = count, entry +4 = FXTargetEntity, its +0x14 = operator. Keep the function's last test (instance +0xc, when bit 4 of +0xb4 is set). The PC
@@ -60,13 +60,13 @@ operator is 0x24 bytes, so there is no room for the flag: remember flagged objec
 `DLCCreditsAddon` (e77f4b5e) lists four Credit objects: eaeb1861 (the "PRINCE OF PERSIA: EPILOGUE" team), e77f4b64 (testers), eaeb186f (voice talent),
 0d21c001 ("IN LOVING MEMORY OF FARAH", the donkey joke).
 * TU 82681020 sets menu handler +0x101 when the addon exists; 82671728 then takes the list from addon+8 instead of CreditManager (`[82E08AD8]`+8).
-* The ending `DLC_11_SCE_Final_Cin` (d9d6ca85) has a PopCreditsClip. `src_pc` has no credits code, so PC should show the main game's list. Look at it first.
+* The ending `DLC_11_SCE_Final_Cin` (d9d6ca85) has a PopCreditsClip. `src` has no credits code, so PC should show the main game's list. Look at it first.
 * PC places to start: PreGameCreditsMenuHandler (99ff0169) used at 0x69BEFA, 0x6A0A25, 0x6C1521, 0x6C259A, 0x6C25EA, 0x6C6467, 0x6C64DE, 0x6CE7D4;
   CreditManager (4ee25132) at 0x83F9E1, 0x869CAF, 0x88EF44; PopCreditsClip (1883c49f) at 0x6C0271, 0x6D2E14, 0x6D4BE1.
 
 **Ported 2026-12-24 (`credits.cpp`).** As read, the TU swaps the list on every credits page once the addon is loaded. We do it only for the page that the
 ending's PopCreditsClip opens (it sets page +0x9c, 0x6C2590); Extras > Credits stays the main game's, on the user's wish. The list was seen on screen through
-Extras (now `REPOP_TEST_CREDITS=1`), and Extras without the switch shows the main game's. The credits after the real ending were not run.
+Extras (now `UNSEALED_TEST_CREDITS=1`), and Extras without the switch shows the main game's. The credits after the real ending were not run.
 
 ## 3. Rules stay switched off (`EnableGraphRuleExecution2`)
 
@@ -105,7 +105,7 @@ Our event hook in `shapeshift.cpp` handles only event 27. Small to port: do the 
 * Not decoded: what +0x194 means, and which fighter is hurt. Do that before porting. It may be the clash's follow-up, see `clash.md`.
 
 **Ported 2026-12-24 (`duelevents.cpp`).** The Prince is hurt while he guards and the enemy has a current attack: 0x41 is sent and time slows. Seen with the King
-on GOG: prompt, slow motion, prompt gone (never pressed in time). That run used `REPOP_TEST_DEFLECT=1`, which counts the Prince as guarding. On Steam (area 10) the prompt also came without the switch.
+on GOG: prompt, slow motion, prompt gone (never pressed in time). That run used `UNSEALED_TEST_DEFLECT=1`, which counts the Prince as guarding. On Steam (area 10) the prompt also came without the switch.
 The same file pauses the enemy's state timer during interactions (826FE710) and lets Elika come on foot (82732C90; not seen in a run).
 
 ## 6. Epilogue difficulty table (`DLCGameplaySettingsAddon` dec10069)
@@ -347,7 +347,7 @@ signature matches exactly once in both builds). `tools/scenarios/king_fight.sh`:
 | K | `duelevents.cpp` PrinceDamageHook | **Seen in the log:** the event has damage type 0x11; no event 15 (hurt) after a lost clash any more |
 | L | `clash.cpp` Blocked(m, true) | A free charge still works (3 of 3); the refusal itself (something in between) not seen |
 | M | `walls.cpp` PushHook | Runs at each contact (room 1.68 + 7.19 for the Warrior, 0.81 + 6.19 for the King). An ordinary complex attack moved the Prince 0.66 m; no clash near a wall seen |
-| N | `bonus.cpp` InstallOutfits, repop.ini `[Extras] UnlockOutfits`, off | Log only, the outfits menu not looked at. PC: the question 0x6C9C70 is answered with yes; the flag in the save is left alone (the TU sets it) |
+| N | `bonus.cpp` InstallOutfits, unsealed.ini `[Extras] UnlockOutfits`, off | Log only, the outfits menu not looked at. PC: the question 0x6C9C70 is answered with yes; the flag in the save is left alone (the TU sets it) |
 | O | `shapeshift.cpp` BarHook | Seen in the log at each of 3 changes |
 | P | `duel.cpp` DuelNextEnemy, spawner +0x8c | PC offset is the same (0x6B2390). Newcomers visible in screenshots |
 | Q | `audio.py` dlc_changes | 12 events name their curve, all four curve objects are shipped and linked; not listened to. +0x60 of 0046b308 too |
@@ -392,7 +392,7 @@ GOG: King, and area 3 with clash, stun, both changes of form and the Prince's re
 **826D2598** ("Left (1)" above): not a condition of complex attacks but the end of the state that plays an interaction's outcome (82720950, PC 0x8037E0, exit 0x7CFCE0). Our clash plays the contact in state 4, so a port
 would have to build the enemy's chain at the result and end state 4 early. Logs: 1.9-2.4 s from contact to the next chain, the most that could be gained. Suggestion: leave it.
 
-**Seen in the Steam logs of 2026-12-24, so no longer open:** the Epilogue's credits after the real ending (repop_dlc.4.log), successful deflects, the common soldier with pack b6d043c5 and his charge (repop_dlc.3.log).
+**Seen in the Steam logs of 2026-12-24, so no longer open:** the Epilogue's credits after the real ending (unsealed.4.log), successful deflects, the common soldier with pack b6d043c5 and his charge (unsealed.3.log).
 
 **Data:** all 48,739 objects of the 9 forges are there; only sounds are replaced by PC versions, with equal lengths. The "left ... copied" bytes of convert.py are class ids left big-endian (PC has them little-endian); nothing
 is known to read them. 104 main-game sounds per language that the DLC's copy of WorldSection01 names have no stream on PC, as in PC's own data. The Czech package has 851 of 871 strings on the 360 too.
@@ -417,7 +417,7 @@ normal there: `d = at - hit.pos; missing = (radius + extra) - |d| - |dot(d, push
 faced squarely. Calculated for room 1.68 + 7.19, wall 5 m ahead: at 30 degrees TU 3.9 m back, port 4.5 m, 2.3 of them sideways; at 45 degrees 5.3 m, 3.8 sideways. Never seen in a log (two pushes, about 0.9 m along one axis).
 
 **V done 2026-12-25 (`walls.cpp`), seen in the log** (GOG, area 3): edge 5.43 m ahead at 44 degrees: moved by (2.48 2.40), straight back; the old formula gives 4.98 m along the normal. Squarely: 4.73 m back.
-Recipe: `tools/scenarios/from_save.sh` with `REPOP_TEST_CLASH=pppppppppppp REPOP_TEST_LEDGE="-80.5,-73,0.05,6,-79,7,4"` (the 7th value is new: the Prince's sideways offset). The probe (0x7D7D00) reads the stored scan, not a new ray:
+Recipe: `tools/scenarios/from_save.sh` with `UNSEALED_TEST_CLASH=pppppppppppp UNSEALED_TEST_LEDGE="-80.5,-73,0.05,6,-79,7,4"` (the 7th value is new: the Prince's sideways offset). The probe (0x7D7D00) reads the stored scan, not a new ray:
 after a long sprint its points are where he started, and right after a test's teleport they still follow his old facing.
 
 **W.** TU hit records have the original point and normal at +0x40 / +0x50 (8273BB28), before 82733C10 (PC 0x818420) moves the hit to a zone of the entity at fighter interface +0x810 and sets +0x34 (`Hit::moved`, called `edge` before, which has

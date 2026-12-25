@@ -4,7 +4,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   --press: press a virtual key once at T seconds (0x1B = Escape opens the pause menu); --clicks: left-click once at T seconds at a fraction of the game's picture
   (pause menu: "Quit to main menu" = 0.5,0.71, its confirm dialog "Quit" = 0.43,0.575).
   Load the newest save through the real menu (Prince in control at ~32 s; a click before ~10 s is lost):
-    REPOP_MANUAL_MENU=1 python tools/pctest.py dlc 60 --clicks "10:0.5,0.6;16:0.5,0.553;21.5:0.2,0.465;23.5:0.86,0.873" --shots "34,45"
+    UNSEALED_MANUAL_MENU=1 python tools/pctest.py dlc 60 --clicks "10:0.5,0.6;16:0.5,0.553;21.5:0.2,0.465;23.5:0.86,0.873" --shots "34,45"
   --shots "T,T": screenshots to out/pctest/shot_<T>.png.
   --shoton REGEX: 10 screenshots (out/pctest/on_<n>.png) from the moment the loader log matches.
   --burst REGEX: 24 quick screenshots (out/pctest/burst_<n>.png, one per ~0.12 s) from the moment the log matches.
@@ -13,16 +13,16 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   --combo "T0-T1:tok tok ..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
   cursor move), a hex virtual key (0x45 = E), a+b = held together, a*S = hold S seconds, - = wait.
   New Game -> King's cutscene -> duel without playing (stops must touch the ElikaPursuit triggers, or the intro never starts):
-    REPOP_TEST_SPEED=5 REPOP_TEST_DUELLOG=1 REPOP_TEST_TELEPORT="33:-113.5,-419.4,20;36:-113.5,-382.5,20;41:-73.3,-353.7,16.5;
+    UNSEALED_TEST_SPEED=5 UNSEALED_TEST_DUELLOG=1 UNSEALED_TEST_TELEPORT="33:-113.5,-419.4,20;36:-113.5,-382.5,20;41:-73.3,-353.7,16.5;
     42:-77.4,-356.8,16.5;43:-70,-350,16;44:-65.63,-344.95,15.3;52:-66,-286,15.5" python tools/pctest.py dlc 104
     --until "AV at|DuelArenaEvent type [12]"   (winning the fight makes the game autosave into the real save folder;
     if the duel does not start, the first stop came before the end of the opening cutscene: shift all stops)
-  With REPOP_MANUAL_MENU=1 (save loaded through the menu) REPOP_TEST_TELEPORT works in any area. REPOP_TEST_TRACKALL=1: track all
-  spawners (duel.cpp), to test unloading.  Fresco message: see notes/playtest4_handoff.md.
+  With UNSEALED_MANUAL_MENU=1 (save loaded through the menu) UNSEALED_TEST_TELEPORT works in any area. UNSEALED_TEST_TRACKALL=1: track all
+  spawners (duel.cpp), to test unloading.  
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
   --noini: dlc mode without scimitar.ini: the base game starts and the Epilogue is reached through "Bonus content" in the main menu.
-  --ini "Section.Key=1,..": write a repop.ini with these settings for the run (Menu.EpilogueSaves=1).
+  --ini "Section.Key=1,..": write a unsealed.ini with these settings for the run (Menu.EpilogueSaves=1).
   Runs with the loader are always windowed; --display fullscreen|borderless only to test those modes. "base" has no loader: the game's own mode.
   --docs DIR: the game uses DIR instead of the Documents folder (put a copy of "Documents\\Prince of Persia" in it), so a run that
   autosaves does not touch the real saves.
@@ -30,7 +30,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
-  repop_dlc.log is copied to out/pctest/ and printed.  dlc: hard-links out/pc/DataPC_DLCWorld*.forge, DataPC_lod_dlc.forge and the
+  unsealed.log is copied to out/pctest/ and printed.  dlc: hard-links out/pc/DataPC_DLCWorld*.forge, DataPC_lod_dlc.forge and the
   DataPC_StreamedSounds*_dlc.forge into the
   game dir and writes scimitar.ini ([PC] COMMANDLINE=/world:DLCWorld + env PCTEST_EXTRA); the loader then
   starts the Epilogue by itself (no click needed); everything
@@ -60,7 +60,7 @@ if "--click" in sys.argv:
 if "--src" in sys.argv: args.remove(SRC)
 if "--docs" in sys.argv:
     v = sys.argv[sys.argv.index("--docs") + 1]; args.remove(v)
-    os.environ["REPOP_TEST_DOCS"] = os.path.abspath(v); assert os.path.isdir(os.path.join(v, "Prince of Persia"))
+    os.environ["UNSEALED_TEST_DOCS"] = os.path.abspath(v); assert os.path.isdir(os.path.join(v, "Prince of Persia"))
 SHOTS = []  # --shots "T,T,..": save the screen to out/pctest/shot_<T>.png at T seconds
 if "--shots" in sys.argv:
     v = sys.argv[sys.argv.index("--shots") + 1]; args.remove(v)
@@ -246,7 +246,7 @@ def dump_stacks(h, pid):
 
 
 # One game run at a time across all checkouts/agents (single screen, mouse and game folder).
-LOCK = os.path.join(tempfile.gettempdir(), "repop_game.lock")
+LOCK = os.path.join(tempfile.gettempdir(), "unsealed_game.lock")
 
 
 def pid_alive(pid):
@@ -277,8 +277,8 @@ take_lock()
 if "--noidle" not in sys.argv and (PRESS or CLICKS or COMBO or MASH or "--keys" in sys.argv or "--click" in sys.argv or WAIT > 120): wait_idle()
 atexit.register(lambda: os.path.exists(LOCK) and os.remove(LOCK))
 added = []
-LOG = os.path.join(GAME, "repop_dlc.log")
-LOGDIR = os.path.join(GAME, "repop_logs")  # rotated logs + crash dumps (moved to out/pctest/ afterwards)
+LOG = os.path.join(GAME, "unsealed.log")
+LOGDIR = os.path.join(GAME, "unsealed_logs")  # rotated logs + crash dumps (moved to out/pctest/ afterwards)
 assert not os.path.exists(LOGDIR), LOGDIR
 try:
     if mode in ("dll", "dlc"):
@@ -291,7 +291,7 @@ try:
             assert not os.path.exists(dst)
             os.link(os.path.join(SRC, f), dst); added.append(dst)
     if mode != "base":
-        dst = os.path.join(GAME, "repop.ini"); assert not os.path.exists(dst)
+        dst = os.path.join(GAME, "unsealed.ini"); assert not os.path.exists(dst)
         open(dst, "w").write("".join("[%s]\n%s\n" % tuple(x.split(".", 1)) for x in INI.split(","))); added.append(dst)
     if mode == "dlc" and "--noini" not in sys.argv:
         ini = os.path.join(GAME, "scimitar.ini")
@@ -386,9 +386,9 @@ finally:
         shutil.copyfile(LOG, keep)
         print("---- loader log (" + keep + ")"); print(open(keep, errors="replace").read()[-6000:])
     if os.path.isdir(LOGDIR):
-        keep = os.path.join(ROOT, "out", "pctest", "repop_logs_" + time.strftime("%Y%m%d_%H%M%S"))
+        keep = os.path.join(ROOT, "out", "pctest", "unsealed_logs_" + time.strftime("%Y%m%d_%H%M%S"))
         shutil.move(LOGDIR, keep)
-        print("repop_logs ->", keep, os.listdir(keep))
+        print("unsealed_logs ->", keep, os.listdir(keep))
     for f in added:
         for _ in range(10):
             try:

@@ -1,8 +1,8 @@
-# repop.ini, borderless window, launcher (2026-12-23)
-Template `src_pc/repop.ini`; `tools/install_pc.py` copies it to the game folder unless there is one. No file = everything off (tests).
+# unsealed.ini, borderless window, launcher (2026-12-23)
+Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder unless there is one. No file = everything off (tests).
 `pctest.py --ini "Section.Key=1,.."` writes one for a run.
 
-* **[Launcher] Skip** (`src_pc/launcher/d3d9.cpp`): `Launcher\Launcher.exe` only imports Direct3DCreate9 from d3d9.dll, so a proxy in the
+* **[Launcher] Skip** (`src/launcher/d3d9.cpp`): `Launcher\Launcher.exe` only imports Direct3DCreate9 from d3d9.dll, so a proxy in the
   Launcher folder is loaded first. It replaces the entry point: start the game exe with /fullscreen, exit. Off or no game exe: normal launcher.
 * **[Display] DisplayMode** (`display.cpp`): fullscreen, borderless, windowed. The engine has a windowed mode, but always ends its command line with
   "/fullScreen:on" (0x402547); the text becomes ":off". windowed = the engine's window with a title bar, centred; borderless = the window functions
@@ -40,7 +40,7 @@ run with a normal quit (`pctest.py --quit`, exit code 0).
   ends the clip as after a normal end. The part of the scene it belongs to still lasts as long as before, with a blank picture; until the clip
   goes from state 4 to 5 that is sped up as well.
 * A key still held when the Prince comes back into the same scene goes on skipping at once (`g_carry`).
-* Tests: `REPOP_TEST_SKIP=ms` holds the key from that long after the start, `REPOP_TEST_SCENE=seconds:entity` starts that entity's scene.
+* Tests: `UNSEALED_TEST_SKIP=ms` holds the key from that long after the start, `UNSEALED_TEST_SCENE=seconds:entity` starts that entity's scene.
 * Autosave events of a scene (AutoSaveCheckPointEvent 89febc19, handler 0x8F8990) arrive after a skip as they do without one. Event +0x10 is the
   kind: 0 keeps the state in memory only (a checkpoint), 1 also writes AUTOSAV to disk. Both make a SaveToMemoryRequest; its callback 0x8F8AA0
   writes the file only if the request got a save slot (+0x18), which only kind 1 does.

@@ -1,7 +1,7 @@
 # The recompiled Xbox 360 game
 
-The Epilogue's own code is in the 360 title update (TU, v0.0.1.6), not in the DLC package and not in the PC exe. `src/`, `templates/`, `CMakeLists.txt`
-and `repop_manifest.toml` build that game for Windows with the ReXGlue SDK (0.14.0). It is a research tool: it showed how the game reads
+The Epilogue's own code is in the 360 title update (TU, v0.0.1.6), not in the DLC package and not in the PC exe. `research/recomp/`
+builds that game for Windows with the ReXGlue SDK (0.14.0). It is a research tool: it showed how the game reads
 each byte of the DLC, and it is the reference for how the Epilogue should behave. **Neither players nor the PC loader need it.**
 Addresses below are guest addresses of the updated `default.xex`, functions are named `sub_82XXXXXX`.
 
@@ -11,26 +11,26 @@ Addresses below are guest addresses of the updated `default.xex`, functions are 
   itself). `assets/epilogue/`: the content of the DLC package. The 9 `Data360_*dlc*`/`DLCWorld*` forges are also (hard-linked) in `assets/base`.
 * The game finds the DLC only as an unpacked folder: `<user_data_root>/0000000000000000/5553080C/00000002/Epilogue/` (title id 5553080C). We use
   `out/user` as the user folder.
-* `tools\build.bat`. The code generator does not notice a changed `.xexp`: force it then, otherwise "No function registered at 82158550".
-* The generated C++ (`generated/default`) carries the PowerPC instructions as comments, also vector code. It is the most readable form of the TU.
+* `tools\build_recomp.bat`. The code generator does not notice a changed `.xexp`: force it then, otherwise "No function registered at 82158550".
+* The generated C++ (`research/recomp/generated/default`) carries the PowerPC instructions as comments, also vector code. It is the most readable form of the TU.
 
 ## Run
 
-    out\build\win-amd64\Debug\repop.exe --title.game_root=assets/base --user_data_root=out/user --log.level=debug
+    out\build\recomp\win-amd64\Debug\recomp.exe --title.game_root=assets/base --user_data_root=out/user --log.level=debug
 
 Logs: `logs/` next to the exe. The Epilogue is under Extras > Epilogue in the main menu. Known: closing the window with Alt+F4 ends in an error message;
 unattended runs of about 108 s ended out of memory (XMA decoder).
 
 `assets/base/scimitar.ini`, `[XENON] COMMANDLINE`, decides what starts. Disc version: `/world:POP0WORLD ... /mission:pop0_root /startupmenu:on`. Straight into the DLC:
-`/world:DLCWorld ... /mission:DLC_Root /startupmenu:off /dlc_local`, together with `REPOP_AUTOSTART_DLC=1`. Without that variable it crashes in
-sub_829F1088, because only the menu activates the DLC package (`src/dlc_boot.cpp`).
+`/world:DLCWorld ... /mission:DLC_Root /startupmenu:off /dlc_local`, together with `UNSEALED_AUTOSTART_DLC=1`. Without that variable it crashes in
+sub_829F1088, because only the menu activates the DLC package (`research/recomp/src/dlc_boot.cpp`).
 
 ## Hooks
 
-* Whole function: define `sub_82XXXXXX` in `src/` (the generated one is weak), the original is `__imp__sub_82XXXXXX`. Macros in the SDK's `rex/ppc/hook.h`:
+* Whole function: define `sub_82XXXXXX` in `research/recomp/src/` (the generated one is weak), the original is `__imp__sub_82XXXXXX`. Macros in the SDK's `rex/ppc/hook.h`:
   `REX_HOOK_RAW(sym)`, `REX_DETOUR(sym, Ret, (PPCContext& ctx, args...))`. A rebuild is enough, the code need not be generated again.
-* Middle of a function: `REX_MIDASM_*` (`rex/ppc/midasm.h`); the generator scans `src/` for them.
-* All loads: `templates/codegen/pch_h.inja` replaces the SDK's template and includes `src/repop_load_trace.h`.
+* Middle of a function: `REX_MIDASM_*` (`rex/ppc/midasm.h`); the generator scans that folder for them.
+* All loads: `research/recomp/templates/codegen/pch_h.inja` replaces the SDK's template and includes `research/recomp/src/recomp_load_trace.h`.
 * Guest address A is at host `base + A`, big-endian. memcpy and memset are recompiled guest code (memcpy = sub_82ADEF58).
 
 ## How the 360 reads an object (the PC does the same, see `pc_engine_map.md` section 2)
@@ -53,8 +53,8 @@ sub_829F1088, because only the menu activates the DLC package (`src/dlc_boot.cpp
 
 Only needed if the converter's data has to be made again. The results are committed.
 
-1. `REPOP_TRACE=file` records all loads of the deserializer (`src/serial_trace.cpp`), `REPOP_LOAD_DLC_ENTRIES=all` makes the game load every DLC entry
-   (`src/dlc_entries.cpp`). Two traces, 2 GB, cover all 34,841 DLC objects. `REPOP_TRACE_LIGHT=1` records only the extents of nested objects.
+1. `UNSEALED_TRACE=file` records all loads of the deserializer (`research/recomp/src/serial_trace.cpp`), `UNSEALED_LOAD_DLC_ENTRIES=all` makes the game load every DLC entry
+   (`research/recomp/src/dlc_entries.cpp`). Two traces, 2 GB, cover all 34,841 DLC objects. `UNSEALED_TRACE_LIGHT=1` records only the extents of nested objects.
 2. `tools/swapinfer.py --out out/traces/swapmap.json`: field widths from pairs of PC and 360 objects, for loads that are wider than the field.
 3. `tools/tracemap.py TRACE... --out-dir out/traces/o_all --swapmap ...`, `tools/idfields.py TRACE...`, `tools/nestmap.py LIGHT_TRACE...`
 4. `tools/objindex.py` once per PC build, `tools/x360classes.py` on both images (below, to `out/x360/classes_{disc,tu}.json`),
