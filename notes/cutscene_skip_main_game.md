@@ -13,10 +13,13 @@
 * Known and accepted: sound effects without a subtitle (e.g. banging on a door) play to their end after a skip.
 
 ## First run in the main game: opening b02f001a (2026-12-25, GOG, one run, log and pictures `out/pctest/m3*`)
-* Works: the scene (with a video) ran to its end, the Prince can be played, camera and first tutorial text are there, exit code 0.
+* **The opening's video was missing in this run.** We renamed `Videos/DE1_001_CINV_GameIntro.bik` to `.bik.off` in the GOG and the Steam copy on
+  2026-12-13 to make tests faster (`Ubi_Logo.bik` too). The user saw a white screen with subtitles instead. Before testing the opening, check that
+  the file has its real name again. So nothing is known yet about skipping a cutscene with a video, and the times below may differ with it.
+* Works (without the video): the scene ran to its end, the Prince can be played, camera and first tutorial text are there, exit code 0.
 * **To fix first: it falls into five parts.** Shots without the Prince (guards, scenery) have no running ActingClip of his, so after 0.3 s the skip
   ends and the clock is normal again for 3 to 8 s. A player has to let go and hold the key again for every part: `g_since`, `g_released` and
-  `g_heldSince` start anew each time. The first 16 s cannot be skipped at all (probably the video, not checked).
+  `g_heldSince` start anew each time. For about the first 15 s of the scene, where the video belongs, no skip is possible at all.
   Idea, not tried: once a skip has begun, keep it going while the same scene is in state 3 and the player has no control. The difficulty is
   the reason for the present rule: scenes that contain the fight are in state 3 during the fight as well, and it must not be sped up. So a
   sign for "a fight or the player's control has begun" is needed; test it on Epilogue scenes with intro, fight and outro in one (k5, k8:
@@ -28,7 +31,7 @@
 `tools/list_cutscenes.py` (5 s). Look for these, most likely trouble first:
 1. **Videos in 6 cutscenes** (VideoClip 3811e504; intro b02f001a, 52894000, visions 21e64030, 54be877c, 54be884d, 54be884f). The Epilogue has none,
    so the skip knows nothing about them. A movie plays in real time while the clock runs faster: a scene could end under a movie that goes on.
-   The opening did not get stuck; the visions are untried. Starting points (Steam): vtable 0xD82E30, start +0x54 = 0x93F0E0, update +0x58 = 0x93A220,
+   Untried: the opening was only run without its video file, the visions not at all. Starting points (Steam): vtable 0xD82E30, start +0x54 = 0x93F0E0, update +0x58 = 0x93A220,
    end +0x5C = 0x93A2E0, movie handle +0xa0, movie host [0xF0E820]+0x28. Simplest way out if it fails: no speed-up while a VideoClip runs, as
    with PopCreditsClip in `MovesPrince()`.
 2. **Real autosaves after cutscenes.** No cutscene holds one itself (the list has only M = checkpoint in memory). The game's 73 events that
@@ -44,7 +47,7 @@ Build: `cmd //c 'tools\build_pc.bat'` -> `out/build/pc/dinput8.dll`. Runner: `to
 runs windowed, and takes everything out again. Rules: tell the user before a window opens; check that they are not playing
 (`tasklist | grep -i prince`); one run at a time; **always `--docs` with a copy**, never the real saves.
 
-Opening of a new main game, skipped by the test switch (works; no save in the folder, so Enter four times leads to a new game):
+Opening of a new main game, skipped by the test switch (starts fine; restore the video first, see above; no save in the folder, so Enter four times leads to a new game):
 ```
 mkdir -p "out/pctest/docs_new/Prince of Persia/Save"
 REPOP_TEST_SKIP=1500 timeout 420 python tools/pctest.py --gog dlc 75 --noini --src out/pc_new3 --docs out/pctest/docs_new \
@@ -69,5 +72,5 @@ Main-game saves in the user's folder `Documents\Prince of Persia\Save` (copy, ne
 file, probably far into the game). For the other areas ask the user for saves.
 
 ## Suggested order
-The five parts of the opening (above), then again at normal speed -> a fight intro and outro -> a healing (mission with an autosave) -> a vision (video) -> the ending -> then let the user
+Restore the video; the opening at normal speed, then skipped; its five parts (above) -> a fight intro and outro -> a healing (mission with an autosave) -> a vision (video) -> the ending -> then let the user
 play on Steam -> remove "not tested" from `src_pc/repop.ini` and `notes/config.md`.
