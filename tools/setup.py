@@ -44,6 +44,7 @@ EXPECTED = os.path.join(portdata.DIR, "expected.json")  # {file: sha256} of the 
 FFMPEG = os.path.join(ROOT, "ffmpeg" if os.path.isdir(RELEASE) else r"out\build\ffmpeg", "ffmpeg.exe")
 LANGUAGES = ("Eng", "Fre", "Ger", "Ita", "Spa")
 SHADERS = "EKShadersPC_dlc.bin"
+LOADER, ASI = "dinput8.dll", "unsealed.asi"  # the second name when an ASI loader of another mod has the first
 CONVERTED = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge", "DataPC_StreamedSounds_dlc.forge"] + [
     f"DataPC_StreamedSounds{n}_dlc.forge" for n in LANGUAGES] + [SHADERS]
 DISC_FILES = [f"Data360_StreamedSounds{n}.forge" for n in LANGUAGES]
@@ -97,6 +98,18 @@ def is_loader(path):
     return b"unsealed.ini" in d or "unsealed.ini".encode("utf-16-le") in d
 
 
+def loader_name(game):
+    """dinput8.dll, or unsealed.asi when that name is taken by a program that loads .asi files."""
+    path = os.path.join(game, LOADER)
+    if not os.path.exists(path) or is_loader(path):
+        return LOADER
+    with open(path, "rb") as fh:
+        d = fh.read().lower()
+    if b".asi" in d or ".asi".encode("utf-16-le") in d:
+        return ASI
+    raise Problem("There is a dinput8.dll of another mod in the game folder, and it does not load .asi files. Remove that mod first, or add an ASI loader.")
+
+
 def manifest(game):
     try:
         with open(os.path.join(game, MANIFEST), encoding="utf-8") as fh:
@@ -108,14 +121,13 @@ def manifest(game):
 
 def own_files(game, m):
     """The files in the game folder that belong to the mod, also those of an installation without a list."""
-    loader = os.path.join(game, "dinput8.dll")
-    adopted = os.path.exists(loader) and is_loader(loader)
-    out = []
-    for f in [*OWN, *CONVERTED]:
-        path = os.path.join(game, f)
-        if os.path.exists(path) and (f in m["files"] or adopted or (f in OWN and is_loader(path))):
-            out.append(f)
-    return out
+    def there(f):
+        return os.path.exists(os.path.join(game, f))
+
+    # another mod may have replaced a DLL since: look into it, whatever the list says
+    out = [f for f in (LOADER, ASI, r"Launcher\d3d9.dll") if there(f) and is_loader(os.path.join(game, f))]
+    adopted = LOADER in out or ASI in out
+    return out + [f for f in CONVERTED if there(f) and (f in m["files"] or adopted)]
 
 
 def intact(game, m, names):
@@ -273,8 +285,7 @@ def install(game, source, tweaks):
     check_not_running(game)
     m = manifest(game)
     ours = own_files(game, m)
-    if os.path.exists(os.path.join(game, "dinput8.dll")) and "dinput8.dll" not in ours:
-        raise Problem("There is already a dinput8.dll of another mod in the game folder. Remove that mod first.")
+    loader = loader_name(game)
     if foreign := [f for f in CONVERTED if os.path.exists(os.path.join(game, f)) and f not in ours]:
         raise Problem("These files are in the game folder, but not from this mod: " + ", ".join(foreign))
     tmp = os.path.join(game, TEMP)
@@ -314,19 +325,26 @@ def install(game, source, tweaks):
                     files[f] = {"size": os.path.getsize(p), "sha256": sha256(p)}
                 verify_result(files, with_disc)
             progress(97, "Installing")
-            place(game, tmp, out, files, with_disc, m)
+            place(game, tmp, out, files, with_disc, m, loader)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     os.remove(log_path)  # kept only after a failure
     progress(100, "Done")
 
 
-def place(game, tmp, out, files, with_disc, old):
+def place(game, tmp, out, files, with_disc, old, loader):
     """Copies aside first, then renames: the loader comes last, so a stop half way leaves a game that starts."""
     ready = []
+    other = ASI if loader == LOADER else LOADER
+    files.pop(other, None)
+    if loader == ASI:
+        say("note: dinput8.dll belongs to another mod that loads .asi files, so this one is installed as unsealed.asi.")
+    elif other in own_files(game, old):
+        os.remove(os.path.join(game, other))
     for f, src in OWN.items():
+        f = loader if f == LOADER else f
         dst = os.path.join(game, f)
-        if f != "dinput8.dll" and (not os.path.isdir(os.path.dirname(dst)) or os.path.exists(dst) and not is_loader(dst)):
+        if f != loader and (not os.path.isdir(os.path.dirname(dst)) or os.path.exists(dst) and not is_loader(dst)):
             say(f"note: {f} is not installed, the Ubisoft launcher stays.")
             files.pop(f, None)
             continue
@@ -336,7 +354,7 @@ def place(game, tmp, out, files, with_disc, old):
         ready.append((new, dst))
     if out:
         ready += [(os.path.join(out, f), os.path.join(game, f)) for f in CONVERTED]
-    ready.sort(key=lambda r: r[1].endswith("dinput8.dll"))
+    ready.sort(key=lambda r: os.path.basename(r[1]) == loader)
     settings = os.path.join(game, SETTINGS)
     template = old.get("settings")
     if not os.path.exists(settings) or sha256(settings) == template:  # never touched by the player
@@ -369,7 +387,7 @@ def uninstall(game):
     ours = own_files(game, m)
     if not ours and not m["files"]:
         raise Problem("The mod is not installed.")
-    for f in sorted(ours, key=lambda f: f != "dinput8.dll"):  # the loader first: without it the rest does nothing
+    for f in sorted(ours, key=lambda f: f not in (LOADER, ASI)):  # the loader first: without it the rest does nothing
         os.remove(os.path.join(game, f))
     settings = os.path.join(game, SETTINGS)
     if os.path.exists(settings):

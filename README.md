@@ -58,7 +58,8 @@ The resolution is set in the launcher (`Launcher.Skip=0`) or in the game's optio
 * Skipping cutscenes has been tried in only a few scenes of the main game.
 * The Epilogue has been tested in English on Windows 11. It has voices in English, French, German, Italian and Spanish. Reports about other languages, Windows 10 or
   Linux are welcome.
-* A mod that brings its own `dinput8.dll` cannot be used at the same time yet.
+* Another mod's `dinput8.dll`: if it is an ASI loader, Setup installs this mod as `unsealed.asi` beside it (by hand: rename our `dinput8.dll`). Tested with Ultimate ASI
+  Loader. With any other `dinput8.dll` the two cannot be used together.
 * Small differences from the Xbox 360 version are listed in [notes/differences.md](notes/differences.md).
 
 ## Something is wrong
@@ -73,5 +74,5 @@ Start with [AGENTS.md](AGENTS.md): it explains the parts, how to build them and 
 
 ## License
 
-[GPL-3.0](LICENSE). The release contains parts by others: [THIRD-PARTY.md](THIRD-PARTY.md). Prince of Persia is a trademark of Ubisoft Entertainment; the game and
+[GPL-3.0](LICENSE), with [permission to combine it with the game](LICENSE-EXCEPTION.md). The release contains parts by others: [THIRD-PARTY.md](THIRD-PARTY.md). Prince of Persia is a trademark of Ubisoft Entertainment; the game and
 its files belong to their owners and are not covered by this license.
