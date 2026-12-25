@@ -25,6 +25,9 @@ unattended runs of about 108 s ended out of memory (XMA decoder).
 `/world:DLCWorld ... /mission:DLC_Root /startupmenu:off /dlc_local`, together with `UNSEALED_AUTOSTART_DLC=1`. Without that variable it crashes in
 sub_829F1088, because only the menu activates the DLC package (`research/recomp/src/dlc_boot.cpp`).
 
+Without anybody at the controls: `UNSEALED_TEST_PAD="18:10,24:1000,28:1000,32:1000,36:1000,40:1000,44:1000"` (seconds:buttons, 10 = START, 1000 = A) goes from the title
+picture to a new game of the Epilogue. `UNSEALED_TRACE_MOVERS=1` logs the movers of the traps. Both are in `research/recomp/src/recomp_hooks.cpp`.
+
 ## Hooks
 
 * Whole function: define `sub_82XXXXXX` in `research/recomp/src/` (the generated one is weak), the original is `__imp__sub_82XXXXXX`. Macros in the SDK's `rex/ppc/hook.h`:
