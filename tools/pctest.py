@@ -46,6 +46,7 @@ GAME = games.GOG if GOG else games.STEAM
 EXE = "Prince of Persia.exe" if GOG else "PrinceOfPersia_Launcher.exe"
 SRC = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else os.path.join(ROOT, "out", "pc")
 DLL = os.environ.get("PCTEST_DLL") or os.path.join(ROOT, "out", "build", "pc", "dinput8.dll")  # another build, to compare
+ASI = os.environ.get("PCTEST_ASI")  # dinput8.dll of an ASI loader: ours is then installed as unsealed.asi
 k32 = C.WinDLL("kernel32", use_last_error=True)
 k32.OpenProcess.restype = W.HANDLE
 k32.GetExitCodeProcess.argtypes = [W.HANDLE, C.POINTER(W.DWORD)]; k32.CloseHandle.argtypes = [W.HANDLE]
@@ -284,6 +285,10 @@ try:
     if mode in ("dll", "dlc"):
         dst = os.path.join(GAME, "dinput8.dll")
         assert not os.path.exists(dst)
+        if ASI:  # the loader of other mods takes the name, ours is loaded by it
+            shutil.copyfile(ASI, dst); added.append(dst)
+            dst = os.path.join(GAME, "unsealed.asi")
+            assert not os.path.exists(dst)
         shutil.copyfile(DLL, dst); added.append(dst); added.append(LOG)
     if mode == "dlc":
         for f in FILES:

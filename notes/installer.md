@@ -22,6 +22,16 @@ Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffm
 * Installing again renews only the DLLs, unless converted files are damaged or the converter (scripts, `data/`, ffmpeg) is another one: then the package is needed again.
 * `unsealed.ini` is replaced or removed only if the player never changed it.
 
+## Beside other mods (2026-12-25)
+
+* Our `dinput8.dll` renamed to `unsealed.asi` works under Ultimate ASI Loader 10.1.4. Setup does that by itself when the game folder's `dinput8.dll` is not ours and has ".asi" in it;
+  any other foreign `dinput8.dll` is refused. A DLL counts as ours by its content, not by our list of files: another mod may have replaced it since.
+* The ASI loader under another name (`d3d9.dll`) puts the exe's import slots back when it starts. Our hook of GetCommandLineA was gone and the mod silently off; the Epilogue
+  then crashed. Now the function itself is hooked as well (`main.cpp`).
+* Present twice (`dinput8.dll` and `.asi`): only the first one works, by a mutex.
+* Test: `PCTEST_ASI=<dinput8.dll of the ASI loader>` with `pctest.py` or a scenario. Checked with the Epilogue's opening on GOG and Steam: alone, as `.asi`, and twice with the
+  loader as `d3d9.dll`; on GOG also the loader as `d3d9.dll` with only our `dinput8.dll`. Not checked: other ASI loaders, other mods of the game, an ASI loader's `scripts` or `plugins` folder.
+
 ## Facts about the converter's result (2026-12-25)
 
 * Same files from the Steam and the GOG game, and in repeated runs from nothing. Two threads could once collide in the sound cache and lose a sound: fixed, and any
@@ -40,7 +50,7 @@ its name is the oldest system that this compiler runs on, not what is built.
 ## Checked
 
 The packed release, unpacked into a folder with spaces and an accent, with only Windows in the PATH, through the window, into a copy of the game folder: with package and
-disc image, all hashes as expected. Refusals: other mod's DLL, wrong package, wrong folder, game running. Repair, uninstall with and without changed settings, Setup ended by
+disc image, all hashes as expected. Refusals: other mod's DLL that loads no `.asi`, wrong package, wrong folder, game running. Repair, uninstall with and without changed settings, Setup ended by
 force. The result starts the Epilogue on GOG.
 
 Tweaks alone (GOG): menu, new game, opening cutscene skipped, then normal play, clean exit; not looked at beyond that.
