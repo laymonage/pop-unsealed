@@ -1,6 +1,6 @@
 # Parts by others in the release
 
-pop-unsealed itself is under the GNU GPL, version 3 (`LICENSE`). The release zip also has these programs, which run on their own and keep their own licenses:
+pop-unsealed itself is under the GNU GPL, version 3 (`LICENSE`), with an additional permission (`LICENSE-EXCEPTION.md`). The release zip also has these programs, which run on their own and keep their own licenses:
 
 | Part | Where | License | Text |
 |---|---|---|---|

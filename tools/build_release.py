@@ -87,7 +87,7 @@ def build(version):
     copy(os.path.join(ROOT, "src", "unsealed.ini"), out, "files", "unsealed.ini")
     copy(os.path.join(BUILD, "pc", "setup", "Setup.exe"), out, "Setup.exe")
     copy(os.path.join(ROOT, "LICENSE"), out, "LICENSE.txt")
-    for f in ("README.md", "THIRD-PARTY.md"):
+    for f in ("README.md", "THIRD-PARTY.md", "LICENSE-EXCEPTION.md"):
         copy(os.path.join(ROOT, f), out, f)
     for f in ("ffmpeg", "libvorbis", "libogg", "mingw-w64-runtime"):
         copy(os.path.join(BUILD, "ffmpeg", f + "-LICENSE.txt"), out, "ffmpeg", f + "-LICENSE.txt")
