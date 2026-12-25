@@ -13,6 +13,7 @@
 #include "patch.h"
 #include "settings.h"
 #include "shapeshift.h"
+#include "walls.h"
 #include <windows.h>
 #include <tlhelp32.h>
 #include <intrin.h>
@@ -639,6 +640,7 @@ void DuelTick() {
   ClashTick();
   if (g_duelLog) DuelLogTick();
   if (g_testElikaUp && DuelMgr()) DuelMgr()[0x79e] = 0;  // "sidekick starts knocked down" (event +0x31), read by 0x82CE50
+  WallsTick();
   if (++g_tick % 60) return;
   uint8_t* m = DuelMgr();
   if (!m) return;
@@ -695,6 +697,7 @@ void InstallDuelHooks() {
   InstallShapeShiftHooks();
   OverrideDlcVirtual("EnemySpawnEventSeed", 9, (void*)&SpawnSeedFire, nullptr);
   Log("duel hooks: %s %s %s %s %s %s %s", g_arenaEvent ? "ok" : "FAIL", g_genericSpawn ? "ok" : "FAIL",
+  InstallWallHooks();
       g_getEnemy ? "ok" : "FAIL", g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL",
       g_npcSpawned ? "ok" : "FAIL");
 }
