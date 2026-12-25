@@ -308,14 +308,18 @@ try:
     p = subprocess.Popen([os.path.join(GAME, EXE)] + extra, cwd=GAME, env=env)
     print("pid", p.pid)
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
-    t0 = tf = time.time(); last = None; away = 0
+    t0 = tf = time.time(); last = None; away = 0; sent = None
     while time.time() - t0 < WAIT:
         mashing = MASH and COMBO and time.time() - t0 > COMBO[0] and ("--mashall" in sys.argv or struggling())
         time.sleep(0.05 if mashing or BURST else 0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
         if not in_front() and tf - t0 > 12: away += time.time() - tf  # the window needs a moment to open
         tf = time.time()
         if COMBO and COMBO[0] < time.time() - t0 < COMBO[1]:
-            if in_front(): send(MASH if mashing else COMBO[2][COMBO[3] % len(COMBO[2])]); COMBO[3] += 1
+            if in_front():
+                tok = MASH if mashing else COMBO[2][COMBO[3] % len(COMBO[2])]
+                if tok != sent: print("combo %s from [%d]" % (tok, k32.GetTickCount() & 0xffffffff)); sent = tok  # the log's clock
+                send(tok)
+            COMBO[3] += 1
         if BURST and in_front() and os.path.exists(LOG) and re.search(BURST, open(LOG, errors="replace").read()):
             BURST = None; frames = []; tb = time.time()
             for n in range(24):
