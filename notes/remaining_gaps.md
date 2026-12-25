@@ -480,3 +480,13 @@ Runs on GOG in area 3 (Warrior and Hunter), area 8 and the King's first fight, n
   were at 0.00 s already, so it was not ported.
 
 For tests: `from_save.sh` loads the newest save in `SAVES`. An autosave made after a won fight must not be in that folder, or no fight starts.
+
+## Row 6: deflect prompt, state timer, Elika on foot
+
+* **Deflect:** conditions, prompt and slow motion are the same in TU 8272D458 / 827434F8 and `duelevents.cpp`. GOG, area 3, with real key presses: prompt, the Prince deflects (event 0x40), prompt gone as a success, the
+  fight goes on; pictures show the prompt during the slow motion and none afterwards. Failed ones end with event 0x27. Run: `UNSEALED_TEST_DEFLECT=1` (counts the Prince as guarding), `--combo` with one key after the
+  other; `pctest.py` prints when it changes the key.
+* **Not explained:** two prompts in the user's Steam logs (unsealed.6.log 6087718, unsealed.7.log 7600187) have no line about their end. The game hides a prompt by itself at some events, which was not logged; now it is
+  ("hidden by the game"). In all test logs every prompt has an end.
+* **State timer:** TU 826FE710 leaves out only the timer +0x660 while an interaction is pending or active, not +0x640; so does `StepHook`. Read only.
+* **Elika on foot** (82732C90): same condition, only where she is fetched because of the 8 m. In the log of 7 fights with the King (18.5 m away), one of them the user's.

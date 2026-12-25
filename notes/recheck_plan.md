@@ -16,7 +16,7 @@ So for each change two questions were not asked: **what else in the TU touches t
 * First the comparison, then code. A fault found is reproduced (picture or log) before it is fixed, and the same run is repeated after the fix.
 * If parts of a TU change cannot be ported, prefer PC's own complete behaviour to half of the TU's, and write it into `differences.md`.
 * Status words: **seen in play**, **seen in the log**, **read only**. "Done" needs one of the first two for the thing the player notices.
-* Test on GOG; the game folder must be clean. The Steam copy is the user's: ask before changing it. Test both exes when a new address is involved.
+* Test on GOG; the game folder must be clean. The Steam copy may be used too, but its saved games must be kept (pass `--docs`). Test both exes when a new address is involved.
 * One branch per part, one commit per fix. Tick the table below in the same commit.
 
 ## Part 1: the changes of 23 to 25 December
@@ -38,7 +38,7 @@ Order: replaced engine behaviour first, values last.
 | 3 | King's weak state (D) | `duelevents.cpp` | all four levels, arena 1's flag f5 | done 2026-12-25, seen in the log at level 1; levels 0, 2-4 only by a call by hand, f5 read only |
 | 4 | Hunter's distance (E), life bar (O), next enemy (P, S), entrance and smoke (1) | `shapeshift.cpp`, `duel.cpp`, `effects.cpp` | several changes in a row, a change while someone falls or is stunned | done 2026-12-25, seen in the log; one fault fixed (change against stun) |
 | 5 | Lost clash hurts nobody (K), blocked charge (L), room at the contact (M, V), wall scan (R) | `clash.cpp`, `walls.cpp`, `duelevents.cpp` | the refusal (L) was never seen; R once came with two lost ledge struggles, cause not settled; W is not ported | done 2026-12-25: K, L, M, V seen in the log; R read only; W still not ported |
-| 6 | Deflect prompt (5), state timer waits, Elika on foot | `duelevents.cpp` | successful and failed deflect | open |
+| 6 | Deflect prompt (5), state timer waits, Elika on foot | `duelevents.cpp` | successful and failed deflect | done 2026-12-25: deflect seen in play, both ways; Elika on foot seen in the log; timer read only |
 | 7 | Rules switched on again (3), line queue (H) | `graphs.cpp` | lines that never come or repeat; a second visit and a loaded save | open |
 | 8 | Elika's six animations (J), duel packs | `actions.cpp` | given back when the main game is selected | open |
 | 9 | Settings and difficulty (C, 6) | `settings.cpp` | switching games back and forth, a save loaded in between | open |

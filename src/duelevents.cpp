@@ -70,7 +70,10 @@ EventFn g_onEvent;
 void __fastcall EventHook(uint8_t* goal, void*, uint8_t* ev) {
   int type = *(int*)(ev + 0x14);
   uint8_t* m = DuelMgr();
-  if (!goal[0x774] && g_anyKind == goal) g_anyKind = nullptr;
+  if (!goal[0x774] && g_anyKind == goal) {
+    g_anyKind = nullptr;
+    Log("deflect: prompt hidden by the game");
+  }
   if (m && EpilogueActive() && *(uint8_t**)(goal + 0x7d8) != goal + 0x7f8) {  // the goal is in use
     switch (type) {
       case kHurtBeg: HidePrompt(m, goal, false); return;
