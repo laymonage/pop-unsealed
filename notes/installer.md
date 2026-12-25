@@ -9,7 +9,7 @@
 | `tools/build_release.py` | packs everything with a cut-down Python: `out/release/pop-unsealed-V.zip`, 11 MB |
 
 Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffmpeg` (Linux or WSL, about a minute), `tools\native\build.bat`, `python tools/shaders.py host`,
-`python tools/build_release.py --version V`. No game files are needed. `.github/workflows/build.yml` does the same on GitHub; a tag `v...` makes a **draft** release.
+`python tools/build_release.py --version V`. The release must have `ffmpeg-source.tar` beside the zip (LGPL). New parts by others go into `THIRD-PARTY.md`. No game files are needed. `.github/workflows/build.yml` does the same on GitHub; a tag `v...` makes a **draft** release.
 
 ## How it behaves
 
@@ -34,7 +34,7 @@ Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffm
 ## Why ffmpeg is built like this
 
 Ready-made ones are 100 to 230 MB and use other code on other processors. The script takes a fixed compiler (llvm-mingw) and fixed sources, all checked by SHA-256, so it gives the
-same program anywhere. It runs on Linux because ffmpeg's build wants a Unix shell and make, which Windows does not have; the compiler still makes a Windows program. "ubuntu-22.04" in
+same bytes every time (two builds in different folders compared, one computer; `converter_id` in `setup.py` depends on it). It runs on Linux because ffmpeg's build wants a Unix shell and make, which Windows does not have; the compiler still makes a Windows program. "ubuntu-22.04" in
 its name is the oldest system that this compiler runs on, not what is built.
 
 ## Checked

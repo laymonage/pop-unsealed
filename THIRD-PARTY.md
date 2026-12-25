@@ -1,0 +1,22 @@
+# Parts by others in the release
+
+pop-unsealed itself is under the GNU GPL, version 3 (`LICENSE`). The release zip also has these programs, which run on their own and keep their own licenses:
+
+| Part | Where | License | Text |
+|---|---|---|---|
+| Python 3.14, © Python Software Foundation | `python/` | PSF License 2 | `python/LICENSE.txt` |
+| - with bzip2, libffi and the Microsoft Visual C++ runtime | `python/` | BSD-like, MIT, Microsoft's terms for its runtime | `python/LICENSE.txt` |
+| FFmpeg 9.0.2, © the FFmpeg developers | `ffmpeg/ffmpeg.exe` | LGPL 2.1 or later | `ffmpeg/ffmpeg-LICENSE.txt` |
+| - with libvorbis 1.3.7 and libogg 1.3.6, © Xiph.Org Foundation | `ffmpeg/ffmpeg.exe` | BSD, 3 clauses | `ffmpeg/libvorbis-LICENSE.txt`, `ffmpeg/libogg-LICENSE.txt` |
+| - with the MinGW-w64 runtime | `ffmpeg/ffmpeg.exe` | several free licenses | `ffmpeg/mingw-w64-runtime-LICENSE.txt` |
+
+**Source code of FFmpeg, libvorbis and libogg:** `ffmpeg-source.tar`, on the same releases page as the zip. It has the unchanged sources and `build.sh`, which builds the same `ffmpeg.exe`;
+to use another one, replace the file.
+
+Python is unchanged; its standard library is compiled and packed into a zip, without the parts that are not needed.
+Licenses of everything inside Python: <https://docs.python.org/3.14/license.html>
+
+## Research only, not in the release
+
+`research/recomp/` is built with the [ReXGlue SDK](https://github.com/rexglue) and `tools/native/xexdelta.c` with libmspack. Neither is part of this repository. The layout of Xbox 360
+textures in `tools/x360tex.py` was understood with the help of [Xenia](https://github.com/xenia-project/xenia)'s description of it.
