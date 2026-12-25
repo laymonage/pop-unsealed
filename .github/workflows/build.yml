@@ -1,0 +1,71 @@
+# Builds the release zip on every push; a tag like v1.0 also makes a draft release with it, to be looked at and published by hand.
+# No game files are needed or used here: the converter runs on the player's computer.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  ffmpeg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: ffmpeg
+          key: ffmpeg-${{ hashFiles('tools/ffmpeg/build.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: bash tools/ffmpeg/build.sh "$RUNNER_TEMP/work" ffmpeg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg
+          path: ffmpeg
+          if-no-files-found: error
+
+  release:
+    needs: ffmpeg
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"  # is packed into the release
+      - uses: actions/download-artifact@v8
+        with:
+          name: ffmpeg
+          path: out/build/ffmpeg
+      - run: tools\build_pc.bat
+        shell: cmd
+      - run: tools\native\build.bat
+        shell: cmd
+      - run: python tools/shaders.py host
+      - run: python tools/build_release.py --version "$env:VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pop-unsealed
+          path: out/release/*.zip
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pop-unsealed
+      - run: gh release create "$TAG" *.zip --repo "$REPO" --draft --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
