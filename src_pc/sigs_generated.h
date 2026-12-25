@@ -278,6 +278,7 @@ static const SigDef kSigs[] = {
     { "Input_Released", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 74 0F", 0, -5 },
     { "Page_SetPackage", "8B 44 24 04 89 41 70 C2 04 00", 0, 0 },
     { "AnimPairs_Resize", "8D 6B 0C 51 8B CD E8 ?? ?? ?? ?? 33 FF", 3, 6 },
+    { "DuelGoal_MayChangeMode", "53 55 56 8B F1 8B 9E 30 06 00 00", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -551,3 +552,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Input_Released                     0x528860    0x528390
 // Page_SetPackage                    0xabc340    0xabc5a0
 // AnimPairs_Resize                   0xa3fa60    0xa3f740
+// DuelGoal_MayChangeMode             0x7ef4d0    0x7ef0b0

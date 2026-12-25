@@ -345,6 +345,10 @@ void ShapeShiftOnEvent(uint8_t* goal, int type) {
   ShapeShiftRequest(false);
 }
 
+void ShapeShiftForgetFight() {
+  g_newcomer = nullptr;
+  g_timer = {};
+}
 bool ShapeShiftSpawning() { return g.obj && (g.step == kGone || g.step == kLoading); }
 bool ShapeShiftHappened(const void* entity) { return entity && entity == g_newcomer; }
 

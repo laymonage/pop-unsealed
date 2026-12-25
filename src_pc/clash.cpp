@@ -226,6 +226,7 @@ uint8_t __fastcall CanEnter(uint8_t* self, void*) {
 // vtable.
 typedef void(__thiscall* AttackFn)(uint8_t* iface, uint32_t arg);
 AttackFn g_attack;
+struct { const void* who; double since; } g_stun;
 bool Stun(uint8_t* m) {
   const Enemy* e = g_after.enemy;
   if (!e || g_after.result != 2 || !(Call(Foe(m), 0x128) & 0xff)) return false;
@@ -237,6 +238,7 @@ bool Stun(uint8_t* m) {
   if (hold > 0) Call(Foe(m), 0x12c, e->stunLoop, loop < hold ? e->stunLoop : e->stunned, e->stunned);
   else Call(Foe(m), 0x12c, e->stunned, 0, 0);
   SetState(Foe(m), kStunned);
+  g_stun = {Entity(Foe(m)), Now()};
   return true;
 }
 void __fastcall AttackHook(uint8_t* iface, void*, uint32_t arg) {
@@ -629,6 +631,7 @@ void ClashTick() {
     Release(m);
     g = {};
   }
+  if (g_stun.who) ClashStunned((const uint8_t*)g_stun.who);  // forgets it when it is over
   if (*(int*)(m + 0x34) != 0 || !EpilogueActive() || !Usable(Prince(m)) || !Usable(Foe(m))) {
     EndEffects(m, false);
     g_after.enemy = nullptr;
@@ -683,6 +686,17 @@ void ClashTick() {
   else if (TestMode() == 'e' && TestCharge(Dist(m))) Request(m, false);
 }
 
+bool ClashStunned(const uint8_t* entity) {
+  uint8_t* m = DuelMgr();
+  if (!entity || g_stun.who != entity || !m || !Usable(Foe(m)) || Entity(Foe(m)) != entity) return false;
+  if (State(Foe(m)) == 23) return true;
+  if (Now() - g_stun.since > 0.5 || Now() < g_stun.since) g_stun = {};  // over; later uses of state 23 are not the stun
+  return false;
+}
+void ClashForgetFight() {
+  g_enemyAi = {};
+  g_stun = {};
+}
 bool ClashAttackRuns() { return g_after.enemy != nullptr; }
 
 bool ClashTestReady() {

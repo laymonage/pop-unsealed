@@ -162,6 +162,22 @@ uint32_t __fastcall AttackableHook(uint8_t* m, void*) {
   return 1;
 }
 
+// May the enemy change to the attack mode that is asked for (+0x630)? A forced change (+0x63b) may always; in the TU (826FE108) not during the stun
+// after a clash that he lost (state 0x19), then the normal rules decide.
+typedef uint8_t(__thiscall* MayChangeFn)(uint8_t* goal, int mode);
+MayChangeFn g_mayChange;
+uint8_t __fastcall MayChangeHook(uint8_t* goal, void*, int mode) {
+  if (*(int*)(goal + 0x630) != mode || !goal[0x63b] || !EpilogueActive() || !ClashStunned(*(uint8_t**)(goal + 0x14))) return g_mayChange(goal, mode);
+  uint8_t forced = goal[0x63b];
+  goal[0x63b] = 0;
+  uint8_t r = g_mayChange(goal, mode);
+  goal[0x63b] = forced;
+  static double last;
+  if (Now() - last > 5 || Now() < last) Log("duel: attack mode %d is forced on a stunned enemy: %s", mode, r ? "allowed" : "waits");
+  last = Now();
+  return r;
+}
+
 // The King's weak state. PC takes it from the list in the goal's data (+0x64, count +0x68), which has one entry: damage x100. The TU takes the list
 // of the difficulty from his DLCBehaviorAddon (b6d04083, GoDuelDataAddon +4 + 0x34 * level + 0x28); no other enemy of the Epilogue has an entry.
 struct WeakState { void* vtable; int type; float seconds, damage, struggle; uint8_t flags[4]; };
@@ -250,6 +266,9 @@ bool InstallDuelEventHooks() {
   g_princeDamage = (DamageFn)Detour(Sym("DuelFighter_OnDamage"), (void*)&PrinceDamageHook, sizeof kPrinceDamage, kPrinceDamage);
   static const uint8_t kEnemyDamage[] = {0x53, 0x56, 0x57, 0x8B, 0x7C, 0x24, 0x10};  // push ebx; push esi; push edi; mov edi, [esp+0x10]
   g_enemyDamage = (DamageFn)Detour(Sym("DuelGoal_OnDamage"), (void*)&EnemyDamageHook, sizeof kEnemyDamage, kEnemyDamage);
+  static const uint8_t kMayChange[] = {0x53, 0x55, 0x56, 0x8B, 0xF1};  // push ebx; push ebp; push esi; mov esi, ecx
+  g_mayChange = (MayChangeFn)Detour(Sym("DuelGoal_MayChangeMode"), (void*)&MayChangeHook, sizeof kMayChange, kMayChange);
+  Log("duel mode hook: %s", g_mayChange ? "ok" : "FAIL");
   Log("duel damage hooks: %s %s", g_princeDamage ? "ok" : "FAIL", g_enemyDamage ? "ok" : "FAIL");
   Log("duel event hooks: %s %s %s %s %s %s", g_weak ? "ok" : "FAIL", InstallElikaHook() ? "ok" : "FAIL", g_attackable ? "ok" : "FAIL", g_onEvent ? "ok" : "FAIL", g_hurt ? "ok" : "FAIL", g_step ? "ok" : "FAIL");
   return g_onEvent != nullptr;

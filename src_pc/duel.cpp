@@ -704,4 +704,8 @@ void InstallDuelHooks() {
       g_npcSpawned ? "ok" : "FAIL");
 }
 
-void DuelForgetArena() { g_flagArena = nullptr; }
+void DuelForgetArena() {
+  g_flagArena = nullptr;
+  ClashForgetFight();
+  ShapeShiftForgetFight();
+}

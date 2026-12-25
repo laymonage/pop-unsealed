@@ -4,7 +4,7 @@ Research of 2026-12-24, at commit 855353b; gaps 1-7 were then ported the same da
 game was started, nothing was built, and the 360 version was not watched. "Inferred" marks what a player would notice but nobody has seen.
 Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
 
-**All three searches are ported (2026-12-25)** except two small points, see "Third search: what was ported" at the end. A fourth search the same day found two tiny gaps and a few faults of the port: "Fourth search".
+**All three searches are ported (2026-12-25)** except two small points, see "Third search: what was ported" at the end. A fourth search the same day found one tiny gap and a few faults of the port: "Fourth search".
 
 ## Overview, in suggested order of work
 
@@ -371,12 +371,14 @@ and a comparison by script of the changed functions no note names. **No gap foun
 | # | Gap | What a player would notice | Difference | Size |
 |---|---|---|---|---|
 | T | A stunned enemy may be forced into another attack mode | hardly ever anything | confirmed on both sides; effect in play not seen | tiny |
-| U | Sounds fade out instead of stopping at once when a tutorial message opens | a short tail of sound | confirmed on both sides; not listened to | tiny |
 
 **T.** TU 826FE108 (disc 826CE768, PC 0x7EF4D0): a forced mode change (goal +0x63b) is accepted at once, but in the TU not in state 0x19, the stun after a lost clash (slot 0x108, 8272A668); then the normal rules
 decide. PC always accepts. Forced changes come from event 0x3e (sent by 825FDF30, which also counts the Prince's deaths) and at the start of a goal. Our stun is state 23 / kStunned.
 
-**U.** TU 823A6C50 (disc 82384CF8, PC 0x8EC370) fades a list of sound groups out; with argument 1 (called by the tutorial message, 8280F828; PC 0x6A90C9 or 0x7BC2B6) the TU takes 0 s, PC the time from the data.
+**U was wrong.** TU 823A6C50 (sounds off when a tutorial message opens and pauses the game) had been paired with PC 0x8EC370, which runs when the message closes (0x7BC2B6, message flag +0x21 clear). Different functions, no gap shown.
+
+**Done 2026-12-25:** T (`duelevents.cpp`, `MayChangeHook`; the refusal itself not seen in a run) and the first fault below (`ClashForgetFight`, `ShapeShiftForgetFight`; no restart with a reused address seen).
+GOG: King, and area 3 with clash, stun, both changes of form and the Prince's rescue, all with a normal exit.
 
 **Faults of the port (read, never seen):**
 * `g_enemyAi` (clash.cpp), `g_newcomer` and `g_timer` (shapeshift.cpp) are kept by the enemy's address and not cleared when a fight stops. If a restarted fight gets the same address, the opening charge can be
