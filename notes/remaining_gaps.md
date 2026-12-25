@@ -4,7 +4,7 @@ Research of 2026-12-24, at commit 855353b; gaps 1-7 were then ported the same da
 game was started, nothing was built, and the 360 version was not watched. "Inferred" marks what a player would notice but nobody has seen.
 Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
 
-**All three searches are ported (2026-12-25)** except two small points, see "Third search: what was ported" at the end. A fourth search the same day found one tiny gap and a few faults of the port: "Fourth search".
+**All three searches are ported (2026-12-25)** except two small points, see "Third search: what was ported" at the end. A fourth search the same day found one tiny gap and a few faults of the port: "Fourth search". A fifth found one fault of the port, **V, not fixed yet**: "Fifth search".
 
 ## Overview, in suggested order of work
 
@@ -399,3 +399,36 @@ is known to read them. 104 main-game sounds per language that the DLC's copy of 
 
 **Coverage:** of 1,744 changed or new functions that no note names, 740 were noise. Of the 944 others that were not read, the script found no added logic in 544; 277 have some, whose added conditions were looked at
 where the twin is certain (mostly "is the object loaded"); 123 have no certain twin and were hardly read. The script sees added calls and compares only: no changed constants (third search) and no vector code.
+
+# Fifth search, 2026-12-25
+
+Static reading, DLC data and old logs; nothing was run, built or changed. New this time: the changed functions the fourth search had only sorted by script, the vector code (readable in `generated/default`, the
+TU as C++ with the PPC instructions as comments), the port's code of 24-25 December against the TU, and the files outside the forges. **One fault of the port found (V), one difference of unknown reach (W).**
+
+| # | Gap | What a player would notice | Difference | Size |
+|---|---|---|---|---|
+| V | Clash next to a slanted wall: the Prince is pushed sideways | he may be set down metres beside the line to the enemy | confirmed (read by three agents and once more) | about 6 lines |
+| W | Hits that were moved to a zone: the TU measures from the original point | unknown, a small shift at most | read by three agents | small to medium |
+
+**V.** `walls.cpp` PushHook, the second probe (`probe(dir, radius + next.extra)`, direction 0, clash only) uses the formula of the first: along the wall's normal. TU 826EDED8 (826EE114-826EE238) does not use the
+normal there: `d = at - hit.pos; missing = (radius + extra) - |d| - |dot(d, push)|` (d not normalised in the dot product), and if missing > 0.0005 `push += d / |d| * missing`: straight back. Same result at a wall
+faced squarely. Calculated for room 1.68 + 7.19, wall 5 m ahead: at 30 degrees TU 3.9 m back, port 4.5 m, 2.3 of them sideways; at 45 degrees 5.3 m, 3.8 sideways. Never seen in a log (two pushes, about 0.9 m along one axis).
+
+**W.** TU hit records have the original point and normal at +0x40 / +0x50 (8273BB28), before 82733C10 (PC 0x818420) moves the hit to a zone of the entity at fighter interface +0x810 and sets +0x34 (`Hit::edge`, which has
+nothing to do with edges). 826EDED8 uses the originals then; the PC record has no room for them. First log `hit.edge` in PushHook in each arena; if it is never 1, drop this.
+
+**The two open faults of the fourth search cannot happen in play** as far as traced: `NpcSpawnedHook` (a refusal needs arena +0x53, which `DuelNextEnemy` clears; 39 of 39 logged spawns fine) and `DuelNextEnemy` with an NPC
+already there (39 of 39 logged: none). A smaller one, never seen: with f1, if another spawner's NPC reports first, state 1 may stay instead of 4.
+
+**No gap:**
+* 823A2E60 (disc 82380B10) lost a timer for ProgressionModifier type 5: all 201 of them in the DLC are type 4 (153 entities, 9 cameras) or 0 (39 cameras).
+* Vector code: 827C9608 = disc 8270E6C8, 827741A8 = disc 827171D0 (both "not decoded" before), 827738C0 = disc 826D2B90, 827C8E30, 82772FF8, 8273BB28 and the rest of 57 functions. `clash.cpp` Blocked, EnemyCharge and HoldBody match.
+* Port against the TU: settings, effects, credits, actions, traps, graphs, duelevents, the rest of walls, the changed parts of shapeshift, clash, duel and bonus.
+* 23 enemy states 8272B1F0-8272FA40 (only a field for the previous state), jump tables of 398 pairs, 16 duel functions left from a comparison of 2,957 pairs by script.
+* Data: music type numbers, 14 "MISSING" shaders at the start (in no 360 cache either), enum values in 60 classes, all warnings in the Steam logs. DLC package = 9 forges, shader cache, spa.bin; the TU has only executables.
+* 82647718 returns 0 for language 11 (Korean): not an Epilogue feature.
+
+**Not settled, low:** the 19th entry in the handle table of 82642F00 (a menu class); AudioEvent type 19 and SpeechEvent type 27 (reader not found, no changed one seen).
+
+**Coverage:** below 0x826C0000 about 170 functions without a twin were judged only by callers, callees and strings (they look like loading, containers, Xbox), and about 290 small ones, constructors and menu handlers only by
+script. Above it about 30 tiny ones. Not covered: vector code from 0x82840000 up; the PC side of some data questions (taken to equal the disc). struggle, energize and hints were only checked in part.
