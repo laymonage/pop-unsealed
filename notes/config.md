@@ -9,6 +9,8 @@ Template `src_pc/repop.ini`; `tools/install_pc.py` copies it to the game folder 
   (IAT) give a popup window as large as the monitor (a smaller resolution is stretched). The launcher sets the resolution (needs Skip=0).
 * **[Menu] EpilogueSaves** (`bonus.cpp`, g_shortcut): presses the start screen and Load game with the Epilogue selected, at the start and after a
   game of the Epilogue. Makes tests much shorter: Enter at 13 s and 19 s loads the newest save.
+* **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): the two outfits (aa308000, ae5a8004) that the 360 unlocks when the Epilogue is installed; on PC they
+  are the reward for 1001 light seeds. Only the question "are they unlocked?" (0x6C9C70) is answered with yes, nothing is written to the save. Works in the main game too.
 * The save thread is busy at start-up, so after a switch the list is asked for again every frame until it is free (`ListReady`).
 
 ## Mouse cursor of a page

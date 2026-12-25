@@ -711,6 +711,18 @@ void MenuShortcutArm(bool epilogue) {
   g_shortcut = on && epilogue;
 }
 
+// The TU unlocks two outfits (aa308000, ae5a8004) as soon as the Epilogue is installed (826659D8, 8265B8B8); in the main game they are the reward for
+// 1001 light seeds. The TU sets the flag in the save; here only the question for it is answered with yes (0x6C9C70, asked by 0x6CA7E0), so the
+// saves stay as they are.
+void InstallOutfits() {
+  if (!ConfigOn("Extras", "UnlockOutfits") || !EpilogueInstalled()) return;
+  static const uint8_t kYes[] = {0xB0, 0x01, 0xC3};  // mov al, 1; ret
+  auto* f = (const uint8_t*)Sym("Outfits_Unlocked");
+  if (f[0] != 0xE8) { Log("bonus: outfits: unexpected code"); return; }
+  WriteMem((uintptr_t)f, kYes, sizeof kYes);
+  Log("bonus: the two outfits are unlocked (repop.ini)");
+}
+
 void MenuShortcutTick() {
   static int frames;
   if (!g_shortcut || ++frames % 30) return;

@@ -60,6 +60,7 @@ void Init() {
   InstallTrapHooks();
   InstallShaderHooks();
   InstallBonusMenu();
+  InstallOutfits();
   Log("init: done");
 }
 

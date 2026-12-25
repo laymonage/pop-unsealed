@@ -4,3 +4,4 @@ void InstallBonusMenu();
 // Shortcut to the Epilogue's list of saves (repop.ini [Menu] EpilogueSaves).
 void MenuShortcutTick();              // every frame
 void MenuShortcutArm(bool epilogue);  // a game was entered: back in the menu, open the list again if it was the Epilogue
+void InstallOutfits();  // repop.ini [Extras] UnlockOutfits
