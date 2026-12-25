@@ -539,10 +539,10 @@ void GotoElikaTick() {
   MoveEntity(p, q);
 }
 
-// Test only: REPOP_TEST_LEDGE="x0,y,step,seconds,x1[,dx]": from 2 s after the duel starts, put the enemy at x0,y and the Prince at
-// x0+dx (default -2), then step further every `seconds` until x1 or until a struggle starts (to find and test the King's ledge).
+// Test only: REPOP_TEST_LEDGE="x0,y,step,seconds,x1[,dx[,dy]]": from 2 s after the duel starts, put the enemy at x0,y and the Prince at
+// x0+dx,y+dy (default -2, 0), then step further every `seconds` until x1 or until a struggle starts (to find and test the King's ledge).
 // More arenas: separate their settings with ';' (used in order, each from the start of that arena's fight).
-struct { float x, y, step, secs, x1, dx; ULONGLONG next; bool on; } g_ledge;
+struct { float x, y, step, secs, x1, dx, dy; ULONGLONG next; bool on; } g_ledge;
 char g_ledgeCfg[200];
 int g_ledgeArena;
 bool LedgeNext() {
@@ -551,7 +551,7 @@ bool LedgeNext() {
   g_ledgeArena++;
   g_ledge = {};
   g_ledge.dx = -2;
-  return p && sscanf(p, "%f,%f,%f,%f,%f,%f", &g_ledge.x, &g_ledge.y, &g_ledge.step, &g_ledge.secs, &g_ledge.x1, &g_ledge.dx) >= 5;
+  return p && sscanf(p, "%f,%f,%f,%f,%f,%f,%f", &g_ledge.x, &g_ledge.y, &g_ledge.step, &g_ledge.secs, &g_ledge.x1, &g_ledge.dx, &g_ledge.dy) >= 5;
 }
 void LedgeTick() {
   static void* arena;
@@ -574,7 +574,7 @@ void LedgeTick() {
   float ez = *(float*)(e + 0x48), pz = *(float*)(p + 0x48);
   Log("test: ledge step: enemy %.1f %.1f %.1f, Prince %.1f %.1f %.1f -> enemy x %.1f", *(float*)(e + 0x40), *(float*)(e + 0x44), ez,
       *(float*)(p + 0x40), *(float*)(p + 0x44), pz, g_ledge.x);
-  alignas(16) float a[4] = {g_ledge.x, g_ledge.y, pz + 0.1f, 1}, b[4] = {g_ledge.x + g_ledge.dx, g_ledge.y, pz + 0.1f, 1};
+  alignas(16) float a[4] = {g_ledge.x, g_ledge.y, pz + 0.1f, 1}, b[4] = {g_ledge.x + g_ledge.dx, g_ledge.y + g_ledge.dy, pz + 0.1f, 1};
   MoveEntity(e, a);
   MoveEntity(p, b);
   g_ledge.x += g_ledge.step;
