@@ -67,6 +67,19 @@ Start-up crash in the user's log (10:38, once, 0x416415): base game bug, not fix
 controller button is pressed and used a film object (+0x4C) whose memory was already reused. The crash logger faulted while
 reporting it and wrote dumps of itself; `Veh` in diag.cpp now ignores its own faults.
 
+## Planned: "Load game" in the pause menu (nothing built yet)
+
+What is known already (Steam addresses; "read" = only read in code):
+* **World reset, 0x892FB0** (TU 821FB0C0), all in one call, read: every world is taken down (0x923AA0, component slot +0x38), all graphs are reset (0x960340), the world's objects are reset (0x910860),
+  **a pending save is applied (0x8B3780: only if save manager [0xF0E85C]+0x178 is set, from +8 / +0xC)**, the worlds are brought up again (0x923BA0), +0x178 is cleared (0x8A3CE0). So a load is: state in the save manager,
+  flag +0x178, then the reset. Who fills these for a chosen file was not looked at.
+* Request a reset: 0x8462E0 (`World_RequestReset`), done in the frame tick at 0x896EAB. Ending the menu's pause first: `SwitchDone` in `dlcworld.cpp`; a reset under the pause loses the pause.
+* The Epilogue's rule books survive a reset and are back in the same frame (`graphs.cpp`). Seen in the log: load, quit to the menu, load again. Loading straight from a running game was never tried.
+* Save list, filter by game, pictures: `bonus.cpp`. Only saves of the running game may be offered: loading one of the other game needs the whole switch at the top of this note.
+
+Still to find out: how the pause menu's page is built and gets another line; whether the main menu's Load page (it belongs to the pregame handler) can be opened from there, or whether loading must go through quitting to the
+menu; the loading screen; what our own state (fight, shape-shift, traps, cutscene skip) does when the reset comes in the middle of play.
+
 ## Where the texts come from
 
 The title update has them in all its languages as UTF-16BE strings (`out/x360/tu.pe`: "Bonus content" 0x82030558, "Select between ..." 0x82030440 + 0x820304A8);
