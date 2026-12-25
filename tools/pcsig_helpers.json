@@ -191,5 +191,18 @@
   "ProgMod_Path": "0x8C4A40",
   "Path_Length": "0x914350",
   "LineQueue_Add": "0x7C62E0",
-  "LoadingScreen_Setup": "0x6ED7B0"
+  "LoadingScreen_Setup": "0x6ED7B0",
+  "DuelFighter_OnDamage": "0x74C350",
+  "DuelGoal_OnDamage": "0x7FF340",
+  "EnemyBar_Update": "0x7D1380",
+  "Prince_PushFromWalls": "0x7E08F0",
+  "DuelMgr_AttackRoom": "0x7DEF80",
+  "Fighter_WallProbe": "0x7D7D00",
+  "Fighter_WallScan": "0x822070",
+  "Prince_FightInit": "0x7287A0",
+  "Outfits_Unlocked": "0x6C9C70",
+  "Input_Pressed": "0x528800",
+  "Input_Released": "0x528860",
+  "Page_SetPackage": "0xABC340",
+  "AnimPairs_Resize": "0xA3FA60"
 }

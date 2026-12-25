@@ -438,6 +438,11 @@ if __name__ == "__main__":
     if "--update" in sys.argv and args:  # merge into the last full result (a full run takes ~100 s)
         old = json.load(open(os.path.join(ROOT, "out", "build", "sigs.json")))
         old.update(res)
+        import re  # sigs.json is a local file and may be older than the header in git
+        have = re.findall(r'^    \{ "(\w+)"', open(os.path.join(ROOT, "src_pc", "sigs_generated.h")).read(), re.M)
+        lost = sorted(set(have) - set(old))
+        if lost:
+            sys.exit("sigs.json does not know these symbols of sigs_generated.h, add them to the command: " + " ".join(lost))
         write_outputs(old)
     elif not args:
         write_outputs(res)

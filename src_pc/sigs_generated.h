@@ -26,6 +26,14 @@ static const SigDef kSigs[] = {
     { "ForgeAutoMount", "81 EC 4C 02 00 00 A1 ?? ?? ?? ?? 53", 0, 0 },
     { "LoadWorlds", "8B 09 8B 11 F7 D8 53 1B C0", 0, -11 },
     { "AppInit", "B8 B4 53 00 00 E8 ?? ?? ?? ?? 53 56", 0, 0 },
+    { "DuelBehavior_StanceEnter", "8B F1 8B 46 74 85 C0 57 74 10", 0, -1 },
+    { "DuelPack_FindDefence", "51 33 C0 39 44 24 08 89 04 24", 0, 0 },
+    { "DuelMgr_CreateInteraction", "8B 44 24 04 83 E8 01 0F 84 ?? ?? ?? ??", 0, 0 },
+    { "DuelMgr_StartInteraction", "8B 5C 24 08 56 57 53 8B F9 E8 ?? ?? ?? ?? 8B F0", 0, -1 },
+    { "DuelMgr_SendEvent", "56 8B 74 24 0C 85 F6 74 26", 0, 0 },
+    { "Action_IsDone", "8B D8 E8 ?? ?? ?? ?? 84 C0 5E 74 55", 3, 2 },
+    { "Action_Time", "8B 44 24 04 50 E8 ?? ?? ?? ?? 8B 48 04 0F B7 49 20 8B 50 0C 81 E2 FF 3F 00 00 3B CA 73 16 8B 40 08 8B 0C 88 80 79 19 04 75 0A 8B 11 8B 42 30", 0, 0 },
+    { "Action_Ratio", "E8 ?? ?? ?? ?? C3 D9 EE C3 CC CC CC", 3, 0 },
     { "ParseCmdline", "83 EC 10 56 57 8B 7C 24 1C 8B C7", 0, 0 },
     { "PlatformString", "6A 00 6A 00 6A 01 E8 ?? ?? ?? ?? 50", 3, 6 },
     { "Alloc", "57 8B 7C 24 0C 33 C0 85 FF", 0, 0 },
@@ -128,31 +136,6 @@ static const SigDef kSigs[] = {
     { "StruggleData_NeedsElika", "8B 91 E4 00 00 00 33 C0", 0, 0 },
     { "DuelPack_IsImmune", "8B 91 20 07 00 00 33 C0", 0, 0 },
     { "Action_Play", "50 8B CE E8 ?? ?? ?? ?? D9 44 24 10", 3, 3 },
-    { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
-    { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
-    { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
-    { "g_ClassManager", "00 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 68 AE F6 E7 A9", 1, 2 },
-    { "g_ObjectManagerPtr", "0D ?? ?? ?? ?? 6A 00 68 DD 1C 62 04", 1, 1 },
-    { "g_LoadedObjRegistry", "6A 00 B9 ?? ?? ?? ?? 89 86 14 01 00 00", 1, 3 },
-    { "g_BigFileMgrPtr", "A1 ?? ?? ?? ?? 8B 30 8D 4C 24 08 51", 1, 1 },
-    { "g_SettingsPtr", "56 8B 35 ?? ?? ?? ?? 8B 46 04 6A 00", 1, 3 },
-    { "g_WorldManagerPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
-    { "g_AutoMountExclusions", "BE ?? ?? ?? ?? 90 8B 06 3B C7 74 23", 1, 1 },
-    { "g_ObjHeap", "D9 6C 24 18 3B D0 73 19 8B 0D ?? ?? ?? ??", 1, 10 },
-    { "g_MemTracker", "83 F0 FF FF A1 ?? ?? ?? ?? 8B 08 8B 11", 1, 5 },
-    { "g_ForgeFlag", "15 ?? ?? ?? ?? 52 8B 54 24 1C 6A 01", 1, 1 },
-    { "g_MissionMgrPtr", "0D ?? ?? ?? ?? 53 8B 5C 24 10 55 56", 1, 1 },
-    { "g_MovieHostPtr", "15 ?? ?? ?? ?? 8D 8E E4 00 00 00 83 C2 2C", 1, 1 },
-    { "g_LocMgr", "8B 0D ?? ?? ?? ?? 8D 44 24 10 50 56", 1, 2 },
-    { "g_NameMap", "8D 58 04 8D 4E 08 51 8B 0D ?? ?? ?? ??", 1, 9 },
-    { "g_OasisMgr", "8B 0D ?? ?? ?? ?? 85 C9 8B 74 24 20", 1, 2 },
-    { "g_DuelMgrPtr", "0D ?? ?? ?? ?? 8B 71 24 80 7E 10 00", 1, 1 },
-    { "g_PrincePtr", "A1 ?? ?? ?? ?? 8B 40 10 81 EC 88 00 00 00", 1, 1 },
-    { "g_ElikaPtr", "C6 86 29 05 00 00 01 8B 0D ?? ?? ?? ??", 1, 9 },
-    { "g_GameClock", "74 3C 8B 0D ?? ?? ?? ?? 89 8E 80 06 00 00", 1, 4 },
-    { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
-    { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
-    { "g_ShaderMgrPtr", "0D ?? ?? ?? ?? 6A 00 83 C6 10 56 50", 1, 1 },
     { "ActionKit_Find", "83 EC 0C 53 55 8B E9 8B 45 30", 0, 0 },
     { "MagmaMftFile_Serialize", "56 55 8B D9 E8 ?? ?? ?? ?? 68 ?? ?? ?? ?? 68 ?? ?? ?? ?? 53", 0, -6 },
     { "TalkPrompt_Allowed", "56 8B F1 E8 ?? ?? ?? ?? 84 C0 75 04", 0, 0 },
@@ -177,37 +160,20 @@ static const SigDef kSigs[] = {
     { "Menu_PlayTo", "0F B7 51 10 0F AF 54 24 04", 0, 0 },
     { "Page_PlaySound", "53 8B D9 8B 43 74 8B 40 14", 0, 0 },
     { "Menu_SelectFirst", "53 55 56 57 50 8B F9 E8 ?? ?? ?? ??", 0, -4 },
-    { "g_InputMgrPtr", "8B 0D ?? ?? ?? ?? 8B 11 8B 42 14 56", 1, 2 },
-    { "g_MenuMgrPtr", "8B 15 ?? ?? ?? ?? C6 82 9C 00 00 00 01", 1, 2 },
-    { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
-    { "Page_SetPackage", "8B 44 24 04 89 41 70 C2 04 00", 0, 0 },
     { "SaveDevice_List", "B8 BC 26 00 00 E8 ?? ?? ?? ?? 53 55", 0, 0 },
     { "MenuVideo_Queue", "8D 04 8A 85 C0 74 06 C7 00 00 00 00 00 8B 46 10 83 46 0C 01 83 C0 01 99 F7 7E 18 89 56 10 85 FF 74 07", 0, -30 },
     { "MenuVideo_EndLoop", "E8 ?? ?? ?? ?? 8B 44 24 0C 89 47 70", 3, 0 },
     { "World_RequestReset", "A1 ?? ?? ?? ?? 80 88 E0 00 00 00 10", 0, 0 },
     { "SaveDevice_Write", "B8 94 2A 00 00 E8 ?? ?? ?? ?? 56 57", 0, 0 },
     { "SaveDevice_Delete", "57 8B 7C 24 08 85 FF 7C 46", 0, 0 },
-    { "Input_Pressed", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 75 0F", 0, -5 },
-    { "Input_Released", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 74 0F", 0, -5 },
     { "Menu_ReadInput", "83 E4 F0 8B 45 08 81 EC A4 00 00 00 53", 0, -3 },
     { "Magma_FindMapSpec", "57 89 46 1C E8 ?? ?? ?? ?? 83 C4 10", 3, 4 },
     { "Game_IsCompleted", "8B 00 85 C0 74 04 8A 40 33", 0, -24 },
     { "LoadPage_Picture", "83 EC 3C 83 79 74 00 53", 0, 0 },
-    { "g_MenuPagesPtr", "A1 ?? ?? ?? ?? 8B 48 18 53 57 8B 78 14", 1, 1 },
     { "PreGame_PauseWorld", "83 EC 10 56 57 8B F9 80 BF C4 01 00 00 00", 0, 0 },
     { "MissionUpdate_Enable", "E8 ?? ?? ?? ?? C6 87 C4 01 00 00 00", 3, 0 },
     { "PauseMgr_End", "56 8B 74 24 08 75 04 8B 06", 0, -15 },
-    { "g_PauseMgrPtr", "8B 45 14 8B 2C B8 74 3F 8B 0D ?? ?? ?? ??", 1, 10 },
     { "FrontEndObjects_Load", "51 8B 41 18 8B 48 0C 85 C9", 0, 0 },
-    { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
-    { "DuelMgr_CreateInteraction", "8B 44 24 04 83 E8 01 0F 84 ?? ?? ?? ??", 0, 0 },
-    { "DuelMgr_StartInteraction", "8B 5C 24 08 56 57 53 8B F9 E8 ?? ?? ?? ?? 8B F0", 0, -1 },
-    { "DuelMgr_SendEvent", "56 8B 74 24 0C 85 F6 74 26", 0, 0 },
-    { "Action_IsDone", "8B D8 E8 ?? ?? ?? ?? 84 C0 5E 74 55", 3, 2 },
-    { "Action_Time", "8B 44 24 04 50 E8 ?? ?? ?? ?? 8B 48 04 0F B7 49 20 8B 50 0C 81 E2 FF 3F 00 00 3B CA 73 16 8B 40 08 8B 0C 88 80 79 19 04 75 0A 8B 11 8B 42 30", 0, 0 },
-    { "Action_Ratio", "E8 ?? ?? ?? ?? C3 D9 EE C3 CC CC CC", 3, 0 },
-    { "DuelBehavior_StanceEnter", "8B F1 8B 46 74 85 C0 57 74 10", 0, -1 },
-    { "DuelPack_FindDefence", "51 33 C0 39 44 24 08 89 04 24", 0, 0 },
     { "GameState_Set", "8B 44 24 08 83 EC 18 57", 0, 0 },
     { "StatePath_Ctor", "E8 ?? ?? ?? ?? 8B CF C7 46 0C 02 00 00 00", 3, 0 },
     { "StatePath_Dtor", "E8 ?? ?? ?? ?? 5E 5F 83 C4 48 C3 CC", 3, 0 },
@@ -237,8 +203,6 @@ static const SigDef kSigs[] = {
     { "MenuModel_AttachCursor", "56 57 8B F9 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 85 C0", 0, 0 },
     { "MenuModel_DetachCursor", "8B 49 14 E9 ?? ?? ?? ?? CC CC CC CC", 0, 0 },
     { "DuelMgr_BodyRadius", "51 F3 0F 10 05 ?? ?? ?? ?? 56 8B 74 24 0C", 0, 0 },
-    { "g_StateMgrPtr", "0D ?? ?? ?? ?? 6A 00 68 95 00 00 00", 1, 1 },
-    { "g_TimeMgrPtr", "FF D0 84 C0 75 0B 8B 0D ?? ?? ?? ??", 1, 8 },
     { "DuelActor_Clear", "33 C0 89 81 40 02 00 00", 0, 0 },
     { "Handle_Clear", "89 4C 24 1C E8 ?? ?? ?? ?? 8B 4E 54", 3, 4 },
     { "DuelMgr_FightOver", "83 EC 0C F6 81 84 07 00 00 01", 0, 0 },
@@ -260,14 +224,60 @@ static const SigDef kSigs[] = {
     { "DuelMgr_SetupActor", "53 57 8B 7C 24 0C 8B 07", 0, 0 },
     { "DuelGoal_EnterWeakState", "56 8B 71 18 33 D2 33 C0", 0, 0 },
     { "DuelGoal_FightDistance", "80 7C 24 04 00 0F 85 ?? ?? ?? ?? 80 B9 20 04 00 00 00", 0, 0 },
-    { "g_GameplaySettingsPtr", "15 ?? ?? ?? ?? F3 0F 10 82 B0 01 00 00", 1, 1 },
     { "ProgMod_Compute", "53 56 8B F1 8B 46 14 83 F8 06", 0, -12 },
     { "ProgMod_Wrap", "51 56 8B F1 8B 46 14 83 E8 04", 0, 0 },
     { "ProgMod_Path", "8B 41 0C F7 40 08 ?? ?? ?? ?? 56 74 40", 0, 0 },
     { "Path_Length", "E8 ?? ?? ?? ?? D9 54 24 3C 0F 57 D2", 3, 0 },
     { "LineQueue_Add", "53 55 56 8B F1 8D 9E 0C 01 00 00", 0, -3 },
-    { "g_DialogueMgrPtr", "50 51 8B 0D ?? ?? ?? ?? 8D 54 24 18", 1, 4 },
     { "LoadingScreen_Setup", "83 EC 08 53 56 57 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
+    { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
+    { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
+    { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
+    { "g_ClassManager", "00 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 68 AE F6 E7 A9", 1, 2 },
+    { "g_ObjectManagerPtr", "0D ?? ?? ?? ?? 6A 00 68 DD 1C 62 04", 1, 1 },
+    { "g_LoadedObjRegistry", "6A 00 B9 ?? ?? ?? ?? 89 86 14 01 00 00", 1, 3 },
+    { "g_BigFileMgrPtr", "A1 ?? ?? ?? ?? 8B 30 8D 4C 24 08 51", 1, 1 },
+    { "g_SettingsPtr", "56 8B 35 ?? ?? ?? ?? 8B 46 04 6A 00", 1, 3 },
+    { "g_WorldManagerPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
+    { "g_AutoMountExclusions", "BE ?? ?? ?? ?? 90 8B 06 3B C7 74 23", 1, 1 },
+    { "g_ObjHeap", "D9 6C 24 18 3B D0 73 19 8B 0D ?? ?? ?? ??", 1, 10 },
+    { "g_MemTracker", "83 F0 FF FF A1 ?? ?? ?? ?? 8B 08 8B 11", 1, 5 },
+    { "g_ForgeFlag", "15 ?? ?? ?? ?? 52 8B 54 24 1C 6A 01", 1, 1 },
+    { "g_MissionMgrPtr", "0D ?? ?? ?? ?? 53 8B 5C 24 10 55 56", 1, 1 },
+    { "g_MovieHostPtr", "15 ?? ?? ?? ?? 8D 8E E4 00 00 00 83 C2 2C", 1, 1 },
+    { "g_LocMgr", "8B 0D ?? ?? ?? ?? 8D 44 24 10 50 56", 1, 2 },
+    { "g_NameMap", "8D 58 04 8D 4E 08 51 8B 0D ?? ?? ?? ??", 1, 9 },
+    { "g_OasisMgr", "8B 0D ?? ?? ?? ?? 85 C9 8B 74 24 20", 1, 2 },
+    { "g_DuelMgrPtr", "0D ?? ?? ?? ?? 8B 71 24 80 7E 10 00", 1, 1 },
+    { "g_StateMgrPtr", "0D ?? ?? ?? ?? 6A 00 68 95 00 00 00", 1, 1 },
+    { "g_GameplaySettingsPtr", "15 ?? ?? ?? ?? F3 0F 10 82 B0 01 00 00", 1, 1 },
+    { "g_DialogueMgrPtr", "50 51 8B 0D ?? ?? ?? ?? 8D 54 24 18", 1, 4 },
+    { "g_TimeMgrPtr", "FF D0 84 C0 75 0B 8B 0D ?? ?? ?? ??", 1, 8 },
+    { "g_PrincePtr", "A1 ?? ?? ?? ?? 8B 40 10 81 EC 88 00 00 00", 1, 1 },
+    { "g_ElikaPtr", "C6 86 29 05 00 00 01 8B 0D ?? ?? ?? ??", 1, 9 },
+    { "g_GameClock", "74 3C 8B 0D ?? ?? ?? ?? 89 8E 80 06 00 00", 1, 4 },
+    { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
+    { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
+    { "g_ShaderMgrPtr", "0D ?? ?? ?? ?? 6A 00 83 C6 10 56 50", 1, 1 },
+    { "g_InputMgrPtr", "8B 0D ?? ?? ?? ?? 8B 11 8B 42 14 56", 1, 2 },
+    { "g_MenuMgrPtr", "8B 15 ?? ?? ?? ?? C6 82 9C 00 00 00 01", 1, 2 },
+    { "g_MenuPagesPtr", "A1 ?? ?? ?? ?? 8B 48 18 53 57 8B 78 14", 1, 1 },
+    { "g_PauseMgrPtr", "8B 45 14 8B 2C B8 74 3F 8B 0D ?? ?? ?? ??", 1, 10 },
+    { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
+    { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
+    { "DuelFighter_OnDamage", "56 8B F1 8B 8E 04 09 00 00 85 C9 74 67", 0, 0 },
+    { "DuelGoal_OnDamage", "53 56 57 8B 7C 24 10 8B 47 14", 0, 0 },
+    { "EnemyBar_Update", "83 EC 0C 56 8B F1 83 7E 54 00", 0, 0 },
+    { "Prince_PushFromWalls", "53 56 8B F1 8B 46 04 8B 0D ?? ?? ?? ??", 0, -12 },
+    { "DuelMgr_AttackRoom", "53 8B D9 8B 8B F0 04 00 00", 0, 0 },
+    { "Fighter_WallProbe", "83 EC 14 8B 45 08 F3 0F 10 0D ?? ?? ?? ??", 0, -6 },
+    { "Fighter_WallScan", "83 EC 44 53 56 8B 75 0C 8B D9 80 7B 0C 00", 0, -6 },
+    { "Prince_FightInit", "56 8B F1 E8 ?? ?? ?? ?? 8B 8E 44 0B 00 00", 0, 0 },
+    { "Outfits_Unlocked", "E8 ?? ?? ?? ?? 85 C0 74 1D 8B 80 60 01 00 00 F7 40 08 00 00 00 10 74 0E 8B 00 85 C0 74 08 F6 40 3C F0", 0, 0 },
+    { "Input_Pressed", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 75 0F", 0, -5 },
+    { "Input_Released", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 74 0F", 0, -5 },
+    { "Page_SetPackage", "8B 44 24 04 89 41 70 C2 04 00", 0, 0 },
+    { "AnimPairs_Resize", "8D 6B 0C 51 8B CD E8 ?? ?? ?? ?? 33 FF", 3, 6 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -289,6 +299,14 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // ForgeAutoMount                     0x88c6d0    0x88ca40
 // LoadWorlds                         0x407150    0x407170
 // AppInit                            0x402380    0x402350
+// DuelBehavior_StanceEnter           0x7cedf0    0x7ce7c0
+// DuelPack_FindDefence               0x7df1b0    0x7dec40
+// DuelMgr_CreateInteraction          0x7d5980    0x7d51c0
+// DuelMgr_StartInteraction           0x7de130    0x7ddbc0
+// DuelMgr_SendEvent                  0x7e8290    0x7e7e70
+// Action_IsDone                      0xa576f0    0xa57360
+// Action_Time                        0xa57a80    0xa576f0
+// Action_Ratio                       0xa57ec0    0xa57b30
 // ParseCmdline                       0x406cb0    0x406c90
 // PlatformString                     0x5202a0    0x51fdf0
 // Alloc                              0x4e9d70    0x4e9c30
@@ -391,31 +409,6 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // StruggleData_NeedsElika            0x7df320    0x7dedb0
 // DuelPack_IsImmune                  0x7df010    0x7deaa0
 // Action_Play                        0xa57150    0xa56dc0
-// RegisterClasses_ValidateCall       0x855477    0x855317
-// WorldRegionMount_Call              0x894e1c    0x8951bc
-// LoadWorlds_Call                    0x4026be    0x40268e
-// g_ClassManager                     0xe48380    0xe48380
-// g_ObjectManagerPtr                 0xf0e864    0xf0e864
-// g_LoadedObjRegistry                0xe483b0    0xe483b0
-// g_BigFileMgrPtr                    0xf3335c    0xf3335c
-// g_SettingsPtr                      0xf0e824    0xf0e824
-// g_WorldManagerPtr                  0xf0e868    0xf0e868
-// g_AutoMountExclusions              0xe8ec74    0xe8ec74
-// g_ObjHeap                          0xf37420    0xf37420
-// g_MemTracker                       0xf95598    0xf95598
-// g_ForgeFlag                        0xe46324    0xe46324
-// g_MissionMgrPtr                    0xf0e86c    0xf0e86c
-// g_MovieHostPtr                     0xf0e820    0xf0e820
-// g_LocMgr                           0xf38280    0xf38280
-// g_NameMap                          0xf0e83c    0xf0e83c
-// g_OasisMgr                         0xf3827c    0xf3827c
-// g_DuelMgrPtr                       0xf38130    0xf38130
-// g_PrincePtr                        0xf37f34    0xf37f34
-// g_ElikaPtr                         0xf37f38    0xf37f38
-// g_GameClock                        0xf33318    0xf33318
-// g_SaveMgrPtr                       0xf0e85c    0xf0e85c
-// g_OnDemandMgrPtr                   0xf0e82c    0xf0e82c
-// g_ShaderMgrPtr                     0xf2f2e8    0xf2f2e8
 // ActionKit_Find                     0xa22a50    0xa22760
 // MagmaMftFile_Serialize             0xac30a0    0xac3270
 // TalkPrompt_Allowed                 0x6ae950    0x6ae2c0
@@ -440,37 +433,20 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Menu_PlayTo                        0x68dde0    0x68d820
 // Page_PlaySound                     0xabc770    0xabc9d0
 // Menu_SelectFirst                   0xc35930    0xc35c00
-// g_InputMgrPtr                      0xf37f30    0xf37f30
-// g_MenuMgrPtr                       0xf0e808    0xf0e808
-// g_MagmaListType                    0xdda658    0xdda4d8
-// Page_SetPackage                    0xabc340    0xabc5a0
 // SaveDevice_List                    0x8ef0a0    0x8ef870
 // MenuVideo_Queue                    0x416440    0x4166c0
 // MenuVideo_EndLoop                  0x416710    0x416990
 // World_RequestReset                 0x8462e0    0x8460d0
 // SaveDevice_Write                   0x8ef270    0x8efa40
 // SaveDevice_Delete                  0x8e3800    0x8e4170
-// Input_Pressed                      0x528800    0x528330
-// Input_Released                     0x528860    0x528390
 // Menu_ReadInput                     0xab8e40    0xab90e0
 // Magma_FindMapSpec                  0xc2d340    0xc2d510
 // Game_IsCompleted                   0x6c9bf0    0x6c91b0
 // LoadPage_Picture                   0x6e6d30    0x6e6730
-// g_MenuPagesPtr                     0xf3819c    0xf3819c
 // PreGame_PauseWorld                 0x6df4c0    0x6dedc0
 // MissionUpdate_Enable               0x840400    0x840100
 // PauseMgr_End                       0xa8e6e0    0xa8e960
-// g_PauseMgrPtr                      0xf0e860    0xf0e860
 // FrontEndObjects_Load               0x9ba100    0x9b9e50
-// g_FrontEndObjectsPtr               0xf0e868    0xf0e868
-// DuelMgr_CreateInteraction          0x7d5980    0x7d51c0
-// DuelMgr_StartInteraction           0x7de130    0x7ddbc0
-// DuelMgr_SendEvent                  0x7e8290    0x7e7e70
-// Action_IsDone                      0xa576f0    0xa57360
-// Action_Time                        0xa57a80    0xa576f0
-// Action_Ratio                       0xa57ec0    0xa57b30
-// DuelBehavior_StanceEnter           0x7cedf0    0x7ce7c0
-// DuelPack_FindDefence               0x7df1b0    0x7dec40
 // GameState_Set                      0x6badb0    0x6ba6b0
 // StatePath_Ctor                     0x6e4c10    0x6e4610
 // StatePath_Dtor                     0x6e1430    0x6e0dc0
@@ -500,8 +476,6 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // MenuModel_AttachCursor             0xabf110    0xabf350
 // MenuModel_DetachCursor             0xabef70    0xabf1e0
 // DuelMgr_BodyRadius                 0x7d54d0    0x7d4d10
-// g_StateMgrPtr                      0xf37f28    0xf37f28
-// g_TimeMgrPtr                       0xf38218    0xf38218
 // DuelActor_Clear                    0x7cbe60    0x7cb810
 // Handle_Clear                       0x993a60    0x751810
 // DuelMgr_FightOver                  0x7d5690    0x7d4ed0
@@ -523,11 +497,57 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // DuelMgr_SetupActor                 0x7d5550    0x7d4d90
 // DuelGoal_EnterWeakState            0x7f0b90    0x7f0770
 // DuelGoal_FightDistance             0x7e3d20    0x7e37b0
-// g_GameplaySettingsPtr              0xf37f64    0xf37f64
 // ProgMod_Compute                    0x8f8380    0x8f8b20
 // ProgMod_Wrap                       0x8e9600    0x8e9ed0
 // ProgMod_Path                       0x8c4a40    0x8c52c0
 // Path_Length                        0x914350    0x914830
 // LineQueue_Add                      0x7c62e0    0x7c5c30
-// g_DialogueMgrPtr                   0xf37f70    0xf37f70
 // LoadingScreen_Setup                0x6ed7b0    0x6ed140
+// RegisterClasses_ValidateCall       0x855477    0x855317
+// WorldRegionMount_Call              0x894e1c    0x8951bc
+// LoadWorlds_Call                    0x4026be    0x40268e
+// g_ClassManager                     0xe48380    0xe48380
+// g_ObjectManagerPtr                 0xf0e864    0xf0e864
+// g_LoadedObjRegistry                0xe483b0    0xe483b0
+// g_BigFileMgrPtr                    0xf3335c    0xf3335c
+// g_SettingsPtr                      0xf0e824    0xf0e824
+// g_WorldManagerPtr                  0xf0e868    0xf0e868
+// g_AutoMountExclusions              0xe8ec74    0xe8ec74
+// g_ObjHeap                          0xf37420    0xf37420
+// g_MemTracker                       0xf95598    0xf95598
+// g_ForgeFlag                        0xe46324    0xe46324
+// g_MissionMgrPtr                    0xf0e86c    0xf0e86c
+// g_MovieHostPtr                     0xf0e820    0xf0e820
+// g_LocMgr                           0xf38280    0xf38280
+// g_NameMap                          0xf0e83c    0xf0e83c
+// g_OasisMgr                         0xf3827c    0xf3827c
+// g_DuelMgrPtr                       0xf38130    0xf38130
+// g_StateMgrPtr                      0xf37f28    0xf37f28
+// g_GameplaySettingsPtr              0xf37f64    0xf37f64
+// g_DialogueMgrPtr                   0xf37f70    0xf37f70
+// g_TimeMgrPtr                       0xf38218    0xf38218
+// g_PrincePtr                        0xf37f34    0xf37f34
+// g_ElikaPtr                         0xf37f38    0xf37f38
+// g_GameClock                        0xf33318    0xf33318
+// g_SaveMgrPtr                       0xf0e85c    0xf0e85c
+// g_OnDemandMgrPtr                   0xf0e82c    0xf0e82c
+// g_ShaderMgrPtr                     0xf2f2e8    0xf2f2e8
+// g_InputMgrPtr                      0xf37f30    0xf37f30
+// g_MenuMgrPtr                       0xf0e808    0xf0e808
+// g_MenuPagesPtr                     0xf3819c    0xf3819c
+// g_PauseMgrPtr                      0xf0e860    0xf0e860
+// g_FrontEndObjectsPtr               0xf0e868    0xf0e868
+// g_MagmaListType                    0xdda658    0xdda4d8
+// DuelFighter_OnDamage               0x74c350    0x74bef0
+// DuelGoal_OnDamage                  0x7ff340    0x7fefc0
+// EnemyBar_Update                    0x7d1380    0x7d0d30
+// Prince_PushFromWalls               0x7e08f0    0x7e0380
+// DuelMgr_AttackRoom                 0x7def80    0x7dea10
+// Fighter_WallProbe                  0x7d7d00    0x7d75a0
+// Fighter_WallScan                   0x822070    0x821de0
+// Prince_FightInit                   0x7287a0    0x7284e0
+// Outfits_Unlocked                   0x6c9c70    0x6c9230
+// Input_Pressed                      0x528800    0x528330
+// Input_Released                     0x528860    0x528390
+// Page_SetPackage                    0xabc340    0xabc5a0
+// AnimPairs_Resize                   0xa3fa60    0xa3f740
