@@ -135,6 +135,7 @@ int g_stopLog;
 void __fastcall StopHook(void* mgr, void*) {
   if (++g_stopLog <= 50) Log("duel: Stop (state %d) ret=%08x", *(int*)((uint8_t*)mgr + 0x34), (unsigned)(uintptr_t)_ReturnAddress());
   g_stop(mgr);
+  DuelForgetArena();  // TU 82730790 clears the flags
 }
 
 constexpr int kMaxSpawners = 64;
@@ -198,7 +199,7 @@ void SetHandle(uint8_t* slot, void* obj) {
 // TU duel manager fields 0xba3..0xba8 (EnemySpawnEvent flags) do not exist on PC; kept here with the arena
 // they were set for. f[0]: spawn the arena's enemy now (and skip the "enemy present" check when the arena
 // is activated), f[1]: register the arena's NPC as the enemy when it spawns while the fight is running,
-// f[3], f[5]: see struggle.cpp, f[2]: see clash.cpp. f[4] is not ported.
+// f[3], f[5]: see struggle.cpp and duelevents.cpp, f[2], f[4]: see clash.cpp.
 uint8_t* g_flagArena;
 uint8_t g_flags[6];
 bool Flag(int i, const void* arena) { return arena && EpilogueActive() && arena == g_flagArena && g_flags[i]; }
@@ -628,6 +629,7 @@ void DuelNextEnemy() {
   if (!sp) return;
   if (npc && ((GetEnemyFn)Sym("DuelMgr_GetArenaEnemy"))(m, arena, m + 0x2a0)) return;
   if (npc) ((VoidFn)Sym("NPCSpawner_Reset"))(sp);
+  sp[0x8c] = 1;  // TU 82731A44; 0x6B2390 then marks the newcomer and the parts of his behaviour when he is spawned
   ((VoidFn)Sym("NPCSpawner_RequestSpawn"))(sp);
 }
 
@@ -638,9 +640,9 @@ void DuelTick() {
   LedgeTick();
   ShapeShiftTick();
   ClashTick();
+  WallsTick();
   if (g_duelLog) DuelLogTick();
   if (g_testElikaUp && DuelMgr()) DuelMgr()[0x79e] = 0;  // "sidekick starts knocked down" (event +0x31), read by 0x82CE50
-  WallsTick();
   if (++g_tick % 60) return;
   uint8_t* m = DuelMgr();
   if (!m) return;
@@ -695,9 +697,9 @@ void InstallDuelHooks() {
   InstallStruggleHooks();
   InstallClashHooks();
   InstallShapeShiftHooks();
+  InstallWallHooks();
   OverrideDlcVirtual("EnemySpawnEventSeed", 9, (void*)&SpawnSeedFire, nullptr);
   Log("duel hooks: %s %s %s %s %s %s %s", g_arenaEvent ? "ok" : "FAIL", g_genericSpawn ? "ok" : "FAIL",
-  InstallWallHooks();
       g_getEnemy ? "ok" : "FAIL", g_stop ? "ok" : "FAIL", g_requestSpawn ? "ok" : "FAIL", g_reset ? "ok" : "FAIL",
       g_npcSpawned ? "ok" : "FAIL");
 }
