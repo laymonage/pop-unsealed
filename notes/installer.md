@@ -43,5 +43,8 @@ The packed release, unpacked into a folder with spaces and an accent, with only 
 disc image, all hashes as expected. Refusals: other mod's DLL, wrong package, wrong folder, game running. Repair, uninstall with and without changed settings, Setup ended by
 force. The result starts the Epilogue on GOG.
 
+Tweaks alone (GOG): menu, new game, opening cutscene skipped, then normal play, clean exit; not looked at beyond that.
+A fresh clone builds the release with the workflow's Windows steps (ffmpeg.exe copied in); the workflow itself has not run on GitHub yet.
+
 **Not checked:** a computer without Visual Studio, Python or the DirectX of the game (`d3dx9_39.dll`, 32-bit, is needed for the shaders; the game needs it as well); another
 processor; a game folder that needs administrator rights; Windows 10; installing over a mod folder from `install_pc.py`.
