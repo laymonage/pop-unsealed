@@ -1,7 +1,7 @@
 """Launch the PC game (optionally with DLC forges hard-linked in + a scimitar.ini) and poll live state.
 
 Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args "..."] [--quit] [--press "T:VK,.."] [--clicks "T:fx,fy;.."]
-  --press: press a virtual key once at T seconds (0x1B = Escape opens the pause menu); --clicks: left-click once at T seconds at a screen fraction
+  --press: press a virtual key once at T seconds (0x1B = Escape opens the pause menu); --clicks: left-click once at T seconds at a fraction of the game's picture
   (pause menu: "Quit to main menu" = 0.5,0.71, its confirm dialog "Quit" = 0.43,0.575).
   Load the newest save through the real menu (Prince in control at ~32 s; a click before ~10 s is lost):
     REPOP_MANUAL_MENU=1 python tools/pctest.py dlc 60 --clicks "10:0.5,0.6;16:0.5,0.553;21.5:0.2,0.465;23.5:0.86,0.873" --shots "34,45"
@@ -22,9 +22,11 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   --args: pass a real command line (as the Ubisoft launcher does).  --quit: at the end send WM_CLOSE and wait
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
   --noini: dlc mode without scimitar.ini: the base game starts and the Epilogue is reached through "Bonus content" in the main menu.
-  --ini "Section.Key=1,..": write a repop.ini with these settings for the run (Display.DisplayMode=windowed, Menu.EpilogueSaves).
+  --ini "Section.Key=1,..": write a repop.ini with these settings for the run (Menu.EpilogueSaves=1).
+  Runs with the loader are always windowed; --display fullscreen|borderless only to test those modes. "base" has no loader: the game's own mode.
   --docs DIR: the game uses DIR instead of the Documents folder (put a copy of "Documents\\Prince of Persia" in it), so a run that
   autosaves does not touch the real saves.
+  A run that presses keys, clicks or lasts more than 2 minutes first waits for 60 s without input (--noidle: do not); others start at once.
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
@@ -68,15 +70,18 @@ if "--shoton" in sys.argv:
 BURST = None
 if "--burst" in sys.argv: BURST = sys.argv[sys.argv.index("--burst") + 1]; args.remove(BURST)
 PRESS = []  # --press "T:VK[,T:VK...]": press virtual key VK (hex ok) once at T seconds (e.g. 100:0x1B = Escape)
-CLICKS = []  # --clicks "T:fx,fy[;T:fx,fy]": left-click once at T seconds at that fraction of the screen
+CLICKS = []  # --clicks "T:fx,fy[;T:fx,fy]": left-click once at T seconds at that fraction of the game's picture
 if "--clicks" in sys.argv:
     v = sys.argv[sys.argv.index("--clicks") + 1]; args.remove(v)
     CLICKS = sorted((float(t), tuple(float(c) for c in xy.split(","))) for t, xy in (x.split(":") for x in v.split(";")))
 if "--press" in sys.argv:
     v = sys.argv[sys.argv.index("--press") + 1]; args.remove(v)
     PRESS = sorted((float(t), int(k, 0)) for t, k in (x.split(":") for x in v.split(",")))
-INI = None
+INI = ""
 if "--ini" in sys.argv: INI = sys.argv[sys.argv.index("--ini") + 1]; args.remove(INI)
+DISPLAY = "windowed"
+if "--display" in sys.argv: DISPLAY = sys.argv[sys.argv.index("--display") + 1]; args.remove(DISPLAY)
+INI = ",".join(["Display.DisplayMode=" + DISPLAY] + [x for x in INI.split(",") if x and not x.startswith("Display.DisplayMode=")])
 MASH = None
 if "--mash" in sys.argv: MASH = sys.argv[sys.argv.index("--mash") + 1]; args.remove(MASH)
 COMBO = None  # --combo "T0-T1:tok tok"
@@ -107,6 +112,18 @@ def in_front():
     return pid.value == p.pid
 
 
+def game_rect():
+    """Client area (x, y, w, h) of the window in front, on the screen; call only while in_front()."""
+    u = C.windll.user32; u.SetProcessDPIAware(); u.GetForegroundWindow.restype = W.HWND
+    hw = W.HWND(u.GetForegroundWindow()); r = W.RECT(); o = W.POINT(0, 0)
+    u.GetClientRect(hw, C.byref(r)); u.ClientToScreen(hw, C.byref(o))
+    return o.x, o.y, r.right, r.bottom
+
+
+def move_cursor(fx, fy):
+    x, y, w, h = game_rect(); C.windll.user32.SetCursorPos(int(x + w * fx), int(y + h * fy))
+
+
 def struggling():
     try: t = open(LOG, errors="replace").read()
     except OSError: return False
@@ -114,7 +131,7 @@ def struggling():
 
 
 def screenshot(path):
-    """Save the screen, but only while the game is in front: anything else on it is the user's."""
+    """Save the game's picture, but only while the game is in front: anything else on it is the user's."""
     raw = grab() if in_front() else None
     if raw is None or not in_front():
         print("no screenshot, the game is not in front:", os.path.basename(path)); return
@@ -133,13 +150,13 @@ def wait_idle(secs=60, limit=300):
 
 
 def grab(w=960, h=540):
-    """The screen scaled to w x h, as bottom-up BGRX bytes (GDI, a few ms)."""
+    """The game's picture scaled to w x h, as bottom-up BGRX bytes (GDI, a few ms)."""
     u, g = C.windll.user32, C.windll.gdi32
     for f in (u.GetDC, g.CreateCompatibleDC, g.CreateCompatibleBitmap, g.SelectObject): f.restype = C.c_void_p
-    u.SetProcessDPIAware(); dc = C.c_void_p(u.GetDC(None)); m = C.c_void_p(g.CreateCompatibleDC(dc))
+    gx, gy, gw, gh = game_rect(); dc = C.c_void_p(u.GetDC(None)); m = C.c_void_p(g.CreateCompatibleDC(dc))
     bmp = C.c_void_p(g.CreateCompatibleBitmap(dc, w, h)); old = C.c_void_p(g.SelectObject(m, bmp))
     g.SetStretchBltMode(m, 3)
-    g.StretchBlt(m, 0, 0, w, h, dc, 0, 0, u.GetSystemMetrics(0), u.GetSystemMetrics(1), 0xCC0020)
+    g.StretchBlt(m, 0, 0, w, h, dc, gx, gy, gw, gh, 0xCC0020)
     g.SelectObject(m, old); buf = C.create_string_buffer(w * h * 4)
     g.GetDIBits(dc, bmp, 0, h, buf, C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, w, h, 1, 32, 0, 0, 0, 0, 0, 0) + bytes(16)), 0)
     g.DeleteObject(bmp); g.DeleteDC(m); u.ReleaseDC(None, dc)
@@ -255,7 +272,8 @@ def take_lock(limit=900):
 
 
 take_lock()
-if "--noidle" not in sys.argv: wait_idle()
+# Only runs that use the keyboard or mouse, or take long, wait until the user is away; the others start at once.
+if "--noidle" not in sys.argv and (PRESS or CLICKS or COMBO or MASH or "--keys" in sys.argv or "--click" in sys.argv or WAIT > 120): wait_idle()
 atexit.register(lambda: os.path.exists(LOCK) and os.remove(LOCK))
 added = []
 LOG = os.path.join(GAME, "repop_dlc.log")
@@ -271,7 +289,7 @@ try:
             dst = os.path.join(GAME, f)
             assert not os.path.exists(dst)
             os.link(os.path.join(SRC, f), dst); added.append(dst)
-    if INI:
+    if mode != "base":
         dst = os.path.join(GAME, "repop.ini"); assert not os.path.exists(dst)
         open(dst, "w").write("".join("[%s]\n%s\n" % tuple(x.split(".", 1)) for x in INI.split(","))); added.append(dst)
     if mode == "dlc" and "--noini" not in sys.argv:
@@ -309,8 +327,7 @@ try:
             print("EXITED after %.1fs code 0x%08x" % (time.time() - t0, p.returncode & 0xffffffff)); break
         while CLICKS and time.time() - t0 > CLICKS[0][0] and in_front():
             fx, fy = CLICKS.pop(0)[1]; print("%.0fs click %s,%s" % (time.time() - t0, fx, fy))
-            u = C.windll.user32; u.SetProcessDPIAware()
-            u.SetCursorPos(int(u.GetSystemMetrics(0) * fx), int(u.GetSystemMetrics(1) * fy)); time.sleep(0.3)
+            u = C.windll.user32; move_cursor(fx, fy); time.sleep(0.3)
             u.mouse_event(2, 0, 0, 0, 0); time.sleep(0.1); u.mouse_event(4, 0, 0, 0, 0)
         while PRESS and time.time() - t0 > PRESS[0][0] and in_front():  # never into another window
             vk = PRESS.pop(0)[1]; print("%.0fs press vk 0x%x" % (time.time() - t0, vk))
@@ -328,8 +345,7 @@ try:
                 pass
         if "--click" in sys.argv and in_front() and time.time() - t0 > int(sys.argv[sys.argv.index("--click") + 1]):
             fx, fy = [float(v) for v in sys.argv[sys.argv.index("--click") + 2].split(",")]
-            u = C.windll.user32; u.SetProcessDPIAware()
-            u.SetCursorPos(int(u.GetSystemMetrics(0) * fx), int(u.GetSystemMetrics(1) * fy))
+            u = C.windll.user32; move_cursor(fx, fy)
             u.mouse_event(2, 0, 0, 0, 0); time.sleep(0.1); u.mouse_event(4, 0, 0, 0, 0)
         if GOG:
             continue
