@@ -47,6 +47,13 @@ void Init() {
     Log("init: engine not resolved, mod disabled");
     return;
   }
+  if (!EpilogueInstalled()) {  // only the tweaks (display and launcher are elsewhere); the main game keeps its own code
+    Log("init: the Epilogue's files are missing, tweaks only");
+    InstallDiag();
+    InstallCutsceneSkip();
+    InstallGogFixes();
+    return;
+  }
   if (!RedirectCall(E.ValidateCallSite, (void*)&ValidateHook)) Log("init: Validate hook FAILED");
   InstallDiag();
   InstallWorldHooks();
