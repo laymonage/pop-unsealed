@@ -1,0 +1,6 @@
+# Commits that only change the layout of the code. git blame skips them after:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub uses this file by itself. Never squash or rebase the commits listed here: their ids would change.
+
+# Format the C++ code with clang-format
+9d07480ae6e2ebbf938326dbf2c304f7f1561d47
