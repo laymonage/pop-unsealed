@@ -8,10 +8,10 @@
 #include <thread>
 #include <vector>
 
-enum { kGame = 100, kGameBrowse, kDlc, kDlcFile, kDlcFolder, kDisc, kDiscFile, kInstall, kUninstall, kBar, kStatus };
-enum { kLine = WM_APP, kEnd };  // from the worker: lParam = std::wstring*; wParam = exit code
+enum { kGame = 100, kGameBrowse, kFiles, kFilesBrowse, kFound, kInstall, kUninstall, kBar, kStatus };
+enum { kLine = WM_APP, kEnd, kScanned };  // from the worker: lParam = std::wstring*; kEnd: wParam = exit code
 
-static HWND g_wnd, g_game, g_dlc, g_disc, g_bar, g_status;
+static HWND g_wnd, g_game, g_files, g_found, g_bar, g_status;
 static HANDLE g_job;  // ends the converter's processes together with this one
 static std::wstring g_dir, g_error, g_notes;
 static bool g_busy;
@@ -79,30 +79,52 @@ static int Run(const std::wstring& args, F&& line) {
   return (int)code;
 }
 
-static void Pick(HWND edit, bool folder) {
+static bool PickFolder(HWND edit) {
   IFileOpenDialog* d;
-  if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&d)))) return;
-  if (folder) d->SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
+  if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&d)))) return false;
+  bool ok = false;
+  d->SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
   IShellItem* item;
   wchar_t* path;
   if (SUCCEEDED(d->Show(g_wnd)) && SUCCEEDED(d->GetResult(&item))) {
     if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
       SetWindowTextW(edit, path);
+      ok = true;
       CoTaskMemFree(path);
     }
     item->Release();
   }
   d->Release();
+  return ok;
 }
 
 static void SetBusy(bool busy) {
   g_busy = busy;
-  for (int id : {kGame, kGameBrowse, kDlc, kDlcFile, kDlcFolder, kDisc, kDiscFile, kInstall, kUninstall})
-    EnableWindow(GetDlgItem(g_wnd, id), !busy);
+  for (int id : {kGame, kGameBrowse, kFiles, kFilesBrowse, kInstall, kUninstall}) EnableWindow(GetDlgItem(g_wnd, id), !busy);
 }
 
-static void Start(bool install) {
-  std::wstring game = Text(g_game), dlc = Text(g_dlc), disc = Text(g_disc);
+// Shows what is in the folder with the Xbox 360 files.
+static void Scan() {
+  SetWindowTextW(g_found, L"Searching...");
+  SetBusy(true);
+  std::thread([args = L"scan --files " + Quote(Text(g_files))] {
+    bool epilogue = false, disc = false;
+    std::wstring notes;
+    int code = Run(args, [&](const std::wstring& l) {
+      if (l.rfind(L"epilogue\t", 0) == 0) epilogue = true;
+      if (l.rfind(L"disc\t", 0) == 0) disc = true;
+      if (l.rfind(L"note: ", 0) == 0) notes += L" " + l.substr(6);
+    });
+    auto* s = new std::wstring(epilogue ? disc ? L"Found: the Epilogue and the game disc." : L"Found: the Epilogue."
+                                        : L"The Epilogue is not in this folder.");
+    *s += notes;
+    if (code == -1) *s = L"Files of Setup are missing. Unpack the whole zip file first.";
+    PostMessageW(g_wnd, kScanned, 0, (LPARAM)s);
+  }).detach();
+}
+
+static void Start(bool install, bool tweaks = false) {
+  std::wstring game = Text(g_game), files = Text(g_files);
   if (game.empty()) {
     MessageBoxW(g_wnd, L"Choose the folder of Prince of Persia first.", L"pop-unsealed", MB_ICONINFORMATION);
     return;
@@ -111,8 +133,8 @@ static void Start(bool install) {
                               MB_YESNO | MB_ICONQUESTION) != IDYES)
     return;
   std::wstring args = (install ? L"install --game " : L"uninstall --game ") + Quote(game);
-  if (install && !dlc.empty()) args += L" --dlc " + Quote(dlc);
-  if (install && !disc.empty()) args += L" --disc " + Quote(disc);
+  if (install && !files.empty()) args += L" --files " + Quote(files);
+  if (tweaks) args += L" --tweaks";
   g_error.clear();
   g_notes.clear();
   SendMessageW(g_bar, PBM_SETPOS, 0, 0);
@@ -145,7 +167,13 @@ static void OnEnd(int code) {
     return;
   }
   SendMessageW(g_bar, PBM_SETPOS, 0, 0);
-  SetWindowTextW(g_status, L"Nothing was finished.");
+  SetWindowTextW(g_status, L"Nothing was installed or removed.");
+  if (code == 2) {
+    g_error +=
+        L"\n\nInstall only the tweaks for the main game (skip cutscenes and the launcher, window modes)? The Epilogue can be added later.";
+    if (MessageBoxW(g_wnd, g_error.c_str(), L"pop-unsealed", MB_YESNO | MB_ICONQUESTION) == IDYES) Start(true, true);
+    return;
+  }
   if (g_error.empty())
     g_error =
         code == -1 ? L"Files of Setup are missing. Unpack the whole zip file first." : L"Something unexpected went wrong:\n" + g_notes;
@@ -171,17 +199,14 @@ static void Create() {
   Add(WC_STATICW, L"Folder of Prince of Persia (2008):", 0, 14, 12, 500, 18, -1);
   g_game = Add(WC_COMBOBOXW, L"", tab | CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL, 14, 32, 400, 200, kGame);
   Add(WC_BUTTONW, L"Folder...", tab, 420, 31, 84, 26, kGameBrowse);
-  Add(WC_STATICW, L"The Epilogue for Xbox 360 (the package file, or a folder with it or its files):", 0, 14, 70, 580, 18, -1);
-  g_dlc = Add(WC_EDITW, L"", tab | ES_AUTOHSCROLL, 14, 90, 400, 24, kDlc);
-  Add(WC_BUTTONW, L"File...", tab, 420, 89, 84, 26, kDlcFile);
-  Add(WC_BUTTONW, L"Folder...", tab, 510, 89, 84, 26, kDlcFolder);
-  Add(WC_STATICW, L"Optional: image of the Xbox 360 game's disc (.iso), adds two whispers in the Ballroom:", 0, 14, 128, 580, 18, -1);
-  g_disc = Add(WC_EDITW, L"", tab | ES_AUTOHSCROLL, 14, 148, 400, 24, kDisc);
-  Add(WC_BUTTONW, L"File...", tab, 420, 147, 84, 26, kDiscFile);
-  g_bar = Add(PROGRESS_CLASSW, L"", 0, 14, 192, 580, 18, kBar);
-  g_status = Add(WC_STATICW, L"", SS_ENDELLIPSIS, 14, 216, 580, 18, kStatus);
-  Add(WC_BUTTONW, L"Install or repair", tab | BS_DEFPUSHBUTTON, 340, 246, 140, 30, kInstall);
-  Add(WC_BUTTONW, L"Uninstall", tab, 490, 246, 104, 30, kUninstall);
+  Add(WC_STATICW, L"Folder with your Xbox 360 files (the Epilogue; the game disc is optional):", 0, 14, 70, 490, 18, -1);
+  g_files = Add(WC_EDITW, (g_dir + L"assets").c_str(), tab | ES_AUTOHSCROLL, 14, 90, 400, 24, kFiles);
+  Add(WC_BUTTONW, L"Folder...", tab, 420, 89, 84, 26, kFilesBrowse);
+  g_found = Add(WC_STATICW, L"", 0, 14, 118, 490, 34, kFound);
+  g_bar = Add(PROGRESS_CLASSW, L"", 0, 14, 158, 490, 18, kBar);
+  g_status = Add(WC_STATICW, L"", SS_ENDELLIPSIS, 14, 182, 490, 18, kStatus);
+  Add(WC_BUTTONW, L"Install or repair", tab | BS_DEFPUSHBUTTON, 250, 212, 140, 30, kInstall);
+  Add(WC_BUTTONW, L"Uninstall", tab, 400, 212, 104, 30, kUninstall);
   int code = Run(L"find", [](const std::wstring& l) {  // store TAB folder TAB "installed"
     size_t a = l.find(L'\t'), b = l.find(L'\t', a + 1);
     if (b != std::wstring::npos) SendMessageW(g_game, CB_ADDSTRING, 0, (LPARAM)l.substr(a + 1, b - a - 1).c_str());
@@ -194,10 +219,10 @@ static LRESULT CALLBACK Proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
   switch (msg) {
     case WM_COMMAND:
       switch (LOWORD(wp)) {
-        case kGameBrowse: Pick(g_game, true); break;
-        case kDlcFile: Pick(g_dlc, false); break;
-        case kDlcFolder: Pick(g_dlc, true); break;
-        case kDiscFile: Pick(g_disc, false); break;
+        case kGameBrowse: PickFolder(g_game); break;
+        case kFilesBrowse:
+          if (PickFolder(g_files)) Scan();
+          break;
         case kInstall: Start(true); break;
         case kUninstall: Start(false); break;
       }
@@ -207,6 +232,11 @@ static LRESULT CALLBACK Proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
       delete (std::wstring*)lp;
       return 0;
     case kEnd: OnEnd((int)wp); return 0;
+    case kScanned:
+      SetBusy(false);
+      SetWindowTextW(g_found, ((std::wstring*)lp)->c_str());
+      delete (std::wstring*)lp;
+      return 0;
     case WM_CTLCOLORSTATIC: SetBkMode((HDC)wp, TRANSPARENT); return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
     case WM_CLOSE:
       if (g_busy && MessageBoxW(w, L"Setup is still working. Stop it?", L"pop-unsealed", MB_YESNO | MB_ICONQUESTION) != IDYES) return 0;
@@ -238,12 +268,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   wc.lpszClassName = L"unsealed_setup";
   RegisterClassW(&wc);
   const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-  RECT r = {0, 0, Scale(608), Scale(290)};
+  RECT r = {0, 0, Scale(518), Scale(256)};
   AdjustWindowRectExForDpi(&r, style, FALSE, 0, g_dpi);
   g_wnd = CreateWindowW(wc.lpszClassName, L"pop-unsealed Setup", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top,
                         nullptr, nullptr, inst, nullptr);
   Create();
   ShowWindow(g_wnd, show);
+  Scan();
   for (MSG m; GetMessageW(&m, nullptr, 0, 0);) {
     if (IsDialogMessageW(g_wnd, &m)) continue;
     TranslateMessage(&m);
