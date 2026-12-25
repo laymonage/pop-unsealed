@@ -198,6 +198,7 @@ def load_variants(rows, want, game_dir: str) -> dict:
         if r.get("c") == SOUNDBAO and r["name"] in want:
             todo[r["forge"], r["eid"]].append(r)
     out = defaultdict(dict)
+    known = {}  # most entries repeat the same objects: keep each only once (3.4 GB otherwise)
     for fname in sorted({f for f, _ in todo}):
         fg = forge.Forge.open(os.path.join(game_dir, fname))
         key = fname.replace("DataPC", "").replace("Data360", "")
@@ -208,7 +209,8 @@ def load_variants(rows, want, game_dir: str) -> dict:
             objs = dict(df.objects)
             for r in rs:
                 obj = objs[r["id"]]
-                out[r["name"]][key, r["entry"]] = obj[objindex.envelope(obj, df.endian)[3]:]
+                body = bytes(obj[objindex.envelope(obj, df.endian)[3]:])
+                out[r["name"]][key, r["entry"]] = known.setdefault(body, body)
     log(f"sounds: loaded variants of {len(out)} names from {len(todo)} entries")
     return dict(out)
 
