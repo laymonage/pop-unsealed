@@ -33,6 +33,10 @@ run with a normal quit (`pctest.py --quit`, exit code 0).
   shortens the waiting lines to the time for reading; they still come one after another. The entries are set to 2 = done, the widget's update
   (0x7C35F0) then removes them and hides the box.
 * Tests: `REPOP_TEST_SKIP=ms` holds the key from that long after the start, `REPOP_TEST_SCENE=seconds:entity` starts that entity's scene.
-* Autosave events of a scene (AutoSaveCheckPointEvent, handler 0x8F8AA0) arrive after a skip as they do without one. **Open, not from the skip:**
-  the two in the Epilogue (CheckpointPlatform d3f90b94, Fight_End c4b5cf8b) arrive without a target, so the game writes no file. The bytes of an id
-  in them are 60 12 1a 9e in our data, 9e 1a 12 60 in the main game's OB6_SCE_CIN_004: probably not byte-swapped by the conversion.
+* Autosave events of a scene (AutoSaveCheckPointEvent 89febc19, handler 0x8F8990) arrive after a skip as they do without one. Event +0x10 is the
+  kind: 0 keeps the state in memory only (a checkpoint), 1 also writes AUTOSAV to disk. Both make a SaveToMemoryRequest; its callback 0x8F8AA0
+  writes the file only if the request got a save slot (+0x18), which only kind 1 does.
+  **The two scene events of the Epilogue (CheckpointPlatform d3f90b94, Fight_End c4b5cf8b) are kind 0, so no file is right** (an earlier note
+  called this a bug). All 57 events of the Epilogue's data are the same in the 360 data and in ours: 52 of kind 0, 5 of kind 1 (areas 1, 3, 5, 7, 9);
+  real saves of all five areas exist. The bytes 60 12 1a 9e after an event are the class id of EntityDescriptor, left unswapped by the
+  conversion; its reader (0x473CA0) skips them, so they do no harm.
