@@ -4,7 +4,7 @@ Research of 2026-12-24, at commit 855353b; gaps 1-7 were then ported the same da
 game was started, nothing was built, and the 360 version was not watched. "Inferred" marks what a player would notice but nobody has seen.
 Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
 
-**All three searches are ported (2026-12-25)** except two small points, see "Third search: what was ported" at the end.
+**All three searches are ported (2026-12-25)** except two small points, see "Third search: what was ported" at the end. A fourth search the same day found two tiny gaps and a few faults of the port: "Fourth search".
 
 ## Overview, in suggested order of work
 
@@ -362,3 +362,38 @@ sound header +0xc0 of 0047585b/5c/64 and 00477547 lies in the XMAWAVEFORMAT behi
 
 **Traps:** `keep_dlc_values` must stay with events. Applied to sound headers it also copied sample rates (22050 -> 32000) onto PC's own audio data. `pcsig.py --update` merged into a local cache that was older than the
 header in git and dropped three signatures (crash at the first clash); it now stops with a message. `convert.py` does not write `EKShadersPC_dlc.bin` (tools/shaders.py does): copy it into a new output folder.
+
+# Fourth search, 2026-12-25
+
+Static reading and old logs; nothing was run, built or changed. New this time: a list of all code that depends on the DLC's state, the port's own code against the TU, the converted data object by object,
+and a comparison by script of the changed functions no note names. **No gap found that a player is likely to notice.**
+
+| # | Gap | What a player would notice | Difference | Size |
+|---|---|---|---|---|
+| T | A stunned enemy may be forced into another attack mode | hardly ever anything | confirmed on both sides; effect in play not seen | tiny |
+| U | Sounds fade out instead of stopping at once when a tutorial message opens | a short tail of sound | confirmed on both sides; not listened to | tiny |
+
+**T.** TU 826FE108 (disc 826CE768, PC 0x7EF4D0): a forced mode change (goal +0x63b) is accepted at once, but in the TU not in state 0x19, the stun after a lost clash (slot 0x108, 8272A668); then the normal rules
+decide. PC always accepts. Forced changes come from event 0x3e (sent by 825FDF30, which also counts the Prince's deaths) and at the start of a goal. Our stun is state 23 / kStunned.
+
+**U.** TU 823A6C50 (disc 82384CF8, PC 0x8EC370) fades a list of sound groups out; with argument 1 (called by the tutorial message, 8280F828; PC 0x6A90C9 or 0x7BC2B6) the TU takes 0 s, PC the time from the data.
+
+**Faults of the port (read, never seen):**
+* `g_enemyAi` (clash.cpp), `g_newcomer` and `g_timer` (shapeshift.cpp) are kept by the enemy's address and not cleared when a fight stops. If a restarted fight gets the same address, the opening charge can be
+  missing or the Hunter's change come early. Fix: clear them in `DuelForgetArena`.
+* `NpcSpawnedHook` (duel.cpp) sets state 0 after a shape-shift's spawn even if the native code stopped the fight (state 1). `DuelNextEnemy` differs from TU 82731950 if the next NPC is there but refused or dead.
+* With the DLC the TU counts deaths and play time apart (82653318, 82653378); the port adds them to the main game's (settings +0x33c, +0x340). The PC readers seen are two conditions of main-game achievements
+  (0x6970D0, 0x6A2CF0). No effect known.
+
+**826D2598** ("Left (1)" above): not a condition of complex attacks but the end of the state that plays an interaction's outcome (82720950, PC 0x8037E0, exit 0x7CFCE0). Our clash plays the contact in state 4, so a port
+would have to build the enemy's chain at the result and end state 4 early. Logs: 1.9-2.4 s from contact to the next chain, the most that could be gained. Suggestion: leave it.
+
+**Seen in the Steam logs of 2026-12-24, so no longer open:** the Epilogue's credits after the real ending (repop_dlc.4.log), successful deflects, the common soldier with pack b6d043c5 and his charge (repop_dlc.3.log).
+
+**Data:** all 48,739 objects of the 9 forges are there; only sounds are replaced by PC versions, with equal lengths. The "left ... copied" bytes of convert.py are class ids left big-endian (PC has them little-endian); nothing
+is known to read them. 104 main-game sounds per language that the DLC's copy of WorldSection01 names have no stream on PC, as in PC's own data. The Czech package has 851 of 871 strings on the 360 too.
+
+**No gap:** all readers of the DLC flags and addons are ported, known, or for the Xbox only; f5 in 82712E90 is covered by `IsImmuneHook` (PC has three callers); state 0x11b and the second list of ObjectBehavior (+0x38) are not new behaviour.
+
+**Coverage:** of 1,744 changed or new functions that no note names, 740 were noise. Of the 944 others that were not read, the script found no added logic in 544; 277 have some, whose added conditions were looked at
+where the twin is certain (mostly "is the object loaded"); 123 have no certain twin and were hardly read. The script sees added calls and compares only: no changed constants (third search) and no vector code.
