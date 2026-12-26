@@ -3,6 +3,7 @@
 // The launcher writes them to HKCU\Software\Ubisoft\Prince of Persia\1.0\Engine, the game only reads them, all through one function (0x846850): from
 // 0x401920 at the start, and LNG_Language from 0x401310. The keys of [Engine] have the names of the registry values, so no list is needed here. A key
 // that is missing, empty or not a whole number leaves the registry's value. The registry is not changed.
+// Only AspectRatioOverride is then calculated, if [Engine] has both sides of the resolution.
 #include "extras/enginecfg.h"
 #include "core/config.h"
 #include "core/engine.h"
@@ -18,16 +19,31 @@ namespace {
 typedef int(__cdecl* ReadSettingFn)(const char* name, int missing, int min, int max, bool keep);
 ReadSettingFn g_read;
 
-int __cdecl ReadSettingHook(const char* name, int missing, int min, int max, bool keep) {
-  char text[32] = "";
-  if (name && *name) ConfigText("Engine", name, text, sizeof text);
-  if (!*text) return g_read(name, missing, min, max, keep);
+bool FromIni(const char* name, int& v) {
+  char text[32];
+  ConfigText("Engine", name, text, sizeof text);
+  if (!*text) return false;
   size_t len = strlen(text);
   if (len > 9 || strspn(text, "0123456789") != len) {
-    Log("engine settings: %s=%s is not a number, the registry's value is used", name, text);
-    return g_read(name, missing, min, max, keep);
+    Log("engine settings: %s=%s is not a number, ignored", name, text);
+    return false;
   }
-  int v = atoi(text);
+  v = atoi(text);
+  return true;
+}
+
+// The registry's aspect ratio belongs to the registry's resolution. Rounded down like the launcher's (1600 x 900: 177).
+bool AspectFromIni(const char* name, int& v) {
+  int w, h;
+  if (strcmp(name, "AspectRatioOverride") || !FromIni("ScreenResolutionWidth", w) || !FromIni("ScreenResolutionHeight", h) || !w || !h)
+    return false;
+  v = (int)(w * 100LL / h);
+  return true;
+}
+
+int __cdecl ReadSettingHook(const char* name, int missing, int min, int max, bool keep) {
+  int v;
+  if (!name || !*name || !(FromIni(name, v) || AspectFromIni(name, v))) return g_read(name, missing, min, max, keep);
   if (v < min) v = keep ? missing : min;
   else if (v > max) v = keep ? missing : max;
   Log("engine settings: %s = %d", name, v);

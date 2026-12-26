@@ -35,7 +35,7 @@ in `[Engine]` first; missing, empty or not a whole number = the registry. It als
 | Value | Meaning |
 |---|---|
 | ScreenResolutionWidth, -Height | full screen: a mode the card does not have is replaced by a smaller one (0x4B2ED0); in a window any size goes |
-| AspectRatioOverride | aspect * 100, 0 becomes 133 (0x401E3B). The launcher writes 177 for 1600 x 900 |
+| AspectRatioOverride | aspect * 100, 0 becomes 133 (0x401E3B). The launcher writes 177 for 1600 x 900. Empty in the ini, but width and height set there: calculated, width * 100 / height rounded down |
 | VerticalSync | presentation interval: 1 = one, 0 = immediate |
 | AlternateVerticalSync, -Threshold | only full screen, interval immediate and a card that reports the scan line (0x4E4913); threshold in percent of the height |
 | Antialiasing | Direct3D's multisample type, that is the number of samples; not checked by the game, so a number the card lacks may fail |
@@ -47,6 +47,7 @@ in `[Engine]` first; missing, empty or not a whole number = the registry. It als
 
 Seen on GOG (2026-12-26, start screen only, exit code 0): 1280 x 720 windowed in the corner, borderless at its exact size in the middle, borderless stretched to 2560 x 1440; French with
 LNG_Language=2; the registry's 1600 x 900 with an empty key; "abc" refused. VerticalSync and ParticleEffectNumber were passed on (log), their effect was not looked at.
+Aspect ratio with 1280 x 800 (log): 160 when empty, 177 when set to that, the registry's with only the width set.
 Not tested: Steam, full screen, the other values, a missing registry key.
 
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
