@@ -33,6 +33,7 @@ Value g_values[] = {
     {0x94, 20, false, "wait before Elika is fetched"},             // +0x1c
     {0x4c, 0, true, "Elika down: time"},                           // +0x28
     {0x50, 4, true, "Elika down: wait before she can be helped"},  // +0x2c
+    {0x88, 8, true, "he may deflect after a hit: 1 in"},           // +0x30, 8263E398; rolled in event 0xd, which duelevents.cpp skips
 };
 uint8_t* g_changed;  // the settings object that got the addon's values
 
@@ -53,7 +54,7 @@ bool Load() {
   const uint32_t rows = kLevels * (8 + sizeof g_rows[0]), list = rows + 24;
   uint32_t ids = 0;
   if (len >= list + 4) memcpy(&ids, b + list, 4);
-  if (len < list + 4 || ids > 100 || len < list + 4 + ids * 4 + 8) {
+  if (len < list + 4 || ids > 100 || len < list + 4 + ids * 4 + 12) {
     Log("settings: unexpected addon body");
     return false;
   }
