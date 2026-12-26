@@ -77,7 +77,11 @@ What is known already (Steam addresses; "read" = only read in code):
 * The Epilogue's rule books survive a reset and are back in the same frame (`graphs.cpp`). Seen in the log: load, quit to the menu, load again. Loading straight from a running game was never tried.
 * Save list, filter by game, pictures: `bonus.cpp`. Only saves of the running game may be offered: loading one of the other game needs the whole switch at the top of this note.
 
-Still to find out: how the pause menu's page is built and gets another line; whether the main menu's Load page (it belongs to the pregame handler) can be opened from there, or whether loading must go through quitting to the
+* The pause menu's page (read, 2026-12-26): MainPauseMenuHandler_m (fe00a964), model vtable 0xD544D8. Bind 0x6A5780 (slot 0x60) fills the list (model +0x58) with Resume, Save, Options, Quit, by the
+  same calls as the main menu; press handler 0x6989C0 (slot 0x3C) reads the row at 0x698AAF (jump table 0x698B80). 0x6A0930 switches Save Game on and off by its row number, so a new line belongs below it.
+* Simplest way (idea): our line quits as "Quit to main menu" does, then the main menu opens its Load page by itself, as `[Menu] EpilogueSaves` already does (`g_shortcut`).
+
+Still to find out: whether the main menu's Load page (it belongs to the pregame handler) can be opened from there, or whether loading must go through quitting to the
 menu; the loading screen; what our own state (fight, shape-shift, traps, cutscene skip) does when the reset comes in the middle of play.
 
 ## Where the texts come from
