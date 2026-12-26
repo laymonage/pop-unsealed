@@ -1,26 +1,33 @@
-# Remaining gaps between the Xbox 360 Epilogue and the port
+# Gaps between the Xbox 360 Epilogue and the port
 
-Research of 2026-12-24, at commit 855353b; gaps 1-7 were then ported the same day ("Done" lines). **The rest is static reading** (TU and PC code, DLC data, old logs) unless it says otherwise: no
-game was started, nothing was built, and the 360 version was not watched. "Inferred" marks what a player would notice but nobody has seen.
-Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
+**State on 2026-12-26: no known gap that a player would notice is open.** This page is the summary. Below "History" is the diary of the searches: do not read it from start to end,
+search it for an address, a class or a source file. Statements there can be outdated; this summary and `data/tu_functions.tsv` count.
 
-**All three searches are ported (2026-12-25)** except two small points, see "Third search: what was ported" at the end. A fourth search the same day found one tiny gap and a few faults of the port: "Fourth search". A fifth found one fault of the port, V (fixed), and W (open, no effect seen): "Fifth search".
+* Is a TU function dealt with? `python tools/tu_account.py show ADDR`, or search `data/tu_functions.tsv` for the address. Every new and modified function has a verdict.
+* Deliberate differences: `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
 
-## Overview, in suggested order of work
+| Left out (known, no effect seen) | Where |
+|---|---|
+| Achievements | section 9 |
+| Deaths and play time of the Epilogue counted apart (825FDF30, 82653318, 82653378); the port adds them to the main game's | fourth search |
+| Outfits unlocked at 1001 light seeds (8266AB80); the setting `UnlockOutfits` instead | `config.md` |
+| End of an interaction's outcome: straight on to the next attack (826D2598) | third and fourth search |
+| Original point of a hit (8273BB28), gap W | fifth search |
+| The Prince's guard variants of the charge stop (J), practically unreachable | third search |
 
-| # | Gap | What a player would notice | Sure about the code? |
-|---|---|---|---|
-| 1 | ~~Shape-shift smoke dies early~~ | **Done 2026-12-24** (`effects.cpp`) | - |
-| 2 | ~~Epilogue credits not used~~ | **Ported** (`credits.cpp`), seen after the ending | - |
-| 3 | ~~Rules switched off are never switched on again~~ | **Done** (`graphs.cpp`, log) | - |
-| 4 | ~~Enemy reaction to "opponent hurt"~~ | **Done** (`duelevents.cpp`) | - |
-| 5 | ~~Deflect prompt with slow motion~~ | **Ported** (`duelevents.cpp`), prompt seen; a successful deflect not | - |
-| 6 | ~~Epilogue difficulty table~~ | **Done** (`settings.cpp`, log) | - |
-| 7 | ~~Two dialogue sounds~~ | **Converted**; not listened to yet | - |
-| 8 | Smaller and unclear items | see below | mixed |
-| 9 | Achievements | left out on purpose | - |
+**Seen too little so far** (for the full play-through): a main game fight after a visit to the Epilogue; the area conversations after loading a save; GOG from start to end;
+languages other than English; the turn before a complex attack (log only); whatever is marked "read only" in the rechecks.
 
-4, 5 and 6 change how the fights feel. The user's rule so far: match the original, no tuning of our own.
+| Part of the history | What is in it |
+|---|---|
+| Sections 1-9 | first search: smoke, credits, rules, hurt and deflect events, difficulty table, sounds; all ported except 9 |
+| Second to fifth search | gaps A to W; all ported except the table above |
+| Recheck, rows 2 to 11 (row 1: section A) | **what was really seen in play or in the log**, faults of the port found on the way |
+| Account for every new function | how the table of verdicts was made and how sure it is |
+
+# History
+
+First search, 2026-12-24, at commit 855353b: static reading unless it says otherwise. "Inferred" marks what a player would notice but nobody has seen.
 
 ## 1. Shape-shift smoke: the cause of `differences.md`
 
@@ -167,19 +174,6 @@ Achievements: 12 PopAchievement* conditions, graph addon e6128005, counters in D
 The four graph addons, texts, subtitles, missions and loading, energize and rebound plates, spawn events, story progress 4 (only the talk prompt), graph gameplay start.
 AIDataDifficultySettingsAddon is 1 everywhere, so it has no effect. WorldMetaData and WorldContentElement2 look like content-menu data only.
 A short web search (reviews, achievement lists) named no feature that is missing here.
-
-## Not tested by anyone yet
-
-Other languages; GOG from start to end; a real completed main-game profile in the pop-up; a real autosave after switching games; the clash with common soldiers. There is also no packaging or README for other people.
-
-## How far this goes
-
-* The TU has 1,472 new and 781 changed functions of 64 bytes or more that no note or source file names; many are compiler noise or library code.
-  Roughly 110 were read, the rest sorted by automatic comparison only. Outdated: since 2026-12-26 each has a verdict, see "Account for every new function" at the end.
-* Changed small functions without pdata are missing from `fdiff.json`, so this method cannot see them.
-* Not read: 8272CB10, 8272C310, 827C9608, 827741A8, 827738C0, 826D50E0, 826CE1B8, 826EB7E8 (duel); 82606B38, 82605090, 824BE460, 82388550, 8262D388, 8266AD20,
-  8265EC90, 82683F20, 82677B90, 822B6840, 822B3358 (other); BhvNPC and BhvGameItem changes.
-* Tools: `x360lift.py ADDR`, `x360fdiff.py TU_ADDR`, `x360xref.py IMG ADDR`, `pcre.py`, `dlcspec.py`.
 
 # Second search, 2026-12-24 (after gaps 1-8 were closed)
 

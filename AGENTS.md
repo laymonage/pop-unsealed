@@ -29,7 +29,7 @@ cutscenes. It has two halves:
 | `epilogue_hints.md` | tutorial hints, area names, conversations and music rules |
 | `menu.md`, `config.md` | Bonus content menu and switching games; settings, launcher, window, cutscene skip |
 | `cutscene_skip_main_game.md` | open work: the skip in the main game (`main_game_cutscenes.txt`: list of scenes) |
-| `remaining_gaps.md`, `differences.md` | what was compared with the title update, ported or left out; where we differ on purpose |
+| `remaining_gaps.md`, `differences.md` | what is left out against the title update (summary at the top, the rest is history); where we differ on purpose |
 | `testing.md` | running tests |
 | `installer.md` | Setup, how a release is built |
 
