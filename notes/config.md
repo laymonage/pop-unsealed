@@ -50,6 +50,14 @@ LNG_Language=2; the registry's 1600 x 900 with an empty key; "abc" refused. Vert
 Aspect ratio with 1280 x 800 (log): 160 when empty, 177 when set to that, the registry's with only the width set.
 Not tested: Steam, full screen, the other values, a missing registry key.
 
+**Aspect ratio.** The launcher (0x406500) writes width * 100 / height, rounded down. Only with the box "Widescreen" and a resolution of 4:3 or narrower it writes the desktop's ratio instead (178 if that is
+4:3 or narrower too): a 4:3 picture that the monitor stretches. The game keeps ratio / 100 in 0xF2F144 and never compares it with the resolution, so a wrong value distorts the picture. With the right one:
+* 3D: the camera takes it as its aspect (0x42567F), the vertical angle stays; a wider picture shows more at the sides. Seen at 4:3, 16:9 and 21:9 (1680 x 720) in the opening.
+* Films, the menu's background too: keep their shape, black bars (0x4E792F). Seen at the same three.
+* Menu pages: two layouts, one for ratios above 1.5 (0xAC3550), stretched to the window. "Press any key" has the right shape at 4:3 and 16:9 and is about 1.3 times too wide at 21:9 (measured). So 16:10 should be
+  about 10 % too narrow (calculated). HUD and subtitles were not looked at.
+`pctest.py` saves every picture as 960 x 540: undo that before judging shapes.
+
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
 * Every page of the main menu has a film: opening, a part that repeats, ending. PreGameMenuHandler: films at +0xAC, "playing" flags at +0xF4, 18 of each. A press handler calls
   0x416710 (all films: leave the repeating part), and the page's state goes on only when its flag is 0. The film's event clears it (0x6C5770, kinds 3 to 6).
