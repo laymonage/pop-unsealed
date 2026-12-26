@@ -17,6 +17,7 @@
 * The mod must not be installed in the game folder during a run (`tools/install_pc.py uninstall`), and no `unsealed_logs` folder may be there. Pass `--docs` (the scenarios do), or
   the game saves into your real saved games.
 * A run that presses keys needs the game in front; without key presses it may stay in the background. One run at a time.
+  Before such a run a small window (`tools/idle_prompt.py`) asks: Enter starts it at once, 60 s without input as well, Esc or closing the window cancels it.
 * End runs with `--quit` and look for exit code 0: several faults only showed when the game closed.
 * Test both builds. The DLL finds its addresses by pattern, and some faults exist in one exe only (`src/gogfixes.cpp`).
 * When a scene looks out of step after a teleport, suspect the teleport first: dropping the Prince from 1 m was once taken for a deadly fall, and Elika's rescue delayed the scene.
@@ -31,6 +32,7 @@
 |---|---|
 | `UNSEALED_MANUAL_MENU=1` | the loader does not press through the menus by itself |
 | `UNSEALED_TEST_DOCS=dir` | documents folder (set by `--docs`) |
+| `UNSEALED_TEST_PROFILE=name` | the player's profile (options, unlock codes, finished game) comes from and goes to `HKCU\Software\pop-unsealed-test\name`; a new name = never played. `--docs` alone still uses the real profile. Delete the key afterwards |
 | `UNSEALED_TEST_SPEED=N`, `_SPEEDSECS=S` | game N times faster, only for the first S seconds |
 | `UNSEALED_TEST_TELEPORT="s:x,y,z;s:@entity"` | moves the Prince s seconds after he exists |
 | `UNSEALED_TEST_SCENE=s:entity` | starts the scene of an entity |
@@ -44,6 +46,6 @@
 | `UNSEALED_TEST_DEFLECT=1` | as if the Prince guarded whenever he is hurt |
 | `UNSEALED_TEST_SMOKEOFF=1`, `UNSEALED_TEST_NOSHADERS=1`, `UNSEALED_GRAPHS=0` | without that part of the port, to compare |
 | `UNSEALED_TEST_SHADERCOMPILE=N` | compiles every N-th shader in the game and compares it with the pack |
-| `UNSEALED_TEST_CREDITS=1` | the Epilogue's credits in the main menu |
+| `UNSEALED_TEST_CREDITS=1`, `UNSEALED_TEST_CREDITSFROM=N` | the Epilogue's credits in the main menu; the list starts at its entry N |
 | `UNSEALED_TEST_TRACKALL=1`, `UNSEALED_LOC_SELFTEST=ms`, `UNSEALED_OBJTRACE=file`, `UNSEALED_TEST_CRASH=ms` | tracks all spawners; checks the texts; extents of read objects (`tools/pcobjcmp.py`); a crash on purpose |
 | `UNSEALED_TEST_LOADSAVE` | does not work; use `from_save.sh` |

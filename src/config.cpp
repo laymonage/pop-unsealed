@@ -9,9 +9,9 @@ static bool Path(char (&path)[MAX_PATH + 16]) {
   strcpy(slash ? slash + 1 : path, "unsealed.ini");
   return true;
 }
-bool ConfigOn(const char* section, const char* key) {
+bool ConfigOn(const char* section, const char* key, bool missing) {
   char path[MAX_PATH + 16];
-  return Path(path) && GetPrivateProfileIntA(section, key, 0, path) != 0;
+  return Path(path) ? GetPrivateProfileIntA(section, key, missing, path) != 0 : missing;
 }
 void ConfigText(const char* section, const char* key, char* out, unsigned size) {
   char path[MAX_PATH + 16];

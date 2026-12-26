@@ -26,7 +26,8 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   Runs with the loader are always windowed; --display fullscreen|borderless only to test those modes. "base" has no loader: the game's own mode.
   --docs DIR: the game uses DIR instead of the Documents folder (put a copy of "Documents\\Prince of Persia" in it), so a run that
   autosaves does not touch the real saves.
-  A run that presses keys, clicks or lasts more than 2 minutes first waits for 60 s without input (--noidle: do not); others start at once.
+  A run that presses keys, clicks or lasts more than 2 minutes first opens a window: Enter there starts it, or
+  60 s without input; Esc or closing it cancels (--noidle: do not ask). Others start at once, and so does a run right after another one.
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
@@ -140,15 +141,20 @@ def screenshot(path):
     os.makedirs(os.path.dirname(path), exist_ok=True); save_png(path, raw)
 
 
-def wait_idle(secs=60, limit=300):
-    """The game takes the screen: wait until the user has not touched mouse or keyboard for a while."""
+def wait_idle():
+    """The game takes the screen: tools/idle_prompt.py asks in a window of its own, and goes on by itself once nobody has used the computer for a
+    minute. Not asked again when this run follows another and nothing was touched since: the last input was then the test's own."""
     class LII(C.Structure): _fields_ = [("n", C.c_uint), ("t", C.c_uint)]
-    li = LII(8); t = time.time()
-    while True:
-        C.windll.user32.GetLastInputInfo(C.byref(li))
-        if (C.windll.kernel32.GetTickCount() - li.t & 0xffffffff) >= secs * 1000: return
-        if time.time() - t > limit: sys.exit("NOT RUN: the computer is in use")
-        time.sleep(2)
+    li = LII(8); C.windll.user32.GetLastInputInfo(C.byref(li)); now = C.windll.kernel32.GetTickCount() & 0xffffffff
+    try: end = int(open(RUN_END).read())
+    except (OSError, ValueError): end = None
+    if end is not None and 0 <= now - end < 60000 and li.t <= end: return
+    if os.path.exists(GO): os.remove(GO)
+    w = subprocess.Popen(["conhost.exe", sys.executable, os.path.join(ROOT, "tools", "idle_prompt.py"), GO, os.environ.get("NAME") or " ".join(sys.argv[1:4])],
+                         creationflags=subprocess.CREATE_NEW_CONSOLE)
+    while not os.path.exists(GO):
+        if w.poll() is not None and not os.path.exists(GO): sys.exit("NOT RUN: cancelled in the window, or the computer was in use")
+        time.sleep(0.1)
 
 
 def grab(w=960, h=540):
@@ -248,6 +254,7 @@ def dump_stacks(h, pid):
 
 # One game run at a time across all checkouts/agents (single screen, mouse and game folder).
 LOCK = os.path.join(tempfile.gettempdir(), "unsealed_game.lock")
+GO, RUN_END = LOCK + ".go", LOCK + ".end"  # answer of the window; tick count when the last run ended
 
 
 def pid_alive(pid):
@@ -276,7 +283,7 @@ def take_lock(limit=900):
 take_lock()
 # Only runs that use the keyboard or mouse, or take long, wait until the user is away; the others start at once.
 if "--noidle" not in sys.argv and (PRESS or CLICKS or COMBO or MASH or "--keys" in sys.argv or "--click" in sys.argv or WAIT > 120): wait_idle()
-atexit.register(lambda: os.path.exists(LOCK) and os.remove(LOCK))
+atexit.register(lambda: [os.remove(f) for f in (GO, LOCK) if os.path.exists(f)])
 added = []
 LOG = os.path.join(GAME, "unsealed.log")
 LOGDIR = os.path.join(GAME, "unsealed_logs")  # rotated logs + crash dumps (moved to out/pctest/ afterwards)
@@ -307,6 +314,7 @@ try:
     extra = sys.argv[sys.argv.index("--args") + 1].split() if "--args" in sys.argv else []
     p = subprocess.Popen([os.path.join(GAME, EXE)] + extra, cwd=GAME, env=env)
     print("pid", p.pid)
+    if os.path.exists(GO): open(GO, "a").write(" %d" % p.pid)  # the window puts the game in front
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
     t0 = tf = time.time(); last = None; away = 0; sent = None
     while time.time() - t0 < WAIT:
@@ -365,6 +373,8 @@ try:
                 print("%.0fs" % (time.time() - t0), s); last = s
         except Exception as e:
             print("snap err", e)
+    if not away: open(RUN_END, "w").write(str(C.windll.kernel32.GetTickCount() & 0xffffffff))
+    elif os.path.exists(RUN_END): os.remove(RUN_END)
     if away: print("FOCUS: the game was not in front for %.0f s, presses and screenshots were left out" % away)
     if p.poll() is None:
         if "--shot" in sys.argv:

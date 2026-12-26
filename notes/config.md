@@ -21,6 +21,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   picture itself, for games that do not redraw all of it (Steam's app data has a key `overlaymanuallyclearscreen`).
   Seen on Steam: pop-up in the menu, Shift+Tab opens and closes the overlay (program started by a script then), started and ended by the DLL, nothing with 0.
   **Not tested:** during play, controller, screenshots, full screen and borderless. An old forum post says that Shift+Tab can leave the controls dead.
+* **[Credits] PCPort** (`credits.cpp`; on, also when missing): our entry in the Epilogue's credits. Hidden: not in the template and not in the README.
 * **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): all outfits of the skins menu. "Is it unlocked?" (0x6CA7E0, asked only by that menu) is
   answered with yes, nothing is written to the save. Works in the main game too. More than the 360 does: the TU unlocks only the two prototypes (aa308000, ae5a8004), when
   the Epilogue is installed (read in code: it does not ask whether it was finished); on PC they are the reward for 1001 light seeds. Checked in the game by the user (2026-12-25).
