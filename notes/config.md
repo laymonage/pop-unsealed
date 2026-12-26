@@ -66,13 +66,14 @@ renderer 0xAC0EE0 multiplies every vertex once by window size / page size (0xAC1
 The mouse goes the other way: window to page in 0xAB8D10, page to window (the game moves the pointer) in 0xAB8D80.
 
 **KeepUIShape** (2026-12-26, `pageshape.cpp`). The page goes into the middle of the window at its own ratio: the scaling loop and both mouse functions use the same factor. Nothing changes when
-page and picture have the same ratio (within 1 %). The 4:3 page is treated alike, so 5:4 gets free strips above and below (not tested).
+page and picture have the same ratio (within 1 %). The 4:3 page is treated alike, so 5:4 is corrected by 6 %. At 5:4 the game's narrow layout is itself a 16:9 page between black
+strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); only the game without a menu fills the window.
 * Backgrounds have to reach the window's edges. A quad that spans the page in one direction is one, and its corners on the page's edge stay where the game has them. Edge = within 8 units:
   the pause menu's backgrounds lie at 0 to 1280, 1 to 1281 (seen in a log) and, on Controls, -1 to 1279; with a limit of 0.5 that one ended at the edge of the 16:9 area.
 * The light panel of the pause menu is part of its background picture, so it stays stretched; frames, texts and medallions on it are not.
 * Seen on GOG, exit code 0. 1680 x 720: title, main menu, both Load pages, loading screen, pause menu, Options with Display, Sound, Combo list and Controls, a hint of the main game, hint and boss's
-  health bar in the King's fight. 1280 x 800: Load page, loading screen, pause menu, "Exit game?" and quitting with the mouse, subtitle, hint, health bar. 1280 x 720: like KeepUIShape=0.
-* Not tested: Steam, the map, Extras, credits, Bonus content, Save page, a subtitle at 21:9 with the setting on, borderless with a stretched resolution. Not known: whether a widget follows a point of the 3D world
+  health bar in the King's fight, subtitle, Save page, light seed counter, Bonus content, Extras with Art gallery, Skin manager and the main game's credits. 1280 x 800: Load page, loading screen, pause menu, "Exit game?" and quitting with the mouse, subtitle, hint, health bar. 1280 x 720: like KeepUIShape=0. 1280 x 1024: Load page, loading screen, pause menu.
+* Not tested: Steam, the Epilogue's credits, the main game's map (Tab: nothing opened in the Act 1 and Act 3 saves; probably needs one from Act 2), borderless with a stretched resolution. Not known: whether a widget follows a point of the 3D world
   (it would be off to the side), what the batches' own draw callbacks (+0xB54) do.
 
 `pctest.py` saves every picture as 960 x 540: undo that before judging shapes.
