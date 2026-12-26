@@ -46,7 +46,8 @@ run with a normal quit (`pctest.py --quit`, exit code 0).
   positions, autosaves and credits are clips on its timeline, and intro, fight and outro are often one scene. Both ways of the engine to cut it
   short leave clips out (0x8B4420 abort, 0x8D7AD0 jump to a checkpoint).
 * So nothing is cut: TimeMgr +0x1c (base speed, 1) is raised for the frame's clock update, up to 30 times, at most 0.5 s of game time a frame. Only
-  while a PlayerActor has a running ActingClip (the scene moves the Prince), i.e. not in the fight, and not while a PopCreditsClip runs. A gap of up
+  while a PlayerActor has a running ActingClip (the scene moves the Prince), or another actor has one that was started together with a CameraClip
+  (a shot without him, 2026-12-26), i.e. not in the fight, and not while a PopCreditsClip runs. A gap of up
   to 0.3 s is a change of checkpoint.
 * Sounds play in real time. Speech (sounds with a subtitle) and sounds a clip waits for (SoundPlayClip without +0xc6) are stopped (0x8F20A0).
 * Subtitles have their own queue in real time (page 71665929 +0xb4, ring at +0x50). What the game does when it cuts speech off (0x7C5770) only

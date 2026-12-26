@@ -3,7 +3,8 @@
 // A cutscene is a Scene (class 18b8c0de) with +0x7a set. Everything that has to happen in it or after it (start of the fight, spawns, positions,
 // autosaves, credits) is a clip on its timeline, and a scene often contains the intro, the fight and the outro. The engine's own ways to
 // cut one short leave clips out: 0x8B4420 drops the rest and its consequence, 0x8D7AD0 (jump to a checkpoint) the clips in between. So nothing is
-// cut here: the game's clock runs faster, and only while the scene moves the Prince (an ActingClip of its PlayerActor runs), i.e. never in the fight.
+// cut here: the game's clock runs faster, and only while the scene moves the Prince (an ActingClip of its PlayerActor runs) or shows a shot of
+// somebody else (see IsShot), i.e. never in the fight.
 #include "extras/cutscene.h"
 #include "core/config.h"
 #include "fight/duel.h"
@@ -17,7 +18,7 @@
 namespace {
 
 constexpr uint32_t kPlayerActor = 0xfc17d602, kActingClip = 0xf4928ee7, kSoundPlayClip = 0xa22a1bcd, kCreditsClip = 0x1883c49f,
-                   kVideoClip = 0x3811e504;
+                   kVideoClip = 0x3811e504, kCameraClip = 0x81910168;
 constexpr int kPlaying = 3;       // Scene +0x68
 constexpr int kRunning = 2;       // Clip +0x51 & 7; from 3 on it has ended
 constexpr float kSpeed = 30;      // at most
@@ -32,7 +33,7 @@ DWORD g_testSceneAt, g_firstUpdate;  // UNSEALED_TEST_SCENE=seconds:entity: star
 bool g_testClips;  // UNSEALED_TEST_CLIPS=1: log the clips of the cutscenes as they start and end
 
 bool g_acting;   // set by the scenes' updates of this frame, taken by the clock's next update
-bool g_playing;  // the same for a cutscene in state 3, moving the Prince or not
+bool g_playing;  // the same for a cutscene in state 3, acting or not
 bool g_carry;    // the key is still held from the skip of an earlier part of the scene: go on without a new hold
 bool g_skipping;
 DWORD g_since, g_lastActing, g_heldSince;  // 0 = not
@@ -52,8 +53,26 @@ bool IsA(void* o, uint32_t cls) {
   return false;
 }
 
+// A shot without the Prince: the checkpoint that starts the ActingClip also cuts to a camera of its own. Elika and enemies act during fights as
+// well, but in no scene of either game together with a CameraClip (tools/research/list_cutscenes.py). The CameraClip itself ends at once.
+// Checkpoints: the first is part of the scene (+0x3c), next +0xc, clips it starts +0x18.
+bool IsShot(uint8_t* scene, const uint8_t* acting) {
+  for (uint8_t* cp = scene + 0x3c; cp; cp = *(uint8_t**)(cp + 0xc)) {
+    Array& starts = At(cp, 0x18);
+    bool here = false, camera = false;
+    for (uint32_t i = 0; i < starts.size(); i++) {
+      uint8_t* clip = starts.data[i];
+      if (!clip) continue;
+      here |= clip == acting;
+      camera |= IsA(clip, kCameraClip);
+    }
+    if (here) return camera;
+  }
+  return false;
+}
+
 // Actors: scene +0x1c; an actor's clips: +0xc.
-bool MovesPrince(uint8_t* scene) {
+bool IsActing(uint8_t* scene) {
   bool acts = false;
   for (uint32_t i = 0; i < At(scene, 0x1c).size(); i++) {
     uint8_t* actor = At(scene, 0x1c).data[i];
@@ -62,7 +81,7 @@ bool MovesPrince(uint8_t* scene) {
       uint8_t* clip = At(actor, 0xc).data[k];
       if (State(clip) != kRunning) continue;
       if (IsA(clip, kCreditsClip)) return false;
-      acts |= player && IsA(clip, kActingClip);
+      if (!acts && IsA(clip, kActingClip)) acts = player || IsShot(scene, clip);
     }
   }
   return acts;
@@ -209,7 +228,7 @@ void __fastcall UpdateHook(uint8_t* scene, void*) {
     return;
   }
   g_playing = true;
-  if (Video(scene, g_skipping) || MovesPrince(scene)) g_acting = true;
+  if (Video(scene, g_skipping) || IsActing(scene)) g_acting = true;
   if (g_skipping) NoteWaiting(scene);
 }
 

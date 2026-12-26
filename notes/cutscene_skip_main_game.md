@@ -19,16 +19,23 @@
 * Vision 54be877c (v7 normal, v8 skipped, started with the test switch from a save): video stopped, scene ended, Prince can be played.
 * Last vision 21e64030 (v10 normal, v9 skipped): video stopped, 73 s -> 4 s until the last part. That is a loop with a wide shot which waits for
   something the story does; at normal speed it stops there too when started like this. How it goes on in the real ending is not tested.
-* **Still open: shots without the Prince** (guards, scenery) run at normal speed, 1 to 7 s each in the opening, because there is no running
-  ActingClip of his. Idea, not tried: keep going while the same scene is in state 3 and the player has no control. The difficulty is the reason
-  for the present rule: scenes that contain a fight are in state 3 during the fight as well. A sign for "a fight or the player's control has begun"
-  is needed; test it on Epilogue scenes with intro, fight and outro in one (`tools/scenarios/from_save.sh` with `SKIP`, runs n5, n8), which must not get worse.
+* **Shots without the Prince** (guards, Elika; 2026-12-26): fast as well since `IsShot` in `cutscene.cpp`. Rule, found in the data: the checkpoint
+  that starts the ActingClip also starts a CameraClip. In the scenes the list can read, Elika and enemies who act during a fight have no camera.
+  Opening (GOG, s1): 100 s -> 5.6 s with one hold, every clip in the same order as at normal speed (v1), Prince playable, exit code 0. Epilogue fight
+  99749675 (s2): normal speed 0.3 s after the fight began, and for the 17 s of it that ran; its outro was not reached.
+  The rule reaches 15 main-game scenes (`!` in the list) and one of the Epilogue (d1b5e249, Energize plate: skipped and ended, s5);
+  **of the 15 only the opening was seen**.
+  Look first at b4ab401e `RC5_SCE_CIN_001_TrapsRelease` and 273651d5 `RC1_SCE_SE_014_IntroPuzzle1_FirstTime`: nothing in them moves the Prince.
+  Whether he is locked meanwhile is not known (both set an AbilitySetClip on him).
+* State 3 alone does not mean that the player has no control: d1b5e249 is in state 3 while it waits for the Prince to enter a zone (seen, s3).
+* The engine has a skip of its own that is as good as unused: Scene +0x7c `AllowSkip`, +0x7d / +0x7e from the first / to the last checkpoint (read in
+  code, 0x8E4020). In the main game only RC5_SCE_SE_025_FertileGroundHealingEnd and DE3A_A3_SCE_SE_CarryLight have it.
 * The user tried the opening on Steam with a real key: video, sound and logo setting work.
 * Not done: the videos 52894000, 54be884d, 54be884f.
 
 ## What is different in the main game
-`notes/main_game_cutscenes.txt` lists all 297 objects with a cutscene the skip can react to (id, name, area, what is in it), made by
-`tools/research/list_cutscenes.py` (5 s). Look for these, most likely trouble first:
+`notes/main_game_cutscenes.txt` lists the 132 scenes with the cutscene flag (id, name, area, what each checkpoint starts; legend in the script), made by
+`tools/research/list_cutscenes.py` (10 s; it names 5 objects it cannot read, among them the cutscenes HC4_CIN_019, LR4_CIN_006 and LR4_SCE_CIN_FightIntro). Look for these, most likely trouble first:
 1. **Videos in 6 cutscenes** (VideoClip 3811e504; intro b02f001a, 52894000, visions 21e64030, 54be877c, 54be884d, 54be884f): the skip stops them,
    see `Video()` in `cutscene.cpp` and "Skipping a cutscene" in `notes/config.md`. Vision1..5.bik played outside a scene are not covered.
 2. **Real autosaves after cutscenes.** No cutscene holds one itself (the list has only M = checkpoint in memory). The game's 73 events that
@@ -37,7 +44,7 @@
 3. **Ending** 21e6411f (IntoTheSunset, has the credits clip): the credits must run at normal speed.
 4. **Fights** (D): intros and outros as in the Epilogue; also the boss outros and scenes that change the area.
 5. Healing a fertile ground (`*_CIN_*TimeHealing`), collapses and chases: does the player really have control when the speed is normal again?
-Scenes without the cutscene flag, or without an animation of the Prince, are not sped up. That is intended, but may surprise in the main game.
+Scenes without the cutscene flag, or parts with neither an animation of the Prince nor a shot of somebody else, are not sped up. That is intended, but may surprise in the main game.
 
 ## How to test (GOG copy)
 Build: `cmd //c 'tools\build_pc.bat'` -> `out/build/pc/dinput8.dll`. Runner: `tools/pctest.py` (read its docstring); it copies the DLL and data in,
@@ -64,7 +71,7 @@ about 32 s). `UNSEALED_TEST_SCENE=22:54be877c` then starts the vision at about 5
 * `UNSEALED_TEST_TELEPORT="5:x,y,z"` or `"5:@entity"` with `UNSEALED_MANUAL_MENU=1`: move the Prince 5 s after the save is loaded.
 * Log lines: `cutscene <id>: state 2 -> 3` (starts), `3 -> 4`/`4 -> 5` (ends), `cutscene: skipping after`, `cutscene: skipped, normal speed`.
   No `skipping` line although a cutscene plays: flag or ActingClip missing, see `UpdateHook`. No `skipped` line: the scene waits for something in
-  real time (a sound, perhaps a video). Several pairs of them: the scene has parts without the Prince.
+  real time (a sound, perhaps a video). Several pairs of them: the scene has parts in which nobody acts.
 * Compare per scene, skipped and not: same events in the same order, control and camera back, subtitles gone, save written, exit code 0.
 
 Main-game saves in the user's folder `Documents\Prince of Persia\Save` (copy, never write): area code at file offset 0x2043.
@@ -72,5 +79,5 @@ Main-game saves in the user's folder `Documents\Prince of Persia\Save` (copy, ne
 file, probably far into the game). For the other areas ask the user for saves.
 
 ## Suggested order
-The shots without the Prince (above) -> a fight intro and outro -> a healing (mission with an autosave) -> the ending -> then let the user
+The `!` scenes of the list (above) -> a fight intro and outro -> a healing (mission with an autosave) -> the ending -> then let the user
 play on Steam -> remove "not tested" from `src/unsealed.ini` and `notes/config.md`.
