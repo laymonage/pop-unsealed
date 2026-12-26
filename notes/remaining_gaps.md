@@ -232,7 +232,7 @@ TU 826CDEE0 skips the test "state 9 (hurt)" when manager +0xba2 (DLC) is set; di
 | +0x2c | +0x50 | 5 s -> 3 s | 8279DFA0; 0x75D6A6 | wait before a knocked-down Elika can be helped |
 | +0x18 | +0x3c | 0 -> 0.1 | 827206F0; 0x802B8F | a time in the complex attacks' slow motion |
 
-No gap: +0x30 (1 in 6 -> 1 in 2, 826F1A08) is only rolled in event 0xd, on the path the Epilogue skips; the id list +0x20 is the same as the main game's. No reader found for +0xec.
+No gap: +0x30 (1 in 6 -> 1 in 2, 826F1A08) is only rolled in event 0xd, on the path the Epilogue skips (written as well since the recheck of row 9); the id list +0x20 is the same as the main game's. No reader found for +0xec.
 
 **Done 2026-12-24 (`settings.cpp`, `SettingsTick`):** the values are written into the settings object while the Epilogue is the selected game and put back when the player
 switches to the main game. Seen in the log (GOG): all six change as in the table; the eighth value, +0x4c (60), is the same in both.
@@ -522,3 +522,18 @@ For tests: `from_save.sh` loads the newest save in `SAVES`. An autosave made aft
   It belongs to an achievement; left as it is. The two counts were not compared.
 * Runs with the fix, all with exit code 0: area 3 fight with a change of form, quit, main game's Load page (GOG and Steam); on GOG also back into the Epilogue and a second fight, where all is loaded and added again.
 * A fight in the main game after an Epilogue visit was not played; a main game save was loaded after one (GOG).
+
+## Row 9: settings and difficulty
+
+* **Fault, fixed (`dlcworld.cpp` SelectGame): the number of fights won in the Epilogue got into a new main game.** The level of a fight is `4 * fights won / 16 + 1`, 4 at most (826CE1B8, PC 0x7CD080; settings +0x14
+  and +0x18), unless its DuelArenaEvent names one (+0x18). A saved game sets the number, New game does not. Seen in the log on GOG: area 10 save (6 fights), quit, New game of the main game: still 6 in its opening, so
+  its first fights without a level of their own would be at level 2 instead of 1 (by the formula, no such fight was played). Now the main game gets back the number it had before the switch: 0 in the same run.
+* **The other way round it is left as it is:** a new Epilogue starts with the number of the main game played before in the same session. By the code the TU does the same: only 82704750 and 826CE1B8 use the number,
+  it is not in the addon, and applying a save (8235CFB8) is the same as on the disc. Read only. It matters for the soldiers and the second part of the King's last fight; all other arenas of the Epilogue name their level (1 to 4).
+* **Fields:** the TU's class table of the settings (0x82D6B5A8) names every field with an accessor that asks the addon: +0x08, +0x20, +0x24, +0x3C, +0x4C, +0x50, +0x70, +0x88, +0x94, and the rows. All are ported except
+  the id list +0x70 (same content by section C, not compared again). New: +0x88 (addon +0x30), without effect as far as known. PC reads each field in the same functions as the TU, the rows in 9 calls on both sides.
+* **Switching** (GOG): 9 of 9 values are the Epilogue's while it is selected; in the main game its own are back, also after loading a save there, and 9 of 9 again in the second visit. The settings object stays at
+  the same address. Two of the nine are equal in both games. Read from memory by `UNSEALED_TEST_DUELLOG=1` ("test: settings").
+* The TU sets the addon when the DLC world is loaded (82693698) and takes it out when it goes (826936A8); we do it at the switch. No fight can run in between.
+* Deaths and play time (fourth search) still go into the main game's statistics, and into a new main game in the same way.
+* Runs, all with exit code 0, GOG only (no address was added): two visits with a fight in each; Epilogue, then a main game save; Epilogue, then a new main game, before and after the fix. A main game fight was not played.

@@ -11,6 +11,7 @@
 #include "fighters.h"
 #include "log.h"
 #include "patch.h"
+#include <windows.h>
 
 namespace {
 
@@ -33,6 +34,7 @@ Value g_values[] = {
     {0x94, 20, false, "wait before Elika is fetched"},             // +0x1c
     {0x4c, 0, true, "Elika down: time"},                           // +0x28
     {0x50, 4, true, "Elika down: wait before she can be helped"},  // +0x2c
+    {0x88, 8, true, "he may deflect after a hit: 1 in"},           // +0x30, 8263E398; rolled in event 0xd, which duelevents.cpp skips
 };
 uint8_t* g_changed;  // the settings object that got the addon's values
 
@@ -53,7 +55,7 @@ bool Load() {
   const uint32_t rows = kLevels * (8 + sizeof g_rows[0]), list = rows + 24;
   uint32_t ids = 0;
   if (len >= list + 4) memcpy(&ids, b + list, 4);
-  if (len < list + 4 || ids > 100 || len < list + 4 + ids * 4 + 8) {
+  if (len < list + 4 || ids > 100 || len < list + 4 + ids * 4 + 12) {
     Log("settings: unexpected addon body");
     return false;
   }
@@ -96,6 +98,27 @@ void SettingsTick() {
     *(uint32_t*)(s + v.settings) = v.v;
     Log("settings: +%02x %s: %u / %g -> %u / %g", v.settings, v.what, v.old, *(float*)&v.old, v.v, *(float*)&v.v);
   }
+}
+
+// The level of a fight is 4 * (fights won) / (settings +0x18) + 1, 4 at most, unless its DuelArenaEvent sets one. The number of fights is at
+// settings +0x14 for both games. A saved game sets it, New game does not.
+int* FightsWon() {
+  uint8_t* s = Settings();
+  return s ? (int*)(s + 0x14) : nullptr;
+}
+
+void SettingsTestTick() {
+  static const bool on = GetEnvironmentVariableA("UNSEALED_TEST_DUELLOG", nullptr, 0) != 0;
+  uint8_t* s = on ? Settings() : nullptr;
+  if (!s) return;
+  uint8_t* m = fighters::DuelMgr();
+  static int last[5] = {-1};
+  int now[5] = {EpilogueActive(), *FightsWon(), m ? *(int*)(m + 0x880) : -1, m ? *(int*)(m + 0x790) : -1, 0};
+  for (const Value& v : g_values) now[4] += *(uint32_t*)(s + v.settings) == v.v;
+  if (!memcmp(now, last, sizeof now)) return;
+  memcpy(last, now, sizeof now);
+  Log("test: settings %p, %s: %d of %d fights counted, level %d (set by the fight: %d), %d of %u values are the Epilogue's", s,
+      now[0] ? "Epilogue" : "main game", now[1], *(int*)(s + 0x18), now[2], now[3], now[4], (unsigned)_countof(g_values));
 }
 
 void InstallSettingsHooks() {
