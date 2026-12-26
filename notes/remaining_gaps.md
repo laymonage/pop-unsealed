@@ -11,7 +11,7 @@ Deliberate differences are in `differences.md`. TU = 360 title update (`out/x360
 | # | Gap | What a player would notice | Sure about the code? |
 |---|---|---|---|
 | 1 | ~~Shape-shift smoke dies early~~ | **Done 2026-12-24** (`effects.cpp`) | - |
-| 2 | ~~Epilogue credits not used~~ | **Ported** (`credits.cpp`); after the ending itself not seen yet | - |
+| 2 | ~~Epilogue credits not used~~ | **Ported** (`credits.cpp`), seen after the ending | - |
 | 3 | ~~Rules switched off are never switched on again~~ | **Done** (`graphs.cpp`, log) | - |
 | 4 | ~~Enemy reaction to "opponent hurt"~~ | **Done** (`duelevents.cpp`) | - |
 | 5 | ~~Deflect prompt with slow motion~~ | **Ported** (`duelevents.cpp`), prompt seen; a successful deflect not | - |
@@ -66,7 +66,7 @@ operator is 0x24 bytes, so there is no room for the flag: remember flagged objec
 
 **Ported 2026-12-24 (`credits.cpp`).** As read, the TU swaps the list on every credits page once the addon is loaded. We do it only for the page that the
 ending's PopCreditsClip opens (it sets page +0x9c, 0x6C2590); Extras > Credits stays the main game's, on the user's wish. The list was seen on screen through
-Extras (now `UNSEALED_TEST_CREDITS=1`), and Extras without the switch shows the main game's. The credits after the real ending were not run.
+Extras (now `UNSEALED_TEST_CREDITS=1`), and Extras without the switch shows the main game's. The credits after the real ending: see row 10 at the end.
 
 ## 3. Rules stay switched off (`EnableGraphRuleExecution2`)
 
@@ -170,8 +170,7 @@ A short web search (reviews, achievement lists) named no feature that is missing
 
 ## Not tested by anyone yet
 
-Other languages; GOG from start to end; a real completed main-game profile in the pop-up; a real autosave after switching games; the credits' way back to the
-menu; the clash with common soldiers. There is also no packaging or README for other people.
+Other languages; GOG from start to end; a real completed main-game profile in the pop-up; a real autosave after switching games; the clash with common soldiers. There is also no packaging or README for other people.
 
 ## How far this goes
 
@@ -537,3 +536,18 @@ For tests: `from_save.sh` loads the newest save in `SAVES`. An autosave made aft
 * The TU sets the addon when the DLC world is loaded (82693698) and takes it out when it goes (826936A8); we do it at the switch. No fight can run in between.
 * Deaths and play time (fourth search) still go into the main game's statistics, and into a new main game in the same way.
 * Runs, all with exit code 0, GOG only (no address was added): two visits with a fight in each; Epilogue, then a main game save; Epilogue, then a new main game, before and after the fix. A main game fight was not played.
+
+## Row 10: credits, loading picture, outfits
+
+No fault found, no code changed.
+
+* **Credits after the ending:** seen on GOG (scene d9d6ca85 started by the test, area 11 save): the Epilogue's names for 68 s, then the menu by itself, exit code 0. A Steam log of a real play-through has the same
+  (list, 71 s, menu, then a new game). PC marks the page only for this (+0x9c) and clears the mark when it closes (0x6C5242): Extras > Credits right after the ending starts with the main game's names (picture).
+* **Functions:** the list is read only in 82671728 (PC 0x6E6630), the addon is asked for there and when the page opens (82681020). The page's second layout (TU +0x6a, PC +0x9e, clip +0x71), which
+  `NextHook` leaves alone, is not used by the ending: its clip has +0x70 = 1, +0x71 = 0. Only `DE3C_Doors_A3_SCE_SE_FakeCredits` of the main game has it.
+* The TU also adds a name to the main game's list, see `differences.md`.
+* **Loading picture:** while travelling (TU +0x111, PC +0x149) TU and PC both take PreviewGeneric for a place they do not know, so the hook rightly leaves that case alone. The Epilogue and "Into The Storm" show
+  the same picture on PC, also in a run that never selected the Epilogue, so a picture cannot tell them apart; the log and the title do. New main game after the ending: title "Into The Storm", opening plays.
+* **Outfits:** the answer of 0x6CA7E0 is used in three places, all in the skins menu (0x6D2562, 0x6D26DD, 0x6DF903). The flag is also set by 1001 light seeds, on PC as in the TU. That the TU unlocks the two
+  prototypes by itself was missing in `differences.md`. Read only; `UnlockOutfits=1` was not run again.
+* Runs, GOG only (no address was added), all with exit code 0: `from_save.sh` with `SCENE=8:d9d6ca85 SKIP=1500`; the same, then Extras > Credits and a new main game; a new main game alone.
