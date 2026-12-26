@@ -16,7 +16,8 @@
 
 * The mod must not be installed in the game folder during a run (`tools/install_pc.py uninstall`), and no `unsealed_logs` folder may be there. Pass `--docs` (the scenarios do), or
   the game saves into your real saved games.
-* A run that presses keys needs the game in front; without key presses it may stay in the background. One run at a time.
+* A run that presses keys needs the game in front; without key presses it may stay in the background (`pctest.py` turns `[Display] PauseInBackground`
+  off for that; full screen always stops there). One run at a time.
   Before such a run a small window (`tools/idle_prompt.py`) asks: Enter starts it at once, 60 s without input as well, Esc or closing the window cancels it.
 * End runs with `--quit` and look for exit code 0: several faults only showed when the game closed.
 * Test both builds. The DLL finds its addresses by pattern, and some faults exist in one exe only (`src/extras/gog.cpp`).

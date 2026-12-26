@@ -5,9 +5,16 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Launcher] Skip** (`src/launcher/d3d9.cpp`): `Launcher\Launcher.exe` only imports Direct3DCreate9 from d3d9.dll, so a proxy in the
   Launcher folder is loaded first. It replaces the entry point: start the game exe with /fullscreen, exit. Off or no game exe: normal launcher.
 * **[Display] DisplayMode** (`display.cpp`): fullscreen, borderless, windowed. The engine has a windowed mode, but always ends its command line with
-  "/fullScreen:on" (0x402547); the text becomes ":off". windowed = the engine's window with a title bar, centred; borderless = the window functions
+  "/fullScreen:on" (0x402547); the code is given a text with ":off" instead. windowed = the engine's window with a title bar, centred; borderless = the window functions
   (IAT) give a popup window as large as the monitor (a smaller resolution is stretched), or with ForceExactResolution=1 as large as the resolution.
   CenterWindow=0: top left corner of the monitor (windowed: of its work area) instead of the middle.
+* **[Display] PauseInBackground** (`display.cpp`; on by default, 2026-12-26): borderless and windowed stop and are silent while another window is in front, as full screen does.
+  The main loop (0x8460F0) compares GetForegroundWindow with the game's window [0xF0E810]; if they differ and bit 0x40 of [0xF0E828]+2 is set, it stops the sound (0x8461A2) and only
+  sleeps, 10 ms at a time. The bit is the engine's switch `/allowpause` (0x8741C0), on from the constructor (0x84D7D0). The handler of `/fullScreen` (0x4B9C10) copies its own value
+  into it, so our ":off" cleared it at the start. Now the text is "/fullScreen:off /allowpause:on". The loop does not ask what is running, so cutscenes and loading screens stop too, as in
+  full screen (read in code).
+  Measured on GOG in the Epilogue's opening, another window in front for 6 to 8 s, exit code 0: full screen: bit set, no frames, sound level 0; borderless before: bit clear, 60 frames a
+  second, sound goes on; borderless now: as full screen, both go on afterwards. Not tested: Steam (same code), windowed, a loading screen.
 * **[Display] KeepUIShape** (`pageshape.cpp`; on by default): menus, HUD and subtitles are not stretched, see "Aspect ratio".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded

@@ -23,7 +23,8 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   up to 30 s for a normal exit (exit code and any crash in the loader log show the shutdown path).
   --noini: dlc mode without scimitar.ini: the base game starts and the Epilogue is reached through "Bonus content" in the main menu.
   --ini "Section.Key=1,..": write a unsealed.ini with these settings for the run (Menu.EpilogueSaves=1).
-  Runs with the loader are always windowed; --display fullscreen|borderless only to test those modes. "base" has no loader: the game's own mode.
+  Runs with the loader are always windowed; --display fullscreen|borderless only to test those modes. They go on in the background unless --ini has
+  Display.PauseInBackground=1 (full screen always stops there). "base" has no loader: the game's own mode.
   --docs DIR: the game uses DIR instead of the Documents folder (put a copy of "Documents\\Prince of Persia" in it), so a run that
   autosaves does not touch the real saves.
   A run that presses keys, clicks or lasts more than 2 minutes first opens a window: Enter there starts it, or
@@ -84,7 +85,7 @@ INI = ""
 if "--ini" in sys.argv: INI = sys.argv[sys.argv.index("--ini") + 1]; args.remove(INI)
 DISPLAY = "windowed"
 if "--display" in sys.argv: DISPLAY = sys.argv[sys.argv.index("--display") + 1]; args.remove(DISPLAY)
-INI = ",".join(["Display.DisplayMode=" + DISPLAY] + ([] if "Startup.SkipLogo" in INI else ["Startup.SkipLogo=1"]) + [x for x in INI.split(",") if x and not x.startswith("Display.DisplayMode=")])
+INI = ",".join(["Display.DisplayMode=" + DISPLAY] + [d for d in ("Startup.SkipLogo=1", "Display.PauseInBackground=0") if d.split("=")[0] not in INI] + [x for x in INI.split(",") if x and not x.startswith("Display.DisplayMode=")])
 MASH = None
 if "--mash" in sys.argv: MASH = sys.argv[sys.argv.index("--mash") + 1]; args.remove(MASH)
 COMBO = None  # --combo "T0-T1:tok tok"

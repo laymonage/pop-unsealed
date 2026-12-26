@@ -1,13 +1,16 @@
 // Window (unsealed.ini [Display] DisplayMode: fullscreen = the game's own, borderless, windowed). The engine has a windowed mode, but it always
-// ends its command line with "/fullScreen:on" (0x402547). That text is changed to ":off"; the window the engine then makes (0x4017A0, 0x4D3630) has a
+// ends its command line with "/fullScreen:on" (0x402547). The code gets a text with ":off" instead; the window the engine then makes (0x4017A0, 0x4D3630) has a
 // title bar, client area = resolution, at 0,0. windowed: moved to the middle of the screen. borderless: no frame, as large as the screen; Direct3D
 // stretches a smaller resolution to it, and the menu mouse is scaled by the client area (0xAB8D10). ForceExactResolution=1: borderless, but as large as
 // the resolution. CenterWindow=0: a window that does not cover the screen goes to its top left corner instead of the middle.
+// PauseInBackground: the main loop (0x8460F0) stops the game and its sound while another window is in front, if the engine's switch /allowpause is on.
+// The handler of /fullScreen (0x4B9C10) gives /allowpause the same value, so ":off" stopped that too; it is switched on again behind it.
 #include "extras/display.h"
 #include "core/config.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include <windows.h>
+#include <cstdio>
 #include <cstring>
 
 namespace {
@@ -80,7 +83,7 @@ void InstallDisplayHooks() {
   }
   g_fill = g_borderless && !ConfigOn("Display", "ForceExactResolution");
   g_center = ConfigOn("Display", "CenterWindow", true);
-  static const char kOn[] = "/fullScreen:on", kOff[] = "/fullScreen:off";  // one byte longer: needs the padding behind it
+  static const char kOn[] = "/fullScreen:on", kOff[] = "/fullScreen:off", kOffPause[] = "/fullScreen:off /allowpause:on";
   Section rd = ExeSection(".rdata");
   uintptr_t at = 0;
   for (uintptr_t p = rd.start; p + sizeof kOff <= rd.end; p++)
@@ -88,7 +91,12 @@ void InstallDisplayHooks() {
       at = p;
       break;
     }
-  if (!at || *(char*)(at + sizeof kOn)) {
+  // Used twice, before and after the switches of the game's own command line: push <text>
+  char push[16];
+  uintptr_t uses[3];
+  const uint8_t* a = (const uint8_t*)&at;
+  sprintf(push, "68 %02X %02X %02X %02X", a[0], a[1], a[2], a[3]);
+  if (!at || ScanAll(ExeSection(".text"), push, uses, 3) != 2) {
     Log("display: full screen switch NOT found, full screen");
     return;
   }
@@ -101,6 +109,9 @@ void InstallDisplayHooks() {
     return;
   }
   SetProcessDPIAware();  // else Windows scales the window when the desktop does not run at 100 %
-  WriteMem(at, kOff, sizeof kOff);
-  Log("display: %s%s%s", mode, g_borderless && !g_fill ? ", exact resolution" : "", g_center ? "" : ", not centred");
+  bool pause = ConfigOn("Display", "PauseInBackground", true);
+  const char* text = pause ? kOffPause : kOff;
+  for (int i = 0; i < 2; i++) WriteMem(uses[i] + 1, &text, sizeof text);
+  Log("display: %s%s%s%s", mode, g_borderless && !g_fill ? ", exact resolution" : "", g_center ? "" : ", not centred",
+      pause ? ", pauses in the background" : "");
 }
