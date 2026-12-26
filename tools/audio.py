@@ -17,7 +17,8 @@ Sound headers (kind 0x20), subtype u32 at +0x2c:
   1      one sound: +0x30 data bytes, +0x44 resource BAO id, +0x6c channels,
          +0x74 rate, +0x78 bytes/s, +0x7c/+0x80 samples/bytes (one-shot),
          +0x84/+0x88 samples/bytes (loop), +0x8c codec (1 PCM, 3 Ubi IMA,
-         4 Ogg, 5 XMA1), +0x9c prefetch bytes, +0xa0.
+         4 Ogg, 5 XMA1), +0x98 kind of sound (0, 7, few 1, 2, 4), +0x9c prefetch bytes, +0xa0.
+         Where the data is: +0x50 = 1 a stream file, +0x54 = 1 its start is in the resource, +0x58 = 1 compressed data.
          360 (164 bytes): XMA1; memory sounds add a 32-byte XMAWAVEFORMAT.
          PC (168 bytes): +0xa0 = 1, +0xa4 = -1; memory sounds are PCM s16,
          streamed ones Ogg Vorbis (managed bitrate 72k mono / 112k stereo).
@@ -687,7 +688,8 @@ class Sounds:
             # the data is the base game's: take the PC header's audio fields
             out = bytearray(bao_head_to_pc(h[:40]) + swap32(h[40:0xA0]) + pc[0xA0:])
             out[0x30:0x34] = pc[0x30:0x34]
-            out[0x6C:0xA0] = pc[0x6C:0xA0]
+            out[0x6C:0x90] = pc[0x6C:0x90]
+            out[0x9C:0xA0] = pc[0x9C:0xA0]      # +0x90 to +0x98 belong to the sound: +0x98 is the same on both platforms in all 36,902 pairs
             self.conv.stats["soundbao_sound_base_data"] += 1
             return bytes(out), None, None
         res = rk = None
