@@ -59,17 +59,17 @@ Only needed if the converter's data has to be made again. The results are commit
 
 1. `UNSEALED_TRACE=file` records all loads of the deserializer (`research/recomp/src/serial_trace.cpp`), `UNSEALED_LOAD_DLC_ENTRIES=all` makes the game load every DLC entry
    (`research/recomp/src/dlc_entries.cpp`). Two traces, 2 GB, cover all 34,841 DLC objects. `UNSEALED_TRACE_LIGHT=1` records only the extents of nested objects.
-2. `tools/swapinfer.py --out out/traces/swapmap.json`: field widths from pairs of PC and 360 objects, for loads that are wider than the field.
-3. `tools/tracemap.py TRACE... --out-dir out/traces/o_all --swapmap ...`, `tools/idfields.py TRACE...`, `tools/nestmap.py LIGHT_TRACE...`
-4. `tools/objindex.py` once per PC build, `tools/x360classes.py` on both images (below, to `out/x360/classes_{disc,tu}.json`),
-   `tools/pcdump.py out/pcexe/pop_dump.exe` and `tools/pcclasses.py`.
+2. `tools/research/swapinfer.py --out out/traces/swapmap.json`: field widths from pairs of PC and 360 objects, for loads that are wider than the field.
+3. `tools/research/tracemap.py TRACE... --out-dir out/traces/o_all --swapmap ...`, `tools/research/idfields.py TRACE...`, `tools/research/nestmap.py LIGHT_TRACE...`
+4. `tools/objindex.py` once per PC build, `tools/research/x360classes.py` on both images (below, to `out/x360/classes_{disc,tu}.json`),
+   `tools/research/pcdump.py out/pcexe/pop_dump.exe` and `tools/research/pcclasses.py`.
 5. `tools/gen_port_data.py STEAM_DIR GOG_DIR`
 
 ## Images for static analysis
 
-* `python tools/xex.py assets/base/default.xex out/x360/disc.pe` and the same with `--patch assets/base/default.xexp` to `out/x360/tu.pe`. These are memory images: file
+* `python tools/research/xex.py assets/base/default.xex out/x360/disc.pe` and the same with `--patch assets/base/default.xexp` to `out/x360/tu.pe`. These are memory images: file
   offset = address - 0x82000000. Needs `tools\native\build.bat SDK_FOLDER`.
-* `tools/x360diff.py`: of 41,078 TU functions 1,652 are new (336 KB) and about 800 changed against the disc. `x360refs.py` adds strings, `x360xref.py` finds references,
+* `tools/research/x360diff.py`: of 41,078 TU functions 1,652 are new (336 KB) and about 800 changed against the disc. `x360refs.py` adds strings, `x360xref.py` finds references,
   `x360dis.py`, `x360lift.py`, `x360vt.py` disassemble, lift to pseudo-C and list vtables.
   `x360match.py` pairs the functions of disc and TU by what they refer to; `tu_account.py show ADDR` tells what is known about a TU function (`data/tu_functions.tsv`).
 * New in the TU: 40 classes (the `DLC*Addon` family, DLCWorldComponent, DuelPackAddon, EnemySpawnEvent, achievements, ...). 27 classes changed their size in memory

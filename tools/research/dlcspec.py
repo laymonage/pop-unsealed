@@ -6,8 +6,8 @@ in its docstring (see notes/dlc_class_serialize.md for the same spec in prose). 
 and must consume exactly len(body) bytes.
 
 Usage:
-    python tools/dlcspec.py            # parse every DLC object of the 14 classes, report bytes vs body length
-    python tools/dlcspec.py --emu      # additionally run the TU's own PPC code (tools/dlcemu.py) on each object
+    python tools/research/dlcspec.py            # parse every DLC object of the 14 classes, report bytes vs body length
+    python tools/research/dlcspec.py --emu      # additionally run the TU's own PPC code (tools/research/dlcemu.py) on each object
                                        # and compare the consumed length (and the DuelPack/addon boundary)
 
 Primitive semantics (all big-endian, read straight from the stream):
@@ -31,8 +31,8 @@ import sys
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(HERE, "..")
-sys.path.insert(0, HERE)
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path[:0] = [HERE, os.path.dirname(HERE)]  # tools/research/, tools/
 import datafile  # noqa: E402
 import forge  # noqa: E402
 

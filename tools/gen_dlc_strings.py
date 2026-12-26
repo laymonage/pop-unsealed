@@ -9,7 +9,7 @@ Usage: python tools/gen_dlc_strings.py   (reads out/x360/tu.pe, writes src/ui/dl
 import os, struct, sys, zlib
 import capstone
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "research"))
 from x360xref import Img
 
 img = Img(os.path.join(ROOT, "out", "x360", "tu.pe"))

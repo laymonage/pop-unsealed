@@ -1,13 +1,13 @@
 """Diff one title-update function against its disc twin (registers kept, addresses normalised).
-python tools/x360fdiff.py TU_ADDR [DISC_ADDR]   (disc twin from out/x360/fdiff.json when omitted)"""
+python tools/research/x360fdiff.py TU_ADDR [DISC_ADDR]   (disc twin from out/x360/fdiff.json when omitted)"""
 import difflib, json, os, re, subprocess, sys
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FD = json.load(open(os.path.join(ROOT, "out/x360/fdiff.json")))
 D2T = {f["disc"]: f["tu"] for f in FD if f.get("disc")}
 
 
 def lines(img, addr, disc):
-    out = subprocess.run([sys.executable, os.path.join(ROOT, "tools/x360dis.py"), os.path.join(ROOT, "out/x360", img), addr],
+    out = subprocess.run([sys.executable, os.path.join(ROOT, "tools/research/x360dis.py"), os.path.join(ROOT, "out/x360", img), addr],
                          capture_output=True, text=True).stdout.splitlines()
     res = []
     for l in out[1:]:

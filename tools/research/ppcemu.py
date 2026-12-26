@@ -3,7 +3,7 @@ object deserializers in out/x360/tu.pe (flat image, file offset == RVA, base 0x8
 
 It is NOT a game emulator: it runs one function (e.g. a class's Serialize) on a fake serializer
 whose buffer holds an object body, stubs the allocator/refill/registry helpers, and logs every
-load from the buffer: (stream offset, width, pc).  Used by tools/dlcspec.py to cross-check the
+load from the buffer: (stream offset, width, pc).  Used by tools/research/dlcspec.py to cross-check the
 hand-written deserialization spec against the real code.
 """
 from __future__ import annotations

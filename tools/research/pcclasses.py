@@ -1,9 +1,9 @@
 """Ids of all named types (classes, enums and their values) in the PC exe: every {name pointer, ..., CRC32 of the name} in its data.
 
-Usage: python tools/pcclasses.py [IMAGE.exe] [OUT.json]     (default: out/pcexe/pop_dump.exe from tools/pcdump.py, out/pcexe/pc_class_ids.json)
+Usage: python tools/research/pcclasses.py [IMAGE.exe] [OUT.json]     (default: out/pcexe/pop_dump.exe from tools/research/pcdump.py, out/pcexe/pc_class_ids.json)
 """
 import json, os, re, struct, sys, zlib
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BASE = 0x400000
 NAME = re.compile(rb"[A-Za-z_][A-Za-z0-9_:<>, ]*\0")
 

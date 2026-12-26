@@ -2,7 +2,7 @@
 //
 // Records every guest load that the 360 object deserializer makes from its
 // 0x8040-byte read buffer, translated to an offset within the object body, so
-// that a byte-swap map can be built for every class (see tools/tracemap.py).
+// that a byte-swap map can be built for every class (see tools/research/tracemap.py).
 //
 // Guest side (title-updated default.xex), see memory notes / docs:
 //   sub_829F6B60(loader, id, &classId, &bodySize, &extra)  reads an entry header

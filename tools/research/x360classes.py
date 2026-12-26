@@ -1,5 +1,5 @@
 """Enumerate static ClassDesc records in a 360 image: desc+32 name, +36 parent id, +40 class id (CRC32 name), +44 size, +104 create.
-python tools/x360classes.py IMAGE.pe OUT.json  -> {name: {desc, id, parent, size, create, vtables}}
+python tools/research/x360classes.py IMAGE.pe OUT.json  -> {name: {desc, id, parent, size, create, vtables}}
 vtables: addresses stored (lis/addi + stw at offset 0) by the create function and its first-level callees."""
 import json, re, struct, sys, zlib
 sys.path.insert(0, __file__.rsplit("\\", 1)[0].rsplit("/", 1)[0])

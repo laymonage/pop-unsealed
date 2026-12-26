@@ -4,10 +4,10 @@ Stricter than x360diff.py: addresses are resolved, so that called functions, tex
 are, not masked. Also covers small functions without .pdata. Result (pickle): list of dicts tu, size, pdata, disc, diff
   diff = None (no twin) or a list of (kind, tu address, tu value, disc value); empty = the same code
   kinds: shape (other instructions), imm, id (32-bit constant, mostly a class id), off (field offset), str, const, data (global variable), call, stack
-python tools/x360match.py        (reads out/x360/{disc.pe,tu.pe,fdiff.json}, writes out/x360/match.pkl)"""
+python tools/research/x360match.py        (reads out/x360/{disc.pe,tu.pe,fdiff.json}, writes out/x360/match.pkl)"""
 import bisect, collections, difflib, json, os, pickle, struct, sys
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools", "research"))
 from x360xref import BASE, Img
 
 X = os.path.join(ROOT, "out", "x360")

@@ -1,10 +1,10 @@
 """Compact pseudo-code of 360 functions (volatile registers folded into expressions; much shorter than x360dis.py).
-python tools/x360lift.py [--disc] ADDR [ADDR...]     u32/u16/u8/f32(x) = memory; `loaded(h)` = handle has an object."""
+python tools/research/x360lift.py [--disc] ADDR [ADDR...]     u32/u16/u8/f32(x) = memory; `loaded(h)` = handle has an object."""
 import json, os, re, struct, sys
 import capstone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from x360xref import Img, BASE
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MD = capstone.Cs(capstone.CS_ARCH_PPC, capstone.CS_MODE_64 | capstone.CS_MODE_BIG_ENDIAN)
 MD.skipdata = True
 LD = {"lwz": "u32", "lbz": "u8", "lhz": "u16", "lha": "s16", "lfs": "f32", "lfd": "f64", "ld": "u64", "lwa": "s32"}

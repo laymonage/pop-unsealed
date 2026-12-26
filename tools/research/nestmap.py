@@ -16,7 +16,7 @@ start+4 == classId, u32 at start == objId, ends monotone/proper (children inside
 parent, siblings disjoint), end <= body size.  Coverage: DLC objects whose class or any
 nested class is absent from out/pcexe/pc_class_ids.json.
 
-Usage: python tools/nestmap.py TRACE... [--out out/traces/nest.jsonl]
+Usage: python tools/research/nestmap.py TRACE... [--out out/traces/nest.jsonl]
 """
 from __future__ import annotations
 
@@ -28,10 +28,11 @@ import struct
 import sys
 from collections import Counter, defaultdict
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/
 import datafile
 import forge
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DLC_DIR = os.path.join(ROOT, "assets", "epilogue")
 OUT = os.path.join(ROOT, "out", "traces", "nest.jsonl")
 PC_IDS = os.path.join(ROOT, "out", "pcexe", "pc_class_ids.json")

@@ -1,5 +1,5 @@
 """Xrefs in a 360 image (file offset == RVA, base 0x82000000).
-python tools/x360xref.py IMAGE.pe ADDR|STRING ...   -> code refs (lis+addi/ori/load pairs, bl) and data pointer refs
+python tools/research/x360xref.py IMAGE.pe ADDR|STRING ...   -> code refs (lis+addi/ori/load pairs, bl) and data pointer refs
 Importable: load(img), func_of(addr), refs_to(targets)."""
 import bisect, struct, sys
 BASE = 0x82000000

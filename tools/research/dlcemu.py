@@ -1,4 +1,4 @@
-"""Run the title-update's own Serialize code (out/x360/tu.pe) on DLC object bodies with tools/ppcemu.py.
+"""Run the title-update's own Serialize code (out/x360/tu.pe) on DLC object bodies with tools/research/ppcemu.py.
 
 The serializer struct is faked (+12 base, +16 cur, +20 end); allocators, id registries, locks and
 the array-grow helpers are stubbed (they never touch the stream).  Objects are built by running the
@@ -6,7 +6,7 @@ class's real create/constructor function, and Serialize is the object's vtable s
 object: bytes consumed from the body (after the 8-byte objId/classId) and, for DuelPackAddon, the
 stream offset where DuelPack::Serialize (sub_82754CC0) returned.
 
-Used by `python tools/dlcspec.py --emu`.
+Used by `python tools/research/dlcspec.py --emu`.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from ppcemu import Emu, EmuError, M32  # noqa: E402
 
-ROOT = os.path.join(HERE, "..")
+ROOT = os.path.dirname(os.path.dirname(HERE))
 IMG = open(os.path.join(ROOT, "out", "x360", "tu.pe"), "rb").read()
 CT = json.load(open(os.path.join(ROOT, "out", "x360", "classes_tu.json")))
 BYID = {int(v["id"], 16): (k, v) for k, v in CT.items()}

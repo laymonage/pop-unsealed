@@ -1,10 +1,10 @@
 """Follows the constants through a straight function of the 360 title update, such as one that builds a state machine: lists its calls with the
 arguments, so that the added states and transitions can be read off.
 
-Usage: python tools/x360fsm.py START END     (hex addresses in out/x360/tu.pe; example: the enemy's state machine, 82748170)
+Usage: python tools/research/x360fsm.py START END     (hex addresses in out/x360/tu.pe; example: the enemy's state machine, 82748170)
 """
 import os, struct, sys
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 IMAGE = open(os.path.join(ROOT, "out", "x360", "tu.pe"), "rb").read()
 
 

@@ -3,7 +3,7 @@
 **State on 2026-12-26: no known gap that a player would notice is open.** This page is the summary. Below "History" is the diary of the searches: do not read it from start to end,
 search it for an address, a class or a source file. Statements there can be outdated; this summary and `data/tu_functions.tsv` count.
 
-* Is a TU function dealt with? `python tools/tu_account.py show ADDR`, or search `data/tu_functions.tsv` for the address. Every new and modified function has a verdict.
+* Is a TU function dealt with? `python tools/research/tu_account.py show ADDR`, or search `data/tu_functions.tsv` for the address. Every new and modified function has a verdict.
 * Deliberate differences: `differences.md`. TU = 360 title update (`out/x360/tu.pe`), disc = 360 disc build, whose code the PC exe matches.
 
 | Left out (known, no effect seen) | Where |
@@ -466,7 +466,7 @@ Static comparison with the TU plus the user's logs; nobody watched a 360.
   Own speeds: Hunter's clash attack bf42dcda 0.8, bf42d561 1 (no slow motion), Warrior bf42c31c and bf42c3a8 1, King bf42c6dd 0.5. The main game has such attacks too (36 of 174).
 * Deflect prompt: slow motion 0.4 / 0 / 1.0 / 0.5 as in TU 8272D458. In the user's logs it is on screen for about 1.2 s, 0.8 s for some of those after a hit; 8 successes, 6 failures.
 * Sprint clash prompt: tap at least every 0.25 s, as in the TU.
-* `python tools/duel_attacks.py dlc` lists the attacks of the DLC data, `... main` those of the main game.
+* `python tools/research/duel_attacks.py dlc` lists the attacks of the DLC data, `... main` those of the main game.
 
 # Recheck of the fights, 2026-12-25 (rows 2 to 5)
 
@@ -586,7 +586,7 @@ two platforms have different in the main game too; a few such bytes (cameras, tw
 # Account for every new function of the title update, 2026-12-26
 
 `data/tu_functions.tsv` has a line for each function of the TU that is new, modified or changed in more than addresses: where it is ported, whether the PC has the same, why it
-is not needed or left out. No line is `unknown`. Written by `tools/tu_account.py`, which keeps the lines with `by` = hand and finds the rest by rules.
+is not needed or left out. No line is `unknown`. Written by `tools/research/tu_account.py`, which keeps the lines with `by` = hand and finds the rest by rules.
 
 | Kind in `fdiff.json` | Functions | Same as on the disc | Ported | Not needed | Left out |
 |---|---|---|---|---|---|
@@ -595,7 +595,7 @@ is not needed or left out. No line is `unknown`. Written by `tools/tu_account.py
 | changed | 22,599 | 22,582 | 7 | 10 | - |
 | leaf (without .pdata, new) | 72 | 29 | 28 | 15 | - |
 
-* **How.** `tools/x360match.py` pairs the functions of both 360 images again, now with the addresses resolved (strings, constants, class ids, tables, functions). Two thirds of the
+* **How.** `tools/research/x360match.py` pairs the functions of both 360 images again, now with the addresses resolved (strings, constants, class ids, tables, functions). Two thirds of the
   "new" functions turned out to be disc functions that `fdiff.json` had not paired. What was left was read as a difference of pseudo-code, about 1,200 functions.
 * **How sure.** Read only, except where the topic's note says otherwise. "Ported" = the source covers what the function is for, not that every instruction was compared. Weaker
   than the rest: the menus around the content package (8264-8267, replaced by `bonus.cpp`), the loader of the shader pack (8291xxxx) and the console's loading code, which were

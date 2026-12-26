@@ -6,7 +6,7 @@ that tools/convert.py and tools/shaders.py need. The result holds layouts, ids a
 
 Writes
   data/objects.jsonl.xz   one line per DLC object: [id, body size, [width, count, ...], [nested extents], [id field offsets]]
-                          (widths: tools/tracemap.py; extents [start, end, class, id, depth]: tools/nestmap.py)
+                          (widths: tools/research/tracemap.py; extents [start, end, class, id, depth]: tools/research/nestmap.py)
   data/ids.jsonl.xz       [class, name, 360 id] of the main game's objects whose id differs on PC (convert.build_remap)
   data/tables.json        classes the PC exe lacks; sounds: values that the DLC changed ("changes": [entry, offset, old, new]),
                           layered sounds to copy from the PC game ("layers": the original's name), files that only the 360 main game has ("streams": forge entry and headers without the sound itself); one shader key for each

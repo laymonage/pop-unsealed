@@ -5,13 +5,13 @@ found by their id in the object's bytes, so the clip counts are good, but whethe
 game (loader log: "cutscene <id>: state 2 -> 3").
 Columns: entity id (for UNSEALED_TEST_SCENE), name, forge, entry (area), clips, V = SoundPlayClips, S = AUTOSAV written, M = checkpoint in memory,
 D = duel arena event, C = credits, and other class names with Video/Movie/Bink in them.
-Usage: python tools/list_cutscenes.py [GAME DIR] > notes/main_game_cutscenes.txt      (about 10 s)
+Usage: python tools/research/list_cutscenes.py [GAME DIR] > notes/main_game_cutscenes.txt      (about 10 s)
 """
 import collections, glob, json, os, re, struct, sys, zlib
 from multiprocessing import Pool
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/
 import datafile, forge
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import games  # noqa: E402
 GAME = sys.argv[1] if len(sys.argv) > 1 else games.ANY
 le = lambda v: struct.pack("<I", v)

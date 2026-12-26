@@ -13,11 +13,11 @@ length equals n. For mismatches, finds the first nested object whose extent diff
 its class. A class that over- or under-reads at the deepest level is a layout difference
 between the PC (disc-era) and title-update builds.
 
-Usage: python tools/pcobjcmp.py TRACE [--extents out/pc/extents.jsonl] [--show N]
+Usage: python tools/research/pcobjcmp.py TRACE [--extents out/pc/extents.jsonl] [--show N]
 """
 import argparse, collections, json, os, struct, sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def class_names():

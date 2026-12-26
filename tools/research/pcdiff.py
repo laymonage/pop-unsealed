@@ -6,7 +6,7 @@ PC base objects), objects with the same id but a different body (split into
 "id words only" = every differing u32 is an object id that exists in the PC
 index of either install, and "other"), and the classes involved.
 
-Usage: python tools/pcdiff.py A_DIR B_DIR [--index out/index] [--json OUT]
+Usage: python tools/research/pcdiff.py A_DIR B_DIR [--index out/index] [--json OUT]
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ import struct
 import sys
 from collections import Counter, defaultdict
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/
 import datafile
 import forge
 import objindex

@@ -28,7 +28,7 @@
 
 ## What is different in the main game
 `notes/main_game_cutscenes.txt` lists all 297 objects with a cutscene the skip can react to (id, name, area, what is in it), made by
-`tools/list_cutscenes.py` (5 s). Look for these, most likely trouble first:
+`tools/research/list_cutscenes.py` (5 s). Look for these, most likely trouble first:
 1. **Videos in 6 cutscenes** (VideoClip 3811e504; intro b02f001a, 52894000, visions 21e64030, 54be877c, 54be884d, 54be884f): the skip stops them,
    see `Video()` in `cutscene.cpp` and "Skipping a cutscene" in `notes/config.md`. Vision1..5.bik played outside a scene are not covered.
 2. **Real autosaves after cutscenes.** No cutscene holds one itself (the list has only M = checkpoint in memory). The game's 73 events that

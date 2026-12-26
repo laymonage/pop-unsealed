@@ -1,5 +1,5 @@
 @echo off
-rem Native helpers of the tools. lzo2a.dll makes tools/lzo2a.py fast. xexdelta.dll (research only, for tools/xex.py) needs the source of
+rem Native helpers of the tools. lzo2a.dll makes tools/lzo2a.py fast. xexdelta.dll (research only, for tools/research/xex.py) needs the source of
 rem libmspack, which the ReXGlue SDK contains: build.bat [SDK folder]
 for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VS=%%i
 if not defined VS echo Visual Studio with the C++ tools was not found & exit /b 1

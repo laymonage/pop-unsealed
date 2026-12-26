@@ -1,7 +1,7 @@
 # PC engine map (PrinceOfPersia_Launcher.exe, 32-bit, base 0x400000)
 
 All addresses are VAs. Source: decrypted dump `out/pcexe/pop_dump.exe` (file offset = RVA), plus the
-on-disk exe for static .data initial values. Helper: `tools/pcre.py` (disasm/xref/callers/strings);
+on-disk exe for static .data initial values. Helper: `tools/research/pcre.py` (disasm/xref/callers/strings);
 live test: `tools/pctest.py`. "Static" = read from disassembly. "Live" = seen in the running game
 (ReadProcessMemory) or a crash report. "Inferred" = not checked directly.
 
@@ -220,7 +220,7 @@ at +8), +0x68 state (0 idle). See `menu.md`.
 
 ## Steam and GOG builds
 
-* Steam: `PrinceOfPersia_Launcher.exe`, built 2008-11-18 (time stamp 492309b0), .text encrypted by SteamStub until it runs. `tools/pcdump.py` starts the game for about 20 s and
+* Steam: `PrinceOfPersia_Launcher.exe`, built 2008-11-18 (time stamp 492309b0), .text encrypted by SteamStub until it runs. `tools/research/pcdump.py` starts the game for about 20 s and
   writes the decrypted image (SteamAppId=19980 in the environment avoids the restart through the Ubisoft launcher).
 * GOG: `Prince of Persia.exe`, built 2008-11-12 (491b2932), not encrypted. The `PrinceOfPersia_Launcher.exe` there is only a launcher.
 * Same section layout, but the code is at other addresses. The loader finds everything by byte patterns that match exactly once in both (`tools/pcsig.py` ->

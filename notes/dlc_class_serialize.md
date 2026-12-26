@@ -1,8 +1,8 @@
 # DLC classes missing from the PC exe: exact Serialize spec (360 title update)
 
 Source: `out/x360/tu.pe` (TU image). All integers big-endian in the 360 forge; a PC port reads little-endian
-(byte-swap every u32/u64 and every bulk-array element). Verified by `tools/dlcspec.py` (hand spec) and
-`tools/dlcspec.py --emu` (runs the TU's own PPC code via `tools/ppcemu.py` / `tools/dlcemu.py`): all 26 DLC
+(byte-swap every u32/u64 and every bulk-array element). Verified by `tools/research/dlcspec.py` (hand spec) and
+`tools/research/dlcspec.py --emu` (runs the TU's own PPC code via `tools/research/ppcemu.py` / `tools/research/dlcemu.py`): all 26 DLC
 objects of these classes in `Data360_DLCWorld.forge` consume exactly their body length.
 
 Body layout: `u32 objId, u32 classId` (consumed by ReadObject) then the class Serialize. Offsets below are

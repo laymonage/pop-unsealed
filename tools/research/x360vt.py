@@ -1,7 +1,7 @@
 """Attribute new/modified TU functions to new classes via vtables.
-python tools/x360vt.py  (uses out/x360/{tu.pe,classes_tu.json,classes_disc.json,fdiff.json})"""
+python tools/research/x360vt.py  (uses out/x360/{tu.pe,classes_tu.json,classes_disc.json,fdiff.json})"""
 import json, struct, sys, collections
-sys.path.insert(0, "tools")
+sys.path.insert(0, "tools/research")
 from x360xref import Img, BASE
 im = Img("out/x360/tu.pe")
 fd = {int(f["tu"], 16): f for f in json.load(open("out/x360/fdiff.json"))}

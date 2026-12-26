@@ -7,7 +7,7 @@ research/recomp/src/serial_trace.cpp).  Records are 16 bytes, little-endian:
   2 OBJ_END    a=object id, b=bytes filled, c=final read offset
   3 LOAD       width, a=body offset, b=first 4 raw bytes at the address, c=guest function
   4 ARRAY      width=scalar size, aux=components, a=body offset, b=count, c=caller
-  5 NEST_BEGIN / 6 NEST_END  nested object extents; ignored here (see tools/nestmap.py)
+  5 NEST_BEGIN / 6 NEST_END  nested object extents; ignored here (see tools/research/nestmap.py)
 
 For every traced object a width map over its body (body = last bodySize bytes of
 the forge object; offsets are body relative) is built, in trace order, first
@@ -39,7 +39,7 @@ Outputs in --out-dir:
 --apply-check applies each map to the 360 body and compares with the PC body of
 the same id byte for byte.
 
-Usage: python tools/tracemap.py TRACE [TRACE ...] --out-dir DIR
+Usage: python tools/research/tracemap.py TRACE [TRACE ...] --out-dir DIR
            [--swapmap swapmap.json] [--apply-check]
 """
 from __future__ import annotations
@@ -60,11 +60,12 @@ import sys
 import time
 from collections import Counter, defaultdict
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/
 import datafile
 import forge
 import swapinfer
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 X360_DIR = os.path.join(ROOT, "assets", "base")
 DLC_DIR = os.path.join(ROOT, "assets", "epilogue")
 PC_DIR = swapinfer.PC_DIR

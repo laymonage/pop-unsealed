@@ -9,7 +9,7 @@
   So arena 1 is won by projecting the King onto the ledge (ledge struggle). All these classes are native on PC.
 
 ## Title-update data (King: `DuelPackAddon_MourningKing` b6d0435a, DLCWorld and lod ACT_King_Cor)
-Decoder: scratch script based on `tools/dlcspec.py` (`duel_pack_addon_tail`).
+Decoder: scratch script based on `tools/research/dlcspec.py` (`duel_pack_addon_tail`).
 * ChargeAction (DuelPackAddon+1836): 19 DuelActions; the King fills [0] b7394039, [12] b739403f, [14] b739402f, [15] b739403b,
   [16..18] b7394040..42 (actions of ActionBlock b6d04434 "MourningKing_ActionKit"). Two float arrays
   {0.267,0.267,0.4,0.4} and {0.267,0.133,0.4,0.433}; 7 params 0.25, 0.5, 6.25, 3, 0.5, 1.5, 2;
@@ -99,7 +99,7 @@ with this build (the DLC action blocks are now reachable there too).
   quick-time event is answered. With `UNSEALED_TEST_TELEPORT="5:@c31249ff" UNSEALED_TEST_LEDGE="1036,42.3,0,8,1050,-17" UNSEALED_TEST_DUELLOG=1 UNSEALED_MANUAL_MENU=1`:
   `pctest.py dlc 105 --noini --docs out/pctest/docs_clash --clicks "32:0.47,0.645" --press "19:0x0D,22:0x28,22.6:0x28,23.2:0x28,24:0x0D,28.5:0x0D,40:0x0D"`
   (Bonus content -> Epilogue -> Load game); real keys: `--combo "60-105:-" --mash "0x20*0.05" --mashall`. 30-60 s of it is the menu.
-* `tools/x360lift.py [--disc] ADDR...` prints 360 functions as pseudo code.
+* `tools/research/x360lift.py [--disc] ADDR...` prints 360 functions as pseudo code.
 
 ## When the enemy charges (2026-12-23, after the user's report "going too far always triggers a clash")
 * The first version charged from `ClashTick` whenever distance and guard allowed it. The TU does it inside the attack goal (82739E20, PC
@@ -110,7 +110,7 @@ with this build (the DLC action blocks are now reachable there too).
 * **Clash stun:** nothing in the TU keeps the enemy from charging out of it. State 0x19 has only a transition for message 7, its parent accepts
   message 0 (interaction) with a condition that is always true (826CB640); the may-charge check 826DDF20 (slot 0x1b4) tests guard and running
   interactions only. So at level 4 the King charges 2.5-3.6 s after the stun began if the Prince is 6 m away by then (see the end for the stun's length).
-* Test letter `n` in UNSEALED_TEST_CLASH = this charge is left to the normal AI (`wn`: stun, then the normal AI). `tools/x360fsm.py` lists the
+* Test letter `n` in UNSEALED_TEST_CLASH = this charge is left to the normal AI (`wn`: stun, then the normal AI). `tools/research/x360fsm.py` lists the
   transitions of a TU state machine builder (82748170 = enemy).
 
 ## Camera, button prompt, slow motion (2026-12-22, `clash.cpp`)
