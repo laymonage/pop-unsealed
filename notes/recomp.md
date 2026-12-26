@@ -71,6 +71,7 @@ Only needed if the converter's data has to be made again. The results are commit
   offset = address - 0x82000000. Needs `tools\native\build.bat SDK_FOLDER`.
 * `tools/x360diff.py`: of 41,078 TU functions 1,652 are new (336 KB) and about 800 changed against the disc. `x360refs.py` adds strings, `x360xref.py` finds references,
   `x360dis.py`, `x360lift.py`, `x360vt.py` disassemble, lift to pseudo-C and list vtables.
+  `x360match.py` pairs the functions of disc and TU by what they refer to; `tu_account.py show ADDR` tells what is known about a TU function (`data/tu_functions.tsv`).
 * New in the TU: 40 classes (the `DLC*Addon` family, DLCWorldComponent, DuelPackAddon, EnemySpawnEvent, achievements, ...). 27 classes changed their size in memory
   (ObjectBehavior 136 -> 144, BhvNPC, BhvNPCactor, GoDuelData, ContentManager 24 -> 892, ContentPackage 80 -> 512, ...), so the TU changed game code in place. The PC exe is
   from the time of the disc and has none of it, except that PopGameplaySettings and BhvTremor already match the TU.

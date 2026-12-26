@@ -341,6 +341,19 @@ FaceFn g_face;
 void __fastcall FaceHook(uint8_t* self, void*) {
   if (!g_afterLedge) g_face(self);
 }
+// A fighter enters state 5 (0x8134D0, TU 8272D388). A turn to his opponent can be put off until his next state (+0x2d0); the other states make up
+// for it when they start, this one only does in the TU.
+typedef void(__thiscall* EnterFn)(uint8_t* self);
+EnterFn g_enter5;
+void __fastcall Enter5Hook(uint8_t* self, void*) {
+  g_enter5(self);
+  if (!EpilogueActive()) return;
+  static bool told;
+  if (!told || self[0x2d0]) Log("duel: state 5 starts%s", self[0x2d0] ? ", with the turn that was put off" : "");
+  told = true;
+  if (self[0x2d0]) FaceHook(self, nullptr);
+  self[0x2d0] = 0;
+}
 
 }  // namespace
 
@@ -419,6 +432,8 @@ void InstallShapeShiftHooks() {
   static const uint8_t kEvent[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};  // push ebp; mov ebp, esp; and esp, -16
   bool events = InstallDuelEventHooks();
   g_face = (FaceFn)Detour(Sym("DuelFighter_FaceOpponent"), (void*)&FaceHook, sizeof kEvent, kEvent);
+  static const uint8_t kEnter5[] = {0x56, 0x8B, 0xF1, 0x8B, 0x86, 0x8C, 0x00, 0x00, 0x00};  // push esi; mov esi, ecx; mov eax, [esi+0x8c]
+  g_enter5 = (EnterFn)Detour(Sym("DuelFighter_EnterState5"), (void*)&Enter5Hook, sizeof kEnter5, kEnter5);
   static const uint8_t kOver[] = {0x83, 0xEC, 0x0C, 0xF6, 0x81, 0x84, 0x07, 0x00, 0x00, 0x01};  // sub esp, 0xc; test byte [ecx+0x784], 1
   g_over = (OverFn)Detour(Sym("DuelMgr_FightOver"), (void*)&OverHook, sizeof kOver, kOver);
   static const uint8_t kBar[] = {0x83, 0xEC, 0x0C, 0x56, 0x8B, 0xF1};  // sub esp, 0xc; push esi; mov esi, ecx
@@ -429,5 +444,5 @@ void InstallShapeShiftHooks() {
   static const uint8_t kDistance[] = {0x80, 0x7C, 0x24, 0x04, 0x00};  // cmp byte [esp+4], 0
   g_distance = (DistanceFn)Detour(Sym("DuelGoal_FightDistance"), (void*)&DistanceHook, sizeof kDistance, kDistance);
   g_step = events && g_over && g_pace ? (StepFn)Detour(Sym("DuelGoal_AfterShiftStep"), (void*)&StepHook, sizeof kStep, kStep) : nullptr;
-  Log("shape-shift hooks: %s", g_step && g_face && g_distance ? "ok" : "FAIL");
+  Log("shape-shift hooks: %s", g_step && g_face && g_enter5 && g_distance ? "ok" : "FAIL");
 }

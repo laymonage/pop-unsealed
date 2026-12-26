@@ -175,7 +175,7 @@ Other languages; GOG from start to end; a real completed main-game profile in th
 ## How far this goes
 
 * The TU has 1,472 new and 781 changed functions of 64 bytes or more that no note or source file names; many are compiler noise or library code.
-  Roughly 110 were read, the rest sorted by automatic comparison only. **More small gaps are likely**, most of all in the fights.
+  Roughly 110 were read, the rest sorted by automatic comparison only. Outdated: since 2026-12-26 each has a verdict, see "Account for every new function" at the end.
 * Changed small functions without pdata are missing from `fdiff.json`, so this method cannot see them.
 * Not read: 8272CB10, 8272C310, 827C9608, 827741A8, 827738C0, 826D50E0, 826CE1B8, 826EB7E8 (duel); 82606B38, 82605090, 824BE460, 82388550, 8262D388, 8266AD20,
   8265EC90, 82683F20, 82677B90, 822B6840, 822B3358 (other); BhvNPC and BhvGameItem changes.
@@ -218,7 +218,7 @@ port had only half of the change. The blobs (`BhvTremor`) rest until the blob be
 Checked: pictures of the corridor on GOG with that save, before and after. Start of the blobs in a new game, seconds after loading, 360 (recompiled) / PC: 3.8/3.8,
 4.4/4.3, 5.5/5.3, 6.2/5.9, 11.3/10.9, 14.7/14.0, 18.1/17.2. The second chain (paths E331Dxxx) started 7 s earlier on PC than on the 360: chance, not a fault, see the recheck.
 
-**Recheck, 2026-12-26 (`recheck_plan.md`, part 1, row 1).** One fault fixed (last point).
+**Recheck, 2026-12-26 (row 1).** One fault fixed (last point).
 * **What uses this motion:** all 153 movers of type 4 with easing are wall blobs, also those of the Chimney; no geyser or other trap. 9 cameras have type 4 too (once, no easing), type 5 does not occur.
 * **What else in the TU touches the clock** (read only): the setters, the reset and the state machine of the blobs are the same on PC; the code for pausing was not compared. Different are the "finished" test (TU 0x8234E6D0; its two callers are not
   blobs) and type 5 (0x823BBB48); nothing in the Epilogue needs them.
@@ -474,7 +474,7 @@ Static comparison with the TU plus the user's logs; nobody watched a 360.
 * Sprint clash prompt: tap at least every 0.25 s, as in the TU.
 * `python tools/duel_attacks.py dlc` lists the attacks of the DLC data, `... main` those of the main game.
 
-# Recheck of the fights, 2026-12-25 (`recheck_plan.md`, part 1, rows 2 to 5)
+# Recheck of the fights, 2026-12-25 (rows 2 to 5)
 
 All TU functions that touch the same fields and events were listed, and the state machine of the fighters (TU 82748170, disc 8271A4E8) and the event handler (82742D28, disc 82713190) compared completely.
 Runs on GOG in area 3 (Warrior and Hunter), area 8 and the King's first fight, nobody at the keys, all with exit code 0. Nothing on Steam except old logs; no address was added.
@@ -588,3 +588,34 @@ two platforms have different in the main game too; a few such bytes (cameras, tw
 * **All 3,376 converted sound headers:** data size, storage and length are right; the decoded data fits the decoded 360 sound. Those with a recording of the PC's main game differ slightly in length, as in the main game. Three
   new events (004779f1 to f3) name a curve that does not exist on the 360 either.
 * The new data differ from the old in these 11 meshes and 9 sounds only. Six runs on GOG, all with exit code 0; nothing on Steam (the converted data are the same for both).
+
+# Account for every new function of the title update, 2026-12-26
+
+`data/tu_functions.tsv` has a line for each function of the TU that is new, modified or changed in more than addresses: where it is ported, whether the PC has the same, why it
+is not needed or left out. No line is `unknown`. Written by `tools/tu_account.py`, which keeps the lines with `by` = hand and finds the rest by rules.
+
+| Kind in `fdiff.json` | Functions | Same as on the disc | Ported | Not needed | Left out |
+|---|---|---|---|---|---|
+| new | 1,652 | 1,175 | 210 | 263 | 4 |
+| modified | 802 | 626 | 92 | 82 | 2 |
+| changed | 22,599 | 22,582 | 7 | 10 | - |
+| leaf (without .pdata, new) | 72 | 29 | 28 | 15 | - |
+
+* **How.** `tools/x360match.py` pairs the functions of both 360 images again, now with the addresses resolved (strings, constants, class ids, tables, functions). Two thirds of the
+  "new" functions turned out to be disc functions that `fdiff.json` had not paired. What was left was read as a difference of pseudo-code, about 1,200 functions.
+* **How sure.** Read only, except where the topic's note says otherwise. "Ported" = the source covers what the function is for, not that every instruction was compared. Weaker
+  than the rest: the menus around the content package (8264-8267, replaced by `bonus.cpp`), the loader of the shader pack (8291xxxx) and the console's loading code, which were
+  judged by their callers and calls.
+* **One gap found, ported** (`shapeshift.cpp`, `Enter5Hook`): a fighter's turn to his opponent can be put off until his next state (+0x2d0). Most states make up for it when they
+  start; state 5 (the enemy's complex attack) does so only in the TU (8272D388, PC 0x8134D0). Seen in the log
+  (GOG, area 5, once in a fight of about 70 s at fivefold speed: "state 5 starts, with the turn that was put off"); the turn itself was not watched. On Steam only that the
+  state is reached. The enemy could begin such an attack facing the wrong way before (inferred).
+* **Looked like gaps, are none:**
+  * second list of ActionBlocks in the characters' behaviours (822A8AF8, 822A8C78): filled by DLCBehaviorAddon, `actions.cpp` does it.
+  * 82746F08 sets a new enemy up although the arena tells him to wait (TU +0x70e): `RemoveOld` clears PC's +0x259 for that.
+  * 826710C8 switches the power itself as well: the event does that on the disc too, and `energize.cpp` calls both at the start.
+  * 82821580 skips the text "Empty_String": the two ways on which the Epilogue has such texts check it before.
+  * 8281EE50, 82820AB8 read the hint option from the gameplay manager instead of the settings: the menu writes both.
+  * FuzzyZoneComponent has a new virtual (823E5D70): the Epilogue has no such object.
+* **Left out:** deaths and play time counted apart (825FDF30, 82653318, 82653378), the end of an interaction's outcome (826D2598), the hit's original point (8273BB28, gap W), the
+  outfits at 1001 light seeds (8266AB80; setting `UnlockOutfits` instead).

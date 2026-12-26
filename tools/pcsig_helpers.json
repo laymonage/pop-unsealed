@@ -172,6 +172,7 @@
   "DuelGoal_OnEvent": "0x8290A0",
   "Entity_SetTransform": "0xA25A70",
   "DuelFighter_FaceOpponent": "0x7E0020",
+  "DuelFighter_EnterState5": "0x8134D0",
   "DuelGoal_AfterShiftStep": "0x806230",
   "Behavior_GetPart": "0x8499D0",
   "DuelMgr_EnemyPace": "0x7CD080",
