@@ -705,6 +705,8 @@ void DuelNextEnemy() {
   ((VoidFn)Sym("NPCSpawner_RequestSpawn"))(sp);
 }
 
+void DuelTestTick() { TeleportTick(); }
+
 void DuelTick() {
   SettingsTick();
   TeleportTick();

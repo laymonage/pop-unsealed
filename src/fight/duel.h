@@ -3,6 +3,7 @@
 
 void InstallDuelHooks();
 void DuelTick();         // game thread
+void DuelTestTick();     // the main game runs: only the test teleport
 void DuelForgetArena();  // the other game was selected: its arenas are unloaded, addresses may be used again
 // EnemySpawnEvent flag i (TU duel manager +0xba3+i) of the arena in use.
 bool DuelEventFlag(int i);

@@ -34,7 +34,7 @@
 | `UNSEALED_TEST_DOCS=dir` | documents folder (set by `--docs`) |
 | `UNSEALED_TEST_PROFILE=name` | the player's profile (options, unlock codes, finished game) comes from and goes to `HKCU\Software\pop-unsealed-test\name`; a new name = never played. `--docs` alone still uses the real profile. Delete the key afterwards |
 | `UNSEALED_TEST_SPEED=N`, `_SPEEDSECS=S` | game N times faster, only for the first S seconds |
-| `UNSEALED_TEST_TELEPORT="s:x,y,z;s:@entity"` | moves the Prince s seconds after he exists |
+| `UNSEALED_TEST_TELEPORT="s:x,y,z;s:@entity"` | moves the Prince s seconds after he exists. In the main game too, with `UNSEALED_MANUAL_MENU=1`; the area around the target loads by itself, but he falls until it is there: repeat the stop |
 | `UNSEALED_TEST_SCENE=s:entity` | starts the scene of an entity |
 | `UNSEALED_TEST_SKIP=ms` | as if the skip key was held from that long after a cutscene's start |
 | `UNSEALED_TEST_CLIPS=1`, `UNSEALED_TEST_DUELLOG=1` | more log: clips of cutscenes, fights |

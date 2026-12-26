@@ -540,7 +540,10 @@ int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
   MenuShortcutTick();
   GraphAddonsTick();  // also with the base game selected: it takes the rules out again
   SettingsTestTick();
-  if (!g_active) return g_peek(msg, wnd, a, b, c);
+  if (!g_active) {
+    DuelTestTick();
+    return g_peek(msg, wnd, a, b, c);
+  }
   if (g_autoStart) {
     TryStartDlc();
     TryNewGame();

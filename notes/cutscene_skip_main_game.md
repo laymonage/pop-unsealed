@@ -27,7 +27,9 @@
   **of the 15 only the opening was seen** (also by the user on Steam, 2026-12-26).
   Look first at b4ab401e `RC5_SCE_CIN_001_TrapsRelease` and 273651d5 `RC1_SCE_SE_014_IntroPuzzle1_FirstTime`: nothing in them moves the Prince.
   Whether he is locked meanwhile is not known (both set an AbilitySetClip on him).
-  The user has no save from the Ruined Citadel (RC). 11180000 and 116c8233 come soonest after the opening.
+  Teleporting there loads the area (RC5_Petra_LU, seen in t3 and t4), but not these scenes: those of RC are in `MissionLU_RC*_Act2`, loaded only
+  while the story is in Act 2. The user's saves: Canyon = the very start, 2026-12-22 Desert = Act 1 (MissionLU_DE2_Act1), 2009 Desert = Act 3
+  (Elika is dead). **A save from Act 2 is needed.** The `!` scenes of DE and HC6 are in the areas themselves and may start without one (not tried). 11180000 and 116c8233 come soonest after the opening.
 * State 3 alone does not mean that the player has no control: d1b5e249 is in state 3 while it waits for the Prince to enter a zone (seen, s3).
 * The engine has a skip of its own that is as good as unused: Scene +0x7c `AllowSkip`, +0x7d / +0x7e from the first / to the last checkpoint (read in
   code, 0x8E4020). In the main game only RC5_SCE_SE_025_FertileGroundHealingEnd and DE3A_A3_SCE_SE_CarryLight have it.
