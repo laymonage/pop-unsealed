@@ -41,7 +41,7 @@ Order: replaced engine behaviour first, values last.
 | 6 | Deflect prompt (5), state timer waits, Elika on foot | `duelevents.cpp` | successful and failed deflect | done 2026-12-25: deflect seen in play, both ways; Elika on foot seen in the log; timer read only |
 | 7 | Rules switched on again (3), line queue (H) | `graphs.cpp` | lines that never come or repeat; a second visit and a loaded save | done 2026-12-25: rules, second visit and loaded save seen in the log; one fault fixed (rule books back 5 frames late after a reset); scripted lines seen in the log; the area conversations were not played again |
 | 8 | Elika's six animations (J), duel packs | `actions.cpp` | given back when the main game is selected | done 2026-12-26: Elika's animations seen in play; packs and giving back seen in the log; one fault fixed (nothing the loader held was ever unloaded); no main game fight played after a visit |
-| 9 | Settings and difficulty (C, 6) | `settings.cpp` | switching games back and forth, a save loaded in between | open |
+| 9 | Settings and difficulty (C, 6) | `settings.cpp` | switching games back and forth, a save loaded in between | done 2026-12-26: values and switching seen in the log; one fault fixed (fights won in the Epilogue raised the level of a new main game); no main game fight played |
 | 10 | Credits (2), loading picture (I), outfits (N) | `credits.cpp`, `bonus.cpp` | credits after the real ending: never seen | open |
 | 11 | Converter: mesh blobs (G, S), roll-off curves (Q), voice level (F), added sounds (7) | `convert_handlers.py`, `audio.py` | listen to the sounds; compare each changed object with its base-game twin | open |
 

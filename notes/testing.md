@@ -8,7 +8,7 @@
 | `king_fight.sh` | new game up to the King's first fight | nothing |
 | `opening.sh` | opening of the Epilogue, `MAIN=1`: of the main game | nothing (`MAIN=1` presses keys) |
 | `from_save.sh` | loads a saved game, optionally goes somewhere or starts a scene | a folder with saved games, presses keys |
-| `switch_games.sh` | Epilogue, main game's Load page, Epilogue again, optionally with a fight in each visit | a folder with saved games, presses keys |
+| `switch_games.sh` | Epilogue, main game's Load page, Epilogue again, optionally with a fight in each visit; `NEW=1`: Epilogue, then a new main game | a folder with saved games, presses keys |
 
 `tools/test_fights.py` puts the player before a fight to try it by hand. `tools/dumpinfo.py` reads the crash dumps from `<game>\unsealed_logs`.
 
@@ -22,6 +22,7 @@
 * When a scene looks out of step after a teleport, suspect the teleport first: dropping the Prince from 1 m was once taken for a deadly fall, and Elika's rescue delayed the scene.
 * Teleports into the King's arena must touch the ElikaPursuit triggers on the way, or the intro never starts.
 * `install_pc.py` hard-links the forges. Never write into a folder of converted forges that is installed somewhere: convert to a new one (`--out`).
+* `pctest.py` takes only the first `--press` and `--clicks`: a scenario that has its own cannot be given others.
 * A change of the converter is best checked by comparing its output with the one before, file by file.
 
 ## Environment variables of the loader (tests only)

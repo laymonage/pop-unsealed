@@ -539,6 +539,7 @@ void __fastcall EnterGameHook(void* state, void*) {
 int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
   MenuShortcutTick();
   GraphAddonsTick();  // also with the base game selected: it takes the rules out again
+  SettingsTestTick();
   if (!g_active) return g_peek(msg, wnd, a, b, c);
   if (g_autoStart) {
     TryStartDlc();
@@ -630,6 +631,8 @@ bool SelectGame(bool epilogue) {
   if (!mm || !g_setMission || !g_loadWorlds) return false;
   // Story state the Epilogue sets (energize.cpp): the base game gets back what it had.
   static uint32_t region, progress;
+  static int fights;  // the same for the fights won, or a new main game would start with the level of the Epilogue's fights
+  int* won = FightsWon();
   auto* game = ((uint8_t* (*)())Sym("PopGamePlayMgr_Get"))();
   if (epilogue) {
     auto loaded = [] { return g_dlcHandle && (g_dlcHandle[2] & 0x10000000) && g_dlcHandle[0]; };
@@ -639,6 +642,7 @@ bool SelectGame(bool epilogue) {
       return false;
     }
     if (game) region = *(uint32_t*)(game + 0x13c), progress = *(uint32_t*)(game + 0x164);
+    if (won) fights = *won;
     g_active = true;
     void* h = g_dlcHandle;
     g_setMission(mm + 0x28, &h);
@@ -663,7 +667,8 @@ bool SelectGame(bool epilogue) {
     g_setMission(mm + 0x28, &base);
     ReleaseLoaded(base);
     if (game) *(uint32_t*)(game + 0x13c) = region, *(uint32_t*)(game + 0x164) = progress;
-    Log("select: story region %08x, progress %u", region, progress);
+    if (won) *won = fights;
+    Log("select: story region %08x, progress %u, %d fights won", region, progress, fights);
   }
   g_switchFrames = 0;  // SwitchDone
   DuelForgetArena();

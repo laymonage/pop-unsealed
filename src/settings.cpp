@@ -11,6 +11,7 @@
 #include "fighters.h"
 #include "log.h"
 #include "patch.h"
+#include <windows.h>
 
 namespace {
 
@@ -97,6 +98,27 @@ void SettingsTick() {
     *(uint32_t*)(s + v.settings) = v.v;
     Log("settings: +%02x %s: %u / %g -> %u / %g", v.settings, v.what, v.old, *(float*)&v.old, v.v, *(float*)&v.v);
   }
+}
+
+// The level of a fight is 4 * (fights won) / (settings +0x18) + 1, 4 at most, unless its DuelArenaEvent sets one. The number of fights is at
+// settings +0x14 for both games. A saved game sets it, New game does not.
+int* FightsWon() {
+  uint8_t* s = Settings();
+  return s ? (int*)(s + 0x14) : nullptr;
+}
+
+void SettingsTestTick() {
+  static const bool on = GetEnvironmentVariableA("UNSEALED_TEST_DUELLOG", nullptr, 0) != 0;
+  uint8_t* s = on ? Settings() : nullptr;
+  if (!s) return;
+  uint8_t* m = fighters::DuelMgr();
+  static int last[5] = {-1};
+  int now[5] = {EpilogueActive(), *FightsWon(), m ? *(int*)(m + 0x880) : -1, m ? *(int*)(m + 0x790) : -1, 0};
+  for (const Value& v : g_values) now[4] += *(uint32_t*)(s + v.settings) == v.v;
+  if (!memcmp(now, last, sizeof now)) return;
+  memcpy(last, now, sizeof now);
+  Log("test: settings %p, %s: %d of %d fights counted, level %d (set by the fight: %d), %d of %u values are the Epilogue's", s,
+      now[0] ? "Epilogue" : "main game", now[1], *(int*)(s + 0x18), now[2], now[3], now[4], (unsigned)_countof(g_values));
 }
 
 void InstallSettingsHooks() {
