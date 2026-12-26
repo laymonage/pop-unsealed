@@ -7,8 +7,6 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Display] DisplayMode** (`display.cpp`): fullscreen, borderless, windowed. The engine has a windowed mode, but always ends its command line with
   "/fullScreen:on" (0x402547); the text becomes ":off". windowed = the engine's window with a title bar, centred; borderless = the window functions
   (IAT) give a popup window as large as the monitor (a smaller resolution is stretched). The launcher sets the resolution (needs Skip=0).
-* **[Menu] EpilogueSaves** (`bonus.cpp`, g_shortcut): presses the start screen and Load game with the Epilogue selected, at the start and after a
-  game of the Epilogue. Makes tests much shorter: Enter at 13 s and 19 s loads the newest save.
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
   game goes on at once, so the name (0x928FA0, call 0x93D558) is changed to one that does not exist.
@@ -21,11 +19,20 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   picture itself, for games that do not redraw all of it (Steam's app data has a key `overlaymanuallyclearscreen`).
   Seen on Steam: pop-up in the menu, Shift+Tab opens and closes the overlay (program started by a script then), started and ended by the DLL, nothing with 0.
   **Not tested:** during play, controller, screenshots, full screen and borderless. An old forum post says that Shift+Tab can leave the controls dead.
-* **[Credits] PCPort** (`credits.cpp`; on, also when missing): our entry in the Epilogue's credits. Hidden: not in the template and not in the README.
 * **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): all outfits of the skins menu. "Is it unlocked?" (0x6CA7E0, asked only by that menu) is
   answered with yes, nothing is written to the save. Works in the main game too. More than the 360 does: the TU unlocks only the two prototypes (aa308000, ae5a8004), when
   the Epilogue is installed (read in code: it does not ask whether it was finished); on PC they are the reward for 1001 light seeds. Checked in the game by the user (2026-12-25).
 * The save thread is busy at start-up, so after a switch the list is asked for again every frame until it is free (`ListReady`).
+
+## Hidden settings
+They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.
+
+| Setting | When missing | Effect |
+|---|---|---|
+| `[Menu] EpilogueSaves` | 0 | for development (`bonus.cpp`, g_shortcut): opens the Epilogue's list of saves at once, at the start and after "Quit to main menu" in the Epilogue. It presses the start screen and Load game with the Epilogue selected. "Back" leads to the main menu. Makes tests much shorter: Enter at 13 s and 19 s loads the newest save. Was in the template until 2026-12-26, so an older `unsealed.ini` can still have it on |
+| `[Credits] PCPort` | 1 | our entry in the Epilogue's credits (`credits.cpp`); 0 leaves it out |
+
+Switches that are only for tests are environment variables, see `notes/testing.md`.
 
 ## Mouse cursor of a page
 The cursor is a widget (95c5c793) that each page attaches to its menu when it opens (`MenuModel_AttachCursor` 0xABF110) and detaches when it closes
