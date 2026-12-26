@@ -20,8 +20,10 @@ endorsed by Ubisoft.
 ## Install
 
 1. Download the zip file from the releases page and **unpack all of it**.
-2. Copy the Epilogue for Xbox 360 into the `assets` folder next to `Setup.exe`: the package (one file of about 650 MB, with a long name and no extension) or the files
-   from it. Folders around it do not matter.
+2. Copy the Epilogue for Xbox 360 into the `assets` folder next to `Setup.exe`: the package (~650 MB file) or the files from it. Folders around it do not matter.
+   * Title ID: `5553080C`
+   * File name (content ID): `CFDE1CB059F4655442FB4E8A7317144EFCAF7F9F55`
+   * SHA-1 of the file: `A56D0A58FA47D03452003BEBB96DEC585EF71DB9`
 3. Start `Setup.exe`, check the game's folder and choose **Install or repair**. It takes a few minutes and needs 4 GB of free space while it works, 1.2 GB
    afterwards.
 4. Start the game as usual: **Bonus content**, then **Epilogue**.
