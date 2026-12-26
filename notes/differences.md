@@ -1,6 +1,7 @@
 # Deliberate differences from the Xbox 360 game
 
 The port follows the title update (TU). This file lists places where we knowingly chose something else, so that they can be checked again.
+Only for the Epilogue and what the TU changes for it: other additions and settings (menu, window, extras) belong in `config.md`.
 
 ## Credits in the main menu
 
@@ -11,21 +12,6 @@ play only after the Epilogue's ending, and Extras > Credits always shows the mai
 
 The TU unlocks the two prototype outfits (aa308000, ae5a8004) for everybody who has the Epilogue installed, and writes that into the profile. Here nothing is unlocked by itself, because
 it would change the main game. `[Extras] UnlockOutfits=1` unlocks all outfits instead, without touching the profile. Code: `src/ui/bonus.cpp`, InstallOutfits.
-
-## Artworks
-
-`[Extras] UnlockArtworks=1` opens all parts of the art gallery without playing the main game for them, without touching the profile. Off by default; the TU has nothing like it.
-Code: `src/ui/bonus.cpp`, InstallArtworks.
-
-## Main menu
-
-`[Menu] FastTransitions=1` leaves out the closing animations of the main menu's pages, 2 the opening ones as well, in the main game too. Off by default. Code: `src/extras/menuspeed.cpp`.
-
-## Window and engine settings
-
-`[Display]` and `[Engine]` (`src/extras/display.cpp`, `enginecfg.cpp`) concern only PC. Borderless is on by default, the settings of `[Engine]` are empty: the launcher's count.
-
-`[Display] KeepUIShape` (`pageshape.cpp`, on by default) shows menus, HUD and subtitles in the middle at their own ratio when the picture is not 16:9, in the main game too; the game stretches them.
 
 ## Additions to the credits
 
