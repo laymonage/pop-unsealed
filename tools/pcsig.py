@@ -13,11 +13,23 @@ Kinds (runtime resolution, `m` = address of the pattern match):
 Masking: rel32 of call/jmp/jcc, any imm32/disp32 that looks like a VA (0x400000..0x1110000).
 Looser levels (fallback only): level 1 also masks every disp32/imm32 > 0xFF, level 2 also masks disp8 > 0x7F.
 
-Usage: python tools/pcsig.py [--verify-only] [--update] [name ...]     (--update: write only the named symbols)
+Usage: python tools/pcsig.py                     all symbols, writes both files (about 100 s)
+       python tools/pcsig.py --update NAME ...   only these symbols, merged into both files
+       python tools/pcsig.py NAME ...            only these symbols, prints them and writes nothing
+       python tools/pcsig.py --verify-only       all symbols, prints them and writes nothing
 """
-import json, os, re, struct, sys
+import argparse, json, os, re, struct, sys
 import capstone, pefile
 import games
+
+if __name__ == "__main__":  # before the exes are read
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("names", nargs="*", metavar="NAME", help="symbols to look up (default: all)")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--update", action="store_true", help="merge the named symbols into the two files")
+    mode.add_argument("--verify-only", action="store_true", help="write nothing")
+    opts = ap.parse_args()
+    if opts.update and not opts.names: ap.error("--update needs the names of the symbols")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = 0x400000
@@ -433,10 +445,9 @@ def write_outputs(res):
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    res = build(set(args) or None)
+    res = build(set(opts.names) or None)
     verify(res)
-    if "--update" in sys.argv and args:  # merge into the last full result (a full run takes ~100 s)
+    if opts.update:  # merge into the last full result (a full run takes ~100 s)
         old = json.load(open(os.path.join(ROOT, "out", "build", "sigs.json")))
         old.update(res)
         import re  # sigs.json is a local file and may be older than the header in git
@@ -445,7 +456,7 @@ if __name__ == "__main__":
         if lost:
             sys.exit("sigs.json does not know these symbols of sigs_generated.h, add them to the command: " + " ".join(lost))
         write_outputs(old)
-    elif not args:
+    elif not opts.names and not opts.verify_only:
         write_outputs(res)
     for n, v in res.items():
         print(n, v.get("steam_va"), v.get("gog_va"), v.get("level"), v.get("error", ""), v.get("verify", ""))
