@@ -63,6 +63,36 @@ REX_HOOK_RAW(sub_823A2E60) {
     REXLOG_INFO("mover {:08X} reset from {:08X} now {:.2f}", MvId(base, self), lr, MvClock(base, kGameClock) / 30000.0);
 }
 
+// The switches of the wall blobs (BhvTremor), with the callers: who wakes a blob.
+namespace {
+void MvSwitch(PPCContext& ctx, u8* base, u32 control, const char* what) {
+  u32 holder = MvBe32(base, control + 8);
+  if (!MvOn() || !holder) return;
+  char stack[200] = "";
+  size_t n = 0;
+  u32 sp = ctx.r1.u32, lr = (u32)ctx.lr;
+  for (int i = 0; i < 14 && n < sizeof stack - 10; i++) {
+    n += snprintf(stack + n, sizeof stack - n, " %08X", lr);
+    sp = MvBe32(base, sp);
+    if (!sp) break;
+    lr = MvBe32(base, sp - 8);
+  }
+  REXLOG_INFO("blob {:08X} {} now {:.2f} pos {:.3f} from{}", MvId(base, holder + 16), what, MvClock(base, kGameClock) / 30000.0,
+              MvF(base, holder + 16 + 100), stack);
+}
+}  // namespace
+
+REX_EXTERN(__imp__sub_827E5790);
+REX_HOOK_RAW(sub_827E5790) {
+  MvSwitch(ctx, base, ctx.r3.u32, "on");
+  __imp__sub_827E5790(ctx, base);
+}
+REX_EXTERN(__imp__sub_827E5818);
+REX_HOOK_RAW(sub_827E5818) {
+  MvSwitch(ctx, base, ctx.r3.u32, "off");
+  __imp__sub_827E5818(ctx, base);
+}
+
 // UNSEALED_TEST_PAD="seconds:buttons,...": presses buttons of the first controller for 0.3 s (hex XINPUT_GAMEPAD bits: 10 START, 1000 A), for
 // runs without anybody at the controls. Seconds count from the first time the game reads the controller.
 #include <chrono>

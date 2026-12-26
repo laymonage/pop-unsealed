@@ -26,7 +26,8 @@ unattended runs of about 108 s ended out of memory (XMA decoder).
 sub_829F1088, because only the menu activates the DLC package (`research/recomp/src/dlc_boot.cpp`).
 
 Without anybody at the controls: `UNSEALED_TEST_PAD="18:10,24:1000,28:1000,32:1000,36:1000,40:1000,44:1000"` (seconds:buttons, 10 = START, 1000 = A) goes from the title
-picture to a new game of the Epilogue. `UNSEALED_TRACE_MOVERS=1` logs the movers of the traps. Both are in `research/recomp/src/recomp_hooks.cpp`.
+picture to a new game of the Epilogue. In practice the start straight into the DLC was more reliable: with the disc's `scimitar.ini` the run of 2026-12-26 stayed in the menu.
+`UNSEALED_TRACE_MOVERS=1` logs the movers of the traps and who starts a blob; the loader knows it too. Both are in `research/recomp/src/recomp_hooks.cpp`.
 
 ## Hooks
 
