@@ -304,7 +304,9 @@ try:
             os.link(os.path.join(SRC, f), dst); added.append(dst)
     if mode != "base":
         dst = os.path.join(GAME, "unsealed.ini"); assert not os.path.exists(dst)
-        open(dst, "w").write("".join("[%s]\n%s\n" % tuple(x.split(".", 1)) for x in INI.split(","))); added.append(dst)
+        sections = {}  # each section once: Windows reads only the first one of a name
+        for x in INI.split(","): s, kv = x.split(".", 1); sections.setdefault(s, []).append(kv)
+        open(dst, "w").write("".join("[%s]\n%s\n" % (s, "\n".join(kv)) for s, kv in sections.items())); added.append(dst)
     if mode == "dlc" and "--noini" not in sys.argv:
         ini = os.path.join(GAME, "scimitar.ini")
         assert not os.path.exists(ini)
