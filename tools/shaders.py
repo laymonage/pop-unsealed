@@ -1,4 +1,4 @@
-"""Shader permutations for the Epilogue's materials -> out/pc/EKShadersPC_dlc.bin (served by src/shaders.cpp).
+"""Shader permutations for the Epilogue's materials -> out/pc/EKShadersPC_dlc.bin (served by src/dlc/shaders.cpp).
 
 The game ships precompiled shaders only: a cache file (PC EKShadersPCCompress.bin, 360 ekshadersxenoncompress.bin and, for the
 DLC, ekshadersxenoncompress_dlc.bin) maps a 64-bit permutation key to a blob. A key that is not in the cache draws black or
@@ -311,7 +311,7 @@ def wanted_keys(pc: Cache, dlc: Cache, scene_keys):
 
 
 def compiler_data(b: Builder) -> bytes:
-    """What src/shaders.cpp needs to compile a permutation itself (format: see there)."""
+    """What src/dlc/shaders.cpp needs to compile a permutation itself (format: see there)."""
     def u(v): return struct.pack("<I", v)
     def s(x): return u(len(x)) + x
     out = u(len(FAMILIES))
