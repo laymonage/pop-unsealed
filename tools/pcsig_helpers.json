@@ -218,5 +218,6 @@
   "Engine_UpdateTime": "0x846430",
   "Input_Held": "0x5287B0",
   "SoundMgr_Stop": "0x8F20A0",
-  "Graph_RemoveRuleBook": "0x9BD8A0"
+  "Graph_RemoveRuleBook": "0x9BD8A0",
+  "Settings_ReadInt": "0x846850"
 }

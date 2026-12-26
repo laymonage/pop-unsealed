@@ -6,7 +6,8 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   Launcher folder is loaded first. It replaces the entry point: start the game exe with /fullscreen, exit. Off or no game exe: normal launcher.
 * **[Display] DisplayMode** (`display.cpp`): fullscreen, borderless, windowed. The engine has a windowed mode, but always ends its command line with
   "/fullScreen:on" (0x402547); the text becomes ":off". windowed = the engine's window with a title bar, centred; borderless = the window functions
-  (IAT) give a popup window as large as the monitor (a smaller resolution is stretched). The launcher sets the resolution (needs Skip=0).
+  (IAT) give a popup window as large as the monitor (a smaller resolution is stretched).
+* **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
   game goes on at once, so the name (0x928FA0, call 0x93D558) is changed to one that does not exist.
@@ -24,6 +25,28 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   answered with yes, nothing is written to the save. Works in the main game too. More than the 360 does: the TU unlocks only the two prototypes (aa308000, ae5a8004), when
   the Epilogue is installed (read in code: it does not ask whether it was finished); on PC they are the reward for 1001 light seeds. Checked in the game by the user (2026-12-25).
 * The save thread is busy at start-up, so after a switch the list is asked for again every frame until it is free (`ListReady`).
+
+## Engine settings (2026-12-26, `enginecfg.cpp`)
+The launcher writes them to `HKCU\Software\Ubisoft\Prince of Persia\1.0\Engine`. The game never writes there and has no option for the resolution (the exe's only RegSetValueExA, 0x8B312A,
+writes the profile under `Game`). It reads each value with 0x846850 (name, default, min, max, what to do outside of that): 0x401920 at the start, 0x401310 the language. The hook there looks
+in `[Engine]` first; missing, empty or not a whole number = the registry. It also works when the registry key does not exist (a game that was never started with the launcher). Meanings, read in code:
+
+| Value | Meaning |
+|---|---|
+| ScreenResolutionWidth, -Height | full screen: a mode the card does not have is replaced by a smaller one (0x4B2ED0); in a window any size goes |
+| AspectRatioOverride | aspect * 100, 0 becomes 133 (0x401E3B). The launcher writes 177 for 1600 x 900 |
+| VerticalSync | presentation interval: 1 = one, 0 = immediate |
+| AlternateVerticalSync, -Threshold | only full screen, interval immediate and a card that reports the scan line (0x4E4913); threshold in percent of the height |
+| Antialiasing | Direct3D's multisample type, that is the number of samples; not checked by the game, so a number the card lacks may fail |
+| PostEffects | two switches: one at 0 or 1, one more at 0 (0x401CD6) |
+| Shadows | only 0 or not 0 counts (0x4019F2); the launcher writes 2 |
+| ParticleEffectNumber | clamped to 50..100 (0x401A0C) |
+| DegradedTextures | leaves out the largest level of textures (0x496A67) |
+| LNG_Language | 1 to 13; 1 English, 2 French, 3 Spanish, 5 German, 8 Italian (0x401330: from Windows' language when missing) |
+
+Seen on GOG (2026-12-26, start screen only, exit code 0): 1280 x 720 windowed in the corner, borderless at its exact size in the middle, borderless stretched to 2560 x 1440; French with
+LNG_Language=2; the registry's 1600 x 900 with an empty key; "abc" refused. VerticalSync and ParticleEffectNumber were passed on (log), their effect was not looked at.
+Not tested: Steam, full screen, the other values, a missing registry key.
 
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
 * Every page of the main menu has a film: opening, a part that repeats, ending. PreGameMenuHandler: films at +0xAC, "playing" flags at +0xF4, 18 of each. A press handler calls

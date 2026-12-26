@@ -16,6 +16,10 @@ it would change the main game. `[Extras] UnlockOutfits=1` unlocks all outfits in
 
 `[Menu] FastTransitions=1` leaves out the closing animations of the main menu's pages, 2 the opening ones as well, in the main game too. Off by default. Code: `src/extras/menuspeed.cpp`.
 
+## Window and engine settings
+
+`[Display]` and `[Engine]` (`src/extras/display.cpp`, `enginecfg.cpp`) concern only PC. Borderless is on by default, the settings of `[Engine]` are empty: the launcher's count.
+
 ## Additions to the credits
 
 * Main game: the TU's "Additional Writing: Rhianna Pratchett" is shown too, before "Additional Cast" (82681020). The TU adds it each time the page opens, so as read it would appear once more after every visit;

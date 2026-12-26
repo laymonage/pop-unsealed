@@ -11,6 +11,7 @@
 #include "ui/credits.h"
 #include "extras/cutscene.h"
 #include "extras/display.h"
+#include "extras/enginecfg.h"
 #include "core/diag.h"
 #include "dlc/dlcworld.h"
 #include "ui/loc.h"
@@ -122,6 +123,7 @@ LPSTR Start() {
   if (g_cmdSlot && *g_cmdSlot == (void*)&GetCommandLineAHook) WriteMem((uintptr_t)g_cmdSlot, &g_realGetCommandLineA, 4);
   if (g_cmdFunc) WriteMem((uintptr_t)g_cmdFunc, g_cmdSaved, sizeof g_cmdSaved);
   Init();
+  InstallEngineSettings();
   InstallDisplayHooks();
   InstallSteamOverlay();
   return MergeIniCommandLine(g_cmdLine);

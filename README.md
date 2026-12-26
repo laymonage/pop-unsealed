@@ -46,6 +46,7 @@ into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skip
 | `Launcher.Skip` | 1 | starts the game without the launcher window |
 | `Startup.SkipLogo` | 0 | skips the logo at the start |
 | `Display.DisplayMode` | borderless | `fullscreen`, `borderless` or `windowed` |
+| `Engine.*` | empty | the launcher's settings: resolution, aspect ratio, vertical sync, antialiasing and so on, explained in the file. Empty = as set in the launcher |
 | `Menu.FastTransitions` | 0 | skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing |
 | `Cutscenes.HoldToSkip` | 1 | hold jump (Space, or A on a controller) for half a second to skip a cutscene |
 | `Cutscenes.SkipKey` | Space | one more key that skips |
@@ -54,7 +55,7 @@ into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skip
 
 An update keeps your settings; Setup only adds new ones that your file does not have yet.
 
-The resolution is set in the launcher (`Launcher.Skip=0`) or in the game's options.
+The game has no option for the resolution: set `Engine.ScreenResolutionWidth` and `Engine.ScreenResolutionHeight`, or use the launcher (`Launcher.Skip=0`).
 
 ## Known limits
 
