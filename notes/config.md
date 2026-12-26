@@ -35,7 +35,11 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   The game also reads the shortcut before the overlay is open, so Tab of Shift+Tab opens the map. Left as it is: the shortcut can be changed in Steam, and following it is not worth the code.
   Steamworks is not needed: the renderer in the game even exports `SteamOverlayIsUsingKeyboard` (true while open and 0.4 s longer), and gives the game an empty keyboard meanwhile.
   Guess: moving the window by its title bar in windowed mode may switch the input off in the same way (not tried).
-  Test without Steam's Play: `UNSEALED_TEST_OVERLAY=<Steam>\GameOverlayRenderer.dll`. **Not tested:** controller, screenshots, full screen and borderless.
+  Test without Steam's Play: `UNSEALED_TEST_OVERLAY=<Steam>\GameOverlayRenderer.dll`. **Not tested:** controller, screenshots.
+  **Wrong colours in full screen (open, 2026-12-26):** on Steam at 2560 x 1440 the picture changes in one step when the overlay's program starts, and stays so: the title's dark parts turn black
+  (0 % black pixels before, about 40 % after, in three runs), a desert save looks washed out. Not with Overlay=0, not in borderless, and not on GOG in full screen with the overlay.
+  Discord's overlay (`discordhook.dll`) was in the Steam game in every one of these runs and not in the GOG game, and without Discord the colours stay right (tried by the user): the two overlays together cause it. How is not known.
+  NVIDIA's `nvppe.dll` is loaded in the good runs too.
 * **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): all outfits of the skins menu. "Is it unlocked?" (0x6CA7E0, asked only by that menu) is
   answered with yes, nothing is written to the save. Works in the main game too. More than the 360 does: the TU unlocks only the two prototypes (aa308000, ae5a8004), when
   the Epilogue is installed (read in code: it does not ask whether it was finished); on PC they are the reward for 1001 light seeds. Checked in the game by the user (2026-12-25).
