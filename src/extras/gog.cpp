@@ -1,5 +1,5 @@
 // Fixes of the later Steam exe (2008-11-18) that the GOG exe (2008-11-12) lacks.
-#include "extras/gogfixes.h"
+#include "extras/gog.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include <windows.h>

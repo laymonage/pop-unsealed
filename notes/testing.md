@@ -19,7 +19,7 @@
 * A run that presses keys needs the game in front; without key presses it may stay in the background. One run at a time.
   Before such a run a small window (`tools/idle_prompt.py`) asks: Enter starts it at once, 60 s without input as well, Esc or closing the window cancels it.
 * End runs with `--quit` and look for exit code 0: several faults only showed when the game closed.
-* Test both builds. The DLL finds its addresses by pattern, and some faults exist in one exe only (`src/extras/gogfixes.cpp`).
+* Test both builds. The DLL finds its addresses by pattern, and some faults exist in one exe only (`src/extras/gog.cpp`).
 * When a scene looks out of step after a teleport, suspect the teleport first: dropping the Prince from 1 m was once taken for a deadly fall, and Elika's rescue delayed the scene.
 * Teleports into the King's arena must touch the ElikaPursuit triggers on the way, or the intro never starts.
 * `install_pc.py` hard-links the forges. Never write into a folder of converted forges that is installed somewhere: convert to a new one (`--out`).

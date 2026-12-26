@@ -18,7 +18,7 @@
 #include "world/effects.h"
 #include "world/energize.h"
 #include "ui/font.h"
-#include "extras/gogfixes.h"
+#include "extras/gog.h"
 #include "dlc/graphs.h"
 #include "ui/hints.h"
 #include "fight/settings.h"
