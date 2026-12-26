@@ -46,7 +46,7 @@ into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skip
 | `Launcher.Skip` | 1 | starts the game without the launcher window |
 | `Startup.SkipLogo` | 0 | skips the logo at the start |
 | `Display.DisplayMode` | borderless | `fullscreen`, `borderless` or `windowed` |
-| `Menu.FastTransitions` | 0 | shortens the change of page in the main menu, about four seconds with all its animations: 1 closes the old page at once, 2 also opens the new one at once |
+| `Menu.FastTransitions` | 0 | skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing |
 | `Cutscenes.HoldToSkip` | 1 | hold jump (Space, or A on a controller) for half a second to skip a cutscene |
 | `Cutscenes.SkipKey` | Space | one more key that skips |
 | `Steam.Overlay` | 0 | starts the Steam overlay, which Steam switches off for this game. New: please report if the controls misbehave with it |
