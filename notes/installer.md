@@ -4,20 +4,24 @@
 |---|---|
 | `src/setup/setup.cpp` -> `Setup.exe` | the window; starts `tools/setup.py` and shows its lines |
 | `tools/setup.py` | find the game, unpack, convert, install, repair, uninstall; usable from a checkout |
-| `tools/stfs.py`, `tools/xiso.py` | read the Xbox 360 package of the DLC and an image of the 360 disc |
+| `tools/stfs.py` | reads the Xbox 360 package of the DLC |
+| `tools/whispers.py` | the two whispers that only the 360 disc has: packs or downloads `whispers.zip` |
+| `tools/preflight.py` | checks before a release that checksums, whispers and ffmpeg are there and up to date |
 | `tools/ffmpeg/build.sh` | small ffmpeg.exe (2.7 MB): XMA, PCM and Vorbis only, plain C |
 | `tools/build_release.py` | packs everything with a cut-down Python: `out/release/pop-unsealed-V.zip`, 11 MB |
 
-Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffmpeg` (Linux or WSL, about a minute), `tools\native\build.bat`, `python tools/shaders.py host`,
+Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffmpeg` (Linux or WSL, about a minute), `tools\native\build.bat`, `python tools/shaders.py host`, `python tools/whispers.py fetch`, `python tools/preflight.py`,
 `python tools/build_release.py --version V`. The release must have `ffmpeg-source.tar` beside the zip (LGPL). New parts by others go into `THIRD-PARTY.md`. No game files are needed. `.github/workflows/build.yml` does the same on GitHub; a tag `v...` makes a **draft** release.
+
+**whispers.zip** is game content, so it is not in git: it is attached to a GitHub Discussion, and `tools/whispers.py` has its address (`URL`) and SHA-256. `whispers.py pack` makes the same file, byte for
+byte, from the 360 disc's files. **Preflight** stops the build of a tag; on other pushes it only warns.
 
 ## How it behaves
 
-* One folder for the player's files, `assets` next to `Setup.exe` unless another one is chosen. It is searched with its subfolders for the package or its 11 files, and for an
-  image of the disc or its sound files. The Epilogue's files are checked by SHA-256 (`dlc_files` in `data/tables.json`).
+* One folder for the player's files, `assets` next to `Setup.exe` unless another one is chosen. It is searched with its subfolders for the package or its 11 files. The Epilogue's files are checked by SHA-256 (`dlc_files` in `data/tables.json`).
 * Without the Epilogue, Setup offers the tweaks alone (`--tweaks`): the two DLLs and `unsealed.ini`. Copying `files\dinput8.dll` and `files\unsealed.ini` into the game folder by hand,
   and `files\d3d9.dll` into its `Launcher` folder, does the same. The loader then leaves out everything that belongs to the Epilogue.
-* Everything temporary is in `<game>\unsealed_tmp` and goes away, also after a failure. 4 GB are asked for (5 with the disc). After a stop by force the next run removes it.
+* Everything temporary is in `<game>\unsealed_tmp` and goes away, also after a failure. 4 GB are asked for. After a stop by force the next run removes it.
 * The game folder changes only at the end, by renaming, the loader last. `unsealed_files.json` lists what was installed. Files of other mods are never replaced or removed.
 * Installing again renews only the DLLs, unless converted files are damaged or the converter (scripts, `data/`, ffmpeg) is another one: then the package is needed again.
 * `unsealed.ini` is replaced or removed only if the player never changed it. Otherwise Setup adds the settings it lacks, with their comments and the template's value, and
@@ -37,8 +41,9 @@ Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffm
 
 * Same files from the Steam and the GOG game, and in repeated runs from nothing. Two threads could once collide in the sound cache and lose a sound: fixed, and any
   problem ends the conversion now.
-* `data/expected.json` has the SHA-256 of the result, with and without disc. Setup only prints a note when they differ. **Update it when the converter changes:**
-  `python tools/build_release.py expected PLAIN_DIR DISC_DIR`, converted with `UNSEALED_FFMPEG` set to our ffmpeg.
+* `data/expected.json` has the SHA-256 of the result and the id of the converter that made it (`converter_id` in `setup.py`: scripts, `data/`, ffmpeg, whispers). Setup only prints a note when the
+  files differ. **Renew it when the converter changes:** `python tools/setup.py install --game DIR --files assets/packages`, try it in the game, then
+  `python tools/build_release.py expected DIR`. It refuses an installation from another converter.
 * Another ffmpeg gives other bytes. Against the full build of 9.0.2: samples differ by 1 at most (60 files), Ogg quality by 0.02 dB at most (39 files), same lengths.
 * About 2 minutes with 16 threads. Memory: about 1 GB all the time (object maps, sounds), 2.2 GB for a moment while the largest entry of the world (174 MB) is put together.
 
@@ -51,7 +56,7 @@ its name is the oldest system that this compiler runs on, not what is built.
 ## Checked
 
 The packed release, unpacked into a folder with spaces and an accent, with only Windows in the PATH, through the window, into a copy of the game folder: with package and
-disc image, all hashes as expected. Refusals: other mod's DLL that loads no `.asi`, wrong package, wrong folder, game running. Repair, uninstall with and without changed settings, Setup ended by
+disc image (Setup read the disc for the whispers then), all hashes as expected. Refusals: other mod's DLL that loads no `.asi`, wrong package, wrong folder, game running. Repair, uninstall with and without changed settings, Setup ended by
 force. The result starts the Epilogue on GOG.
 
 Tweaks alone (GOG): menu, new game, opening cutscene skipped, then normal play, clean exit; not looked at beyond that.
