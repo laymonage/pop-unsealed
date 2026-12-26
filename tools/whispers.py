@@ -17,7 +17,7 @@ import forge
 import objindex
 import portdata
 
-URL = ""  # attachment of a GitHub Discussion: https://github.com/user-attachments/files/...
+URL = "https://github.com/laymonage/pop-unsealed/releases/download/build-files/whispers.zip"  # the pre-release "build-files", only there for this file
 SHA256 = "d89cf61d2cca538248a1b814417dbdae31cc7e6e8bd8ab519783c852d2fe74bb"
 
 

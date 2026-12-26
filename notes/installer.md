@@ -13,7 +13,7 @@
 Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffmpeg` (Linux or WSL, about a minute), `tools\native\build.bat`, `python tools/shaders.py host`, `python tools/whispers.py fetch`, `python tools/preflight.py`,
 `python tools/build_release.py --version V`. The release must have `ffmpeg-source.tar` beside the zip (LGPL). New parts by others go into `THIRD-PARTY.md`. No game files are needed. `.github/workflows/build.yml` does the same on GitHub; a tag `v...` makes a **draft** release.
 
-**whispers.zip** is game content, so it is not in git: it is attached to a GitHub Discussion, and `tools/whispers.py` has its address (`URL`) and SHA-256. `whispers.py pack` makes the same file, byte for
+**whispers.zip** is game content, so it is not in git: it is attached to the pre-release `build-files` on GitHub (keep that release and its tag), and `tools/whispers.py` has its address (`URL`) and SHA-256. `whispers.py pack` makes the same file, byte for
 byte, from the 360 disc's files. **Preflight** stops the build of a tag; on other pushes it only warns.
 
 ## How it behaves
