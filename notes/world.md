@@ -6,7 +6,7 @@ What was wrong with these on PC, how the 360 does it and what the port does. Fig
 
 - Cause: the game only looks shaders up in a precompiled cache and draws black on a miss. The DLC's own cache
   (`ekshadersxenoncompress_dlc.bin`) was never ported.
-- Fix: `tools/shaders.py build` makes `out/pc/EKShadersPC_dlc.bin` (6326 shaders); `src/shaders.cpp` serves them on a
+- Fix: `tools/shaders.py build` makes `out/pc/EKShadersPC_dlc.bin` (6326 shaders); `src/dlc/shaders.cpp` serves them on a
   miss and compiles any other key at run time (~16-30 ms each). `pctest.py` and `install_pc.py` ship the pack.
 - Checked: `shaders.py verify` 7691/7691 PC blobs identical; 43/43 sampled shaders compiled in game equal the pack. Before /
   after screenshots: Water Tank save (goo) and the hallway after the first cutscene (black areas behind the gate and the
@@ -27,7 +27,7 @@ Both were data that stayed big-endian: a black square, and a crash on the way do
     pairs (LR3, HC6): same length, layout matches.
 - Goo: OB6_GOO_ChallengeGooRising (Mesh 0x2DC38000, Entity 0x2C524A8B) stayed big-endian: `split_compiled_meshes` and `swap16_blob_runs` (since 2026-12-24 `convert_split_blobs`; the 16-bit swap was wrong). Checked on the
   base twins (OB6_NaturalBowl_LU): 36 and 16 bytes differ, no other object gets worse.
-- `LogAddressSpace` (`src/diag.cpp`) logs free address space before the DLC entry and at a crash: about 1 GB free when the Garden loads, so memory
+- `LogAddressSpace` (`src/core/diag.cpp`) logs free address space before the DLC entry and at a crash: about 1 GB free when the Garden loads, so memory
   was not the cause.
 
 ## Energize plates
@@ -40,11 +40,11 @@ Both were data that stayed big-endian: a black square, and a crash on the way do
   `EnergizeObject` is a stand-in too.
 - Cause: not the magic type (the plate works with the enum entry missing). The plate only launches when the plate it leads to is on, and
   `PWR_Rebound_013` was off: the DLC world starts with all powers off, and the title update's `DLCGamePlayAddon` (TU 0x8268D9F8) then
-  turns powers 1-5 and all traps on. The addon is a stand-in on PC. `src/energize.cpp` now does it when it finds one of them off (new start, or
+  turns powers 1-5 and all traps on. The addon is a stand-in on PC. `src/world/energize.cpp` now does it when it finds one of them off (new start, or
   an older save).
 - Also ported there: the timed walls (`EnergizeObject`), with their appearance and warning effects.
 - Crash found on the way: scenes that award a DLC achievement (Hammam plate, Garden checkpoint 005, the ending) read through an empty handle. Guarded in
-  `src/hints.cpp`.
+  `src/ui/hints.cpp`.
 - Tested with the Hammam save: launch, flight, walls and achievement guard on GOG and Steam; walls warning and expiring on GOG only; new start on GOG
   (powers and 6 traps on).
 - Confirmed by hand on Steam: the plates work, also after saving and loading, up to the end of the Epilogue. Not looked at in particular: a wall staying while
@@ -56,7 +56,7 @@ Both were data that stayed big-endian: a black square, and a crash on the way do
 
 - 10 frescoes ("Ormazd" plaques), two each in areas 03, 05, 07, 09, 11. Scene `DLC_nn_SCE_Ormazd_0m` fires a `DLCFrescoEventSeed`.
 - TU: `DLCGamePlayAddon` (0xA741C06B) listens (0x82693630), counts at +0x10 and shows its `TutorialMenuInfo` through
-  `TutorialMenuHandler_m`+0x74 (0x82813F28 = PC 0x7BC370). Port: slot 9 (Fire) of the seed in `src/hints.cpp`. The counter is only for
+  `TutorialMenuHandler_m`+0x74 (0x82813F28 = PC 0x7BC370). Port: slot 9 (Fire) of the seed in `src/ui/hints.cpp`. The counter is only for
   the achievements and is not ported.
 - NameMap keys are the crc32 of the **upper-case** name; `DlcUiText` hashed the name as written, which only worked for all-caps names.
 - Checked: message with "Press [SPACE] to continue" on Steam (screenshot; SPACE closes it) and GOG (log), by the plaque's own trigger.
@@ -72,7 +72,7 @@ Both were data that stayed big-endian: a black square, and a crash on the way do
 - Cause: subtitles use the third Magma font, not Text/Title (those are identical on both platforms). Xbox: `MagmaFontEngXBOX`
   ("Eng XBOX 32"), which has U+2018/U+2019. PC: `MagmaFontEngPC` ("Eng PC 32"), which lacks exactly those two (it has U+201C/U+201D,
   which the Xbox font lacks). The base game's English text has U+2019 in 122 places too, so those lines are fixed as well.
-- Fix: `src/font.cpp` hooks `MagmaMftFile::Serialize` (0xAC30A0) and adds two glyph records that point at the second mark of the
+- Fix: `src/ui/font.cpp` hooks `MagmaMftFile::Serialize` (0xAC30A0) and adds two glyph records that point at the second mark of the
   double quotes in the existing texture. `PrintableText` is gone: the DLC text is shown as shipped. English was the only one of the
   7 European DLC languages with missing glyphs.
 - Format of the font blob: comment at the top of `font.cpp`. The bytes after the lookup table (texture reference) are needed:

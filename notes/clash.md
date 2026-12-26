@@ -52,7 +52,7 @@ Decoder: scratch script based on `tools/dlcspec.py` (`duel_pack_addon_tail`).
   code reaching the lists through StruggleActionAddon vtable 0x82056e60 or slot 8 resolve, 0x826dd870 -> element vtbl+0x20).
 * The sprint/charge clash (states CGST_ComplexCharge_*) stays as a second step.
 
-## Ledge struggle: result (2026-12-22, `src/struggle.cpp`, `src/actions.cpp`)
+## Ledge struggle: result (2026-12-22, `src/fight/struggle.cpp`, `src/fight/actions.cpp`)
 * **Cause of "downed at once, no prompt":** `Struggle_Init` (PC 0x6935C0, TU 825F91B8) asks the struggle data whether this enemy needs
   Elika (0x7DF320). Without her the Prince's strength (+0x60) is set to 0, so the struggle is lost at once. The TU skips the check when the
   arena's `EnemySpawnEvent` has f[3] set (TU duel manager +0xba6).
@@ -80,7 +80,7 @@ code runs (flag3 0, Elika takes part); winning ends arena 2 and sets up arena 3 
 **User's 9th play-through (2026-12-22, Steam):** won all three arenas and finished the Epilogue to the credits. Not tested by the user: the earlier fights
 with this build (the DLC action blocks are now reachable there too).
 
-## Sprint clash: result (2026-12-22, `src/clash.cpp`)
+## Sprint clash: result (2026-12-22, `src/fight/clash.cpp`)
 * **How to play it:** stand still (no direction, no guard), more than 6.25 m from the enemy: evade with the jump button (Space / A), press
   again within 0.267 s, then keep tapping (at least every 0.25 s). At 6.25 m the enemy's clash attack (quick-time event) starts.
 * **Interaction:** TU type 0x10. The PC factory does not know it, so it gets an object of type 4 with a vtable of ours; the states

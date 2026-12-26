@@ -20,7 +20,7 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 8217ebf8	new	72	8216ecc0	table 820c2ca4			same	rule	same code
 8217feb0	leaf	20			8264b408 826be6c0		not_needed	hand	Xbox system calls, profile
 82180fa8	new	88	82732938	8200e278@2		call 82140544/823fcef8; off c/e0; id MissionItem/ListShape	same	rule	thin code around 82a10470
-82181040	new	76		DLCWorldComponent@14			ported	hand	DLCWorldComponent slot 15: src/graphs.cpp
+82181040	new	76		DLCWorldComponent@14			ported	hand	DLCWorldComponent slot 15: src/dlc/graphs.cpp
 82181480	leaf	56			822c58a0 822c58d0 822cb830 +5		same	hand	small helper (container, handle, start values), inlined on the disc
 82182e60	leaf	68			8264d070 82693970		same	hand	small helper (container, handle, start values), inlined on the disc
 82183148	modified	120	8244b948		821ff2c0 82220d68 825362a0		same	rule	same code
@@ -62,8 +62,8 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 82194650	new	104			821d62f8		not_needed	hand	DLC addon or package plumbing, loader replaces it
 821946b8	new	148	8217f620		821f6c28		same	rule	same code
 82194750	leaf	64			8249be68		same	hand	small helper (container, handle, start values), inlined on the disc
-821968c8	new	228			821969b0 821afe98 821b0000 +1		ported	hand	graph addon: src/graphs.cpp
-821969b0	new	100		8200eb78@15			ported	hand	graph addon: src/graphs.cpp
+821968c8	new	228			821969b0 821afe98 821b0000 +1		ported	hand	graph addon: src/dlc/graphs.cpp
+821969b0	new	100		8200eb78@15			ported	hand	graph addon: src/dlc/graphs.cpp
 82196a18	leaf	72			823d8600		same	hand	small helper (container, handle, start values), inlined on the disc
 82196a60	new	148			821a4070		not_needed	hand	DLC addon or package plumbing, loader replaces it
 82196af8	new	156		DLCWorldComponent@12			not_needed	hand	DLC addon or package plumbing, loader replaces it
@@ -103,10 +103,10 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 821abb58	new	192	8219ad88	create ClothActionEntry			same	rule	same code
 821acbc8	modified	160	8219bdf8	ContactCondition@11		-bc 0	same	hand	reads the field directly; the disc goes through an inlined getter
 821ad540	new	80			8238b4d8 824c12a0 824c13e0 +7		same	hand	string free helper
-821afe98	new	360		8200eb78@12			ported	hand	graph addon: src/graphs.cpp
+821afe98	new	360		8200eb78@12			ported	hand	graph addon: src/dlc/graphs.cpp
 821b0000	new	232		8200eb78@14			ported	hand	graphs.cpp (named there)
 821b00e8	new	292		8200ebc0@2			ported	hand	reads a DLC class; converter and classes (dlc_class_serialize.md)
-821b0210	new	248		8200ebc0@13			ported	hand	localisation addon: src/loc.cpp
+821b0210	new	248		8200ebc0@13			ported	hand	localisation addon: src/ui/loc.cpp
 821b0308	new	360		82010628@2	826c50d8		ported	hand	reads a DLC class; converter and classes (dlc_class_serialize.md)
 821b0470	new	56	82205d68	82010628@8	826be468	call 82233200/82972230	same	rule	thin code around 821ab748
 821b04a8	new	120	82198ef0		821b0520 821b8598 821c65b0	data 8200e278/8200e26c	same	hand	constructor, destructor or copy of a DLC class
@@ -137,10 +137,10 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 821bf5b0	new	240			821ce608		not_needed	hand	DLC addon or package plumbing, loader replaces it
 821bf6a0	new	100	824e1cd0	8200eb78@8			same	rule	same code
 821bf708	new	180			821ce8b8		not_needed	hand	DLC addon or package plumbing, loader replaces it
-821bf7c0	new	356		8200ebc0@12			ported	hand	localisation addon: src/loc.cpp
+821bf7c0	new	356		8200ebc0@12			ported	hand	localisation addon: src/ui/loc.cpp
 821bf928	new	80	824e1af8	8200e278@0		call 82929860/824db618	same	hand	constructor, destructor or copy of a DLC class
 821bf978	new	64	829351f0	8200e278@8			same	rule	same code
-821bf9b8	new	84		8200e278@12			ported	hand	mission addon registration: src/dlcworld.cpp starts DLC_Root
+821bf9b8	new	84		8200e278@12			ported	hand	mission addon registration: src/dlc/dlcworld.cpp starts DLC_Root
 821c01d0	new	140	821add98	8200e3b8@2	821c02b0		same	rule	same code
 821c0260	new	80	821ade28	8200e3b8@0			same	rule	same code
 821c02b0	new	108	82208540	EnableGraphRuleExecution2@2		call 821add98/82140544; off 68/8	same	rule	thin code around 821c01d0
@@ -177,13 +177,13 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 821ccc20	new	96	821ba1e0	8200eab0@0			same	rule	same code
 821cd118	new	192	821ba7a8	create ContactEventSeed			same	rule	same code
 821cdbb8	new	316			821d67f8 821f6c28		not_needed	hand	DLC addon or package plumbing, loader replaces it
-821ce580	new	132			821ce658 821d30a8 821dc148		ported	hand	graph addon: src/graphs.cpp
+821ce580	new	132			821ce658 821d30a8 821dc148		ported	hand	graph addon: src/dlc/graphs.cpp
 821ce608	new	80	821ade28	8200eb78@0		call new 821bf5b0/8219fef8	same	hand	constructor, destructor or copy of a DLC class
-821ce658	new	392		8200eb78@4			ported	hand	graph addon: src/graphs.cpp
-821ce7e0	new	104		8200eb78@13			ported	hand	graph addon: src/graphs.cpp
+821ce658	new	392		8200eb78@4			ported	hand	graph addon: src/dlc/graphs.cpp
+821ce7e0	new	104		8200eb78@13			ported	hand	graph addon: src/dlc/graphs.cpp
 821ce848	new	112	82263dc8		821ce908 821d3118 821dc1d0	data 8200ebc0/82016fc0	same	hand	constructor, destructor or copy of a DLC class
 821ce8b8	new	80	82263e38	8200ebc0@0		call new 821bf708/8224ef60	same	hand	constructor, destructor or copy of a DLC class
-821ce908	new	364		8200ebc0@4			ported	hand	localisation addon: src/loc.cpp
+821ce908	new	364		8200ebc0@4			ported	hand	localisation addon: src/ui/loc.cpp
 821cea78	new	180	82264660	create DLCMissionAddon		imm 10/20; imm 10/20; call 821b3930/8225a3d8; call 821a63b8/82245b38	same	rule	thin code around 829b1750
 821cf100	new	192	821bb5f8	create EnableGraphRuleExecution2		imm 70/20; imm 70/20; call 822c6c28/821a6c40; call 822c6c28/821a6c40	same	rule	thin code around 829b1750
 821d19b0	new	116	821c7f00		821d62f8 821fd3c8	call new 821c6160/821bff38	same	hand	container, list or destructor template; twin on the disc
@@ -828,7 +828,7 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 82436e18	modified	336	8241db50		82439828 824399b8 824a8f48 +1		same	rule	same code
 82437258	new	116	8241e018	8202cf94@0			same	rule	same code
 824376c8	new	568			82441a78		not_needed	hand	loading package file lists and load listeners
-82437a80	new	324			82459d48		ported	hand	adds DLCWorld to world list: src/dlcworld.cpp WorldList_Add
+82437a80	new	324			82459d48		ported	hand	adds DLCWorld to world list: src/dlc/dlcworld.cpp WorldList_Add
 82437ff0	new	352			82442168		not_needed	hand	localisation lookup and string helpers
 82438460	new	132	8241f540		82439770	id FreeRoamingLookAtModifier/FXEnvironmentArea; call 821a4270/8240a970	same	rule	thin code around 829d6568
 824384e8	new	132	8241f540		82439900	id FreeRoamingModifier/FXEnvironmentArea; call 821b2270/8240a970	same	rule	thin code around 829d6568
@@ -872,7 +872,7 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 82453f20	new	132	82436290		82454888		same	rule	same code
 82453fa8	new	132	82436318		82454a08		same	rule	same code
 82454030	new	180	824371b0	create FuzzyZoneComponent		imm 100/1a0; imm 100/1a0; call 82436290/824363a0; call 821e0778/82434428	same	rule	thin code around 829b1750
-82459d48	new	724	82441558	8202d278@2		+data -2194859196; +bc 0; +imm 4; +str DLCWorld; ...	ported	hand	adds DLCWorld to world list: src/dlcworld.cpp WorldList_Add
+82459d48	new	724	82441558	8202d278@2		+data -2194859196; +bc 0; +imm 4; +str DLCWorld; ...	ported	hand	adds DLCWorld to world list: src/dlc/dlcworld.cpp WorldList_Add
 82461cd0	modified	444	82444940		821f16b0 82369008 82376e90 +26	+bc 0	same	hand	null or range guard added
 82462608	new	192	82445128	create IKData			same	rule	same code
 82463028	modified	684	82445778		82463b40		same	rule	same code
@@ -2441,7 +2441,7 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 82a25e80	new	240			82a265a8 82a266d0 82a269f0		not_needed	hand	queue of message boxes: a third button and texts per message
 82a25f70	new	96			82a265a8 82a26678 82a26790 +2		not_needed	hand	queue of message boxes: a third button and texts per message
 82a25fd0	new	1248			82a269f0 82a26b88		not_needed	hand	queue of message boxes: a third button and texts per message
-82a264b0	new	248			821d63a8 826bb7f0 826bbd88		ported	hand	pop-up message builder of Bonus content: src/bonus.cpp
+82a264b0	new	248			821d63a8 826bb7f0 826bbd88		ported	hand	pop-up message builder of Bonus content: src/ui/bonus.cpp
 82a265a8	modified	204	829e85a0		82a266d0 82a26790 82a26d48	+imm 64; +call new 82a25e80; +call new 82a25f70; -imm 34; ...	not_needed	hand	queue of message boxes: a third button and texts per message
 82a26678	modified	88	829e8668		82a26b88	+imm 64; +call new 82a25f70; -bc 0; -call 82870c00; ...	not_needed	hand	queue of message boxes: a third button and texts per message
 82a266d0	modified	188	829e8728		82a26b88	+call 82870c00; +imm 18; +const 3faa9fbe; +call 829e85a0; ...	not_needed	hand	queue of message boxes: a third button and texts per message

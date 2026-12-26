@@ -1,7 +1,7 @@
 """Dump the English subtitles of the main game and the Epilogue as TSV files (UTF-8).
 
 A subtitle is a string of the LocalizationPackage that a dialogue sound points to (ExtraOasisInfo table); the package's other strings go to a
-separate file. Layouts: ParsePackage / ParseOasis in src/loc.cpp.
+separate file. Layouts: ParsePackage / ParseOasis in src/ui/loc.cpp.
 Usage: python tools/dump_subtitles.py [GAME DIR]    (reads out/pc for the Epilogue; writes out/subtitles/{main,epilogue}_{subtitles,other}.tsv)
 """
 import os, struct, sys

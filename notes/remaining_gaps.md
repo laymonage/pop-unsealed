@@ -46,7 +46,7 @@ symptom. Whether the 360 really waits 3.7 s is still not seen; that its smoke su
 
 Only one other effect has the flag: `FX_Disparition_Boss_V02` (4a9f4000), in the Hammam's `DLC_05_BBL_SCE_SSFight_Intro` (9a581889). It probably ends early too.
 
-**Done 2026-12-24 (`src/effects.cpp`), seen on screen.** Simpler than the plan below: our class's vtable slot +0x44 ("wants a target") answers no for
+**Done 2026-12-24 (`src/world/effects.cpp`), seen on screen.** Simpler than the plan below: our class's vtable slot +0x44 ("wants a target") answers no for
 flagged operators, but only while 0x977ED0 runs. The flag is the byte that stays in the object's blob. Area 10 on GOG: the slot is empty for about 0.2 s, the
 smoke lasts the whole 3.7 s of the entrance and then ends. `UNSEALED_TEST_SMOKEOFF=1` gives the old behaviour. Also run in areas 3, 5, 8 (GOG) and 10 (Steam).
 The Hammam's effect (4a9f4000) now goes on without a target too.

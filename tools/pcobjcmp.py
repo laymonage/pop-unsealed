@@ -1,7 +1,7 @@
 """Compare what the PC game actually read with what the converter wrote.
 
 Inputs:
-  trace    binary from the PC loader (env UNSEALED_OBJTRACE, see src/diag.cpp): 20-byte records
+  trace    binary from the PC loader (env UNSEALED_OBJTRACE, see src/core/diag.cpp): 20-byte records
            u8 depth, u8 thread tag, u8 fn, u8 0, u32 objId, u32 classId, u32 pos0, u32 pos1.
            A top-level object (depth 0) is read from its own payload, so pos0 = 0 there and
            pos1 = bytes consumed. Records are written when a read returns (children first).
