@@ -6,7 +6,8 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   Launcher folder is loaded first. It replaces the entry point: start the game exe with /fullscreen, exit. Off or no game exe: normal launcher.
 * **[Display] DisplayMode** (`display.cpp`): fullscreen, borderless, windowed. The engine has a windowed mode, but always ends its command line with
   "/fullScreen:on" (0x402547); the text becomes ":off". windowed = the engine's window with a title bar, centred; borderless = the window functions
-  (IAT) give a popup window as large as the monitor (a smaller resolution is stretched).
+  (IAT) give a popup window as large as the monitor (a smaller resolution is stretched), or with ForceExactResolution=1 as large as the resolution.
+  CenterWindow=0: top left corner of the monitor (windowed: of its work area) instead of the middle.
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the

@@ -46,6 +46,8 @@ into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skip
 | `Launcher.Skip` | 1 | starts the game without the launcher window |
 | `Startup.SkipLogo` | 0 | skips the logo at the start |
 | `Display.DisplayMode` | borderless | `fullscreen`, `borderless` or `windowed` |
+| `Display.ForceExactResolution` | 0 | only for `borderless`: 1 makes the window as large as the resolution instead of stretching it to the whole screen |
+| `Display.CenterWindow` | 1 | a window that does not cover the screen opens in the middle, with 0 in the top left corner |
 | `Engine.*` | empty | the launcher's settings: resolution, aspect ratio, vertical sync, antialiasing and so on, explained in the file. Empty = as set in the launcher |
 | `Menu.FastTransitions` | 0 | skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing |
 | `Cutscenes.HoldToSkip` | 1 | hold jump (Space, or A on a controller) for half a second to skip a cutscene |

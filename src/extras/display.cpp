@@ -1,7 +1,8 @@
 // Window (unsealed.ini [Display] DisplayMode: fullscreen = the game's own, borderless, windowed). The engine has a windowed mode, but it always
 // ends its command line with "/fullScreen:on" (0x402547). That text is changed to ":off"; the window the engine then makes (0x4017A0, 0x4D3630) has a
 // title bar, client area = resolution, at 0,0. windowed: moved to the middle of the screen. borderless: no frame, as large as the screen; Direct3D
-// stretches a smaller resolution to it, and the menu mouse is scaled by the client area (0xAB8D10).
+// stretches a smaller resolution to it, and the menu mouse is scaled by the client area (0xAB8D10). ForceExactResolution=1: borderless, but as large as
+// the resolution. CenterWindow=0: a window that does not cover the screen goes to its top left corner instead of the middle.
 #include "extras/display.h"
 #include "core/config.h"
 #include "core/log.h"
@@ -23,18 +24,20 @@ SetPosFn g_setPos;
 AdjustFn g_adjust;
 HWND g_window;
 bool g_borderless;
+bool g_fill;  // borderless, stretched to the whole screen
+bool g_center;
 
 bool Framed(DWORD style) { return (style & ~WS_VISIBLE) == kFramed; }
 
-// w, h: outer size, for the windowed mode with the frame.
+// w, h: outer size, in the windowed mode with the frame.
 void Place(HWND wnd, int& x, int& y, int& w, int& h) {
   MONITORINFO mi = {sizeof mi};
   GetMonitorInfoA(MonitorFromWindow(wnd, MONITOR_DEFAULTTOPRIMARY), &mi);
   const RECT& r = g_borderless ? mi.rcMonitor : mi.rcWork;
   int sw = r.right - r.left, sh = r.bottom - r.top;
-  if (g_borderless) w = sw, h = sh;
-  x = r.left + (w < sw ? (sw - w) / 2 : 0);  // too large: keep the title bar in reach
-  y = r.top + (h < sh ? (sh - h) / 2 : 0);
+  if (g_fill) w = sw, h = sh;
+  x = r.left + (g_center && w < sw ? (sw - w) / 2 : 0);  // too large: keep the title bar in reach
+  y = r.top + (g_center && h < sh ? (sh - h) / 2 : 0);
 }
 
 HWND WINAPI CreateHook(DWORD ex, LPCSTR cls, LPCSTR title, DWORD style, int x, int y, int w, int h, HWND parent, HMENU menu, HINSTANCE inst,
@@ -75,6 +78,8 @@ void InstallDisplayHooks() {
     if (*mode && _stricmp(mode, "fullscreen")) Log("display: unknown DisplayMode \"%s\", full screen", mode);
     return;
   }
+  g_fill = g_borderless && !ConfigOn("Display", "ForceExactResolution");
+  g_center = ConfigOn("Display", "CenterWindow", true);
   static const char kOn[] = "/fullScreen:on", kOff[] = "/fullScreen:off";  // one byte longer: needs the padding behind it
   Section rd = ExeSection(".rdata");
   uintptr_t at = 0;
@@ -97,5 +102,5 @@ void InstallDisplayHooks() {
   }
   SetProcessDPIAware();  // else Windows scales the window when the desktop does not run at 100 %
   WriteMem(at, kOff, sizeof kOff);
-  Log("display: %s", mode);
+  Log("display: %s%s%s", mode, g_borderless && !g_fill ? ", exact resolution" : "", g_center ? "" : ", not centred");
 }
