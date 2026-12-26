@@ -55,6 +55,7 @@
  "StateMachine_PostEvent": "0x93D790",
  "LoadedObj_HandleOf": "0x513AD0",
  "Handle_Release": "0x745430",
+ "LoadedObj_LastRelease": "0x5104A0",
  "DuelMgr_PreStop": "0x7CCA90",
  "DuelArena_SelectSpawner": "0x7194C0",
  "DuelArena_CurrentSpawner": "0x7195A0",

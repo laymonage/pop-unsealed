@@ -94,7 +94,10 @@ PArray* Variables(uint8_t* graph) { return (PArray*)(graph + 0x54); }  // IGraph
 // Also what other files read: DLCGameplaySettingsAddon (settings.cpp), DLCCreditsAddon and its credits (credits.cpp).
 constexpr uint32_t kOthers[] = {0xdec10069, 0xe77f4b5e, 0xeaeb1861, 0xe77f4b64, 0xeaeb186f, 0x0d21c001};
 void* g_others[sizeof kOthers / sizeof kOthers[0]];
+bool g_held;
 void Hold() {
+  if (g_held) return;
+  g_held = true;
   for (int i = 0; uint32_t id : kOthers) g_others[i++] = HandleById(id);
   for (Addon& a : g_addons) a.hold[0] = HandleById(a.id), a.hold[1] = HandleById(a.rulebookId);
   HoldDlcActions();
@@ -208,10 +211,10 @@ void Tick() {
   if (loaded || !held) return;
   held = false;
   for (Addon& a : g_addons)
-    for (void*& h : a.hold) Release(h);
-  for (void*& h : g_others) Release(h);
+    for (int i = 0; i < 2 + kMaxVars; i++) i < 2 ? ReleaseLoaded(a.hold[i]) : Release(a.hold[i]);
+  for (void*& h : g_others) ReleaseLoaded(h);
   ReleaseDlcActions();
-  Hold();  // for the next time the DLC world loads
+  g_held = false;  // held again before the DLC world loads the next time; at once would keep the objects, the engine unloads them later
 }
 
 // EnableGraphRuleExecution2: switches a rule on or off (+0x58 graph, +0x5c rule handles) while it runs. New in the TU: with the "restore" flag
@@ -281,7 +284,7 @@ void InstallGraphHooks() {
 
 void ArmGraphAddons() {
   const char* m = getenv("UNSEALED_GRAPHS");  // =0: test without the addons
-  if (g_armed || (m && !strcmp(m, "0"))) return;
+  if (m && !strcmp(m, "0")) return;
   Hold();
   g_armed = true;
 }

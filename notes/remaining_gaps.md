@@ -505,3 +505,20 @@ For tests: `from_save.sh` loads the newest save in `SAVES`. An autosave made aft
   has none. Read only, except for the line of the sprint attack, which is in the log of the King's fight.
 * Runs, all with exit code 0: GOG: King's first fight; new game, quit, new game again, quit, switch to the main game (up to its Load page); a save loaded, quit, loaded again. Steam: a save loaded; the call that takes the books out ran on GOG only.
 * Not covered: the area conversations (ODD rules) were not played through; whether one repeats after a load is not known. Their tags are in the save.
+
+## Row 8: Elika's six animations, duel packs, action blocks
+
+* **Fault, fixed (`engine.cpp` ReleaseLoaded): what the loader held of the Epilogue was never given back.** A handle has two counters: +8 keeps its object loaded, +4 only the handle. `LoadedObj_GetHandleById`
+  raises +8, but we released with 0x745430, which lowers +4. The action blocks, duel packs, Elika's animations, rule books, settings and credits addons, the Energize effects and the missions were affected.
+  The counterpart is 0x5104A0 when +8 reaches 0 (as after SetMission, 0x406F0F). The handles were also taken again at once, which would have kept the objects; now that happens just before the DLC world loads.
+  No effect on play is known, only memory: the action ids of the five blocks are in no other `ActionBlock` of the main game or the DLC. Seen in the log, GOG and Steam: all loaded in the Epilogue, none left
+  after the switch; before the fix Elika's animation stayed. The Energize effects (Hammam, GOG): gone after quitting, there again after the next load.
+* **TU:** each addon is applied to its characters when they appear (826C0780, slot +0x44) and undone when they go (826C43F0, slot +0x48, called from +0x40): original pack back, blocks and pairs out. No note had the undo.
+* **Animation pairs:** seen in play (pictures, area 3): during a change of form Elika crouches in her own pose, not the Prince's. The set 3c3c22e3 goes away with Elika when the player quits, so the main game gets a new
+  one with 1813 pairs; `RemoveAnimPairs` had nothing to do in any run. We add the pairs at the first fight, the TU when Elika appears; the six belong to changes of form only.
+* **Duel packs:** the entities of Hunter, Warrior and King in the DLC name their addon pack themselves. The Prince (4 outfits) and the common soldier (4 kinds) name the main game's pack, and `SetupHook` replaces it at the
+  start of a fight. That the types 8 and 0xf-0x11 are these four kinds is read only.
+* **Other readers of the pack:** only 0x7DED20 and 0x7DEDE0 read it from the behaviour (condition 0x697440, all combos done). On PC they count the combos of the main game's pack, in the TU those of the addon.
+  It belongs to an achievement; left as it is. The two counts were not compared.
+* Runs with the fix, all with exit code 0: area 3 fight with a change of form, quit, main game's Load page (GOG and Steam); on GOG also back into the Epilogue and a second fight, where all is loaded and added again.
+* A fight in the main game after an Epilogue visit was not played; a main game save was loaded after one (GOG).

@@ -370,10 +370,10 @@ void ArmDlcStart(uint8_t* settings) {
 }
 
 void HoldDlcMission() {
+  ArmGraphAddons();
   if (g_dlcHandle) return;
   g_dlcHandle = (uint32_t*)((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), kDlcMissionId, 0);
   Log("dlc start: holding handle %p for %08x", g_dlcHandle, kDlcMissionId);
-  ArmGraphAddons();
 }
 
 void TryStartDlc() {
@@ -603,7 +603,7 @@ bool SwitchDone(uint8_t* pregame) {
         ((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), g_active ? kDlcMissionId : g_baseMission, 0);
     auto* hp = (uint32_t*)h;
     bool loaded = hp && (hp[2] & 0x10000000) && hp[0];
-    if (h) ((void(__thiscall*)(void*))Sym("Handle_Release"))(&h);
+    ReleaseLoaded(h);
     if (loaded && g_switchFrames >= 5) {
       ((void (*)())request)();
       ((void(__cdecl*)(int))Sym("MissionUpdate_Enable"))(1);
@@ -628,7 +628,6 @@ bool SelectGame(bool epilogue) {
   if (epilogue == g_active) return true;
   uint8_t* mm = *(uint8_t**)Sym("g_MissionMgrPtr");
   if (!mm || !g_setMission || !g_loadWorlds) return false;
-  auto release = (void(__thiscall*)(void*))Sym("Handle_Release");
   // Story state the Epilogue sets (energize.cpp): the base game gets back what it had.
   static uint32_t region, progress;
   auto* game = ((uint8_t* (*)())Sym("PopGamePlayMgr_Get"))();
@@ -643,7 +642,7 @@ bool SelectGame(bool epilogue) {
     g_active = true;
     void* h = g_dlcHandle;
     g_setMission(mm + 0x28, &h);
-    release(&h);  // the mission keeps itself loaded while it is set; the world must be able to unload
+    ReleaseLoaded(h);  // the mission keeps itself loaded while it is set; the world must be able to unload
     g_dlcHandle = nullptr;
   } else {
     // The engine unloaded the base world when the mission changed: load it again, as at startup.
@@ -662,7 +661,7 @@ bool SelectGame(bool epilogue) {
     auto* bp = (uint32_t*)base;
     Log("select: base mission %08x flags %08x", g_baseMission, bp ? bp[2] : 0);
     g_setMission(mm + 0x28, &base);
-    release(&base);
+    ReleaseLoaded(base);
     if (game) *(uint32_t*)(game + 0x13c) = region, *(uint32_t*)(game + 0x164) = progress;
     Log("select: story region %08x, progress %u", region, progress);
   }

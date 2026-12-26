@@ -291,6 +291,7 @@ static const SigDef kSigs[] = {
     { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
     { "Outfit_IsUnlocked", "56 8B 74 24 08 81 FE D9 3C 4E 10", 0, 0 },
     { "Graph_RemoveRuleBook", "51 56 89 4C 24 04 57 B9 ?? ?? ?? ??", 0, 0 },
+    { "LoadedObj_LastRelease", "51 53 8B D9 56 8D 4B 54", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -577,3 +578,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_MagmaListType                    0xdda658    0xdda4d8
 // Outfit_IsUnlocked                  0x6ca7e0    0x6c9da0
 // Graph_RemoveRuleBook               0x9bd8a0    0x9bd5f0
+// LoadedObj_LastRelease              0x5104a0    0x50ffe0

@@ -102,3 +102,10 @@ void* SerReadObject(Serializer* s, void** out) {
   ((ReadObjectFn)E.ReadObject)(s, out);
   return *out;
 }
+
+void ReleaseLoaded(void*& handle) {
+  if (!handle) return;
+  if (!(InterlockedDecrement((volatile LONG*)((uint8_t*)handle + 8)) & 0xe0ffffff))
+    ((void(__thiscall*)(void*, void*))Sym("LoadedObj_LastRelease"))((void*)Sym("g_LoadedObjRegistry"), handle);
+  handle = nullptr;
+}

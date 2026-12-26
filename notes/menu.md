@@ -18,6 +18,7 @@ Tested automatically: GOG and Steam: Epilogue load -> quit -> base New game (ope
 Epilogue twice in a session, save to a new slot, overwrite a save. Steam: mouse through page and pop-up, Extras, normal exit, `--boot` start.
 Not tested: a real autosave after a switch, gamepad in the new page and pop-up, other languages, long play after a switch, the credits' way back to the menu.
 
+In the pop-up Enter means New game; for Load game click its line (`0.458,0.644`), about 10 s after Enter on the page. The recipe below may start a new game: look for "pop-up answered 2" (Load) in the log.
 Test recipe (seconds, keyboard, GOG and Steam): `--noini --docs out/pctest/docs --press "19:0x0D,22:0x28,22.6:0x28,23.2:0x28,24:0x0D,28.5:0x0D,30:0x28,31.5:0x0D,40:0x0D"`
 loads the first Epilogue save (in game at ~50); `52:0x1B` and `--clicks "55:0.5,0.71;58:0.43,0.575"` quit to the main menu (~73, the cursor is still on Bonus content).
 

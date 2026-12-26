@@ -23,6 +23,10 @@ extern Engine E;
 bool ResolveEngine();
 uintptr_t Sym(const char* name);  // any symbol from sigs_generated.h
 
+// A handle has two counters: +8 (low 24 bits) keeps its object loaded, +4 only keeps the handle. LoadedObj_GetHandleById raises +8 and
+// needs this; LoadedObj_HandleOf and LoadedObj_GetHandle raise +4 and need the engine's Handle_Release.
+void ReleaseLoaded(void*& handle);
+
 // Serializer layout (same as 360): +0x0C buf base, +0x10 cur, +0x14 end, +0x18 stream,
 // +0x1C payload size, +0x2C stream bytes not yet buffered.
 struct Serializer {

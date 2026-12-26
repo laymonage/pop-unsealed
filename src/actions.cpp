@@ -30,7 +30,6 @@ Kept g_kept[] = {
 };
 
 typedef void*(__thiscall* HandleByIdFn)(void* registry, uint32_t id, uint32_t flag);
-typedef void(__thiscall* ReleaseFn)(void* slot);
 
 void* Obj(const Kept& k) {
   auto* h = (const uint32_t*)k.handle;
@@ -99,7 +98,7 @@ void AddAnimPairs() {
     for (int i = 0; i < 2; i++) {
       void* old = slot[i];
       slot[i] = ((HandleByIdFn)Sym("LoadedObj_GetHandleById"))((void*)Sym("g_LoadedObjRegistry"), p[i], 0);
-      if (old) ((ReleaseFn)Sym("Handle_Release"))(&old);
+      ReleaseLoaded(old);
     }
   }
   g_pairs = {set, PairCount(set), added};
@@ -149,14 +148,8 @@ void HoldDlcActions() {
 }
 void ReleaseDlcActions() {
   RemoveAnimPairs();
-  for (void*& h : g_anims) {
-    if (h) ((ReleaseFn)Sym("Handle_Release"))(&h);
-    h = nullptr;
-  }
-  for (Kept& k : g_kept) {
-    if (k.handle) ((ReleaseFn)Sym("Handle_Release"))(&k.handle);
-    k.handle = nullptr;
-  }
+  for (void*& h : g_anims) ReleaseLoaded(h);
+  for (Kept& k : g_kept) ReleaseLoaded(k.handle);
 }
 void InstallActionHooks() {
   g_find = (FindFn)Detour(Sym("ActionKit_Find"), (void*)&FindHook, 7, nullptr);

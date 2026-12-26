@@ -313,8 +313,7 @@ void ReleaseEffects() {
   if (drop) g_fxHold[0] = g_fxHold[1] = nullptr;
   LeaveCriticalSection(&g_lock);
   if (!drop) return;
-  for (void*& x : h)
-    if (x) ((HandleReleaseFn)Sym("Handle_Release"))(&x);
+  for (void*& x : h) ReleaseLoaded(x);
   Log("energize: no plates left, effects released");
 }
 
