@@ -22,7 +22,13 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   Steam uses the same arguments in the same order (read from the running overlay of another game). What `manuallyclearframes` does is a guess: the overlay clears the
   picture itself, for games that do not redraw all of it (Steam's app data has a key `overlaymanuallyclearscreen`).
   Seen on Steam: pop-up in the menu, Shift+Tab opens and closes the overlay (program started by a script then), started and ended by the DLL, nothing with 0.
-  **Not tested:** during play, controller, screenshots, full screen and borderless. An old forum post says that Shift+Tab can leave the controls dead.
+  **Controls after closing it** (2026-12-26, seen on Steam in a window): the game was dead until the window lost and got the focus. Its window procedure (0x4015D0) handles WM_CAPTURECHANGED like
+  WM_KILLFOCUS (0x401726: 0x401130(0), the input manager's +0xC0 and the devices' window become 0) and only WM_SETFOCUS switches the input on again; the overlay lets go of the mouse when it closes.
+  The game never captures the mouse itself, so the check is skipped (one byte, only with Overlay=1). After that: closed with Shift+Tab and with Esc, W and Esc work at once, no key stays held.
+  The game also read Tab before the overlay was open, which opens the map; Tab pressed with Shift is kept from it (hook on the keyboard's read, 0x4EBD20). Another shortcut set in Steam is not known to us.
+  Steamworks is not needed: the renderer in the game even exports `SteamOverlayIsUsingKeyboard` (true while open and 0.4 s longer), and gives the game an empty keyboard meanwhile.
+  Guess: moving the window by its title bar in windowed mode may switch the input off in the same way (not tried).
+  Test without Steam's Play: `UNSEALED_TEST_OVERLAY=<Steam>\GameOverlayRenderer.dll`. **Not tested:** controller, screenshots, full screen and borderless.
 * **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): all outfits of the skins menu. "Is it unlocked?" (0x6CA7E0, asked only by that menu) is
   answered with yes, nothing is written to the save. Works in the main game too. More than the 360 does: the TU unlocks only the two prototypes (aa308000, ae5a8004), when
   the Epilogue is installed (read in code: it does not ask whether it was finished); on PC they are the reward for 1001 light seeds. Checked in the game by the user (2026-12-25).

@@ -303,6 +303,8 @@ static const SigDef kSigs[] = {
     { "Menu_MouseMoved", "57 8B 7C 24 14 83 FF 10", 0, 0 },
     { "Menu_MovePointer", "83 EC 08 56 8B F1 B9 10 00 00 00", 0, 0 },
     { "ArtGallery_Refresh", "53 55 56 8B E9 8B 4D 50", 0, 0 },
+    { "Keyboard_Read", "83 B9 14 04 00 00 00 75 08 B8 15 00 07 80 C2 04 00 8B 81 14 04 00 00 8B 10", 0, 0 },
+    { "Game_WndProc", "83 EC 10 53 8B 5C 24 20 55 8B 6C 24 28", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -601,3 +603,5 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Menu_MouseMoved                    0xab8d10    0xab8fb0
 // Menu_MovePointer                   0xab8d80    0xab9020
 // ArtGallery_Refresh                 0x6d8270    0x6d79e0
+// Keyboard_Read                      0x4ebd20    0x4ebba0
+// Game_WndProc                       0x4015d0    0x4015d0

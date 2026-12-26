@@ -53,7 +53,7 @@ into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skip
 | `Menu.FastTransitions` | 0 | skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing |
 | `Cutscenes.HoldToSkip` | 1 | hold jump (Space, or A on a controller) for half a second to skip a cutscene |
 | `Cutscenes.SkipKey` | Space | one more key that skips |
-| `Steam.Overlay` | 0 | starts the Steam overlay, which Steam switches off for this game. New: please report if the controls misbehave with it |
+| `Steam.Overlay` | 0 | starts the Steam overlay, which Steam switches off for this game. Shift+Tab then no longer opens the map. Little tested: please report if the controls misbehave with it |
 | `Extras.UnlockOutfits` | 0 | unlocks all outfits, also those that need a code, the finished game or 1001 light seeds |
 | `Extras.UnlockArtworks` | 0 | unlocks all artworks in the art gallery |
 

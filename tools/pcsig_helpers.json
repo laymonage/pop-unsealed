@@ -218,6 +218,8 @@
   "Scene_SetState": "0x8AA440",
   "Engine_UpdateTime": "0x846430",
   "Input_Held": "0x5287B0",
+  "Keyboard_Read": "0x4EBD20",
+  "Game_WndProc": "0x4015D0",
   "SoundMgr_Stop": "0x8F20A0",
   "Graph_RemoveRuleBook": "0x9BD8A0",
   "Settings_ReadInt": "0x846850",
