@@ -5,11 +5,9 @@
 // connects to the renderer in the game and ends with the game. Nothing of Steam is changed. Without Steam (GOG) the DLL is not there and
 // nothing happens.
 //
-// Two things of the game do not fit the overlay:
-// - Its window procedure (0x4015D0) takes WM_CAPTURECHANGED for a lost focus and switches its input off until the next WM_SETFOCUS. The overlay
-//   captures the mouse and lets go of it when it closes, so the game had no controls until the player switched windows. The game never captures
-//   the mouse itself, and a lost focus has its own message (WM_KILLFOCUS), so that check is skipped.
-// - It sees Shift+Tab before the overlay is open, and Tab opens the map. So Tab pressed while Shift is held is kept from it.
+// The game's window procedure (0x4015D0) takes WM_CAPTURECHANGED for a lost focus and switches its input off until the next WM_SETFOCUS. The
+// overlay captures the mouse and lets go of it when it closes, so the game had no controls until the player switched windows. The game never
+// captures the mouse itself, and a lost focus has its own message (WM_KILLFOCUS), so that check is skipped.
 #include "extras/steam.h"
 #include "core/config.h"
 #include "core/engine.h"
@@ -53,33 +51,13 @@ BOOL CALLBACK FindWindowOfGame(HWND w, LPARAM found) {
   return FALSE;
 }
 
-typedef HRESULT(__thiscall* ReadFn)(uint8_t* device, int buffer);
-ReadFn g_readKeys;
-volatile bool g_running;  // the overlay was started
-bool g_tab, g_hotkey;
-
-HRESULT __fastcall ReadKeysHook(uint8_t* device, void*, int buffer) {
-  constexpr int kState = 0x428, kKeys = 256;  // two buffers of DirectInput's 256 keys
-  constexpr int kTab = 0x0F, kLeftShift = 0x2A, kRightShift = 0x36;
-  HRESULT r = g_readKeys(device, buffer);
-  if (r < 0 || !g_running) return r;
-  uint8_t* keys = device + kState + buffer * kKeys;
-  bool tab = keys[kTab] & 0x80;
-  if (tab && !g_tab) g_hotkey = (keys[kLeftShift] | keys[kRightShift]) & 0x80;
-  g_tab = tab;
-  if (tab && g_hotkey) keys[kTab] = 0;
-  return r;
-}
-
-void HookInput() {
-  static const uint8_t kCapture[] = {0x81, 0xFF, 0x15, 0x02, 0x00, 0x00, 0x75};  // cmp edi, WM_CAPTURECHANGED; jne
-  static const uint8_t kRead[] = {0x83, 0xB9, 0x14, 0x04, 0x00, 0x00, 0x00}, kJmp = 0xEB;
-  uintptr_t capture = Sym("Game_WndProc");
-  if (capture) capture += 0x156;
-  bool known = capture && !memcmp((void*)capture, kCapture, sizeof kCapture);
-  if (known) WriteMem(capture + 6, &kJmp, 1);
-  g_readKeys = (ReadFn)Detour(Sym("Keyboard_Read"), (void*)&ReadKeysHook, sizeof kRead, kRead);
-  Log("steam: input hooks %s %s", known ? "ok" : "FAIL", g_readKeys ? "ok" : "FAIL");
+void KeepInputOn() {
+  static const uint8_t kCapture[] = {0x81, 0xFF, 0x15, 0x02, 0x00, 0x00, 0x75}, kJmp = 0xEB;  // cmp edi, WM_CAPTURECHANGED; jne
+  uintptr_t at = Sym("Game_WndProc");
+  if (at) at += 0x156;
+  bool known = at && !memcmp((void*)at, kCapture, sizeof kCapture);
+  if (known) WriteMem(at + 6, &kJmp, 1);
+  Log("steam: input stays on after the overlay: %s", known ? "ok" : "FAIL");
 }
 
 DWORD WINAPI OverlayThread(void*) {
@@ -95,7 +73,6 @@ DWORD WINAPI OverlayThread(void*) {
   }
   Sleep(4000);  // the renderer is ready once the game has its Direct3D device
   if (OverlayRuns()) {
-    g_running = true;
     Log("steam: the overlay runs already");
     return 0;
   }
@@ -125,7 +102,6 @@ DWORD WINAPI OverlayThread(void*) {
     return 0;
   }
   bool ended = WaitForSingleObject(pi.hProcess, 3000) == WAIT_OBJECT_0;
-  g_running = !ended;
   Log("steam: overlay %s (pid %lu)", ended ? "started, but ended at once" : "started", pi.dwProcessId);
   CloseHandle(pi.hThread);
   CloseHandle(pi.hProcess);
@@ -139,6 +115,6 @@ void InstallSteamOverlay() {
   char renderer[MAX_PATH];  // tests start the game without Steam, which then does not load its renderer
   DWORD n = GetEnvironmentVariableA("UNSEALED_TEST_OVERLAY", renderer, sizeof renderer);
   if (n && n < sizeof renderer) Log("steam: test, renderer %s", LoadLibraryA(renderer) ? "loaded" : "NOT loaded");
-  HookInput();
+  KeepInputOn();
   if (HANDLE t = CreateThread(nullptr, 0, &OverlayThread, nullptr, 0, nullptr)) CloseHandle(t);
 }

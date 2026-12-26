@@ -25,7 +25,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   **Controls after closing it** (2026-12-26, seen on Steam in a window): the game was dead until the window lost and got the focus. Its window procedure (0x4015D0) handles WM_CAPTURECHANGED like
   WM_KILLFOCUS (0x401726: 0x401130(0), the input manager's +0xC0 and the devices' window become 0) and only WM_SETFOCUS switches the input on again; the overlay lets go of the mouse when it closes.
   The game never captures the mouse itself, so the check is skipped (one byte, only with Overlay=1). After that: closed with Shift+Tab and with Esc, W and Esc work at once, no key stays held.
-  The game also read Tab before the overlay was open, which opens the map; Tab pressed with Shift is kept from it (hook on the keyboard's read, 0x4EBD20). Another shortcut set in Steam is not known to us.
+  The game also reads the shortcut before the overlay is open, so Tab of Shift+Tab opens the map. Left as it is: the shortcut can be changed in Steam, and following it is not worth the code.
   Steamworks is not needed: the renderer in the game even exports `SteamOverlayIsUsingKeyboard` (true while open and 0.4 s longer), and gives the game an empty keyboard meanwhile.
   Guess: moving the window by its title bar in windowed mode may switch the input off in the same way (not tried).
   Test without Steam's Play: `UNSEALED_TEST_OVERLAY=<Steam>\GameOverlayRenderer.dll`. **Not tested:** controller, screenshots, full screen and borderless.
