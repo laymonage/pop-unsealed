@@ -54,6 +54,7 @@ import struct
 import subprocess
 import sys
 import threading
+import zipfile
 from collections import defaultdict
 
 import glob
@@ -61,6 +62,7 @@ import glob
 import datafile
 import forge
 import objindex
+import portdata
 
 SOUNDBAO = 0xD8295DCB
 BAO_SIG = b"\x02\x1f\x00"
@@ -367,14 +369,13 @@ def is_memory_header(h: bytes) -> bool:
 
 
 class Sounds:
-    def __init__(self, conv, index_dir: str, pc_dir: str, cache_dir: str, tables: dict | None, x360_dir: str | None = None,
-                 tag: str | None = None):
-        """tables: "sounds" of data/tables.json.  x360_dir: files of the 360 main game, only for the sounds that it alone has."""
+    def __init__(self, conv, index_dir: str, pc_dir: str, cache_dir: str, tables: dict | None, tag: str | None = None):
+        """tables: "sounds" of data/tables.json."""
         self.conv = conv
         self.codec = Codec(os.path.join(cache_dir, "audio"))
         self.cache_dir = cache_dir
         self.tag = tag or objindex.pc_tag(pc_dir)
-        self.index_dir, self.pc_dir, self.x360_dir, self.tables = index_dir, pc_dir, x360_dir, tables
+        self.index_dir, self.pc_dir, self.tables = index_dir, pc_dir, tables
         self.bodies = {}            # DLC SoundBao: object id -> (name, body)
         self.by_bao = {}            # BAO id -> object id
         self.streams = {}           # (BAO id, language prefix) -> (forge file, entry name, raw)
@@ -382,7 +383,7 @@ class Sounds:
         self.from_pc = set()        # overrides whose BAOs come from the PC game
         self.pc_original = set()    # overrides that are the whole PC object (already PC ids)
         self.stream_override = {}   # (forge file, entry name) -> raw PC entry
-        self.silent = set()         # (BAO id, language prefix) of streams that the 360 main game would be needed for
+        self.silent = set()         # (BAO id, language prefix) of streams that would need whispers.zip
         self.added = {}             # DLC stream forge file -> [forge.Entry] it gets from the base game
 
     # -- input
@@ -608,15 +609,15 @@ class Sounds:
                     self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: resource entries {miss} not used by any converted sound")
 
     def _base_streams(self):
-        """Stream files that neither the DLC nor the PC game has, only the 360 main game: taken from there, into the DLC's forge of the
-        same language.  Without that game's files the sound is silence of the same length."""
+        """Stream files that neither the DLC nor the PC game has, only the 360 main game: taken from whispers.zip (tools/whispers.py),
+        into the DLC's forge of the same language.  Without that file the sound is silence of the same length."""
+        pack = {}
+        if os.path.exists(portdata.WHISPERS):
+            with zipfile.ZipFile(portdata.WHISPERS) as z:
+                pack = {n: z.read(n) for n in z.namelist()}
         for t in self.tables["streams"]:
             pre, _, rid = t["name"].partition("_BAO_0x")
-            raw = None
-            path = os.path.join(self.x360_dir, t["forge"].replace("_dlc.forge", ".forge")) if self.x360_dir else ""
-            if os.path.exists(path):
-                fg = forge.Forge.open(path)
-                raw = next((fg.read(e) for e in fg.entries if e.name == t["name"]), None)
+            raw = pack.get(t["name"])
             if raw is None:
                 raw = bytes.fromhex(t["head"])
                 self.silent.add((int(rid, 16), pre))

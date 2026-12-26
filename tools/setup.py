@@ -6,7 +6,7 @@ Usage: python tools/setup.py find
        python tools/setup.py check|uninstall --game DIR
 
   --files   a folder (default: assets, next to Setup.exe) that has, anywhere in it, the Epilogue for Xbox 360: the downloaded package (one
-            file without extension) or its files. Optional, for two whispers in the Ballroom: an image of the 360 game's disc (.iso) or its files
+            file without extension) or its files
   --tweaks  without the Epilogue: only what the mod adds to the main game (cutscene skip, launcher skip, window modes)
   install also repairs and updates. The files are converted again only when they are missing, damaged or from another converter; only then
   the Epilogue has to be in --files. Settings (unsealed.ini) are kept; new ones are added.
@@ -29,7 +29,6 @@ sys.path.insert(0, TOOLS)
 import games  # noqa: E402
 import portdata  # noqa: E402
 import stfs  # noqa: E402
-import xiso  # noqa: E402
 
 ROOT = os.path.dirname(TOOLS)
 RELEASE = os.path.join(ROOT, "files")  # only in a release
@@ -40,14 +39,13 @@ if os.path.isdir(RELEASE):
 else:
     OWN = {"dinput8.dll": os.path.join(BUILD, "dinput8.dll"), r"Launcher\d3d9.dll": os.path.join(BUILD, "launcher", "d3d9.dll")}
     TEMPLATE = os.path.join(ROOT, "src", "unsealed.ini")
-EXPECTED = os.path.join(portdata.DIR, "expected.json")  # {file: sha256} of the converted files, with and without the disc
+EXPECTED = os.path.join(portdata.DIR, "expected.json")  # converter_id and {file: sha256} of the converted files that were tried in the game
 FFMPEG = os.path.join(ROOT, "ffmpeg" if os.path.isdir(RELEASE) else r"out\build\ffmpeg", "ffmpeg.exe")
 LANGUAGES = ("Eng", "Fre", "Ger", "Ita", "Spa")
 SHADERS = "EKShadersPC_dlc.bin"
 LOADER, ASI = "dinput8.dll", "unsealed.asi"  # the second name when an ASI loader of another mod has the first
 CONVERTED = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge", "DataPC_StreamedSounds_dlc.forge"] + [
     f"DataPC_StreamedSounds{n}_dlc.forge" for n in LANGUAGES] + [SHADERS]
-DISC_FILES = [f"Data360_StreamedSounds{n}.forge" for n in LANGUAGES]
 MANIFEST, TEMP, SETTINGS = "unsealed_files.json", "unsealed_tmp", "unsealed.ini"
 TITLE = 0x5553080C
 GB = 1 << 30
@@ -154,27 +152,19 @@ def magic(path, n):
 
 
 def scan(path):
-    """-> (Epilogue, disc), each None or what get_dlc / get_disc take. path: a folder, searched with its subfolders, or one file."""
+    """-> None or what get_dlc takes. path: a folder, searched with its subfolders, or one file."""
     known = known_files()
     names = {n.lower(): n for n in known}
-    loose, disc, package, archives = {}, None, None, []
+    loose, package, archives = {}, None, []
     if os.path.isdir(path):
         walk = ((d, files) for d, _, files in os.walk(path))
     else:
         walk = [(os.path.dirname(path), [os.path.basename(path)])]
     for d, files in walk:
-        if set(DISC_FILES) <= set(files):
-            disc = d
         for f in files:
             p = os.path.join(d, f)
             if f.lower() in names:
                 loose.setdefault(names[f.lower()], p)
-            elif f.lower().endswith(".iso"):
-                try:
-                    if not disc and set(DISC_FILES) <= set(xiso.Disc(p).files):
-                        disc = p
-                except (xiso.DiscError, OSError):
-                    pass
             elif f.lower().endswith((".zip", ".7z", ".rar")):
                 archives.append(p)
             elif not package and magic(p, 4) in (b"LIVE", b"PIRS", b"CON "):
@@ -186,7 +176,7 @@ def scan(path):
                     say(f"note: {p}: {e}")
     if not package and set(loose) != set(known) and archives:
         say("note: there are packed files here that have to be unpacked first: " + ", ".join(os.path.basename(a) for a in archives[:3]))
-    return package or (loose if set(loose) == set(known) else None), disc
+    return package or (loose if set(loose) == set(known) else None)
 
 
 def get_dlc(source, out):
@@ -205,18 +195,6 @@ def get_dlc(source, out):
         raise Problem(f"{source}: {e}")
 
 
-def get_disc(source, out):
-    if os.path.isdir(source):
-        return source
-    try:
-        disc = xiso.Disc(source)
-        for f in DISC_FILES:
-            disc.extract(f, os.path.join(out, f))
-    except xiso.DiscError as e:
-        raise Problem(f"{source}: {e}")
-    return out
-
-
 # ---------------------------------------------------------------- converting
 
 def converter_id():
@@ -224,8 +202,8 @@ def converter_id():
     h = hashlib.sha256()
     names = ["convert", "convert_handlers", "audio", "shaders", "objindex", "portdata", "datafile", "forge", "x360tex"]
     files = [os.path.join(TOOLS, n + ".py") for n in names] + [os.path.join(portdata.DIR, n) for n in sorted(os.listdir(portdata.DIR))
-                                                                           if n != "expected.json"]
-    for p in files + [FFMPEG] * os.path.exists(FFMPEG):
+                                                                           if n not in ("expected.json", "tu_functions.tsv")]
+    for p in files + [f for f in (FFMPEG, portdata.WHISPERS) if os.path.exists(f)]:
         with open(p, "rb") as fh:
             h.update(fh.read().replace(b"\r\n", b"\n"))
     return h.hexdigest()[:16]
@@ -245,7 +223,7 @@ def run(script, args, log, on_line):
         raise Problem(f"Converting failed ({script}). Details: {log.name}")
 
 
-def convert(game, dlc, disc, tmp, log):
+def convert(game, dlc, tmp, log):
     out = os.path.join(tmp, "out")
     os.makedirs(out)
     progress(12, "Reading the game's files")
@@ -263,17 +241,17 @@ def convert(game, dlc, disc, tmp, log):
             progress(75, f"Writing {m[2]}")
 
     run("convert.py", ["--dlc-dir", dlc, "--pc-dir", game, "--pc-tag", "game", "--out", out, "--cache", os.path.join(tmp, "cache"),
-                       "--index", os.path.join(tmp, "index"), *(["--x360-dir", disc] if disc else [])], log, on_convert)
+                       "--index", os.path.join(tmp, "index")], log, on_convert)
     progress(85, "Building shaders")
     run("shaders.py", ["build", "--dlc-dir", dlc, "--pc-dir", game, "--out", os.path.join(out, SHADERS)], log, lambda line: None)
     return out
 
 
-def verify_result(hashes, disc):
+def verify_result(hashes):
     if not os.path.exists(EXPECTED):
         return
     with open(EXPECTED, encoding="utf-8") as fh:
-        want = json.load(fh)["disc" if disc else "plain"]
+        want = json.load(fh)["files"]
     if wrong := [f for f in CONVERTED if hashes[f]["sha256"] != want[f]]:
         say("note: these files differ from the ones that were tested: " + ", ".join(wrong))
 
@@ -296,36 +274,31 @@ def install(game, source, tweaks):
         with open(log_path, "w", encoding="utf-8") as log:
             files = dict(m["files"])
             progress(1, "Checking what is installed")
-            dlc, disc = (None, None) if tweaks else scan(source)
+            dlc = None if tweaks else scan(source)
             if tweaks:
                 if set(ours) & set(CONVERTED):
                     raise Problem("The Epilogue is installed. Uninstall it first to have only the tweaks.")
-                out, with_disc, files = None, False, {}
-            elif m.get("converter") == converter_id() and (m.get("disc") or not disc) and intact(game, m, CONVERTED):
+                out, files = None, {}
+            elif m.get("converter") == converter_id() and intact(game, m, CONVERTED):
                 say("The converted files are complete, only the mod itself is renewed.")
-                out, with_disc = None, m.get("disc", False)
+                out = None
             else:
                 if not dlc:
                     raise NoEpilogue(f"The Epilogue for Xbox 360 was not found in {source}")
-                need = 5 * GB if disc else 4 * GB
-                if shutil.disk_usage(game).free < need:
-                    raise Problem(f"Not enough space on the game's drive: {need // GB} GB are needed while installing, 1.2 GB afterwards.")
-                x360, disc_dir = os.path.join(tmp, "dlc"), os.path.join(tmp, "disc")
+                if shutil.disk_usage(game).free < 4 * GB:
+                    raise Problem("Not enough space on the game's drive: 4 GB are needed while installing, 1.2 GB afterwards.")
+                x360 = os.path.join(tmp, "dlc")
                 os.makedirs(x360)
-                os.makedirs(disc_dir)
                 progress(3, "Unpacking the Epilogue")
                 get_dlc(dlc, x360)
-                if disc:
-                    progress(8, "Reading the disc image")
-                    disc = get_disc(disc, disc_dir)
-                out, with_disc = convert(game, x360, disc, tmp, log), bool(disc)
+                out = convert(game, x360, tmp, log)
                 progress(94, "Checking the result")
                 for f in CONVERTED:
                     p = os.path.join(out, f)
                     files[f] = {"size": os.path.getsize(p), "sha256": sha256(p)}
-                verify_result(files, with_disc)
+                verify_result(files)
             progress(97, "Installing")
-            place(game, tmp, out, files, with_disc, m, loader)
+            place(game, tmp, out, files, m, loader)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     os.remove(log_path)  # kept only after a failure
@@ -385,7 +358,7 @@ def add_settings(path, tmp):
         say("New settings in unsealed.ini: " + ", ".join(added))
 
 
-def place(game, tmp, out, files, with_disc, old, loader):
+def place(game, tmp, out, files, old, loader):
     """Copies aside first, then renames: the loader comes last, so a stop half way leaves a game that starts."""
     ready = []
     other = ASI if loader == LOADER else LOADER
@@ -417,7 +390,7 @@ def place(game, tmp, out, files, with_disc, old, loader):
         add_settings(settings, tmp)
     listing = os.path.join(tmp, MANIFEST)
     with open(listing, "w", encoding="utf-8") as fh:
-        json.dump({"converter": converter_id() if out else old.get("converter"), "disc": with_disc, "settings": template, "files": files}, fh,
+        json.dump({"converter": converter_id() if out else old.get("converter"), "settings": template, "files": files}, fh,
                   indent=1)
     os.replace(listing, os.path.join(game, MANIFEST))
     for new, dst in ready:
@@ -471,9 +444,8 @@ def main():
                 say(f"{store}\t{os.path.normpath(d)}\t{'installed' if own_files(d, manifest(d)) else ''}")
         return
     if a.command == "scan":
-        for what, found in zip(("epilogue", "disc"), scan(a.files)):
-            if found:
-                say(f"{what}\t{found if isinstance(found, str) else os.path.dirname(next(iter(found.values())))}")
+        if found := scan(a.files):
+            say(f"epilogue\t{found if isinstance(found, str) else os.path.dirname(next(iter(found.values())))}")
         return
     if not a.game:
         ap.error("--game is needed")

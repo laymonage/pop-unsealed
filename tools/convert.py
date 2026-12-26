@@ -42,10 +42,10 @@ Object conversion:
              converted body length and nested extents in converted offsets).
 
 Inputs: the DLC's files (--dlc-dir), the PC game (--pc-dir; indexed on the first run, tools/objindex.py) and data/, where
-tools/gen_port_data.py keeps the results of tracemap.py, idfields.py and nestmap.py.  The 360 main game is optional
-(--x360-dir): two whispers in the Ballroom are only there, without it they are silent.
+tools/gen_port_data.py keeps the results of tracemap.py, idfields.py and nestmap.py.  Two whispers in the
+Ballroom come from out/build/whispers.zip (tools/whispers.py); without it they are silent.
 
-Usage: python tools/convert.py [--dlc-dir DIR] [--pc-dir DIR] [--x360-dir DIR] [--out out/pc] [--forge NAME ...]
+Usage: python tools/convert.py [--dlc-dir DIR] [--pc-dir DIR] [--out out/pc] [--forge NAME ...]
 """
 from __future__ import annotations
 
@@ -408,7 +408,6 @@ def main(argv):
     ap.add_argument("--out", default=OUT_DIR, help="output dir (default out/pc)")
     ap.add_argument("--pc-dir", default=PC_DIR, help="PC install used as the reference (default: Steam)")
     ap.add_argument("--pc-tag", help="suffix of the PC index/cache files (default: derived from --pc-dir)")
-    ap.add_argument("--x360-dir", help="files of the 360 main game (Data360_StreamedSounds*.forge), optional")
     ap.add_argument("--index", default=INDEX_DIR, help="tools/objindex.py output (for the id remap)")
     ap.add_argument("--wrap-absent", action=argparse.BooleanOptionalAction, default=True,
                     help="length-prefix objects of classes the PC exe lacks ")
@@ -432,7 +431,7 @@ def main(argv):
         log(f"wrap-absent: {len(conv.absent)} absent classes, nest data for {len(maps.nest)} objects")
     t = time.time()
     if not a.no_audio:
-        snd = audio.Sounds(conv, a.index, a.pc_dir, a.cache, tables["sounds"], a.x360_dir, tag)
+        snd = audio.Sounds(conv, a.index, a.pc_dir, a.cache, tables["sounds"], tag)
         snd.collect(a.dlc_dir, names)
         snd.use_pc_originals()
         snd.convert_rest(a.jobs)

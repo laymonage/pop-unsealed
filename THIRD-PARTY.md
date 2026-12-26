@@ -16,6 +16,11 @@ to use another one, replace the file.
 Python is unchanged; its standard library is compiled and packed into a zip, without the parts that are not needed.
 Licenses of everything inside Python: <https://docs.python.org/3.14/license.html>
 
+## Sounds of the game
+
+`files/whispers.zip` has two short whispers (about 3 seconds each, in five languages) from the Xbox 360 version of Prince of Persia, © Ubisoft Entertainment. The Epilogue plays them, but neither
+its files nor the PC game contain them. They are not covered by this project's license. Without the file Setup still works and the two whispers are silent.
+
 ## Research only, not in the release
 
 `research/recomp/` is built with the [ReXGlue SDK](https://github.com/rexglue) and `tools/native/xexdelta.c` with libmspack. Neither is part of this repository. The layout of Xbox 360

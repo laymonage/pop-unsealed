@@ -5,7 +5,7 @@ adds the code that the PC game lacks. It also has a few improvements for the mai
 
 > **Before 1.0:** expect a bug here and there, and keep a copy of your saved games.
 
-**No game files are included.** You need the PC game (Steam or GOG) and your own copy of the Epilogue for Xbox 360. This is a fan project, not connected with or
+**The game and the Epilogue are not included.** You need the PC game (Steam or GOG) and your own copy of the Epilogue for Xbox 360. This is a fan project, not connected with or
 endorsed by Ubisoft.
 
 ## What you get
@@ -20,11 +20,10 @@ endorsed by Ubisoft.
 ## Install
 
 1. Download the zip file from the releases page and **unpack all of it**.
-2. Copy your Xbox 360 files into the `assets` folder next to `Setup.exe`:
-   * the Epilogue: the package (one file of about 650 MB, with a long name and no extension) or the files from it. Folders around it do not matter.
-   * optional: an image (`.iso`) of the Xbox 360 game's disc. Two whispers in the Ballroom are only on the disc; without it they are silent.
-3. Start `Setup.exe`, check the game's folder and choose **Install or repair**. It takes a few minutes and needs 4 GB of free space while it works (5 GB with the
-   disc image), 1.2 GB afterwards.
+2. Copy the Epilogue for Xbox 360 into the `assets` folder next to `Setup.exe`: the package (one file of about 650 MB, with a long name and no extension) or the files
+   from it. Folders around it do not matter.
+3. Start `Setup.exe`, check the game's folder and choose **Install or repair**. It takes a few minutes and needs 4 GB of free space while it works, 1.2 GB
+   afterwards.
 4. Start the game as usual: **Bonus content**, then **Epilogue**.
 
 Windows may warn about `Setup.exe` because it is not signed. If the game is in a folder that needs administrator rights, start Setup as administrator.
