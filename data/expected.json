@@ -1,20 +1,9 @@
 {
- "plain": {
-  "DataPC_DLCWorld.forge": "b4ab011cd3f0d683768604ee547b90eebaf7d3fe62eb8f16a343827fbc8a80c7",
+ "converter": "66d5ca5814e80d41",
+ "files": {
+  "DataPC_DLCWorld.forge": "6bd020be6cc74f1c48d88efd13e32b0a27b8f1b0396e563df0041e5a1ed6c760",
   "DataPC_DLCWorld_Ext.forge": "f92c373a63f9a34b6f9bc418ca48cff42994579637f7fef8d8519fd03e4ece54",
-  "DataPC_lod_dlc.forge": "0c6b2a424204e845cfa8216a8bf158cb3dcf17f224051e68ed07350aa9de8dc6",
-  "DataPC_StreamedSounds_dlc.forge": "c6b839905983cb9e7e09df5b210e9caf8342726310b04ac9326a2703f1a52ffb",
-  "DataPC_StreamedSoundsEng_dlc.forge": "24683f90899840a4626c857dd31a8c5ef8a6a78785653e0e50d26f45cac344cb",
-  "DataPC_StreamedSoundsFre_dlc.forge": "f6ef90e41a834a5b0579e8d209187764da1de46109ef0fe1c90422ca170d1572",
-  "DataPC_StreamedSoundsGer_dlc.forge": "87eb0d764e17a2f9d9114b11e74c8b787a105e7f42f6f14e4280b32addb30bcc",
-  "DataPC_StreamedSoundsIta_dlc.forge": "18584f5de59a351a4258f593ddbf885096e961fe83de9af21490d2beb2b07ef3",
-  "DataPC_StreamedSoundsSpa_dlc.forge": "5a72ead6094495968173a50e68546b43d5effd489d019584ed8a4c28625c6066",
-  "EKShadersPC_dlc.bin": "07a364ec8964d9c8b0f048839b8170d11f786ad7dcaa3d3dc5165abac99a39b5"
- },
- "disc": {
-  "DataPC_DLCWorld.forge": "ee2b473bf8778ee8651e7aa71113297dcd796d843d7299e18b6339bfad126d03",
-  "DataPC_DLCWorld_Ext.forge": "f92c373a63f9a34b6f9bc418ca48cff42994579637f7fef8d8519fd03e4ece54",
-  "DataPC_lod_dlc.forge": "0c6b2a424204e845cfa8216a8bf158cb3dcf17f224051e68ed07350aa9de8dc6",
+  "DataPC_lod_dlc.forge": "53267001f6d23d8e29ec638072fb444d265dccf04c654cb8810adf19c3150183",
   "DataPC_StreamedSounds_dlc.forge": "c6b839905983cb9e7e09df5b210e9caf8342726310b04ac9326a2703f1a52ffb",
   "DataPC_StreamedSoundsEng_dlc.forge": "2bd31528815ce865289ccedfd04f77e8d7d6dba41525939f107d91507f009062",
   "DataPC_StreamedSoundsFre_dlc.forge": "f80c529ec584e77507d4efc8298ab126532481185076ce3d494719e6694a574e",

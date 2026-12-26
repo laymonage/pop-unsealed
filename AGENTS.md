@@ -38,7 +38,7 @@ cutscenes. It has two halves:
     pip install capstone pefile               (analysis tools only; the converter needs Python and ffmpeg in the PATH)
     tools\native\build.bat                    helpers of the tools
     tools\build_pc.bat                        -> out\build\pc\dinput8.dll
-    python tools\convert.py                   assets\epilogue -> out\pc    (--x360-dir assets\base: with the two whispers of the 360 disc)
+    python tools\convert.py                   assets\epilogue -> out\pc    (before: python tools\whispers.py fetch, else two whispers are silent)
     python tools\shaders.py build             -> out\pc\EKShadersPC_dlc.bin
     python tools\install_pc.py install        into the Steam copy, --gog: into the GOG copy
 
@@ -51,9 +51,10 @@ Visual Studio with the C++ tools is needed. The games are found by `tools/games.
 * Never change the game's texts to work around a problem (a missing glyph is fixed in the font).
 * The main game must stay as it is while the Epilogue is not running, and the game's files are never modified.
 * Say what was seen in the game, what was only read in code and what is a guess. A finding without a check is marked as such in the notes.
-* Never commit game files or anything extracted from them.
+* Never commit game files or anything extracted from them. The two whispers in the release are downloaded when it is built (`tools/whispers.py`).
 * Addresses in the loader come from patterns that match exactly once in the Steam and the GOG exe: add them to `tools/pcsig.py` or `pcsig_helpers.json` and run `pcsig.py --update NAME`. Do not
   edit files marked GENERATED.
+* After a change of the converter `data/expected.json` is out of date; `python tools/preflight.py` tells, `notes/installer.md` says how to renew it.
 * Test as `notes/testing.md` describes. Tests run in a window.
 * Record findings in the note of their topic, not in a new diary.
 * C++ is formatted by clang-format when you commit; run `git config core.hooksPath tools/hooks` once. `tools/format.py` does it by hand. Do not format after every edit. Run

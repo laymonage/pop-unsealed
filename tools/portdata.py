@@ -5,7 +5,9 @@ import json
 import lzma
 import os
 
-DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DIR = os.path.join(ROOT, "data")
+WHISPERS = os.path.join(ROOT, "files" if os.path.isdir(os.path.join(ROOT, "files")) else r"out\build", "whispers.zip")  # tools/whispers.py
 
 
 def lines(name):

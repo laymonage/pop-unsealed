@@ -1,10 +1,10 @@
 """Pack the release: a folder and a zip that run without Python, compilers or ffmpeg on the player's computer.
 
 Usage: python tools/build_release.py [--version V]              -> out/release/pop-unsealed-V/ and .zip, ffmpeg-source.tar
-       python tools/build_release.py expected PLAIN_DIR DISC_DIR
-           writes data/expected.json: SHA-256 of converted files (without and with the 360 disc) that were tested in the game
+       python tools/build_release.py expected GAME_DIR
+           writes data/expected.json: SHA-256 of the converted files in a game folder, installed by this setup.py and tried in the game
 
-Before: tools\\build_pc.bat, tools/ffmpeg/build.sh (-> out/build/ffmpeg) and once python tools/shaders.py (builds fxhost.exe).
+Before: tools\\build_pc.bat, tools/ffmpeg/build.sh (-> out/build/ffmpeg), tools/whispers.py and once python tools/shaders.py (builds fxhost.exe).
 Python itself is copied from the installation that runs this script; only the parts that the converter needs.
 """
 import argparse
@@ -21,7 +21,7 @@ import shaders
 
 ROOT = setup.ROOT
 BUILD = os.path.join(ROOT, "out", "build")
-SCRIPTS = ["setup", "games", "portdata", "stfs", "xiso", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
+SCRIPTS = ["setup", "games", "portdata", "stfs", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
            "lzo2a", "x360tex"]
 NO_LIB = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "pydoc_data", "venv", "lib2to3", "__pycache__", "msilib",
           "sqlite3", "curses", "dbm", "unittest", "wsgiref", "_pyrepl"}
@@ -33,7 +33,6 @@ ASSETS = """Copy these into this folder, then start Setup.exe:
 
 - The Epilogue for Xbox 360: the downloaded package (one large file with a long name and no extension), or the files from it. Folders
   around it do not matter.
-- Optional: an image (.iso) of the Xbox 360 game's disc. Two whispers in the Ballroom are only there; without it they are silent.
 
 Without the Epilogue, Setup can still install the tweaks for the main game.
 """
@@ -86,6 +85,10 @@ def build(version):
     copy(os.path.join(BUILD, "pc", "dinput8.dll"), out, "files", "dinput8.dll")
     copy(os.path.join(BUILD, "pc", "launcher", "d3d9.dll"), out, "files", "d3d9.dll")
     copy(os.path.join(ROOT, "src", "unsealed.ini"), out, "files", "unsealed.ini")
+    if os.path.exists(portdata.WHISPERS):
+        copy(portdata.WHISPERS, out, "files", "whispers.zip")
+    else:
+        print("warning: no whispers.zip (tools/whispers.py), two whispers in the Ballroom will be silent")
     copy(os.path.join(BUILD, "pc", "setup", "Setup.exe"), out, "Setup.exe")
     copy(os.path.join(ROOT, "LICENSE"), out, "LICENSE.txt")
     for f in ("README.md", "THIRD-PARTY.md", "LICENSE-EXCEPTION.md"):
@@ -103,8 +106,15 @@ def build(version):
     print("%s: %.1f MB, unpacked %.1f MB" % (path, os.path.getsize(path) / 1e6, size / 1e6))
 
 
-def expected(plain, disc):
-    data = {k: {f: setup.sha256(os.path.join(d, f)) for f in setup.CONVERTED} for k, d in (("plain", plain), ("disc", disc))}
+def expected(game):
+    m = setup.manifest(game)
+    if m.get("converter") != setup.converter_id():
+        sys.exit(f"installed by converter {m.get('converter')}, this is {setup.converter_id()}: run tools/setup.py install first")
+    if not os.path.exists(portdata.WHISPERS) or not os.path.exists(setup.FFMPEG):
+        sys.exit("whispers.zip or our ffmpeg is missing, the result would not be that of a release")
+    if not setup.intact(game, m, setup.CONVERTED):
+        sys.exit("the converted files in this folder are not those that Setup installed")
+    data = {"converter": m["converter"], "files": {f: m["files"][f]["sha256"] for f in setup.CONVERTED}}
     with open(setup.EXPECTED, "w", newline="\n") as fh:
         json.dump(data, fh, indent=1)
         fh.write("\n")
@@ -112,8 +122,8 @@ def expected(plain, disc):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["expected"] and len(sys.argv) == 4:
-        expected(*sys.argv[2:])
+    if sys.argv[1:2] == ["expected"] and len(sys.argv) == 3:
+        expected(sys.argv[2])
     else:
         ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
         ap.add_argument("--version", default="dev")

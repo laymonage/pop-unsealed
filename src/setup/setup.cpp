@@ -108,15 +108,13 @@ static void Scan() {
   SetWindowTextW(g_found, L"Searching...");
   SetBusy(true);
   std::thread([args = L"scan --files " + Quote(Text(g_files))] {
-    bool epilogue = false, disc = false;
+    bool epilogue = false;
     std::wstring notes;
     int code = Run(args, [&](const std::wstring& l) {
       if (l.rfind(L"epilogue\t", 0) == 0) epilogue = true;
-      if (l.rfind(L"disc\t", 0) == 0) disc = true;
       if (l.rfind(L"note: ", 0) == 0) notes += L" " + l.substr(6);
     });
-    auto* s = new std::wstring(epilogue ? disc ? L"Found: the Epilogue and the game disc." : L"Found: the Epilogue."
-                                        : L"The Epilogue is not in this folder.");
+    auto* s = new std::wstring(epilogue ? L"Found: the Epilogue." : L"The Epilogue is not in this folder.");
     *s += notes;
     if (code == -1) *s = L"Files of Setup are missing. Unpack the whole zip file first.";
     PostMessageW(g_wnd, kScanned, 0, (LPARAM)s);
@@ -199,7 +197,7 @@ static void Create() {
   Add(WC_STATICW, L"Folder of Prince of Persia (2008):", 0, 14, 12, 500, 18, -1);
   g_game = Add(WC_COMBOBOXW, L"", tab | CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL, 14, 32, 400, 200, kGame);
   Add(WC_BUTTONW, L"Folder...", tab, 420, 31, 84, 26, kGameBrowse);
-  Add(WC_STATICW, L"Folder with your Xbox 360 files (the Epilogue; the game disc is optional):", 0, 14, 70, 490, 18, -1);
+  Add(WC_STATICW, L"Folder with your Xbox 360 files (the Epilogue):", 0, 14, 70, 490, 18, -1);
   g_files = Add(WC_EDITW, (g_dir + L"assets").c_str(), tab | ES_AUTOHSCROLL, 14, 90, 400, 24, kFiles);
   Add(WC_BUTTONW, L"Folder...", tab, 420, 89, 84, 26, kFilesBrowse);
   g_found = Add(WC_STATICW, L"", 0, 14, 118, 490, 34, kFound);
