@@ -81,6 +81,7 @@ def build(version):
     copy(os.path.join(ROOT, "tools", "native", "lzo2a.dll"), out, "tools", "native", "lzo2a.dll")
     copy(shaders.HOST_EXE, out, "out", "build", "fxhost", "fxhost.exe")
     for f in os.listdir(portdata.DIR):
+        if f == "tu_functions.tsv": continue  # for developers
         copy(os.path.join(portdata.DIR, f), out, "data", f)
     copy(os.path.join(BUILD, "pc", "dinput8.dll"), out, "files", "dinput8.dll")
     copy(os.path.join(BUILD, "pc", "launcher", "d3d9.dll"), out, "files", "d3d9.dll")
