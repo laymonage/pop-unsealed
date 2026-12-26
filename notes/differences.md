@@ -12,10 +12,12 @@ play only after the Epilogue's ending, and Extras > Credits always shows the mai
 The TU unlocks the two prototype outfits (aa308000, ae5a8004) for everybody who has the Epilogue installed, and writes that into the profile. Here nothing is unlocked by itself, because
 it would change the main game. `[Extras] UnlockOutfits=1` unlocks all outfits instead, without touching the profile. Code: `src/bonus.cpp`, InstallOutfits.
 
-## Main game's credits
+## Additions to the credits
 
-The TU adds a line to the main game's credits, "Additional Writing: Rhianna Pratchett" (82681020, at place 0x53 of the list). Read only. PC's exe and the base forges searched do not have
-it; left out, it belongs to the main game.
+* Main game: the TU's "Additional Writing: Rhianna Pratchett" is shown too, before "Additional Cast" (82681020). The TU adds it each time the page opens, so as read it would appear once more after every visit;
+  here it is there once. Without the Epilogue's files (tweaks only) the list stays PC's.
+* Epilogue: our own entry "PC Port: laymonage" after "Tested by" (the user's wish, 2026-12-26). `[Credits] PCPort=0` in `unsealed.ini` leaves it out; the setting is left out of the
+  template and the README on purpose. Code: `src/credits.cpp`.
 
 ## Resolved: the new enemy of a shape-shift skipped his entrance (2026-12-23 to 2026-12-24)
 
