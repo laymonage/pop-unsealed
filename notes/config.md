@@ -55,7 +55,17 @@ Not tested: Steam, full screen, the other values, a missing registry key.
 * 3D: the camera takes it as its aspect (0x42567F), the vertical angle stays; a wider picture shows more at the sides. Seen at 4:3, 16:9 and 21:9 (1680 x 720) in the opening.
 * Films, the menu's background too: keep their shape, black bars (0x4E792F). Seen at the same three.
 * Menu pages: two layouts, one for ratios above 1.5 (0xAC3550), stretched to the window. "Press any key" has the right shape at 4:3 and 16:9 and is about 1.3 times too wide at 21:9 (measured). So 16:10 should be
-  about 10 % too narrow (calculated). HUD and subtitles were not looked at.
+  about 10 % too narrow (calculated).
+* HUD, hints, subtitles, pause menu, loading screen: stretched the same way. Seen at 1680 x 720 (GOG, exit code 0): subtitle, a fight hint and the boss's health bar in the
+  King's fight; Load page, loading screen, pause menu and its question. The mouse fits: clicks hit "Load game", the slot and "Quit to main menu", the cursor is drawn under the pointer.
+
+**How a page is scaled** (read in code, Steam addresses; not changed by the mod). A page is laid out in its package's size, 1280 x 720 in the wide layout (read from the running game).
+0xC39ED0 copies it to the canvas object [0xF456FC] +0x84 / +0x86. The widgets write quads into batches of 0xB68 bytes (vertices of 0x14 bytes at +4, page size at +0xB58 / +0xB5A). The
+renderer 0xAC0EE0 multiplies every vertex once by window size / page size (0xAC1035 to 0xAC10BC). Widgets and texts (0xAC5E60, 0xABFBB0, 0xAC6B40) all fill such batches.
+The mouse goes the other way: window to page in 0xAB8D10, page to window (the game moves the pointer) in 0xAB8D80.
+To keep pages in a centred 16:9 area these three places need the same factor and offset. What has to go on covering the window: the pause menu's background and dimming, the loading
+screen's background, the dark overlay behind a hint (all seen to cover it at 21:9). Not checked: whether those are single quads as wide as the page, whether a widget follows a point of
+the 3D world, what the batches' own draw callbacks (+0xB54) do, the map.
 `pctest.py` saves every picture as 960 x 540: undo that before judging shapes.
 
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
