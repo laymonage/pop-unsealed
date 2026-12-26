@@ -300,6 +300,8 @@ static const SigDef kSigs[] = {
     { "Movies_Draw", "83 E4 F0 8B 45 08 8B 40 2C", 0, -3 },
     { "Menu_SetTime", "8B 44 24 04 53 55 56 8B D9", 0, 0 },
     { "Settings_ReadInt", "56 8B 74 24 14 85 F6 0F 84 ?? ?? ?? ?? 80 3E 00", 0, -3 },
+    { "Menu_MouseMoved", "57 8B 7C 24 14 83 FF 10", 0, 0 },
+    { "Menu_MovePointer", "83 EC 08 56 8B F1 B9 10 00 00 00", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -595,3 +597,5 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Movies_Draw                        0x4e7840    0x4e7750
 // Menu_SetTime                       0xc36a40    0xc36d30
 // Settings_ReadInt                   0x846850    0x846630
+// Menu_MouseMoved                    0xab8d10    0xab8fb0
+// Menu_MovePointer                   0xab8d80    0xab9020

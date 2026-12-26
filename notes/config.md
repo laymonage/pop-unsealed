@@ -8,6 +8,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   "/fullScreen:on" (0x402547); the text becomes ":off". windowed = the engine's window with a title bar, centred; borderless = the window functions
   (IAT) give a popup window as large as the monitor (a smaller resolution is stretched), or with ForceExactResolution=1 as large as the resolution.
   CenterWindow=0: top left corner of the monitor (windowed: of its work area) instead of the middle.
+* **[Display] KeepUIShape** (`pageshape.cpp`; on by default): menus, HUD and subtitles are not stretched, see "Aspect ratio".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
@@ -56,16 +57,24 @@ Not tested: Steam, full screen, the other values, a missing registry key.
 * Films, the menu's background too: keep their shape, black bars (0x4E792F). Seen at the same three.
 * Menu pages: two layouts, one for ratios above 1.5 (0xAC3550), stretched to the window. "Press any key" has the right shape at 4:3 and 16:9 and is about 1.3 times too wide at 21:9 (measured). So 16:10 should be
   about 10 % too narrow (calculated).
-* HUD, hints, subtitles, pause menu, loading screen: stretched the same way. Seen at 1680 x 720 (GOG, exit code 0): subtitle, a fight hint and the boss's health bar in the
+* HUD, hints, subtitles, pause menu, loading screen: stretched the same way without KeepUIShape. Seen at 1680 x 720 (GOG, exit code 0): subtitle, a fight hint and the boss's health bar in the
   King's fight; Load page, loading screen, pause menu and its question. The mouse fits: clicks hit "Load game", the slot and "Quit to main menu", the cursor is drawn under the pointer.
 
-**How a page is scaled** (read in code, Steam addresses; not changed by the mod). A page is laid out in its package's size, 1280 x 720 in the wide layout (read from the running game).
+**How a page is scaled** (read in code, Steam addresses). A page is laid out in its package's size, 1280 x 720 in the wide layout (read from the running game).
 0xC39ED0 copies it to the canvas object [0xF456FC] +0x84 / +0x86. The widgets write quads into batches of 0xB68 bytes (vertices of 0x14 bytes at +4, page size at +0xB58 / +0xB5A). The
 renderer 0xAC0EE0 multiplies every vertex once by window size / page size (0xAC1035 to 0xAC10BC). Widgets and texts (0xAC5E60, 0xABFBB0, 0xAC6B40) all fill such batches.
 The mouse goes the other way: window to page in 0xAB8D10, page to window (the game moves the pointer) in 0xAB8D80.
-To keep pages in a centred 16:9 area these three places need the same factor and offset. What has to go on covering the window: the pause menu's background and dimming, the loading
-screen's background, the dark overlay behind a hint (all seen to cover it at 21:9). Not checked: whether those are single quads as wide as the page, whether a widget follows a point of
-the 3D world, what the batches' own draw callbacks (+0xB54) do, the map.
+
+**KeepUIShape** (2026-12-26, `pageshape.cpp`). The page goes into the middle of the window at its own ratio: the scaling loop and both mouse functions use the same factor. Nothing changes when
+page and picture have the same ratio (within 1 %). The 4:3 page is treated alike, so 5:4 gets free strips above and below (not tested).
+* Backgrounds have to reach the window's edges. A quad that spans the page in one direction is one, and its corners on the page's edge stay where the game has them. Edge = within 8 units:
+  the pause menu's backgrounds lie at 0 to 1280, 1 to 1281 (seen in a log) and, on Controls, -1 to 1279; with a limit of 0.5 that one ended at the edge of the 16:9 area.
+* The light panel of the pause menu is part of its background picture, so it stays stretched; frames, texts and medallions on it are not.
+* Seen on GOG, exit code 0. 1680 x 720: title, main menu, both Load pages, loading screen, pause menu, Options with Display, Sound, Combo list and Controls, a hint of the main game, hint and boss's
+  health bar in the King's fight. 1280 x 800: Load page, loading screen, pause menu, "Exit game?" and quitting with the mouse, subtitle, hint, health bar. 1280 x 720: like KeepUIShape=0.
+* Not tested: Steam, the map, Extras, credits, Bonus content, Save page, a subtitle at 21:9 with the setting on, borderless with a stretched resolution. Not known: whether a widget follows a point of the 3D world
+  (it would be off to the side), what the batches' own draw callbacks (+0xB54) do.
+
 `pctest.py` saves every picture as 960 x 540: undo that before judging shapes.
 
 ## Fast menu (2026-12-26, `menuspeed.cpp`)

@@ -219,5 +219,7 @@
   "Input_Held": "0x5287B0",
   "SoundMgr_Stop": "0x8F20A0",
   "Graph_RemoveRuleBook": "0x9BD8A0",
-  "Settings_ReadInt": "0x846850"
+  "Settings_ReadInt": "0x846850",
+  "Menu_MouseMoved": "0xAB8D10",
+  "Menu_MovePointer": "0xAB8D80"
 }

@@ -21,6 +21,7 @@
 #include "ui/font.h"
 #include "extras/gog.h"
 #include "extras/menuspeed.h"
+#include "extras/pageshape.h"
 #include "dlc/graphs.h"
 #include "ui/hints.h"
 #include "fight/settings.h"
@@ -63,6 +64,7 @@ void Init() {
     InstallCutsceneSkip();
     InstallGogFixes();
     InstallMenuSpeed();
+    InstallPageShape();
     return;
   }
   if (!RedirectCall(E.ValidateCallSite, (void*)&ValidateHook)) Log("init: Validate hook FAILED");
@@ -84,6 +86,7 @@ void Init() {
   InstallCutsceneSkip();
   InstallGogFixes();
   InstallMenuSpeed();
+  InstallPageShape();
   Log("init: done");
 }
 
