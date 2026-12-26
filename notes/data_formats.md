@@ -18,13 +18,15 @@ not written there.
 * **CompiledMeshInstance** (4368101b, in an Entity): u32 3, flags, n, n, then n bytes, all u32.
 * **CompiledMesh** (fc9e1595, in a Mesh): u32[11] = 4, stride, vertex bytes, index bytes, 0, 0, 32-bit indices?, vertex format, nA, nB, ?. Format 1: 40 bytes = 8 u32 + 8 bytes; format 3: 28 =
   4 u16 + 5 u32; format 9: 12 = 4 u16 + u32. Then (nA + nB) * u32[6], nA records {u8 3, u8, u8 n, u8, u8, u16, n bytes}, the rest is unused memory. 381 of 391 pairs are
-  identical, the other 10 were built differently on PC.
+  identical. u32[6] = 4, first vertex, vertex count, first index, triangles, ?: the PC gives the range to D3D9. Where the 360's first vertex is too low (135 A groups of the main game), the PC has the group's
+  lowest index; `vertex_ranges` does the same. The B groups are wrong on both.
 * **CompiledGrassPattern** (2e8a24b5): u32 1, n, d, 12, 4nd, 4nd, n vertices of d u32.
 * **CompiledGrassInstance** (f3b66e22): u32 2, records, bytes; per record a 112-byte header (+16 index bytes), 12-byte vertices {u32, f16, f16, colour}, u16 indices. The 360 draws quads, the PC
   triangles (q3,q1,q2,q3,q0,q1), so the blob grows.
 * **Compiled data that the trace saw as thousands of small reads** stays big-endian if nobody looks (goo in the Hammam, grass in the Garden: black square, crash): `convert_split_blobs`.
 * **Sounds:** a DLC copy of a main-game sound takes the PC's data, with 13 values that the DLC changed (`data/tables.json`). Other sounds: XMA1 -> PCM (in memory) or Ogg Vorbis (streamed). The PC has 99 % of the
   voice lines 3 dB louder than the 360 (`pc_level_raise`).
+  Header +0x50 / +0x54 / +0x58: stream file, start in memory, compressed; they follow from where the PC has the data. +0x98 (0 or 7, meaning not known) is the same on both in all 36,902 pairs.
 * **The converted forges are the same for Steam and GOG,** although their own forges differ in places (about 5-10 % of the objects sampled).
 * **Classes that the PC exe does not know** get a length prefix (`--wrap-absent`), so that the loader can keep them as a blob. Their layouts: `dlc_class_serialize.md`.
 * **Re-encoding is repeatable:** 500 of 500 sounds came out byte-identical with the same ffmpeg on the same PC. Another processor was not tried.

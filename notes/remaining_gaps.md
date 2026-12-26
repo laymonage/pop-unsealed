@@ -554,3 +554,22 @@ No fault found. The two entries in the credits were added afterwards.
   profile: the three extra outfits of the Prince and the three of Elika are locked without it and available with it, and Altair is worn in a new main game. The codes are in the profile, which is in the registry and not in the
   Documents folder: use `UNSEALED_TEST_PROFILE` for such tests.
 * Runs, GOG only (no address was added), all with exit code 0: `from_save.sh` with `SCENE=8:d9d6ca85 SKIP=1500`; the same, then Extras > Credits and a new main game; a new main game alone.
+
+## Row 11: converter, meshes and sounds
+
+All converted objects were compared with their PC twins, and where they differ also the DLC's 360 object with the 360 main game's. What differs was changed by the DLC, is unused memory, or is a value that the
+two platforms have different in the main game too; a few such bytes (cameras, two animations, one fight scene) keep the 360's value. Textures were not looked at again (compressed separately, `data_formats.md`).
+
+* **Fault, fixed (`convert_handlers.py` vertex_ranges): the vertex range of draw groups in 11 meshes** (King's body, Hunter's skin and heart, falling rocks, tree, five of the DLC's own). The PC passes first vertex and
+  count to `DrawIndexedPrimitive` (0x48DE30); the 360's first vertex is too low in some groups. PC's main game has the right one in all 135 such groups. Seen in the King's fight (GOG, logged at 0x48DE30): 2453
+  before, 5106 and 5567 after, as in PC's own copy. Nobody has seen a wrong picture; D3D9 does not promise a right one. Five of the DLC's meshes also count too few vertices. The main game has no such case, so the
+  larger count is what D3D9 asks for, not a value of the PC game.
+* **Fault, fixed (`audio.py`): 9 sounds had the kind (+0x98) of another sound** with the same recording: levers in the Hammam, doors in areas 8 and 10, the change to and from the Hunter. What the field does is not known;
+  recordings of a lever before and after show no clear difference.
+* **Roll-off curves (Q):** the 12 events name curves that are shipped and linked, with sensible values (silent from 35 to 400 m). Read only, not listened to while walking away.
+* **Voice level (F):** the rule was counted again over all pairs, same result. Read only.
+* **Added sounds (7), found in recordings of the game's own output (GOG):** both whispers (test data in which the random container holds only these two), the lever sounds, 00477aa1, and 0045eeb6 in the cutscene
+  c80350df: very quiet, but all four layers fit for 5 s at the same moment. Nobody has listened to them by ear.
+* **All 3,376 converted sound headers:** data size, storage and length are right; the decoded data fits the decoded 360 sound. Those with a recording of the PC's main game differ slightly in length, as in the main game. Three
+  new events (004779f1 to f3) name a curve that does not exist on the 360 either.
+* The new data differ from the old in these 11 meshes and 9 sounds only. Six runs on GOG, all with exit code 0; nothing on Steam (the converted data are the same for both).
