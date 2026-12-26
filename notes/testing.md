@@ -8,6 +8,7 @@
 | `king_fight.sh` | new game up to the King's first fight | nothing |
 | `opening.sh` | opening of the Epilogue, `MAIN=1`: of the main game | nothing (`MAIN=1` presses keys) |
 | `from_save.sh` | loads a saved game, optionally goes somewhere or starts a scene | a folder with saved games, presses keys |
+| `switch_games.sh` | Epilogue, main game's Load page, Epilogue again, optionally with a fight in each visit | a folder with saved games, presses keys |
 
 `tools/test_fights.py` puts the player before a fight to try it by hand. `tools/dumpinfo.py` reads the crash dumps from `<game>\unsealed_logs`.
 
