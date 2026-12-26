@@ -146,16 +146,35 @@ def swap_struct_array(data: bytes, widths) -> bytes:
     return struct.pack("<" + fmt, *struct.unpack(">" + fmt, data))
 
 
+def vertex_ranges(out: bytearray, at: int, na: int, indices):
+    """The first nA draw groups (little-endian, at `at`) get a vertex range that holds all their vertices: the PC passes it to
+    DrawIndexedPrimitive (0x48DE30). In some meshes the 360's first vertex is too low, mostly 0. The PC's main game has the lowest index
+    there in all 135 such groups, and the 360's value in the 16,937 others and in all B groups, wrong or not. Five meshes of the DLC also
+    count too few vertices, which no mesh of the main game does: they get the count that D3D9 asks for."""
+    changed = 0
+    for g in range(at, at + 24 * na, 24):
+        _, first, count, start, tris = struct.unpack_from("<5I", out, g)
+        used = indices[start:start + 3 * tris]
+        if not used:
+            continue
+        low, high = min(used), max(used)
+        if low < first or high >= first + count:
+            struct.pack_into("<2I", out, g + 4, low, max(count, high - low + 1))
+            changed += 1
+    return changed
+
+
 @blob_handler(0xFC9E1595)
 def compiled_mesh(blob):
     """CompiledMesh (inside Mesh):
       u32[11] header: 4, stride, vbytes, ibytes, 0, 0, index32, vfmt, nA, nB, ?
       vertices (vbytes, struct per CM_VERTEX[vfmt]), indices (u16, or u32 if index32)
       tail: (nA + nB) primitive groups of u32[6]
-              (type 4, base vertex, vertex count, start index, triangle count, ?;
+              (type 4, first vertex, vertex count, start index, triangle count, ?;
                the B groups' last word is uninitialised on both platforms)
             nA records: u8 3, u8, u8 n, u8, u8, u16, n bytes (bone palette)
             then uninitialised bytes up to 64 * nA + 24 * nB, copied.
+    The vertex ranges of the A groups are corrected, see vertex_ranges.
     Verified byte-exact on 381 paired base-game meshes (excluding the junk)."""
     h = struct.unpack_from(">11I", blob)
     stride, vb, ib, idx32, vfmt, na, nb = h[1], h[2], h[3], h[6], h[7], h[8], h[9]
@@ -171,6 +190,7 @@ def compiled_mesh(blob):
     out[44 + vb:tail_at] = swap32(ix) if idx32 else swap16(ix)
     p = tail_at + 24 * (na + nb)
     out[tail_at:p] = swap32(blob[tail_at:p])
+    vertex_ranges(out, tail_at, na, memoryview(out)[44 + vb:tail_at].cast("I" if idx32 else "H"))
     for _ in range(na):
         if blob[p] != 3:
             raise ValueError(f"CompiledMesh: record tag {blob[p]} at tail +{p - tail_at}")
