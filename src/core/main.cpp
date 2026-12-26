@@ -83,6 +83,7 @@ void Init() {
   InstallShaderHooks();
   InstallBonusMenu();
   InstallOutfits();
+  InstallArtworks();
   InstallCutsceneSkip();
   InstallGogFixes();
   InstallMenuSpeed();

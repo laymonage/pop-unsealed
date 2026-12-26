@@ -5,3 +5,4 @@ void InstallBonusMenu();
 void MenuShortcutTick();              // every frame
 void MenuShortcutArm(bool epilogue);  // a game was entered: back in the menu, open the list again if it was the Epilogue
 void InstallOutfits();                // unsealed.ini [Extras] UnlockOutfits
+void InstallArtworks();               // unsealed.ini [Extras] UnlockArtworks

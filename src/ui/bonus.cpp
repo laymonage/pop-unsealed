@@ -771,6 +771,21 @@ void InstallOutfits() {
   Log("bonus: all outfits are unlocked (unsealed.ini)");
 }
 
+// All five parts of Extras > Art gallery. 0x6D8270 fills the page's list: for each part it reads a flag of the profile, then "test al, al; je locked". Without
+// the jump every part is open; the flags stay as they are. The TU has the function unchanged (8265DF80), so this is our own addition.
+void InstallArtworks() {
+  if (!ConfigOn("Extras", "UnlockArtworks")) return;
+  static const uint8_t kCheck[] = {0x84, 0xC0, 0x74, 0x17};  // test al, al; je +17h
+  static const uint8_t kNops[] = {0x90, 0x90};
+  uintptr_t f = Sym("ArtGallery_Refresh");
+  if (!f || memcmp((void*)(f + 0x119), kCheck, sizeof kCheck)) {
+    Log("bonus: artworks: unexpected code");
+    return;
+  }
+  WriteMem(f + 0x11B, kNops, sizeof kNops);
+  Log("bonus: all artworks are unlocked (unsealed.ini)");
+}
+
 void MenuShortcutTick() {
   static int frames;
   if (!g_shortcut || ++frames % 30) return;

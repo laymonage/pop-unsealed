@@ -26,6 +26,11 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): all outfits of the skins menu. "Is it unlocked?" (0x6CA7E0, asked only by that menu) is
   answered with yes, nothing is written to the save. Works in the main game too. More than the 360 does: the TU unlocks only the two prototypes (aa308000, ae5a8004), when
   the Epilogue is installed (read in code: it does not ask whether it was finished); on PC they are the reward for 1001 light seeds. Checked in the game by the user (2026-12-25).
+* **[Extras] UnlockArtworks** (`bonus.cpp`, InstallArtworks; off by default, 2026-12-26): all five parts of Extras > Art gallery. The page's list is filled by 0x6D8270, which reads one flag of the
+  profile per part (+0x34..+0x38 of the player's data, or +0x37F..+0x382 and +0x37D of the settings object) and jumps to "Locked" if it is 0; the jump (+0x11B) is removed, the flags are not written.
+  Read in code: nothing else asks them to lock something, and the TU has the function unchanged (8265DF80), so it is our own addition.
+  Seen on GOG with an empty profile: 0 = all locked; 1 = all "Available", pictures of Ruined Citadel and Desert and Temple open and can be turned over, exit code 0, the profile afterwards is the same
+  as with 0. Not tested: Steam (same bytes in its exe), the three parts in between.
 * The save thread is busy at start-up, so after a switch the list is asked for again every frame until it is free (`ListReady`).
 
 ## Engine settings (2026-12-26, `enginecfg.cpp`)

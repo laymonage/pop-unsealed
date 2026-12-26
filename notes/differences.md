@@ -12,6 +12,11 @@ play only after the Epilogue's ending, and Extras > Credits always shows the mai
 The TU unlocks the two prototype outfits (aa308000, ae5a8004) for everybody who has the Epilogue installed, and writes that into the profile. Here nothing is unlocked by itself, because
 it would change the main game. `[Extras] UnlockOutfits=1` unlocks all outfits instead, without touching the profile. Code: `src/ui/bonus.cpp`, InstallOutfits.
 
+## Artworks
+
+`[Extras] UnlockArtworks=1` opens all parts of the art gallery without playing the main game for them, without touching the profile. Off by default; the TU has nothing like it.
+Code: `src/ui/bonus.cpp`, InstallArtworks.
+
 ## Main menu
 
 `[Menu] FastTransitions=1` leaves out the closing animations of the main menu's pages, 2 the opening ones as well, in the main game too. Off by default. Code: `src/extras/menuspeed.cpp`.
