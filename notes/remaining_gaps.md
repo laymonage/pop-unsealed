@@ -539,15 +539,18 @@ For tests: `from_save.sh` loads the newest save in `SAVES`. An autosave made aft
 
 ## Row 10: credits, loading picture, outfits
 
-No fault found, no code changed.
+No fault found. The two entries in the credits were added afterwards.
 
 * **Credits after the ending:** seen on GOG (scene d9d6ca85 started by the test, area 11 save): the Epilogue's names for 68 s, then the menu by itself, exit code 0. A Steam log of a real play-through has the same
   (list, 71 s, menu, then a new game). PC marks the page only for this (+0x9c) and clears the mark when it closes (0x6C5242): Extras > Credits right after the ending starts with the main game's names (picture).
 * **Functions:** the list is read only in 82671728 (PC 0x6E6630), the addon is asked for there and when the page opens (82681020). The page's second layout (TU +0x6a, PC +0x9e, clip +0x71), which
   `NextHook` leaves alone, is not used by the ending: its clip has +0x70 = 1, +0x71 = 0. Only `DE3C_Doors_A3_SCE_SE_FakeCredits` of the main game has it.
-* The TU also adds a name to the main game's list, see `differences.md`.
-* **Loading picture:** while travelling (TU +0x111, PC +0x149) TU and PC both take PreviewGeneric for a place they do not know, so the hook rightly leaves that case alone. The Epilogue and "Into The Storm" show
-  the same picture on PC, also in a run that never selected the Epilogue, so a picture cannot tell them apart; the log and the title do. New main game after the ending: title "Into The Storm", opening plays.
+* The TU also adds an entry to the main game's list: ported 2026-12-26, see `differences.md`. Seen in Extras > Credits.
+* **Loading picture:** while travelling (TU +0x111, PC +0x149) TU and PC both take PreviewGeneric for a place they do not know, so the hook rightly leaves that case alone. **Corrected 2026-12-26:** an earlier
+  version of this note said that both games show the same picture. They do not: a new main game shows the Prince with his donkey ("Into The Storm", PreviewIntoStorm), also after the ending, the Epilogue the
+  Prince with Elika (PreviewGeneric). Seen on GOG for new games.
 * **Outfits:** the answer of 0x6CA7E0 is used in three places, all in the skins menu (0x6D2562, 0x6D26DD, 0x6DF903). The flag is also set by 1001 light seeds, on PC as in the TU. That the TU unlocks the two
-  prototypes by itself was missing in `differences.md`. Read only; `UnlockOutfits=1` was not run again.
+  prototypes by itself was missing in `differences.md`. `UnlockOutfits=1` was seen on GOG with an empty
+  profile: the three extra outfits of the Prince and the three of Elika are locked without it and available with it, and Altair is worn in a new main game. The codes are in the profile, which is in the registry and not in the
+  Documents folder: use `UNSEALED_TEST_PROFILE` for such tests.
 * Runs, GOG only (no address was added), all with exit code 0: `from_save.sh` with `SCENE=8:d9d6ca85 SKIP=1500`; the same, then Extras > Credits and a new main game; a new main game alone.
