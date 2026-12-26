@@ -68,12 +68,15 @@ The mouse goes the other way: window to page in 0xAB8D10, page to window (the ga
 **KeepUIShape** (2026-12-26, `pageshape.cpp`). The page goes into the middle of the window at its own ratio: the scaling loop and both mouse functions use the same factor. Nothing changes when
 page and picture have the same ratio (within 1 %). The 4:3 page is treated alike, so 5:4 is corrected by 6 %. At 5:4 the game's narrow layout is itself a 16:9 page between black
 strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); only the game without a menu fills the window.
-* Backgrounds have to reach the window's edges. A quad that spans the page in one direction is one, and its corners on the page's edge stay where the game has them. Edge = within 8 units:
-  the pause menu's backgrounds lie at 0 to 1280, 1 to 1281 (seen in a log) and, on Controls, -1 to 1279; with a limit of 0.5 that one ended at the edge of the 16:9 area.
-* The light panel of the pause menu is part of its background picture, so it stays stretched; frames, texts and medallions on it are not.
+* Backgrounds have to reach the window's edges. Only their outermost part is stretched (80 of 1280 units at each side, 40 of 720 above and below), more and more towards the edge; the middle
+  keeps its shape, because the pause menu's light panel and the map's regions are painted into the background and belong under texts and markers. Stretched evenly, the regions lay beside
+  their markers at 21:9 (seen). The strips need more corners than a batch holds, so such a batch is drawn from a copy.
+* A background is a quad that spans the page in the stretched direction, or one that spans the other direction and begins at an edge: the map's painted layer goes from 0 to 1024 of 1280
+  (seen in a log). Edge = within 8 units: the pause menu's backgrounds lie at 0 to 1280, 1 to 1281 and, on Controls, -1 to 1279.
 * Seen on GOG, exit code 0. 1680 x 720: title, main menu, both Load pages, loading screen, pause menu, Options with Display, Sound, Combo list and Controls, a hint of the main game, hint and boss's
-  health bar in the King's fight, subtitle, Save page, light seed counter, Bonus content, Extras with Art gallery, Skin manager and the main game's credits. 1280 x 800: Load page, loading screen, pause menu, "Exit game?" and quitting with the mouse, subtitle, hint, health bar. 1280 x 720: like KeepUIShape=0. 1280 x 1024: Load page, loading screen, pause menu.
-* Not tested: Steam, the Epilogue's credits, the main game's map (Tab: nothing opened in the Act 1 and Act 3 saves; probably needs one from Act 2), borderless with a stretched resolution. Not known: whether a widget follows a point of the 3D world
+  health bar in the King's fight, subtitle, Save page, light seed counter, Bonus content, Extras with Art gallery, Skin manager and the main game's credits, the main game's map (a click selects the place under the pointer). 1280 x 800: Load page, loading screen, pause menu, "Exit game?" and quitting with the mouse, subtitle, hint, health bar, map. 1280 x 720: like KeepUIShape=0. 1280 x 1024: Load page, loading screen, pause menu, map.
+  After the change of the backgrounds not looked at again: subtitle, the Display, Sound and Combo list pages, a hint of the main game; at 1280 x 800 the pause menu's question.
+* Not tested: Steam, the Epilogue's credits, borderless with a stretched resolution. Not known: whether a widget follows a point of the 3D world
   (it would be off to the side), what the batches' own draw callbacks (+0xB54) do.
 
 `pctest.py` saves every picture as 960 x 540: undo that before judging shapes.
