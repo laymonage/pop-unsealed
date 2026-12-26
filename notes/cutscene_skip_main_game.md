@@ -24,9 +24,10 @@
   Opening (GOG, s1): 100 s -> 5.6 s with one hold, every clip in the same order as at normal speed (v1), Prince playable, exit code 0. Epilogue fight
   99749675 (s2): normal speed 0.3 s after the fight began, and for the 17 s of it that ran; its outro was not reached.
   The rule reaches 15 main-game scenes (`!` in the list) and one of the Epilogue (d1b5e249, Energize plate: skipped and ended, s5);
-  **of the 15 only the opening was seen**.
+  **of the 15 only the opening was seen** (also by the user on Steam, 2026-12-26).
   Look first at b4ab401e `RC5_SCE_CIN_001_TrapsRelease` and 273651d5 `RC1_SCE_SE_014_IntroPuzzle1_FirstTime`: nothing in them moves the Prince.
   Whether he is locked meanwhile is not known (both set an AbilitySetClip on him).
+  The user has no save from the Ruined Citadel (RC). 11180000 and 116c8233 come soonest after the opening.
 * State 3 alone does not mean that the player has no control: d1b5e249 is in state 3 while it waits for the Prince to enter a zone (seen, s3).
 * The engine has a skip of its own that is as good as unused: Scene +0x7c `AllowSkip`, +0x7d / +0x7e from the first / to the last checkpoint (read in
   code, 0x8E4020). In the main game only RC5_SCE_SE_025_FertileGroundHealingEnd and DE3A_A3_SCE_SE_CarryLight have it.
