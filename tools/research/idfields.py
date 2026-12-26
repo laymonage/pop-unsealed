@@ -14,7 +14,7 @@ and never rejected anywhere.
 Output (JSON): {"fields": {"<oid>": [[offset, fn], ...]}, "allowed": [[cls, fn], ...],
                 "judged": {...}}
 
-Usage: python tools/idfields.py TRACE [TRACE ...] --out out/traces/idfields.json
+Usage: python tools/research/idfields.py TRACE [TRACE ...] --out out/traces/idfields.json
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ import struct
 import sys
 from collections import Counter, defaultdict
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/
 import convert
 import datafile
 import forge

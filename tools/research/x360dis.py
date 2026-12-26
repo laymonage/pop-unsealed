@@ -1,11 +1,11 @@
 """Disassemble a function of a 360 image with name hints (file offset == RVA, base 0x82000000).
-python tools/x360dis.py IMAGE.pe ADDR [ADDR...]   whole function containing each ADDR; annotates lis+addi/lwz constants,
+python tools/research/x360dis.py IMAGE.pe ADDR [ADDR...]   whole function containing each ADDR; annotates lis+addi/lwz constants,
 C strings, and class ids. --callers: list the bl callers of the function instead."""
 import json, os, struct, sys
 import capstone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from x360xref import Img, BASE
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def main():

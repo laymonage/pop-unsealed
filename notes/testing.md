@@ -47,6 +47,6 @@
 | `UNSEALED_TEST_SMOKEOFF=1`, `UNSEALED_TEST_NOSHADERS=1`, `UNSEALED_GRAPHS=0` | without that part of the port, to compare |
 | `UNSEALED_TEST_SHADERCOMPILE=N` | compiles every N-th shader in the game and compares it with the pack |
 | `UNSEALED_TEST_CREDITS=1`, `UNSEALED_TEST_CREDITSFROM=N` | the Epilogue's credits in the main menu; the list starts at its entry N |
-| `UNSEALED_TEST_TRACKALL=1`, `UNSEALED_LOC_SELFTEST=ms`, `UNSEALED_OBJTRACE=file`, `UNSEALED_TEST_CRASH=ms` | tracks all spawners; checks the texts; extents of read objects (`tools/pcobjcmp.py`); a crash on purpose |
+| `UNSEALED_TEST_TRACKALL=1`, `UNSEALED_LOC_SELFTEST=ms`, `UNSEALED_OBJTRACE=file`, `UNSEALED_TEST_CRASH=ms` | tracks all spawners; checks the texts; extents of read objects (`tools/research/pcobjcmp.py`); a crash on purpose |
 | `UNSEALED_TRACE_MOVERS=1` | logs the wall blobs: position every 2 s, every start (`mover`, `blob` lines; the recompiled 360 game writes the same) |
 | `UNSEALED_TEST_LOADSAVE` | does not work; use `from_save.sh` |

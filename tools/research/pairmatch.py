@@ -2,11 +2,11 @@
 
 The DLC forges carry copies of base-game objects.  After convert.py, objects of a
 class that exist on PC under the same id should be byte-identical (modulo generated
-ids and cooking noise).  Usage: python tools/pairmatch.py CLASS_ID [CLASS_ID ...] [--show N]
+ids and cooking noise).  Usage: python tools/research/pairmatch.py CLASS_ID [CLASS_ID ...] [--show N]
 Reports exact bodies, and for the rest the first differing offset histogram.
 """
 import collections, gzip, json, os, struct, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/
 import datafile, forge, objindex, convert
 
 ROOT = convert.ROOT

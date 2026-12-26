@@ -1,9 +1,10 @@
 """Lists the attack records (class f5faa4c3) of the duel packs with their timing values.
 
-Usage: python tools/duel_attacks.py dlc | main     (the Epilogue's 360 files in assets/epilogue, or the PC main game)
+Usage: python tools/research/duel_attacks.py dlc | main     (the Epilogue's 360 files in assets/epilogue, or the PC main game)
 """
 import concurrent.futures as cf, glob, os, struct, sys
 from collections import Counter
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/
 import datafile, forge, games, objindex
 
 

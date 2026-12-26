@@ -85,7 +85,7 @@ def apply_patch(base_xex: bytes, image: bytes, patch_xex: bytes, key: bytes = RE
     tgt_headers, dh_src_off, dh_src_size, dh_tgt_off = struct.unpack_from(">IIII", patch_xex, desc + 48)
     di_src_off, di_src_size, di_tgt_off = struct.unpack_from(">III", patch_xex, desc + 64)
 
-    lib = ctypes.CDLL(os.path.join(os.path.dirname(os.path.abspath(__file__)), "native", "xexdelta.dll"))
+    lib = ctypes.CDLL(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "native", "xexdelta.dll"))
     lib.xex_apply_delta.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_size_t]
 
     # 1. header delta -> new header, whose aes_key yields the new session key

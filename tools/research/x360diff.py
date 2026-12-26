@@ -1,6 +1,6 @@
 """Match functions between the disc and title-update 360 executables.
 
-Usage: python tools/x360diff.py DISC.pe TU.pe OUT.json
+Usage: python tools/research/x360diff.py DISC.pe TU.pe OUT.json
 
 Function bounds come from .pdata.  Each function is hashed with address-dependent
 bits masked (branch displacements to outside the function, 16-bit immediates of
@@ -14,7 +14,7 @@ import pefile
 
 
 def funcs(path):
-    # tools/xex.py writes the loaded image: file offset == RVA
+    # tools/research/xex.py writes the loaded image: file offset == RVA
     img = open(path, "rb").read()
     p = pefile.PE(data=img, fast_load=True)
     base = p.OPTIONAL_HEADER.ImageBase

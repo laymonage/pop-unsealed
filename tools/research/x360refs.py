@@ -1,5 +1,5 @@
 """Per-function string references in a 360 image (lis/addi|ori|lwz pairs).
-Usage: python tools/x360refs.py IMAGE.pe FDIFF.json OUT.json  (adds 'strs' to new/modified entries)"""
+Usage: python tools/research/x360refs.py IMAGE.pe FDIFF.json OUT.json  (adds 'strs' to new/modified entries)"""
 import json, re, struct, sys
 img = open(sys.argv[1], "rb").read()
 fd = json.load(open(sys.argv[2]))

@@ -13,7 +13,7 @@ Pipeline per forge (Data360_X.forge -> DataPC_X.forge):
 Object conversion:
   envelope   u32 class, u32 body size, u32 name len swapped; name, flag copied;
              flag==1 extra block: u16, u8, u32 n, n * (u64, u32)
-  body       byte-swap map from the runtime trace (tools/tracemap.py,
+  body       byte-swap map from the runtime trace (tools/research/tracemap.py,
              data/objects.jsonl.xz, keyed by object id + body size)
   handlers   classes whose PC layout is not a plain swap register a function in
              convert_handlers.HANDLERS that gets the 360 body and its map and
@@ -31,12 +31,12 @@ Object conversion:
              MissionLU, a few LocalizationPackages).  Base-game 360 ids are
              paired with PC ids by class + object name (build_remap); object
              ids and the u32 id fields the game reads through sub_8217EDD8
-             (tools/idfields.py) are rewritten.
+             (tools/research/idfields.py) are rewritten.
 
   wrapping   (--wrap-absent, default on) objects whose class the PC exe lacks
              (data/tables.json) get a length prefix so the PC loader can skip
              them without a Serialize: objId, classId, u32 len, rest (len bytes).  Top-level
-             and nested objects (extents from tools/nestmap.py), innermost first, so an
+             and nested objects (extents from tools/research/nestmap.py), innermost first, so an
              absent class inside an absent class sits inside its parent's blob.  Writes
              out/pc/wrapped_classes.json and out/pc/extents.jsonl (per top-level object:
              converted body length and nested extents in converted offsets).

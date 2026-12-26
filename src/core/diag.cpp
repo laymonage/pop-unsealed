@@ -199,7 +199,7 @@ LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
 // Object extent trace (env UNSEALED_OBJTRACE = output path). For every ReadObject call,
 // 20-byte records: u8 depth, u8 thread tag, u8 fn (0 ReadObject, 1 variant), u8 0,
 // u32 objId, u32 classId, u32 pos0, u32 pos1 (payload positions before/after, SerPos).
-// Compared with convert.py's out/pc/extents.jsonl by tools/pcobjcmp.py.
+// Compared with convert.py's out/pc/extents.jsonl by tools/research/pcobjcmp.py.
 FILE* g_objTrace;
 CRITICAL_SECTION g_traceCs;
 thread_local int t_depth;

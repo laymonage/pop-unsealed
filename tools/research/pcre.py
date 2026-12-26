@@ -11,16 +11,17 @@ Usage as a library:
     print(dis(f, 40))                    # compact disasm with string/import annotations
     callers(f)                           # VAs of E8/E9 rel32 calls/jumps to f
 CLI:
-    python tools/pcre.py str  TEXT        # find string, list xrefs + containing functions
-    python tools/pcre.py dis  VA [N]      # disassemble N instructions
-    python tools/pcre.py fn   VA          # disassemble whole function containing VA (until ret+pad)
-    python tools/pcre.py xref VA          # imm32 refs + call refs
+    python tools/research/pcre.py str  TEXT        # find string, list xrefs + containing functions
+    python tools/research/pcre.py dis  VA [N]      # disassemble N instructions
+    python tools/research/pcre.py fn   VA          # disassemble whole function containing VA (until ret+pad)
+    python tools/research/pcre.py xref VA          # imm32 refs + call refs
 """
 import os, re, struct, sys
 import capstone
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/
 import games
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DUMP = os.path.join(ROOT, "out", "pcexe", "pop_dump.exe")
 GAME_EXE = os.path.join(games.STEAM, "PrinceOfPersia_Launcher.exe")
 BASE = 0x400000

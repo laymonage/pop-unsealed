@@ -1,6 +1,6 @@
 """Dump the decrypted PC game image from memory (SteamStub encrypts .text on disk).
 
-Usage: python tools/pcdump.py [--wait SECONDS] OUT.exe
+Usage: python tools/research/pcdump.py [--wait SECONDS] OUT.exe
 
 Starts PrinceOfPersia_Launcher.exe, waits for the stub to decrypt and jump to the
 game, reads the whole image with ReadProcessMemory, kills the process and writes a
@@ -9,6 +9,7 @@ PointerToRawData = VirtualAddress), so file offset == RVA.  Imports stay resolve
 (IAT holds live addresses); OUT.imports.json maps IAT slots to module!export.
 """
 import ctypes as C, ctypes.wintypes as W, json, os, struct, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/
 import games
 
 GAME = games.STEAM
