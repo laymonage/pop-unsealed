@@ -29,7 +29,8 @@
   Whether he is locked meanwhile is not known (both set an AbilitySetClip on him).
   Teleporting there loads the area (RC5_Petra_LU, seen in t3 and t4), but not these scenes: those of RC are in `MissionLU_RC*_Act2`, loaded only
   while the story is in Act 2. The user's saves: Canyon = the very start, 2026-12-22 Desert = Act 1 (MissionLU_DE2_Act1), 2009 Desert = Act 3
-  (Elika is dead). **A save from Act 2 is needed.** The `!` scenes of DE and HC6 are in the areas themselves and may start without one (not tried). 11180000 and 116c8233 come soonest after the opening.
+  (Elika is dead). **A save from Act 2 is needed.** Changing the story stage in the Act 1 save (1 -> 2 or 3, with a
+  save editor) is not enough: MissionLU_DE2_Act1 is still loaded and the scene does not appear (t5, t6). The missions' progress is saved separately. The `!` scenes of DE and HC6 are in the areas themselves and may start without one (not tried). 11180000 and 116c8233 come soonest after the opening.
 * State 3 alone does not mean that the player has no control: d1b5e249 is in state 3 while it waits for the Prince to enter a zone (seen, s3).
 * The engine has a skip of its own that is as good as unused: Scene +0x7c `AllowSkip`, +0x7d / +0x7e from the first / to the last checkpoint (read in
   code, 0x8E4020). In the main game only RC5_SCE_SE_025_FertileGroundHealingEnd and DE3A_A3_SCE_SE_CarryLight have it.
