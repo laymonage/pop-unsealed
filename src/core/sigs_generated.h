@@ -96,6 +96,7 @@ static const SigDef kSigs[] = {
     { "StateMachine_PostEvent", "83 EC 7C 56 8B F1 8B 46 3C", 0, 0 },
     { "LoadedObj_HandleOf", "85 FF 8B F1 74 6D 53 8D 5E 54", 0, -6 },
     { "Handle_Release", "51 8B 01 8D 48 04 83 CA FF", 0, 0 },
+    { "LoadedObj_LastRelease", "51 53 8B D9 56 8D 4B 54", 0, 0 },
     { "DuelMgr_PreStop", "83 B9 3C 09 00 00 00 74 25", 0, 0 },
     { "DuelArena_SelectSpawner", "51 F7 41 1C FF 3F 00 00", 0, 0 },
     { "DuelArena_CurrentSpawner", "56 8B F1 80 7E 51 00 75 15", 0, 0 },
@@ -212,6 +213,7 @@ static const SigDef kSigs[] = {
     { "DuelGoal_OnEvent", "83 EC 44 53 56 8B F1 8D 86 F8 07 00 00", 0, -6 },
     { "Entity_SetTransform", "8B F1 8B 4E 50 85 C9 74 1C", 0, -1 },
     { "DuelFighter_FaceOpponent", "83 EC 24 53 56 8B F1 80 BE D0 02 00 00 00", 0, -6 },
+    { "DuelFighter_EnterState5", "8B 86 8C 00 00 00 83 F8 05", 0, -3 },
     { "DuelGoal_AfterShiftStep", "8B F1 8B 46 14 8B 0D ?? ?? ?? ?? 6A 01 50 E8 ?? ?? ?? ?? 85 C0 74 62", 0, -1 },
     { "Behavior_GetPart", "55 56 57 8B F9 33 ED 33 F6", 0, 0 },
     { "DuelMgr_EnemyPace", "83 EC 10 55 8B E9 8B 85 78 08 00 00", 0, 0 },
@@ -241,6 +243,7 @@ static const SigDef kSigs[] = {
     { "Fighter_WallProbe", "83 EC 14 8B 45 08 F3 0F 10 0D ?? ?? ?? ??", 0, -6 },
     { "Fighter_WallScan", "83 EC 44 53 56 8B 75 0C 8B D9 80 7B 0C 00", 0, -6 },
     { "Prince_FightInit", "56 8B F1 E8 ?? ?? ?? ?? 8B 8E 44 0B 00 00", 0, 0 },
+    { "Outfit_IsUnlocked", "56 8B 74 24 08 81 FE D9 3C 4E 10", 0, 0 },
     { "Input_Pressed", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 75 0F", 0, -5 },
     { "Input_Released", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 74 0F", 0, -5 },
     { "Page_SetPackage", "8B 44 24 04 89 41 70 C2 04 00", 0, 0 },
@@ -250,6 +253,7 @@ static const SigDef kSigs[] = {
     { "Engine_UpdateTime", "83 EC 0C 53 56 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
     { "Input_Held", "8B 41 08 85 C0 74 06 39 44 24 08 75 36", 0, 0 },
     { "SoundMgr_Stop", "80 3D ?? ?? ?? ?? 00 53 8B D9 0F 84 ?? ?? ?? ??", 0, 0 },
+    { "Graph_RemoveRuleBook", "51 56 89 4C 24 04 57 B9 ?? ?? ?? ??", 0, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -289,10 +293,7 @@ static const SigDef kSigs[] = {
     { "g_PauseMgrPtr", "8B 45 14 8B 2C B8 74 3F 8B 0D ?? ?? ?? ??", 1, 10 },
     { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
     { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
-    { "Outfit_IsUnlocked", "56 8B 74 24 08 81 FE D9 3C 4E 10", 0, 0 },
-    { "Graph_RemoveRuleBook", "51 56 89 4C 24 04 57 B9 ?? ?? ?? ??", 0, 0 },
-    { "LoadedObj_LastRelease", "51 53 8B D9 56 8D 4B 54", 0, 0 },
-    { "DuelFighter_EnterState5", "8B 86 8C 00 00 00 83 F8 05", 0, -3 },
+    { "MenuVideo_Stop", "8D 04 8A 85 C0 74 06 C7 00 03 00 00 00 8B 46 10 83 46 0C 01 83 C0 01 99 F7 7E 18 89 56 10 85 FF 74 07 8B CF E8 ?? ?? ?? ?? 5F", 0, -30 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -384,6 +385,7 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // StateMachine_PostEvent             0x93d790    0x93d5e0
 // LoadedObj_HandleOf                 0x513ad0    0x513650
 // Handle_Release                     0x745430    0x6d2160
+// LoadedObj_LastRelease              0x5104a0    0x50ffe0
 // DuelMgr_PreStop                    0x7cca90    0x7cc460
 // DuelArena_SelectSpawner            0x7194c0    0x719170
 // DuelArena_CurrentSpawner           0x7195a0    0x719250
@@ -500,6 +502,7 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // DuelGoal_OnEvent                   0x8290a0    0x828e10
 // Entity_SetTransform                0xa25a70    0xa25750
 // DuelFighter_FaceOpponent           0x7e0020    0x7dfab0
+// DuelFighter_EnterState5            0x8134d0    0x813240
 // DuelGoal_AfterShiftStep            0x806230    0x805f40
 // Behavior_GetPart                   0x8499d0    0x8497f0
 // DuelMgr_EnemyPace                  0x7cd080    0x7cca50
@@ -529,6 +532,7 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Fighter_WallProbe                  0x7d7d00    0x7d75a0
 // Fighter_WallScan                   0x822070    0x821de0
 // Prince_FightInit                   0x7287a0    0x7284e0
+// Outfit_IsUnlocked                  0x6ca7e0    0x6c9da0
 // Input_Pressed                      0x528800    0x528330
 // Input_Released                     0x528860    0x528390
 // Page_SetPackage                    0xabc340    0xabc5a0
@@ -538,6 +542,7 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Engine_UpdateTime                  0x846430    0x846230
 // Input_Held                         0x5287b0    0x5282e0
 // SoundMgr_Stop                      0x8f20a0    0x8f28b0
+// Graph_RemoveRuleBook               0x9bd8a0    0x9bd5f0
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
@@ -577,7 +582,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_PauseMgrPtr                      0xf0e860    0xf0e860
 // g_FrontEndObjectsPtr               0xf0e868    0xf0e868
 // g_MagmaListType                    0xdda658    0xdda4d8
-// Outfit_IsUnlocked                  0x6ca7e0    0x6c9da0
-// Graph_RemoveRuleBook               0x9bd8a0    0x9bd5f0
-// LoadedObj_LastRelease              0x5104a0    0x50ffe0
-// DuelFighter_EnterState5            0x8134d0    0x813240
+// MenuVideo_Stop                     0x4164e0    0x416760

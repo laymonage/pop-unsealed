@@ -126,6 +126,7 @@
  "SaveDevice_List": "0x8EF0A0",
  "MenuVideo_Queue": "0x416440",
  "MenuVideo_EndLoop": "0x416710",
+ "MenuVideo_Stop": "0x4164E0",
   "World_RequestReset": "0x8462E0",
   "SaveDevice_Write": "0x8EF270",
   "SaveDevice_Delete": "0x8E3800",

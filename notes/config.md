@@ -10,6 +10,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
   game goes on at once, so the name (0x928FA0, call 0x93D558) is changed to one that does not exist.
+* **[Menu] FastTransitions** (`menuspeed.cpp`; off by default): the pages of the main menu close at once. Our own addition, see "Fast menu".
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
   cutscene". Works in the main game too, **hardly tested there**.
 * **[Steam] Overlay** (`steam.cpp`; off by default, 2026-12-25): Steam's app data for 19980 has `extended/disableoverlay = 1` (`appcache/appinfo/appinfo_a1.vdf`). Steam still loads
@@ -23,6 +24,16 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   answered with yes, nothing is written to the save. Works in the main game too. More than the 360 does: the TU unlocks only the two prototypes (aa308000, ae5a8004), when
   the Epilogue is installed (read in code: it does not ask whether it was finished); on PC they are the reward for 1001 light seeds. Checked in the game by the user (2026-12-25).
 * The save thread is busy at start-up, so after a switch the list is asked for again every frame until it is free (`ListReady`).
+
+## Fast menu (2026-12-26, `menuspeed.cpp`)
+* Every page of the main menu has a film: opening, a part that repeats, ending. PreGameMenuHandler: films at +0xAC, "playing" flags at +0xF4, 18 of each. A press handler calls
+  0x416710 (all films: leave the repeating part), and the page's state goes on only when its flag is 0. The film's event clears it (0x6C5770, kinds 3 to 6).
+* Films take commands: 0 play (0x416440), 3 stop (0x4164E0), 5 stop and forget (0x4163F0: kind 5 also clears the film's pointer, read), 6 leave the repeating part (0x416710).
+  The setting sends 3 instead of 6, as the start screen's state does itself when it has to leave early (0x6CC572).
+* Measured on GOG, from the press to the next page: 1.5 to 2.0 s without the setting, 0.03 to 0.08 s with it.
+* Seen on Steam and GOG, exit code 0: Load page and a save of each game, quit to the menu, Bonus content and its pop-up, Options > Display, Extras, New game. GOG without the Epilogue's files: Options and
+  back. Not tested: controller, the other pages of Options and Extras, the film that starts when nobody touches the menu.
+* The opening is unchanged: 1.5 to 2.0 s in which the page takes no input (menu +0x3C is set). Whether a film can start at its repeating part was not looked at.
 
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.

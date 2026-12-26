@@ -12,6 +12,10 @@ play only after the Epilogue's ending, and Extras > Credits always shows the mai
 The TU unlocks the two prototype outfits (aa308000, ae5a8004) for everybody who has the Epilogue installed, and writes that into the profile. Here nothing is unlocked by itself, because
 it would change the main game. `[Extras] UnlockOutfits=1` unlocks all outfits instead, without touching the profile. Code: `src/ui/bonus.cpp`, InstallOutfits.
 
+## Main menu
+
+`[Menu] FastTransitions=1` leaves out the closing animations of the main menu's pages, in the main game too. Off by default. Code: `src/extras/menuspeed.cpp`.
+
 ## Additions to the credits
 
 * Main game: the TU's "Additional Writing: Rhianna Pratchett" is shown too, before "Additional Cast" (82681020). The TU adds it each time the page opens, so as read it would appear once more after every visit;

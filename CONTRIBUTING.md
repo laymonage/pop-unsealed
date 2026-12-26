@@ -18,7 +18,7 @@ cutscenes. It has two halves:
 | `src/world/` | plates, traps, effects |
 | `src/fight/` | arenas, clash, struggle, shape-shift, enemy behaviour, difficulty |
 | `src/ui/` | Bonus content menu, credits, texts, hints, subtitle font |
-| `src/extras/` | our own additions and fixes: cutscene skip, window mode, Steam overlay, GOG fixes |
+| `src/extras/` | our own additions and fixes: cutscene skip, fast menu, window mode, Steam overlay, GOG fixes |
 | `src/launcher/`, `src/setup/` | separate programs: the `d3d9.dll` that skips the Ubisoft launcher, the window of `Setup.exe` |
 | `tools/` | converter, Setup, release, installer for development, tests, generators; usage in each docstring |
 | `tools/research/` | analysis of the 360 and PC executables, traces and game data; nothing in the build, the release or the tests needs it. Only `gen_dlc_strings.py` imports from it |

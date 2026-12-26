@@ -19,6 +19,7 @@
 #include "world/energize.h"
 #include "ui/font.h"
 #include "extras/gog.h"
+#include "extras/menuspeed.h"
 #include "dlc/graphs.h"
 #include "ui/hints.h"
 #include "fight/settings.h"
@@ -60,6 +61,7 @@ void Init() {
     InstallDiag();
     InstallCutsceneSkip();
     InstallGogFixes();
+    InstallMenuSpeed();
     return;
   }
   if (!RedirectCall(E.ValidateCallSite, (void*)&ValidateHook)) Log("init: Validate hook FAILED");
@@ -80,6 +82,7 @@ void Init() {
   InstallOutfits();
   InstallCutsceneSkip();
   InstallGogFixes();
+  InstallMenuSpeed();
   Log("init: done");
 }
 
