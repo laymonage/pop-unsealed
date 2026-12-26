@@ -8,7 +8,7 @@
   (variant 2 = PS3 duplicate). `LocStringId` is a reflected enum (names + crc32 at `0x82D30860`, 24 entries: 0 DLCTitle ...
   5 DLCCollectedFrescoText, 9..12 the four hints, 13..23 `DLC_DIVISION_*`). Languages 1 en, 2 fr, 3 es, 5 de, 8 it, 9 ja,
   11 ko, 13 nl (same enum as the LocalizationPackage language). `tools/gen_dlc_strings.py` extracts it into
-  `src/dlcstrings.inc`.
+  `src/ui/dlcstrings.inc`.
 * **Rule.** `DLCGraphAddon` objects (5) add a `GraphRuleBook` (+ variables) to an existing graph when the DLC world
   component activates (addon vtbl +0x38 = `0x821B0000` -> `Graph::AddRuleBook` `0x82444730`; +0x3C removes). Only 0xE2FD8089
   touches hints: rulebook 0xE2FD808A -> TutorialGraph 0x14A38039; rules `DLC_Sprint_Rule` (GenericRule: Boolean, FightArena,
@@ -43,7 +43,7 @@ The area names follow the mission order DLC_01..DLC_11. Saves made earlier keep 
 It appears about 0.5 s after the duel starts if the player gives no input. The King stands still while it is shown (18 s
 without moving in one run); tapping SPACE dismisses it and he attacks. The "Clash Event" it promises is not ported.
 
-## Graph addons (src/graphs.cpp)
+## Graph addons (src/dlc/graphs.cpp)
 | addon | rulebook | graph | variables | content |
 |---|---|---|---|---|
 | E2FD8089 | E2FD808A | 14A38039 TutorialGraph | 0 | sprint hint |
@@ -67,7 +67,7 @@ without moving in one run); tapping SPACE dismisses it and he attacks. The "Clas
 
 ## Talk prompt (key T, bottom left)
 - `TalkPrompt_Allowed` (PC 0x6AE950, called by 0x6B25F0) shows it only when the story progress (GameMgr +0x164) is 2. The Epilogue runs
-  at 4 (set in `energize.cpp`, as the TU does); the TU's version (0x826215B0) accepts 2 or 4. `src/hints.cpp` redirects the call at
+  at 4 (set in `energize.cpp`, as the TU does); the TU's version (0x826215B0) accepts 2 or 4. `src/ui/hints.cpp` redirects the call at
   +0x41 so that the check sees 2 for 4. The conversation on offer is at `[0xF37F6C]`+0x204 (0x6A1FE0 returns its line id).
 - Patch loads on GOG. The user saw the prompt on Steam (2026-12-22). The log line
   "hints: talk prompt asked for at story progress N" tells.

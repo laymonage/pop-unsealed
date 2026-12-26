@@ -19,7 +19,7 @@
 * A run that presses keys needs the game in front; without key presses it may stay in the background. One run at a time.
   Before such a run a small window (`tools/idle_prompt.py`) asks: Enter starts it at once, 60 s without input as well, Esc or closing the window cancels it.
 * End runs with `--quit` and look for exit code 0: several faults only showed when the game closed.
-* Test both builds. The DLL finds its addresses by pattern, and some faults exist in one exe only (`src/gogfixes.cpp`).
+* Test both builds. The DLL finds its addresses by pattern, and some faults exist in one exe only (`src/extras/gogfixes.cpp`).
 * When a scene looks out of step after a teleport, suspect the teleport first: dropping the Prince from 1 m was once taken for a deadly fall, and Elika's rescue delayed the scene.
 * Teleports into the King's arena must touch the ElikaPursuit triggers on the way, or the intro never starts.
 * `install_pc.py` hard-links the forges. Never write into a folder of converted forges that is installed somewhere: convert to a new one (`--out`).
@@ -40,7 +40,7 @@
 | `UNSEALED_TEST_CLIPS=1`, `UNSEALED_TEST_DUELLOG=1` | more log: clips of cutscenes, fights |
 | `UNSEALED_TEST_DAMAGE=N` | damage to enemies times N |
 | `UNSEALED_TEST_ELIKAUP=1`, `UNSEALED_TEST_GOTOELIKA=dist` | Elika does not start a fight knocked down; go to her |
-| `UNSEALED_TEST_CLASH=letters`, `_CLASHMAX=dist` | forces charges, one letter each (`notes/clash.md`, `src/clash.cpp`) |
+| `UNSEALED_TEST_CLASH=letters`, `_CLASHMAX=dist` | forces charges, one letter each (`notes/clash.md`, `src/fight/clash.cpp`) |
 | `UNSEALED_TEST_LEDGE=...`, `UNSEALED_TEST_SHIFTWALL=1` | start of a ledge struggle; a won wall struggle counts as well |
 | `UNSEALED_TEST_SHIFT=s` | shape-shift every s seconds; negative: only the Warrior |
 | `UNSEALED_TEST_DEFLECT=1` | as if the Prince guarded whenever he is hurt |

@@ -1,10 +1,10 @@
-"""Extract the TU's built-in DLC UI strings (the LocStringId table) into src/dlcstrings.inc.
+"""Extract the TU's built-in DLC UI strings (the LocStringId table) into src/ui/dlcstrings.inc.
 
 The title update builds a map {language, variant, LocStringId index} -> wstring in one 9.6 KB function (0x824466C8,
 helper 0x82446618 inserts variants 0 and 2 of one string, 0x82442168 inserts a single key). The enum names and their
 crc32 live at 0x82D30860 (name ptr, index, crc32 of the exact name; 12 bytes each). We interpret the function with a
 tiny register tracker and keep variant 0 of the indices the PC port needs (tutorial hints, area names, fresco text).
-Usage: python tools/gen_dlc_strings.py   (reads out/x360/tu.pe, writes src/dlcstrings.inc)
+Usage: python tools/gen_dlc_strings.py   (reads out/x360/tu.pe, writes src/ui/dlcstrings.inc)
 """
 import os, struct, sys, zlib
 import capstone
@@ -62,5 +62,5 @@ for (lang, var, idx), s in sorted(out.items()):
     if idx in WANT and s:
         lit = "".join(c if 32 <= ord(c) < 127 and c not in '"\\?' else "\\u%04x" % ord(c) for c in s)
         lines.append('{%d, %d, L"%s"},' % (lang, idx, lit))
-open(os.path.join(ROOT, "src", "dlcstrings.inc"), "w", encoding="ascii").write("\n".join(lines) + "\n")
+open(os.path.join(ROOT, "src", "ui", "dlcstrings.inc"), "w", encoding="ascii").write("\n".join(lines) + "\n")
 print(len(lines) - 2, "strings")

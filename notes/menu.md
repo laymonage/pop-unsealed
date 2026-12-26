@@ -2,7 +2,7 @@
 
 The game now starts normally with the mod installed; main menu -> Bonus content -> Epilogue -> New game / Load game. New game or Load game in the main
 menu selects the base game again. `install_pc.py install` no longer writes `scimitar.ini`; `--boot` does (direct boot into the Epilogue, tests only).
-Code: `src/bonus.cpp` (menu, page, pop-up, save list), `SelectGame` / `SwitchDone` in `src/dlcworld.cpp` (the switch).
+Code: `src/ui/bonus.cpp` (menu, page, pop-up, save list), `SelectGame` / `SwitchDone` in `src/dlc/dlcworld.cpp` (the switch).
 
 What a switch needs (each missing step gave a wrong start that looked plausible, compare with a fresh start of the game, not only "it runs"):
 1. The world: selecting the Epilogue unloads the base world. Load it again with the settings block recorded at startup (`LoadWorlds`; an empty block loads nothing).

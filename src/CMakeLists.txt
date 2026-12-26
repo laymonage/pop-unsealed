@@ -9,8 +9,14 @@ endif()
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_library(dinput8 SHARED
-  main.cpp log.cpp patch.cpp engine.cpp classes.cpp classes_ser.cpp diag.cpp loc.cpp font.cpp forgeread.cpp dlcworld.cpp streams.cpp duel.cpp struggle.cpp clash.cpp shapeshift.cpp duelevents.cpp walls.cpp effects.cpp settings.cpp credits.cpp actions.cpp hints.cpp graphs.cpp traps.cpp shaders.cpp energize.cpp bonus.cpp config.cpp display.cpp cutscene.cpp gogfixes.cpp steam.cpp
-  dinput8.def)
+  core/main.cpp core/log.cpp core/patch.cpp core/engine.cpp core/diag.cpp core/config.cpp
+  dlc/classes.cpp dlc/classes_ser.cpp dlc/forgeread.cpp dlc/dlcworld.cpp dlc/streams.cpp dlc/graphs.cpp dlc/shaders.cpp
+  world/effects.cpp world/traps.cpp world/energize.cpp
+  fight/duel.cpp fight/struggle.cpp fight/clash.cpp fight/shapeshift.cpp fight/duelevents.cpp fight/walls.cpp fight/settings.cpp fight/actions.cpp
+  ui/loc.cpp ui/font.cpp ui/credits.cpp ui/hints.cpp ui/bonus.cpp
+  extras/display.cpp extras/cutscene.cpp extras/gogfixes.cpp extras/steam.cpp
+  core/dinput8.def)
+target_include_directories(dinput8 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})  # includes name the folder: "core/log.h"
 target_compile_features(dinput8 PRIVATE cxx_std_20)
 target_compile_options(dinput8 PRIVATE /W3 /GS- /utf-8 /Zi)
 target_link_options(dinput8 PRIVATE /DEBUG /OPT:REF /SAFESEH:NO /PDBALTPATH:%_PDB%)
