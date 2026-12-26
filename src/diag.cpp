@@ -298,8 +298,39 @@ void InstallTestDocs() {
   ExitProcess(3);
 }
 
+// Test only: UNSEALED_TEST_PROFILE=<name> stands in for the registry key with the player's profile (options, unlock codes, finished game), which the
+// Documents folder does not hold: HKCU\Software\pop-unsealed-test\<name>. A name that does not exist yet is a player who never played.
+typedef LSTATUS(WINAPI* OpenKeyFn)(HKEY, LPCSTR, DWORD, REGSAM, PHKEY);
+typedef LSTATUS(WINAPI* CreateKeyFn)(HKEY, LPCSTR, DWORD, LPSTR, DWORD, REGSAM, const LPSECURITY_ATTRIBUTES, PHKEY, LPDWORD);
+OpenKeyFn g_openKey;
+CreateKeyFn g_createKey;
+char g_profile[128];
+LPCSTR ProfileKey(LPCSTR sub) {
+  if (!sub || !strstr(sub, "Prince of Persia\\1.0\\Game")) return sub;
+  Log("test: profile -> %s", g_profile);
+  return g_profile;
+}
+LSTATUS WINAPI OpenKeyHook(HKEY k, LPCSTR sub, DWORD o, REGSAM s, PHKEY out) { return g_openKey(k, ProfileKey(sub), o, s, out); }
+LSTATUS WINAPI CreateKeyHook(HKEY k, LPCSTR sub, DWORD r, LPSTR c, DWORD o, REGSAM s, const LPSECURITY_ATTRIBUTES a, PHKEY out, LPDWORD d) {
+  return g_createKey(k, ProfileKey(sub), r, c, o, s, a, out, d);
+}
+void InstallTestProfile() {
+  char name[64];
+  uint32_t n = GetEnvironmentVariableA("UNSEALED_TEST_PROFILE", name, sizeof name);
+  if (!n) return;
+  if (n < sizeof name) {
+    wsprintfA(g_profile, "Software\\pop-unsealed-test\\%s", name);
+    g_openKey = (OpenKeyFn)HookIat("ADVAPI32.dll", "RegOpenKeyExA", (void*)&OpenKeyHook, nullptr);
+    g_createKey = (CreateKeyFn)HookIat("ADVAPI32.dll", "RegCreateKeyExA", (void*)&CreateKeyHook, nullptr);
+  }
+  if (g_openKey && g_createKey) return;
+  Log("test: UNSEALED_TEST_PROFILE could not be applied, stopping so that the real profile is not touched");
+  ExitProcess(3);
+}
+
 void InstallDiag() {
   InstallTestDocs();
+  InstallTestProfile();
   static const uint8_t kCreateProlog[] = {0x51, 0x8B, 0x54, 0x24, 0x08, 0x53};
   g_createTramp = (CreateObjectFn)Detour(E.CreateObject, (void*)&CreateObjectHook, 6, kCreateProlog);
   AddVectoredExceptionHandler(0, Veh);
