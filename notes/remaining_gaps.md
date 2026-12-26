@@ -209,14 +209,29 @@ Fields: +0x18 duration, +0x1c top speed, +0x20 length of the acceleration, +0x24
 10 s, and looping, 9 m in 2 s over many loops, both with 1 m of easing at each end. Nobody has compared the traps with the 360 on screen yet.
 
 **Completed 2026-12-25: wall blobs were missing** (seen by hand after loading a save: some of the moving black blobs in the corridor of area 02 were not there). The
-port had only half of the change. The blobs (`BhvTremor`) rest until something moves near them; each blob wakes the next one when it is close, at the start of its way.
+port had only half of the change. The blobs (`BhvTremor`) rest until the blob before them wakes them (see the recheck below).
 * The TU restarts the mover's clock when a blob is switched on or off: new functions 0x827E5790 and 0x827E5818 (-> 0x8234E860), in the table 0x8205E8C4 of its state
   machine; PC table 0xD68730, entries 1 and 3. Without it a blob starts in the middle of its way and wakes the next one up to a round (12 s) late.
 * On PC the clock goes on for 2-3 s of loading in which no mover is updated; on the 360 there is no such gap in a new game (loading a save was not looked at there).
   Movers that have not moved yet now start when the gap ends.
 
 Checked: pictures of the corridor on GOG with that save, before and after. Start of the blobs in a new game, seconds after loading, 360 (recompiled) / PC: 3.8/3.8,
-4.4/4.3, 5.5/5.3, 6.2/5.9, 11.3/10.9, 14.7/14.0, 18.1/17.2. The second chain (paths E331Dxxx) starts 7 s earlier on PC than on the 360; so it did with PC's own motion code. Not looked into.
+4.4/4.3, 5.5/5.3, 6.2/5.9, 11.3/10.9, 14.7/14.0, 18.1/17.2. The second chain (paths E331Dxxx) started 7 s earlier on PC than on the 360: chance, not a fault, see the recheck.
+
+**Recheck, 2026-12-26 (`recheck_plan.md`, part 1, row 1).** One fault fixed (last point).
+* **What uses this motion:** all 153 movers of type 4 with easing are wall blobs, also those of the Chimney; no geyser or other trap. 9 cameras have type 4 too (once, no easing), type 5 does not occur.
+* **What else in the TU touches the clock** (read only): the setters, the reset and the state machine of the blobs are the same on PC; the code for pausing was not compared. Different are the "finished" test (TU 0x8234E6D0; its two callers are not
+  blobs) and type 5 (0x823BBB48); nothing in the Epilogue needs them.
+* **How a blob is woken:** its `TremorSyncData` name the next blob, a place on its own way (0 to 1) and a delay. TU 0x828135E0 (PC 0x7BBD66, same values) sends the event if the position is within 0.01 of the place in an
+  update; blobs out of sight are updated every 4th frame only (0x82821F78).
+* **The 7 s:** two links of that chain have the place 0.5, where a blob is fastest. A hidden blob moves 0.028 per update at 30 frames/s, 0.014 at 60, the window is 0.02 wide: at 30 frames/s it can be missed and
+  is then hit on the way back, half a round later. Seen in the log of three runs of the recompiled game: missed twice, hit once, and then its times are those of the PC (8.6 / 8.5 s, 20.3 / 20.2 s).
+* **All groups:** the start of each blob compared with the time that the 360's data gives (start of the one before + way + delay). PC (GOG, log): new game 39 links, saves
+  in areas 5 and 10 47 and 6 links, all within 0.10 s. 360: 67 links in two runs within 0.19 s except the two above. The blobs were not compared on screen.
+* **Pause:** the clock goes on, but the engine moves the start of every blob by the length of the pause (10.40 s in the log); they go on where they stopped.
+* **Loaded save, fault fixed:** some areas update their blobs for the first time up to 0.8 s later than others after loading. The old code gave all of them one start, so the first blob of a chain had already left its
+  place and the next came a whole round late: 30 of 47 links in the Chimney, Hammam and area 06, by 2 to 20 s. Now each blob starts at its own first update; same save again: all 47 within 0.10 s.
+  The 360 with a loaded save was not run (no save for it); in a new game its blobs move from the frame after their creation.
 
 ## B. Attack on a hurt Prince
 TU 826CDEE0 skips the test "state 9 (hurt)" when manager +0xba2 (DLC) is set; disc 8269ADF8 and PC 0x7C89E0 (`DuelMgr_PrinceAttackable`) always test. `clash.cpp` calls the PC function too.

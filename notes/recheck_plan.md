@@ -33,7 +33,7 @@ Order: replaced engine behaviour first, values last.
 
 | # | Change (gap) | Code | What to look at in particular | Status |
 |---|---|---|---|---|
-| 1 | Timed traps (A) | `traps.cpp` | blobs fixed 2026-12-25. Open: groups other than wall blobs (Chimney, geysers), the second chain E331Dxxx starts 7 s earlier than on the 360, behaviour after loading a save on the 360 | partly |
+| 1 | Timed traps (A) | `traps.cpp` | blobs fixed 2026-12-25; second chain, other groups, pause, loaded save | done 2026-12-26: seen in the log, all groups; one fault fixed (blobs a round late after loading a save); the 7 s are chance (frame rate); a loaded save on the 360 not run |
 | 2 | Attack on a hurt Prince (B), attack chain goes on (4), stunned enemy (T) | `duelevents.cpp`, `clash.cpp` | the three together: can the Prince be hit again and again without a way out? | done 2026-12-25, seen in the log |
 | 3 | King's weak state (D) | `duelevents.cpp` | all four levels, arena 1's flag f5 | done 2026-12-25, seen in the log at level 1; levels 0, 2-4 only by a call by hand, f5 read only |
 | 4 | Hunter's distance (E), life bar (O), next enemy (P, S), entrance and smoke (1) | `shapeshift.cpp`, `duel.cpp`, `effects.cpp` | several changes in a row, a change while someone falls or is stunned | done 2026-12-25, seen in the log; one fault fixed (change against stun) |
