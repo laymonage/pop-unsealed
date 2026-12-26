@@ -16,7 +16,7 @@ the saves of the selected game. Replacing a save deletes a list entry by index (
 
 Tested automatically: GOG and Steam: Epilogue load -> quit -> base New game (opening plays). GOG: Epilogue -> base Load, base Load -> Epilogue New game,
 Epilogue twice in a session, save to a new slot, overwrite a save. Steam: mouse through page and pop-up, Extras, normal exit, `--boot` start.
-Not tested: a real autosave after a switch, gamepad in the new page and pop-up, other languages, long play after a switch, the credits' way back to the menu.
+Not tested: a real autosave after a switch, gamepad in the new page and pop-up, other languages, long play after a switch.
 
 Test: `tools/scenarios/switch_games.sh` (Epilogue, quit, main game's Load page, Epilogue again); its times and clicks are the recipe. In the pop-up Enter and Space take the line with the focus, New game at
 first; arrow keys and R do nothing. For Load game click its line (`0.458,0.644`), about 10 s after Enter on the page. The log tells what was chosen: "pop-up answered 1" is New game, 2 Load game.
