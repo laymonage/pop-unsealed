@@ -10,7 +10,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
   game goes on at once, so the name (0x928FA0, call 0x93D558) is changed to one that does not exist.
-* **[Menu] FastTransitions** (`menuspeed.cpp`; off by default): the pages of the main menu close at once. Our own addition, see "Fast menu".
+* **[Menu] FastTransitions** (`menuspeed.cpp`; off by default): 1 = the pages of the main menu close at once, 2 = they open at once too. Our own addition, see "Fast menu".
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
   cutscene". Works in the main game too, **hardly tested there**.
 * **[Steam] Overlay** (`steam.cpp`; off by default, 2026-12-25): Steam's app data for 19980 has `extended/disableoverlay = 1` (`appcache/appinfo/appinfo_a1.vdf`). Steam still loads
@@ -31,9 +31,22 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * Films take commands: 0 play (0x416440), 3 stop (0x4164E0), 5 stop and forget (0x4163F0: kind 5 also clears the film's pointer, read), 6 leave the repeating part (0x416710).
   The setting sends 3 instead of 6, as the start screen's state does itself when it has to leave early (0x6CC572).
 * Measured on GOG, from the press to the next page: 1.5 to 2.0 s without the setting, 0.03 to 0.08 s with it.
-* Seen on Steam and GOG, exit code 0: Load page and a save of each game, quit to the menu, Bonus content and its pop-up, Options > Display, Extras, New game. GOG without the Epilogue's files: Options and
+* Level 1, before the flash fix, seen on Steam and GOG, exit code 0: Load page and a save of each game, quit to the menu, Bonus content and its pop-up, Options > Display, Extras, New game. GOG without the Epilogue's files: Options and
   back. Not tested: controller, the other pages of Options and Extras, the film that starts when nobody touches the menu.
-* The opening is unchanged: 1.5 to 2.0 s in which the page takes no input (menu +0x3C is set). Whether a film can start at its repeating part was not looked at.
+* **Opening (2).** A film's movie (film +4) has the first and last frame of its repeating part (+0x20, +0x24); the player (0x4E8760) jumps between them with BinkGoto. Movie_Start (0x4A55D0)
+  begins with BinkGoto(film, 1): it goes to the repeating part instead.
+* Text and lines of a page are an animation of their own (menu +0x34 time in ms, +0x10 ms per frame, +0x3C playing), advanced by 0xC36AD0. A page takes no input while it plays, and it stops itself
+  when it is open: frame 60 in the main menu, 45 in the other pages (30 on the loading screen). It is advanced frame by frame up to there in one tick. Bonus content has no stop (`bonus.cpp`): 45.
+  The start screen: 210 (6.9 s, logged); its page +0x98 = 120 is not that frame. "Press any key" shows and is accepted once it has stopped.
+* **No flash between pages.** Three causes, seen in 60 fps recordings on GOG: a tick without a playing film draws nothing, so the bare background showed for some frames; the closing page
+  jumps to its closing animation (0xC36A40), whose first frame is almost white; "Back" makes that jump before it ends the film, a chosen line after it. Now the last picture of the old film is
+  drawn again until the next one starts (0x4E7840; the player's update 0x4548F0 sets a flag that means "nothing drawn yet"), and the old page is held at the time where it was at rest.
+  Letting the old film play on until the new one shows does not work: both are decoded into the same picture, which ends in blocks. Left over: the old page's text stands on the new
+  background for 1 to 3 frames. With 1 the change still goes to white: the game's opening films begin with a white burst.
+* Level 2 with the flash fix, seen on GOG only, exit code 0: "Press any key" at once and a press 1 s after the title opened, a save of each game, quit to the menu, Options > Display, Bonus content,
+  Extras, Credits (they move on), New game. The other pages of Options and Extras: before the flash fix. Not tested: Steam, controller, the film that starts when nobody touches the menu.
+* **Press and release.** The start screen acts when a button goes down, the main menu when it comes up: with pages this quick the Enter of the start screen also chose New game. The menu manager
+  remembers the button that is down (+0x94, 0xAB8E40) and passes on only its release; a page that opens sets it to -1.
 
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.

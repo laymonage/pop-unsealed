@@ -14,7 +14,7 @@ it would change the main game. `[Extras] UnlockOutfits=1` unlocks all outfits in
 
 ## Main menu
 
-`[Menu] FastTransitions=1` leaves out the closing animations of the main menu's pages, in the main game too. Off by default. Code: `src/extras/menuspeed.cpp`.
+`[Menu] FastTransitions=1` leaves out the closing animations of the main menu's pages, 2 the opening ones as well, in the main game too. Off by default. Code: `src/extras/menuspeed.cpp`.
 
 ## Additions to the credits
 

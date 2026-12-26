@@ -294,6 +294,11 @@ static const SigDef kSigs[] = {
     { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
     { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
     { "MenuVideo_Stop", "8D 04 8A 85 C0 74 06 C7 00 03 00 00 00 8B 46 10 83 46 0C 01 83 C0 01 99 F7 7E 18 89 56 10 85 FF 74 07 8B CF E8 ?? ?? ?? ?? 5F", 0, -30 },
+    { "Movie_Start", "8B 44 24 04 55 56 8B 70 04", 0, 0 },
+    { "Menu_Advance", "51 53 55 8B D9 8A 43 3C", 0, 0 },
+    { "Movies_Update", "51 55 56 8B F1 8D 6E 04 57 8B CD C6 05 ?? ?? ?? ?? 01", 0, 0 },
+    { "Movies_Draw", "83 E4 F0 8B 45 08 8B 40 2C", 0, -3 },
+    { "Menu_SetTime", "8B 44 24 04 53 55 56 8B D9", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -583,3 +588,8 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_FrontEndObjectsPtr               0xf0e868    0xf0e868
 // g_MagmaListType                    0xdda658    0xdda4d8
 // MenuVideo_Stop                     0x4164e0    0x416760
+// Movie_Start                        0x4a55d0    0x4a5310
+// Menu_Advance                       0xc36ad0    0xc36dc0
+// Movies_Update                      0x4548f0    0x454ee0
+// Movies_Draw                        0x4e7840    0x4e7750
+// Menu_SetTime                       0xc36a40    0xc36d30
