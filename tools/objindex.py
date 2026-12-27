@@ -18,6 +18,7 @@ import concurrent.futures as cf
 import glob
 import gzip
 import json
+import multiprocessing
 import os
 import re
 import struct
@@ -42,11 +43,21 @@ def envelope(obj: bytes, e: str):
     return cid, name, flag, len(obj) - size
 
 
+read_bytes = None  # in the worker processes: how much all of them have read, for the progress
+
+
+def share(counter):
+    global read_bytes
+    read_bytes = counter
+
+
 def index_forge(task):
     side, path = task
     rows = []
     fg = forge.Forge.open(path)
     for ent in fg.entries:
+        with read_bytes.get_lock():
+            read_bytes.value += ent.size
         try:
             raw = fg.read(ent)
             if raw[:8] != b"FILEDATA":
@@ -123,12 +134,17 @@ def main(argv):
         sys.exit("no forges found")
     # written aside first: a run that stops half way must not leave a short index behind
     sinks = {s: gzip.open(index_path(a.out, s, tag) + ".part", "wt") for s in sides}
-    with cf.ProcessPoolExecutor(max_workers=a.jobs) as ex:
-        for f in cf.as_completed([ex.submit(index_forge, t) for t in tasks]):
-            side, path, rows = f.result()
-            for r in rows:
-                sinks[side].write(json.dumps(r, separators=(",", ":")) + "\n")
-            print(f"{side:4} {os.path.basename(path)}: {len(rows)} rows", file=sys.stderr)
+    done, total = multiprocessing.Value("q"), sum(os.path.getsize(p) for _, p in tasks)
+    with cf.ProcessPoolExecutor(max_workers=a.jobs, initializer=share, initargs=(done,)) as ex:
+        left = {ex.submit(index_forge, t) for t in tasks}
+        while left:
+            finished, left = cf.wait(left, timeout=1, return_when=cf.FIRST_COMPLETED)
+            for f in finished:
+                side, path, rows = f.result()
+                for r in rows:
+                    sinks[side].write(json.dumps(r, separators=(",", ":")) + "\n")
+                print(f"{side:4} {os.path.basename(path)}: {len(rows)} rows", file=sys.stderr)
+            print(f"  read {done.value >> 20}/{total >> 20} MB", file=sys.stderr, flush=True)
     for s, f in sinks.items():
         f.close()
         os.replace(index_path(a.out, s, tag) + ".part", index_path(a.out, s, tag))

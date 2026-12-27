@@ -339,34 +339,53 @@ def run_once(script, args, log, on_line):
     return p.wait()
 
 
+# Part of the progress bar for each step, by the time it took with 8 threads (notes/installer.md)
+PHASES = {"read": (5, 12), "variants": (12, 29), "headers": (29, 42), "sounds": (42, 70), "write": (70, 80), "shaders": (80, 94)}
+
+
+def step(phase, done, total, text):
+    first, last = PHASES[phase]
+    progress(first + (last - first) * min(done, total) // max(total, 1), text)
+
+
 def convert(game, dlc, tmp, log):
     out = os.path.join(tmp, "out")
     os.makedirs(out)
-    progress(12, "Reading the game's files")
+    progress(PHASES["read"][0], "Reading the game's files")
 
-    indexed = 0
+    written = 0
+    size = sum(os.path.getsize(os.path.join(dlc, f)) for f in os.listdir(dlc) if f.endswith(".forge"))
     cache = os.path.join(tmp, "cache")
 
     def before_retry():  # the finished sounds and the index are complete files, the rest may be cut off
-        nonlocal indexed
-        indexed = 0
+        nonlocal written
+        written = 0
         for f in [os.path.join(out, f) for f in os.listdir(out)] + glob.glob(os.path.join(glob.escape(cache), "*.pkl")):
             os.remove(f)
 
     def on_convert(line):
-        nonlocal indexed
-        if re.match(r"pc +DataPC\S+: \d+ rows", line):
-            indexed += 1
-            progress(12 + min(indexed, 16), "Reading the game's files")
-        elif m := re.search(r"  (\d+)/(\d+)$", line):
-            progress(30 + 40 * int(m[1]) // int(m[2]), "Converting sounds")
-        elif m := re.search(r"(\S+) -> (DataPC\S+)", line):
-            progress(75, f"Writing {m[2]}")
+        nonlocal written
+        if m := re.match(r"  read (\d+)/(\d+) MB$", line):
+            step("read", int(m[1]), int(m[2]), f"Reading the game's files, {int(m[1]):,} of {int(m[2]):,} MB")
+        elif m := re.match(r"  (variants|headers) (\d+)/(\d+)$", line):
+            step(m[1], int(m[2]), int(m[3]), f"Comparing sounds with the game's, part {1 if m[1] == 'variants' else 2} of 2")
+        elif m := re.match(r"  (\d+)/(\d+)$", line):
+            step("sounds", int(m[1]), int(m[2]), f"Converting sounds, {int(m[1]):,} of {int(m[2]):,}")
+        elif m := re.match(r"  .+: (\d+) -> \d+$", line):
+            before, written = written, written + int(m[1])
+            if before >> 23 != written >> 23:
+                step("write", written, size, f"Writing the Epilogue's files, {written >> 20:,} of {size >> 20:,} MB")
 
     run("convert.py", ["--dlc-dir", dlc, "--pc-dir", game, "--pc-tag", "game", "--out", out, "--cache", cache,
                        "--index", os.path.join(tmp, "index")], log, on_convert, before_retry)
-    progress(85, "Building shaders")
-    run("shaders.py", ["build", "--dlc-dir", dlc, "--pc-dir", game, "--out", os.path.join(out, SHADERS)], log, lambda line: None)
+    progress(PHASES["shaders"][0], "Building shaders")
+
+    def on_shaders(line):
+        if m := re.match(r"  (\d+) / (\d+)$", line):
+            step("shaders", int(m[1]), int(m[2]), f"Building shaders, {int(m[1]):,} of {int(m[2]):,}")
+
+    run("shaders.py", ["build", "--dlc-dir", dlc, "--pc-dir", game, "--out", os.path.join(out, SHADERS), "--jobs", str(max(1, (os.cpu_count() or 2) - 1))],
+        log, on_shaders)
     return out
 
 

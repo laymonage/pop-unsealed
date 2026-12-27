@@ -202,6 +202,7 @@ def load_variants(rows, want, game_dir: str) -> dict:
             todo[r["forge"], r["eid"]].append(r)
     out = defaultdict(dict)
     known = {}  # most entries repeat the same objects: keep each only once (3.4 GB otherwise)
+    done = 0
     for fname in sorted({f for f, _ in todo}):
         fg = forge.Forge.open(os.path.join(game_dir, fname))
         key = fname.replace("DataPC", "").replace("Data360", "")
@@ -214,6 +215,8 @@ def load_variants(rows, want, game_dir: str) -> dict:
                 obj = objs[r["id"]]
                 body = bytes(obj[objindex.envelope(obj, df.endian)[3]:])
                 out[r["name"]][key, r["entry"]] = known.setdefault(body, body)
+            done += 1
+            log(f"  variants {done}/{len(todo)}")
     log(f"sounds: loaded variants of {len(out)} names from {len(todo)} entries")
     return dict(out)
 
@@ -477,7 +480,8 @@ class Sounds:
         for r in first.values():
             rows[r["forge"], r["eid"]].add(r["id"])
         out = {}
-        for (fname, eid), ids in rows.items():
+        for done, ((fname, eid), ids) in enumerate(rows.items()):
+            log(f"  headers {done}/{len(rows)}")
             fg = forge.Forge.open(os.path.join(self.pc_dir, fname))
             ent = next(e for e in fg.entries if e.id == eid)
             for oid, obj in datafile.DataFile.parse(fg.read(ent)).objects:
@@ -577,7 +581,7 @@ class Sounds:
             for f in cf.as_completed(futs):
                 oid, k = futs[f]
                 done += 1
-                if done % 250 == 0:
+                if done % 25 == 0:
                     log(f"  {done}/{len(tasks)}")
                 try:
                     hdr, resource, stream = f.result()

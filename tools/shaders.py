@@ -337,7 +337,7 @@ def run(builder, keys, jobs, each):
                 each(futs[fut], fut.result(), None)
             except ValueError as x:
                 each(futs[fut], None, str(x))
-            if n % 1000 == 0:
+            if n % 50 == 0:
                 print("  %d / %d" % (n, len(futs)), file=sys.stderr, flush=True)
 
 

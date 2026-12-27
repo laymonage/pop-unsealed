@@ -59,6 +59,11 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
   one that ran last. Elsewhere the script takes the game's folder as its argument. Also checked with imitated folders only: an old native Steam beside Flatpak, Snap, a link to another folder, a second drive, a shared library.
   **Not checked:** the real file of Steam for Linux, whether the overlay then works in the game, the dialogs, a real double click.
 
+## Progress (2026-12-27)
+
+A full installation with 8 threads on the developer's computer: 182 s before, 164 s with more shader compilers at once (`--jobs`). The bar's parts (`PHASES` in `setup.py`) follow the time each step takes there: reading the game's files 10 s, comparing sounds
+with the game's about 60 s, converting them 45 s, writing 15 s, shaders 25 s. Each step reports many small parts; the longest time without one is 16 s, and the window counts the seconds meanwhile. A Steam Deck was not measured.
+
 ## "Fix Steam overlay..." (2026-12-27)
 
 * Only for the Steam version (`appmanifest_19980.acf` beside `common`) with the mod installed, never part of Install. Why it is needed: `config.md`, Overlay.

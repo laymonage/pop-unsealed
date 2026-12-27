@@ -27,12 +27,14 @@ enum {
 };
 enum { kLine = WM_APP, kEnd, kScanned, kStated };  // from the worker: lParam = std::wstring*; kEnd: wParam = exit code;
                                                    // kStated: number of the question
-enum { kTypingTimer = 1 };
+enum { kTypingTimer = 1, kClockTimer };
 
 static HWND g_wnd, g_game, g_state, g_files, g_found, g_bar, g_status;
 static HANDLE g_job;  // ends the converter's processes together with this one
 static std::wstring g_dir, g_error, g_notes;
 static bool g_busy;
+static std::wstring g_step;  // what is being done; shown with the time since the start, so that a long step does not look like a stop
+static ULONGLONG g_started;
 static bool g_chosen;      // the player chose between the Epilogue and only the improvements: Setup does not change it any more
 static WPARAM g_question;  // number of the last question about the state of the game folder
 static int g_dpi = 96;
@@ -195,12 +197,22 @@ static bool GameChosen() {
   return false;
 }
 
+static void ShowStep() {
+  int s = (int)((GetTickCount64() - g_started) / 1000);
+  wchar_t time[32];
+  wsprintfW(time, L"  (%d:%02d)", s / 60, s % 60);
+  SetWindowTextW(g_status, (g_step + time).c_str());
+}
+
 // Runs a command of setup.py that changes something; OnLine and OnEnd show how it goes.
 static void Work(const std::wstring& args) {
   g_error.clear();
   g_notes.clear();
   SendMessageW(g_bar, PBM_SETPOS, 0, 0);
-  SetWindowTextW(g_status, L"Starting...");
+  g_started = GetTickCount64();
+  g_step = L"Starting...";
+  ShowStep();
+  SetTimer(g_wnd, kClockTimer, 1000, nullptr);
   SetBusy(true);
   std::thread([args] {
     int code = Run(args, [](std::wstring l) { PostMessageW(g_wnd, kLine, 0, (LPARAM) new std::wstring(std::move(l))); });
@@ -299,7 +311,7 @@ static void OnLine(const std::wstring& l) {
   if (l.rfind(L"@ ", 0) == 0) {
     size_t s = l.find(L' ', 2);
     SendMessageW(g_bar, PBM_SETPOS, _wtoi(l.c_str() + 2), 0);
-    if (s != std::wstring::npos) SetWindowTextW(g_status, l.c_str() + s + 1);
+    if (s != std::wstring::npos) g_step = l.substr(s + 1), ShowStep();
   } else if (l.rfind(L"error: ", 0) == 0) {
     g_error = ErrorText(l);
   } else {
@@ -308,6 +320,7 @@ static void OnLine(const std::wstring& l) {
 }
 
 static void OnEnd(int code) {
+  KillTimer(g_wnd, kClockTimer);
   SetBusy(false);
   AskState();
   if (code == 0) {
@@ -419,6 +432,10 @@ static LRESULT CALLBACK Proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
       delete (std::wstring*)lp;
       return 0;
     case WM_TIMER:
+      if (wp == kClockTimer) {
+        ShowStep();
+        return 0;
+      }
       KillTimer(w, kTypingTimer);
       AskState();
       return 0;
