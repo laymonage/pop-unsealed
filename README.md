@@ -95,8 +95,8 @@ An update keeps your settings; Setup only adds new ones that your file does not 
 game shows these icons only while a controller is connected, next to the key. It has no icons of its own for LB and RB and shows those of LT and RT.
 
 **Steam button of a controller (Steam version):** Steam switches its overlay off for this game, so the button does not open it. Exit Steam (**Steam > Exit**), start
-`Setup.exe` and choose **Fix Steam overlay...**. This changes the game's entry in Steam's local data and sets `Steam.Overlay=1`. Valve does not support it, and Steam can undo it when it
-updates its data; then do it again. The same button undoes it.
+`Setup.exe` and choose **Fix Steam overlay...**. This changes the game's entry in Steam's local data and sets `Steam.Overlay=1`. Valve does not support it.
+This change can be undone by Steam when it updates its data or by you with the same button. You can reapply the fix afterwards.
 
 The game has no option for the resolution. It uses the one that the launcher has saved, on a Steam Deck probably 1280 x 720. To change it, set `Engine.ScreenResolutionWidth` and `Engine.ScreenResolutionHeight`, or use the launcher (`Launcher.Skip=0`).
 
