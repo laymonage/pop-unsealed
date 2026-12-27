@@ -10,7 +10,7 @@ search it for an address, a class or a source file. Statements there can be outd
 |---|---|
 | Achievements | section 9 |
 | Deaths and play time of the Epilogue counted apart (825FDF30, 82653318, 82653378); the port adds them to the main game's | fourth search |
-| Outfits unlocked at 1001 light seeds (8266AB80); the setting `UnlockOutfits` instead | `config.md` |
+| Skins unlocked at 1001 light seeds (8266AB80); the setting `UnlockSkins` instead | `config.md` |
 | End of an interaction's outcome: straight on to the next attack (826D2598) | third and fourth search |
 | Original point of a hit (8273BB28), gap W | fifth search |
 | The Prince's guard variants of the charge stop (J), practically unreachable | third search |
@@ -311,7 +311,7 @@ Static reading plus old test logs: nothing was run, built or changed. It covered
 | K | A lost clash hurts the Prince | health loss and a hurt reaction after each lost clash | confirmed | likely, old logs fit | small |
 | L | The Prince may charge through obstacles | he runs against a pillar, up to our 12 s give-up | confirmed | likely | tiny |
 | M | Free place for the Prince at the clash contact | he may jump some metres near a wall | confirmed | unsure | small |
-| N | "All light seeds" flag with the DLC installed | two more outfits in the menu | confirmed | outfits read once only | tiny; **user decides** |
+| N | "All light seeds" flag with the DLC installed | two more skins in the menu | confirmed | skins read once only | tiny; **user decides** |
 | O | Enemy life bar during a shape-shift | bar flickers or shows the newcomer's health | confirmed | unsure | small |
 | P | Next enemy is not flagged at the spawner | the newcomer may be seen before he is placed | confirmed | unsure | tiny |
 | Q | Distance curve of 12 sound events lost | pillars and doors do not fade with distance | confirmed | unsure | small, converter |
@@ -365,7 +365,7 @@ signature matches exactly once in both builds). `tools/scenarios/king_fight.sh`:
 | K | `duelevents.cpp` PrinceDamageHook | **Seen in the log:** the event has damage type 0x11; no event 15 (hurt) after a lost clash any more |
 | L | `clash.cpp` Blocked(m, true) | A free charge still works (3 of 3); the refusal itself (something in between) not seen |
 | M | `walls.cpp` PushHook | Runs at each contact (room 1.68 + 7.19 for the Warrior, 0.81 + 6.19 for the King). An ordinary complex attack moved the Prince 0.66 m; no clash near a wall seen |
-| N | `bonus.cpp` InstallOutfits, unsealed.ini `[Extras] UnlockOutfits`, off | Checked in the game by the user (2026-12-25). PC: unlocks all outfits, not only the two (0x6CA7E0 is answered with yes); the flag in the save is left alone (the TU sets it) |
+| N | `bonus.cpp` InstallSkins, unsealed.ini `[Extras] UnlockSkins`, off | Checked in the game by the user (2026-12-25). PC: unlocks all skins, not only the two (0x6CA7E0 is answered with yes); the flag in the save is left alone (the TU sets it) |
 | O | `shapeshift.cpp` BarHook | Seen in the log at each of 3 changes |
 | P | `duel.cpp` DuelNextEnemy, spawner +0x8c | PC offset is the same (0x6B2390). Newcomers visible in screenshots |
 | Q | `audio.py` dlc_changes | 12 events name their curve, all four curve objects are shipped and linked; not listened to. +0x60 of 0046b308 too |
@@ -524,7 +524,7 @@ For tests: `from_save.sh` loads the newest save in `SAVES`. An autosave made aft
 * **TU:** each addon is applied to its characters when they appear (826C0780, slot +0x44) and undone when they go (826C43F0, slot +0x48, called from +0x40): original pack back, blocks and pairs out. No note had the undo.
 * **Animation pairs:** seen in play (pictures, area 3): during a change of form Elika crouches in her own pose, not the Prince's. The set 3c3c22e3 goes away with Elika when the player quits, so the main game gets a new
   one with 1813 pairs; `RemoveAnimPairs` had nothing to do in any run. We add the pairs at the first fight, the TU when Elika appears; the six belong to changes of form only.
-* **Duel packs:** the entities of Hunter, Warrior and King in the DLC name their addon pack themselves. The Prince (4 outfits) and the common soldier (4 kinds) name the main game's pack, and `SetupHook` replaces it at the
+* **Duel packs:** the entities of Hunter, Warrior and King in the DLC name their addon pack themselves. The Prince (4 skins) and the common soldier (4 kinds) name the main game's pack, and `SetupHook` replaces it at the
   start of a fight. That the types 8 and 0xf-0x11 are these four kinds is read only.
 * **Other readers of the pack:** only 0x7DED20 and 0x7DEDE0 read it from the behaviour (condition 0x697440, all combos done). On PC they count the combos of the main game's pack, in the TU those of the addon.
   It belongs to an achievement; left as it is. The two counts were not compared.
@@ -546,7 +546,7 @@ For tests: `from_save.sh` loads the newest save in `SAVES`. An autosave made aft
 * Deaths and play time (fourth search) still go into the main game's statistics, and into a new main game in the same way.
 * Runs, all with exit code 0, GOG only (no address was added): two visits with a fight in each; Epilogue, then a main game save; Epilogue, then a new main game, before and after the fix. A main game fight was not played.
 
-## Row 10: credits, loading picture, outfits
+## Row 10: credits, loading picture, skins
 
 No fault found. The two entries in the credits were added afterwards.
 
@@ -558,9 +558,9 @@ No fault found. The two entries in the credits were added afterwards.
 * **Loading picture:** while travelling (TU +0x111, PC +0x149) TU and PC both take PreviewGeneric for a place they do not know, so the hook rightly leaves that case alone. **Corrected 2026-12-26:** an earlier
   version of this note said that both games show the same picture. They do not: a new main game shows the Prince with his donkey ("Into The Storm", PreviewIntoStorm), also after the ending, the Epilogue the
   Prince with Elika (PreviewGeneric). Seen on GOG for new games.
-* **Outfits:** the answer of 0x6CA7E0 is used in three places, all in the skins menu (0x6D2562, 0x6D26DD, 0x6DF903). The flag is also set by 1001 light seeds, on PC as in the TU. That the TU unlocks the two
-  prototypes by itself was missing in `differences.md`. `UnlockOutfits=1` was seen on GOG with an empty
-  profile: the three extra outfits of the Prince and the three of Elika are locked without it and available with it, and Altair is worn in a new main game. The codes are in the profile, which is in the registry and not in the
+* **Skins:** the answer of 0x6CA7E0 is used in three places, all in the skins menu (0x6D2562, 0x6D26DD, 0x6DF903). The flag is also set by 1001 light seeds, on PC as in the TU. That the TU unlocks the two
+  prototypes by itself was missing in `differences.md`. `UnlockSkins=1` was seen on GOG with an empty
+  profile: the three extra skins of the Prince and the three of Elika are locked without it and available with it, and Altair is worn in a new main game. The codes are in the profile, which is in the registry and not in the
   Documents folder: use `UNSEALED_TEST_PROFILE` for such tests.
 * Runs, GOG only (no address was added), all with exit code 0: `from_save.sh` with `SCENE=8:d9d6ca85 SKIP=1500`; the same, then Extras > Credits and a new main game; a new main game alone.
 
@@ -612,4 +612,4 @@ is not needed or left out. No line is `unknown`. Written by `tools/research/tu_a
   * 8281EE50, 82820AB8 read the hint option from the gameplay manager instead of the settings: the menu writes both.
   * FuzzyZoneComponent has a new virtual (823E5D70): the Epilogue has no such object.
 * **Left out:** deaths and play time counted apart (825FDF30, 82653318, 82653378), the end of an interaction's outcome (826D2598), the hit's original point (8273BB28, gap W), the
-  outfits at 1001 light seeds (8266AB80; setting `UnlockOutfits` instead).
+  skins at 1001 light seeds (8266AB80; setting `UnlockSkins` instead).

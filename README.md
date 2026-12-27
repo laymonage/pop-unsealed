@@ -87,7 +87,7 @@ the folder `unsealed`, `Launcher/d3d9.dll`, `EKShadersPC_dlc.bin` and all `DataP
 | `Cutscenes.SkipKey` | Space | one more key that skips |
 | `Controller.ButtonIcons` | empty | icons of the controller's buttons: empty = Xbox, `PlayStation`, or the name of your own icon pack, see below |
 | `Steam.Overlay` | 0 | starts the Steam overlay (Shift+Tab), which Steam switches off for this game; for the Steam button of a controller see below. Also set it to 1 for the GOG version added to Steam as a non-Steam game, else the controls stop working when the overlay closes. In `fullscreen` the colours go wrong if Discord's overlay is on as well, `borderless` is fine |
-| `Extras.UnlockOutfits` | 0 | unlocks all outfits, also those that need a code, the finished game or 1001 light seeds |
+| `Extras.UnlockSkins` | 0 | unlocks all skins, also those that need a code, the finished game or 1001 light seeds |
 | `Extras.UnlockArtworks` | 0 | unlocks all artworks in the art gallery |
 | `Extras.GhostsFromThePast` | 0 | shows "Ghosts from the Past" under the logo of the title screen: the game has a picture of these words, but never shows it |
 

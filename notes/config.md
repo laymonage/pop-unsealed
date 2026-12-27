@@ -81,7 +81,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   **Controller not recognised (2026-12-27, not our fault):** the game saw two connected pads in XInput slots 0 and 1 (read from its memory), both virtual ones of Steam without a controller behind them; the real one
   was in slot 2 (`Steam/logs/controller.txt`: "reserving XInput slot"). The menu seems to take the first connected pad (read in code, 0xABAEF0). Steam restarted and a layout with gamepad buttons chosen: works
   (tried by the user). Some community layouts for this game send only keys.
-* **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): all outfits of the skins menu. "Is it unlocked?" (0x6CA7E0, asked only by that menu) is
+* **[Extras] UnlockSkins** (`bonus.cpp`, InstallSkins; off by default): all skins of the Skin Manager. "Is it unlocked?" (0x6CA7E0, asked only by that menu) is
   answered with yes, nothing is written to the save. Works in the main game too. More than the 360 does: the TU unlocks only the two prototypes (aa308000, ae5a8004), when
   the Epilogue is installed (read in code: it does not ask whether it was finished); on PC they are the reward for 1001 light seeds. Checked in the game by the user (2026-12-25).
 * **[Extras] UnlockArtworks** (`bonus.cpp`, InstallArtworks; off by default, 2026-12-26): all five parts of Extras > Art gallery. The page's list is filled by 0x6D8270, which reads one flag of the

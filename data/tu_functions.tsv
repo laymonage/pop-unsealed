@@ -1330,7 +1330,7 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 826476c8	modified	76	82620e78		8264a798 82693040 826c06c8		same	rule	same code
 82647718	modified	104	82620ec8		825f4720 8264dd38 8267ccd0 +4	+call 82972500; +imm b; +bc 0	same	hand	language 11 (Korean) only
 82647ba8	new	288			82654320 8265b8b8		same	hand	options menu: slider values rounded by 0.005
-82647cc8	new	72			82648bf0		ported	hand	bonus.cpp: outfits unlock setting; skin flag condition
+82647cc8	new	72			82648bf0		ported	hand	bonus.cpp: skins unlock setting; skin flag condition
 82648bf0	modified	300	8263d128		826566b8 826567d8 826682e0	+data 82dc5208; +call new 823db680; +id a09d4141; +call new 82647cc8; ...	ported	hand	bonus.cpp: main menu / Bonus content page update and handlers
 826496f0	modified	904	82622e08	8204c768@15			same	rule	same code
 8264b258	changed	432	826248c8		8264b408 82677748	imm 4/3	same	hand	moved fields, grown sizes or a stale upper half
@@ -1399,7 +1399,7 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 82664df0	new	180	825fff08	create PopClimbingTargetPrecision			same	rule	same code
 82664ea8	new	124	825fffc0	8204b924@10		+call 825eea38	same	hand	calls wrapped or unwrapped into helper functions, same logic
 82665028	new	84		table 82d6b8e0			same	hand	id list of the difficulty addon, equal to the main game's
-826659d8	leaf	40			82687f00		ported	hand	bonus.cpp: outfits with the DLC installed (setting UnlockOutfits)
+826659d8	leaf	40			82687f00		ported	hand	bonus.cpp: skins with the DLC installed (setting UnlockSkins)
 82665a58	modified	1484	8263c148		82685bb0	+bc 0; +call new 8268dbb0	ported	hand	settings.cpp: DLC settings addon applied at reset
 82666e10	new	184	8263d658	8204bf08@13			same	rule	same code
 82666ec8	new	80	8263d710	8204bf68@0			same	rule	same code
@@ -1422,8 +1422,8 @@ tu	kind	size	disc	class or table	callers	difference	verdict	by	reason
 82668738	new	104	8263eaf0	8204c2a0@3			same	rule	same code
 82669708	modified	452	8263fb78		8266ed88	+call new 82a25d90; +call new 821ad540; -call 829e8478	same	hand	message post: new string/event constructor, same arguments
 8266a878	leaf	28		table 82d6b8dc			ported	hand	settings.cpp: difficulty settings, addon value instead of the main game's
-8266ab80	new	340	82618150		82681ae8	+bc 0; +imm 3e9; +call new 8265b8b8; -st 0	left_out	hand	counts light seeds and unlocks the outfits at 1001; the setting UnlockOutfits does it instead
-8266ad20	modified	344	826314e0		827e7e58	+bc 0; +imm 3e9; +call new 8265b8b8	ported	hand	bonus.cpp: outfits at 1,001 light seeds (setting UnlockOutfits)
+8266ab80	new	340	82618150		82681ae8	+bc 0; +imm 3e9; +call new 8265b8b8; -st 0	left_out	hand	counts light seeds and unlocks the skins at 1001; the setting UnlockSkins does it instead
+8266ad20	modified	344	826314e0		827e7e58	+bc 0; +imm 3e9; +call new 8265b8b8	ported	hand	bonus.cpp: skins at 1,001 light seeds (setting UnlockSkins)
 8266ba70	modified	128	8263ca78		825d2f90 82670b78	+st 0; +data 82043f68; +call 82140268; +call 82976340; ...	same	hand	destructor/constructor: inlining, moved fields, zero-inits
 8266be08	modified	2072	82642340	8204d0f8@2		+bc 0; +call 82c55210; +call 8247e4e8; +call 8262fd08; ...	not_needed	hand	telemetry strings (LEVEL_START etc.), relocated
 8266cae0	new	180	82642fd0	create PreGameDisplayOptionsMenuHandler_m			same	rule	same code

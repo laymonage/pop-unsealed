@@ -167,6 +167,12 @@ static const SigDef kSigs[] = {
     { "SaveDevice_List", "B8 BC 26 00 00 E8 ?? ?? ?? ?? 53 55", 0, 0 },
     { "MenuVideo_Queue", "8D 04 8A 85 C0 74 06 C7 00 00 00 00 00 8B 46 10 83 46 0C 01 83 C0 01 99 F7 7E 18 89 56 10 85 FF 74 07", 0, -30 },
     { "MenuVideo_EndLoop", "E8 ?? ?? ?? ?? 8B 44 24 0C 89 47 70", 3, 0 },
+    { "MenuVideo_Stop", "8D 04 8A 85 C0 74 06 C7 00 03 00 00 00 8B 46 10 83 46 0C 01 83 C0 01 99 F7 7E 18 89 56 10 85 FF 74 07 8B CF E8 ?? ?? ?? ?? 5F", 0, -30 },
+    { "Movie_Start", "8B 44 24 04 55 56 8B 70 04", 0, 0 },
+    { "Movies_Update", "51 55 56 8B F1 8D 6E 04 57 8B CD C6 05 ?? ?? ?? ?? 01", 0, 0 },
+    { "Movies_Draw", "83 E4 F0 8B 45 08 8B 40 2C", 0, -3 },
+    { "Menu_Advance", "51 53 55 8B D9 8A 43 3C", 0, 0 },
+    { "Menu_SetTime", "8B 44 24 04 53 55 56 8B D9", 0, 0 },
     { "World_RequestReset", "A1 ?? ?? ?? ?? 80 88 E0 00 00 00 10", 0, 0 },
     { "SaveDevice_Write", "B8 94 2A 00 00 E8 ?? ?? ?? ?? 56 57", 0, 0 },
     { "SaveDevice_Delete", "57 8B 7C 24 08 85 FF 7C 46", 0, 0 },
@@ -243,7 +249,8 @@ static const SigDef kSigs[] = {
     { "Fighter_WallProbe", "83 EC 14 8B 45 08 F3 0F 10 0D ?? ?? ?? ??", 0, -6 },
     { "Fighter_WallScan", "83 EC 44 53 56 8B 75 0C 8B D9 80 7B 0C 00", 0, -6 },
     { "Prince_FightInit", "56 8B F1 E8 ?? ?? ?? ?? 8B 8E 44 0B 00 00", 0, 0 },
-    { "Outfit_IsUnlocked", "56 8B 74 24 08 81 FE D9 3C 4E 10", 0, 0 },
+    { "Skin_IsUnlocked", "56 8B 74 24 08 81 FE D9 3C 4E 10", 0, 0 },
+    { "ArtGallery_Refresh", "53 55 56 8B E9 8B 4D 50", 0, 0 },
     { "Input_Pressed", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 75 0F", 0, -5 },
     { "Input_Released", "74 06 39 44 24 08 75 4A 83 79 10 FF 74 44 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04 8B 50 28 0F B6 C9 81 E2 FF 3F 00 00 3B CA 73 29 8B 40 24 8B 04 88 85 C0 74 1F 8B 4C 24 04 80 7C 08 10 00 74 0F", 0, -5 },
     { "Page_SetPackage", "8B 44 24 04 89 41 70 C2 04 00", 0, 0 },
@@ -252,8 +259,22 @@ static const SigDef kSigs[] = {
     { "Scene_SetState", "8B 44 24 04 56 8B F1 80 BE 98 00 00 00 00", 0, 0 },
     { "Engine_UpdateTime", "83 EC 0C 53 56 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
     { "Input_Held", "8B 41 08 85 C0 74 06 39 44 24 08 75 36", 0, 0 },
+    { "Game_WndProc", "83 EC 10 53 8B 5C 24 20 55 8B 6C 24 28", 0, 0 },
     { "SoundMgr_Stop", "80 3D ?? ?? ?? ?? 00 53 8B D9 0F 84 ?? ?? ?? ??", 0, 0 },
     { "Graph_RemoveRuleBook", "51 56 89 4C 24 04 57 B9 ?? ?? ?? ??", 0, 0 },
+    { "Settings_ReadInt", "56 8B 74 24 14 85 F6 0F 84 ?? ?? ?? ?? 80 3E 00", 0, -3 },
+    { "Samplers_SetDefaults", "83 EC 0C 53 55 56 57 8B F1 68 00 05 00 00", 0, 0 },
+    { "Samplers_SetMaximum", "80 7C 24 04 00 56 57 8B F9", 0, 0 },
+    { "Sampler_Apply", "53 56 8B 74 24 10 8B 06 57", 0, 0 },
+    { "Camera_ToView", "83 EC 0C 56 8B F1 80 7E 34 00", 0, -6 },
+    { "CameraTransition_Blend", "81 EC F4 00 00 00 D9 45 08", 0, -6 },
+    { "Curve_Evaluate", "F3 0F 10 15 ?? ?? ?? ?? 83 EC 14 0F 2F C8", 0, -9 },
+    { "Menu_MouseMoved", "57 8B 7C 24 14 83 FF 10", 0, 0 },
+    { "Menu_MovePointer", "83 EC 08 56 8B F1 B9 10 00 00 00", 0, 0 },
+    { "Texture_Upload", "56 57 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 83 C1 20", 0, 0 },
+    { "ObjectManager_IdOf", "85 DB 57 8B F9 74 62 B9 ?? ?? ?? ??", 0, -5 },
+    { "Array_Reserve", "53 55 8B 6C 24 10 56 8B 74 24 10 0F AF F5 85 F6 8B D9 74 64", 0, 0 },
+    { "MenuMgr_Update", "A1 ?? ?? ?? ?? 81 EC 98 00 00 00 56", 0, 0 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
@@ -284,6 +305,7 @@ static const SigDef kSigs[] = {
     { "TremorControl_Vtbl", "68 ?? ?? ?? ?? C7 86 E0 03 00 00 ?? ?? ?? ?? 57", 1, 1 },
     { "g_ElikaPtr", "C6 86 29 05 00 00 01 8B 0D ?? ?? ?? ??", 1, 9 },
     { "g_GameClock", "74 3C 8B 0D ?? ?? ?? ?? 89 8E 80 06 00 00", 1, 4 },
+    { "g_CameraMgrPtr", "D9 E8 51 8B 0D ?? ?? ?? ?? D9 1C 24", 1, 5 },
     { "g_SaveMgrPtr", "55 57 8B 3D ?? ?? ?? ?? 85 FF 74 26", 1, 4 },
     { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
     { "g_ShaderMgrPtr", "0D ?? ?? ?? ?? 6A 00 83 C6 10 56 50", 1, 1 },
@@ -293,29 +315,7 @@ static const SigDef kSigs[] = {
     { "g_PauseMgrPtr", "8B 45 14 8B 2C B8 74 3F 8B 0D ?? ?? ?? ??", 1, 10 },
     { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
     { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
-    { "MenuVideo_Stop", "8D 04 8A 85 C0 74 06 C7 00 03 00 00 00 8B 46 10 83 46 0C 01 83 C0 01 99 F7 7E 18 89 56 10 85 FF 74 07 8B CF E8 ?? ?? ?? ?? 5F", 0, -30 },
-    { "Movie_Start", "8B 44 24 04 55 56 8B 70 04", 0, 0 },
-    { "Menu_Advance", "51 53 55 8B D9 8A 43 3C", 0, 0 },
-    { "Movies_Update", "51 55 56 8B F1 8D 6E 04 57 8B CD C6 05 ?? ?? ?? ?? 01", 0, 0 },
-    { "Movies_Draw", "83 E4 F0 8B 45 08 8B 40 2C", 0, -3 },
-    { "Menu_SetTime", "8B 44 24 04 53 55 56 8B D9", 0, 0 },
-    { "Settings_ReadInt", "56 8B 74 24 14 85 F6 0F 84 ?? ?? ?? ?? 80 3E 00", 0, -3 },
-    { "Menu_MouseMoved", "57 8B 7C 24 14 83 FF 10", 0, 0 },
-    { "Menu_MovePointer", "83 EC 08 56 8B F1 B9 10 00 00 00", 0, 0 },
-    { "ArtGallery_Refresh", "53 55 56 8B E9 8B 4D 50", 0, 0 },
-    { "Game_WndProc", "83 EC 10 53 8B 5C 24 20 55 8B 6C 24 28", 0, 0 },
-    { "Samplers_SetDefaults", "83 EC 0C 53 55 56 57 8B F1 68 00 05 00 00", 0, 0 },
-    { "Sampler_Apply", "53 56 8B 74 24 10 8B 06 57", 0, 0 },
-    { "Samplers_SetMaximum", "80 7C 24 04 00 56 57 8B F9", 0, 0 },
-    { "Camera_ToView", "83 EC 0C 56 8B F1 80 7E 34 00", 0, -6 },
-    { "CameraTransition_Blend", "81 EC F4 00 00 00 D9 45 08", 0, -6 },
-    { "Curve_Evaluate", "F3 0F 10 15 ?? ?? ?? ?? 83 EC 14 0F 2F C8", 0, -9 },
-    { "g_CameraMgrPtr", "D9 E8 51 8B 0D ?? ?? ?? ?? D9 1C 24", 1, 5 },
-    { "Texture_Upload", "56 57 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 83 C1 20", 0, 0 },
-    { "ObjectManager_IdOf", "85 DB 57 8B F9 74 62 B9 ?? ?? ?? ??", 0, -5 },
-    { "Array_Reserve", "53 55 8B 6C 24 10 56 8B 74 24 10 0F AF F5 85 F6 8B D9 74 64", 0, 0 },
     { "MagmaMgbFile_Vtbl", "8D 4F 10 C7 07 ?? ?? ?? ?? E8 ?? ?? ?? ?? 89 6F 1C", 1, 5 },
-    { "MenuMgr_Update", "A1 ?? ?? ?? ?? 81 EC 98 00 00 00 56", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -478,6 +478,12 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // SaveDevice_List                    0x8ef0a0    0x8ef870
 // MenuVideo_Queue                    0x416440    0x4166c0
 // MenuVideo_EndLoop                  0x416710    0x416990
+// MenuVideo_Stop                     0x4164e0    0x416760
+// Movie_Start                        0x4a55d0    0x4a5310
+// Movies_Update                      0x4548f0    0x454ee0
+// Movies_Draw                        0x4e7840    0x4e7750
+// Menu_Advance                       0xc36ad0    0xc36dc0
+// Menu_SetTime                       0xc36a40    0xc36d30
 // World_RequestReset                 0x8462e0    0x8460d0
 // SaveDevice_Write                   0x8ef270    0x8efa40
 // SaveDevice_Delete                  0x8e3800    0x8e4170
@@ -554,7 +560,8 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Fighter_WallProbe                  0x7d7d00    0x7d75a0
 // Fighter_WallScan                   0x822070    0x821de0
 // Prince_FightInit                   0x7287a0    0x7284e0
-// Outfit_IsUnlocked                  0x6ca7e0    0x6c9da0
+// Skin_IsUnlocked                    0x6ca7e0    0x6c9da0
+// ArtGallery_Refresh                 0x6d8270    0x6d79e0
 // Input_Pressed                      0x528800    0x528330
 // Input_Released                     0x528860    0x528390
 // Page_SetPackage                    0xabc340    0xabc5a0
@@ -563,8 +570,22 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Scene_SetState                     0x8aa440    0x8aa7a0
 // Engine_UpdateTime                  0x846430    0x846230
 // Input_Held                         0x5287b0    0x5282e0
+// Game_WndProc                       0x4015d0    0x4015d0
 // SoundMgr_Stop                      0x8f20a0    0x8f28b0
 // Graph_RemoveRuleBook               0x9bd8a0    0x9bd5f0
+// Settings_ReadInt                   0x846850    0x846630
+// Samplers_SetDefaults               0x487120    0x487220
+// Samplers_SetMaximum                0x48c950    0x48cb90
+// Sampler_Apply                      0x481550    0x481720
+// Camera_ToView                      0x9df5e0    0x9df420
+// CameraTransition_Blend             0x8e0400    0x8e0d70
+// Curve_Evaluate                     0x7f3b90    0x7f3770
+// Menu_MouseMoved                    0xab8d10    0xab8fb0
+// Menu_MovePointer                   0xab8d80    0xab9020
+// Texture_Upload                     0x4cd580    0x4cd2c0
+// ObjectManager_IdOf                 0x53d790    0x53d300
+// Array_Reserve                      0x4f86f0    0x4f8800
+// MenuMgr_Update                     0xaba8b0    0xabab50
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
@@ -595,6 +616,7 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // TremorControl_Vtbl                 0xd68730    0xd68700
 // g_ElikaPtr                         0xf37f38    0xf37f38
 // g_GameClock                        0xf33318    0xf33318
+// g_CameraMgrPtr                     0xf38298    0xf38298
 // g_SaveMgrPtr                       0xf0e85c    0xf0e85c
 // g_OnDemandMgrPtr                   0xf0e82c    0xf0e82c
 // g_ShaderMgrPtr                     0xf2f2e8    0xf2f2e8
@@ -604,26 +626,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_PauseMgrPtr                      0xf0e860    0xf0e860
 // g_FrontEndObjectsPtr               0xf0e868    0xf0e868
 // g_MagmaListType                    0xdda658    0xdda4d8
-// MenuVideo_Stop                     0x4164e0    0x416760
-// Movie_Start                        0x4a55d0    0x4a5310
-// Menu_Advance                       0xc36ad0    0xc36dc0
-// Movies_Update                      0x4548f0    0x454ee0
-// Movies_Draw                        0x4e7840    0x4e7750
-// Menu_SetTime                       0xc36a40    0xc36d30
-// Settings_ReadInt                   0x846850    0x846630
-// Menu_MouseMoved                    0xab8d10    0xab8fb0
-// Menu_MovePointer                   0xab8d80    0xab9020
-// ArtGallery_Refresh                 0x6d8270    0x6d79e0
-// Game_WndProc                       0x4015d0    0x4015d0
-// Samplers_SetDefaults               0x487120    0x487220
-// Sampler_Apply                      0x481550    0x481720
-// Samplers_SetMaximum                0x48c950    0x48cb90
-// Camera_ToView                      0x9df5e0    0x9df420
-// CameraTransition_Blend             0x8e0400    0x8e0d70
-// Curve_Evaluate                     0x7f3b90    0x7f3770
-// g_CameraMgrPtr                     0xf38298    0xf38298
-// Texture_Upload                     0x4cd580    0x4cd2c0
-// ObjectManager_IdOf                 0x53d790    0x53d300
-// Array_Reserve                      0x4f86f0    0x4f8800
 // MagmaMgbFile_Vtbl                  0xd9cd38    0xd9cd10
-// MenuMgr_Update                     0xaba8b0    0xabab50

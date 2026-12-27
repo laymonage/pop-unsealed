@@ -756,19 +756,19 @@ void MenuShortcutArm(bool epilogue) {
   g_shortcut = on && epilogue;
 }
 
-// All outfits of the skins menu. 0x6CA7E0 answers "is this outfit unlocked?" and only that menu asks it. The usual ways are a code (52585854, 13372805),
+// All skins of the Skin Manager. 0x6CA7E0 answers "is this skin unlocked?" and only that menu asks it. The usual ways are a code (52585854, 13372805),
 // finishing the game, or 1001 light seeds for the two prototypes (aa308000, ae5a8004). The TU unlocks only the prototypes, as soon as the Epilogue is
 // installed (826659D8, 8265B8B8), and sets their flag in the save; here only the answer is changed, so the saves stay as they are.
-void InstallOutfits() {
-  if (!ConfigOn("Extras", "UnlockOutfits")) return;
+void InstallSkins() {
+  if (!ConfigOn("Extras", "UnlockSkins")) return;
   static const uint8_t kYes[] = {0xB0, 0x01, 0xC2, 0x04, 0x00};  // mov al, 1; ret 4
-  auto* f = (const uint8_t*)Sym("Outfit_IsUnlocked");
+  auto* f = (const uint8_t*)Sym("Skin_IsUnlocked");
   if (f[0] != 0x56) {
-    Log("bonus: outfits: unexpected code");
+    Log("bonus: skins: unexpected code");
     return;
   }
   WriteMem((uintptr_t)f, kYes, sizeof kYes);
-  Log("bonus: all outfits are unlocked (unsealed.ini)");
+  Log("bonus: all skins are unlocked (unsealed.ini)");
 }
 
 // All five parts of Extras > Art gallery. 0x6D8270 fills the page's list: for each part it reads a flag of the profile, then "test al, al; je locked". Without

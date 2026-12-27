@@ -8,10 +8,10 @@ Only for the Epilogue and what the TU changes for it: other additions and settin
 As read, the TU shows the Epilogue's credits on every credits page once the DLC is loaded, so also in Extras > Credits. Nobody has watched the 360 do it. Here they
 play only after the Epilogue's ending, and Extras > Credits always shows the main game's (the user's wish, 2026-12-24). Code: `src/ui/credits.cpp`.
 
-## Outfits
+## Skins
 
-The TU unlocks the two prototype outfits (aa308000, ae5a8004) for everybody who has the Epilogue installed, and writes that into the profile. Here nothing is unlocked by itself, because
-it would change the main game. `[Extras] UnlockOutfits=1` unlocks all outfits instead, without touching the profile. Code: `src/ui/bonus.cpp`, InstallOutfits.
+The TU unlocks the two prototype skins (aa308000, ae5a8004) for everybody who has the Epilogue installed, and writes that into the profile. Here nothing is unlocked by itself, because
+it would change the main game. `[Extras] UnlockSkins=1` unlocks all skins instead, without touching the profile. Code: `src/ui/bonus.cpp`, InstallSkins.
 
 ## Additions to the credits
 

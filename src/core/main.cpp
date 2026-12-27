@@ -60,7 +60,7 @@ uint32_t __fastcall ValidateHook(uintptr_t mgr, void*) {
 
 // Everything that also works without the Epilogue (display, launcher and Steam overlay are elsewhere)
 void InstallImprovements() {
-  InstallOutfits();
+  InstallSkins();
   InstallArtworks();
   InstallCutsceneSkip();
   InstallFrameLimit();
