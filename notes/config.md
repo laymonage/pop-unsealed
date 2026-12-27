@@ -43,6 +43,13 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   (0 % black pixels before, about 40 % after, in three runs), a desert save looks washed out. Not with Overlay=0, not in borderless, and not on GOG in full screen with the overlay.
   Discord's overlay (`discordhook.dll`) was in the Steam game in every one of these runs and not in the GOG game, and without Discord the colours stay right (tried by the user): the two overlays together cause it. How is not known.
   NVIDIA's `nvppe.dll` is loaded in the good runs too.
+  **Steam button of a controller (open, 2026-12-27, Steam Controller):** does not show the overlay, Shift+Tab does. Seen in Steam's logs: Steam gets the button; in Big Picture its script opens the menu in
+  the overlay's window of this game (`webhelper_js.txt`: onGlobalMenuButtonDown gamepadoverlay_uid<our overlay's pid>), so the player hears it, but `gameoverlay_ui.txt` has no "Overlay enable requested". With
+  another game the overlay's windows become visible at that moment. The script then calls `SteamClient.Overlay.SetOverlayState` (read in Steam's script). Guess: the client drops that call because of
+  `disableoverlay` (it also starts the game with `SteamNoOverlayUI=1`); Shift+Tab is handled by the renderer in the game. Not tried: the game added to Steam as a non-Steam game.
+  **Controller not recognised (2026-12-27, not our fault):** the game saw two connected pads in XInput slots 0 and 1 (read from its memory), both virtual ones of Steam without a controller behind them; the real one
+  was in slot 2 (`Steam/logs/controller.txt`: "reserving XInput slot"). The menu seems to take the first connected pad (read in code, 0xABAEF0). Steam restarted and a layout with gamepad buttons chosen: works
+  (tried by the user). Some community layouts for this game send only keys.
 * **[Extras] UnlockOutfits** (`bonus.cpp`, InstallOutfits; off by default): all outfits of the skins menu. "Is it unlocked?" (0x6CA7E0, asked only by that menu) is
   answered with yes, nothing is written to the save. Works in the main game too. More than the 360 does: the TU unlocks only the two prototypes (aa308000, ae5a8004), when
   the Epilogue is installed (read in code: it does not ask whether it was finished); on PC they are the reward for 1001 light seeds. Checked in the game by the user (2026-12-25).
