@@ -8,7 +8,7 @@
 #include <thread>
 #include <vector>
 
-enum { kGame = 100, kGameBrowse, kFiles, kFilesBrowse, kFound, kInstall, kUninstall, kBar, kStatus };
+enum { kGame = 100, kGameBrowse, kFiles, kFilesBrowse, kFound, kInstall, kUninstall, kOverlay, kBar, kStatus };
 enum { kLine = WM_APP, kEnd, kScanned };  // from the worker: lParam = std::wstring*; kEnd: wParam = exit code
 
 static HWND g_wnd, g_game, g_files, g_found, g_bar, g_status;
@@ -100,7 +100,7 @@ static bool PickFolder(HWND edit) {
 
 static void SetBusy(bool busy) {
   g_busy = busy;
-  for (int id : {kGame, kGameBrowse, kFiles, kFilesBrowse, kInstall, kUninstall}) EnableWindow(GetDlgItem(g_wnd, id), !busy);
+  for (int id : {kGame, kGameBrowse, kFiles, kFilesBrowse, kInstall, kUninstall, kOverlay}) EnableWindow(GetDlgItem(g_wnd, id), !busy);
 }
 
 // Shows what is in the folder with the Xbox 360 files.
@@ -121,18 +121,14 @@ static void Scan() {
   }).detach();
 }
 
-static void Start(bool install, bool tweaks = false) {
-  std::wstring game = Text(g_game), files = Text(g_files);
-  if (game.empty()) {
-    MessageBoxW(g_wnd, L"Choose the folder of Prince of Persia first.", L"pop-unsealed", MB_ICONINFORMATION);
-    return;
-  }
-  if (!install && MessageBoxW(g_wnd, L"Remove the Epilogue from the game? Your saved games are kept.", L"pop-unsealed",
-                              MB_YESNO | MB_ICONQUESTION) != IDYES)
-    return;
-  std::wstring args = (install ? L"install --game " : L"uninstall --game ") + Quote(game);
-  if (install && !files.empty()) args += L" --files " + Quote(files);
-  if (tweaks) args += L" --tweaks";
+static bool GameChosen() {
+  if (GetWindowTextLengthW(g_game)) return true;
+  MessageBoxW(g_wnd, L"Choose the folder of Prince of Persia first.", L"pop-unsealed", MB_ICONINFORMATION);
+  return false;
+}
+
+// Runs a command of setup.py that changes something; OnLine and OnEnd show how it goes.
+static void Work(const std::wstring& args) {
   g_error.clear();
   g_notes.clear();
   SendMessageW(g_bar, PBM_SETPOS, 0, 0);
@@ -142,6 +138,63 @@ static void Start(bool install, bool tweaks = false) {
     int code = Run(args, [](std::wstring l) { PostMessageW(g_wnd, kLine, 0, (LPARAM) new std::wstring(std::move(l))); });
     PostMessageW(g_wnd, kEnd, code, 0);
   }).detach();
+}
+
+// May Steam's overlay run in the game? "blocked", "allowed", "ours" (allowed by Setup), or empty and the reason in error.
+static std::wstring OverlayState(const std::wstring& game, std::wstring& error) {
+  std::wstring state;
+  int code = Run(L"overlay --game " + Quote(game), [&](const std::wstring& l) {
+    if (l.rfind(L"overlay\t", 0) == 0) state = l.substr(8);
+    if (l.rfind(L"error: ", 0) == 0) error = l.substr(7);
+  });
+  if (code == -1) error = L"Files of Setup are missing. Unpack the whole zip file first.";
+  if (state.empty() && error.empty()) error = L"Something unexpected went wrong.";
+  return state;
+}
+
+static void Overlay() {
+  if (!GameChosen()) return;
+  std::wstring game = Text(g_game), error, state = OverlayState(game, error);
+  if (state.empty()) {
+    MessageBoxW(g_wnd, error.c_str(), L"pop-unsealed", MB_ICONINFORMATION);
+    return;
+  }
+  bool allow = state == L"blocked";
+  const wchar_t* text =
+      allow
+          ? L"Steam disables its overlay for this game. Setting Overlay=1 in unsealed.ini allows the game to call the overlay on its "
+            L"own.\n\n"
+            L"It works with the keyboard, but it might not work with the Steam button on a Steam Controller or in Big Picture mode. Setup "
+            L"can fix this by changing the game's entry in Steam's local data to let Steam run the overlay as normal.\n\n"
+            L"This change can be undone by Steam when it updates its data or by you from here. You can reapply the fix afterwards.\n\n"
+            L"Before applying, exit Steam first (Steam > Exit). Apply the fix now?"
+          : L"The fix is applied: Steam runs its overlay for this game as normal. Keep Overlay=1 in unsealed.ini, else the controls stop "
+            L"working after the overlay closes.\n\n"
+            L"To undo the fix, exit Steam first (Steam > Exit). Undo the fix now?";
+  if (MessageBoxW(g_wnd, text, L"pop-unsealed", MB_YESNO | MB_ICONQUESTION | (allow ? 0 : MB_DEFBUTTON2)) == IDYES)
+    Work(L"overlay --game " + Quote(game) + (allow ? L" --set allow" : L" --set restore"));
+}
+
+static void Start(bool install, bool tweaks = false) {
+  if (!GameChosen()) return;
+  std::wstring game = Text(g_game), files = Text(g_files);
+  if (!install && MessageBoxW(g_wnd, L"Remove the Epilogue from the game? Your saved games are kept.", L"pop-unsealed",
+                              MB_YESNO | MB_ICONQUESTION) != IDYES)
+    return;
+  std::wstring args = (install ? L"install --game " : L"uninstall --game ") + Quote(game);
+  if (install && !files.empty()) args += L" --files " + Quote(files);
+  if (tweaks) args += L" --tweaks";
+  std::wstring error;
+  if (!install && OverlayState(game, error) == L"ours") {
+    int answer = MessageBoxW(g_wnd,
+                             L"Setup has allowed Steam's overlay for this game. Switch it off again, as Steam normally has it?\n\n"
+                             L"Yes: exit Steam first (Steam > Exit). No: it stays allowed, but without the mod the controls stop working "
+                             L"when the overlay closes.",
+                             L"pop-unsealed", MB_YESNOCANCEL | MB_ICONQUESTION);
+    if (answer == IDCANCEL) return;
+    if (answer == IDYES) args += L" --restore-overlay";
+  }
+  Work(args);
 }
 
 static void OnLine(const std::wstring& l) {
@@ -165,7 +218,7 @@ static void OnEnd(int code) {
     return;
   }
   SendMessageW(g_bar, PBM_SETPOS, 0, 0);
-  SetWindowTextW(g_status, L"Nothing was installed or removed.");
+  SetWindowTextW(g_status, L"Nothing was changed.");
   if (code == 2) {
     g_error +=
         L"\n\nInstall only the tweaks for the main game (skip cutscenes and the launcher, window modes)? The Epilogue can be added later.";
@@ -203,6 +256,7 @@ static void Create() {
   g_found = Add(WC_STATICW, L"", 0, 14, 118, 490, 34, kFound);
   g_bar = Add(PROGRESS_CLASSW, L"", 0, 14, 158, 490, 18, kBar);
   g_status = Add(WC_STATICW, L"", SS_ENDELLIPSIS, 14, 182, 490, 18, kStatus);
+  Add(WC_BUTTONW, L"Fix Steam overlay...", tab, 14, 212, 140, 30, kOverlay);
   Add(WC_BUTTONW, L"Install or repair", tab | BS_DEFPUSHBUTTON, 250, 212, 140, 30, kInstall);
   Add(WC_BUTTONW, L"Uninstall", tab, 400, 212, 104, 30, kUninstall);
   int code = Run(L"find", [](const std::wstring& l) {  // store TAB folder TAB "installed"
@@ -223,6 +277,7 @@ static LRESULT CALLBACK Proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
           break;
         case kInstall: Start(true); break;
         case kUninstall: Start(false); break;
+        case kOverlay: Overlay(); break;
       }
       return 0;
     case kLine:

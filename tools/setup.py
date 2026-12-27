@@ -3,11 +3,15 @@
 Usage: python tools/setup.py find
        python tools/setup.py scan [--files PATH]
        python tools/setup.py install --game DIR [--files PATH] [--tweaks]
-       python tools/setup.py check|uninstall --game DIR
+       python tools/setup.py check --game DIR
+       python tools/setup.py overlay --game DIR [--set allow|restore]
+       python tools/setup.py uninstall --game DIR [--restore-overlay]
 
   --files   a folder (default: assets, next to Setup.exe) that has, anywhere in it, the Epilogue for Xbox 360: the downloaded package (one
             file without extension) or its files
   --tweaks  without the Epilogue: only what the mod adds to the main game (cutscene skip, launcher skip, window modes)
+  overlay   Steam version: may Steam's overlay run in the game (see tools/steam_overlay.py)? Prints "overlay TAB blocked", "allowed" or
+            "ours" (allowed by Setup); --set changes it. --restore-overlay: uninstall also switches it off again
   install also repairs and updates. The files are converted again only when they are missing, damaged or from another converter; only then
   the Epilogue has to be in --files. Settings (unsealed.ini) are kept; new ones are added.
 
@@ -28,6 +32,7 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import games  # noqa: E402
 import portdata  # noqa: E402
+import steam_overlay  # noqa: E402
 import stfs  # noqa: E402
 
 ROOT = os.path.dirname(TOOLS)
@@ -390,8 +395,8 @@ def place(game, tmp, out, files, old, loader):
         add_settings(settings, tmp)
     listing = os.path.join(tmp, MANIFEST)
     with open(listing, "w", encoding="utf-8") as fh:
-        json.dump({"converter": converter_id() if out else old.get("converter"), "settings": template, "files": files}, fh,
-                  indent=1)
+        json.dump({"converter": converter_id() if out else old.get("converter"), "settings": template, "files": files,
+                   "steam_overlay": old.get("steam_overlay")}, fh, indent=1)
     os.replace(listing, os.path.join(game, MANIFEST))
     for new, dst in ready:
         os.replace(new, dst)
@@ -408,13 +413,69 @@ def check(game):
     say("Everything is in place.")
 
 
-def uninstall(game):
+def write_manifest(game, m):
+    path = os.path.join(game, MANIFEST)
+    with open(path + ".new", "w", encoding="utf-8") as fh:
+        json.dump(m, fh, indent=1)
+    os.replace(path + ".new", path)
+
+
+def switch_on_overlay(game):
+    """[Steam] Overlay=1 in the player's unsealed.ini; the rest stays byte for byte."""
+    path = os.path.join(game, SETTINGS)
+    try:
+        with open(path, "rb") as fh:
+            lines = fh.read().decode("latin-1").split("\n")
+    except FileNotFoundError:
+        lines = []
+    section = next((s for s in ini_sections(lines) if s[0] == "steam"), None)
+    at = next((i for i in range(section[1] + 1, section[2]) if ini_key(lines[i]) == "overlay"), None) if section else None
+    if at is None:
+        raise Problem("unsealed.ini in the game folder has no setting Steam.Overlay. Choose Install or repair first.")
+    new = re.sub(r"=[ \t]*[^\s;]*", "=1", lines[at], count=1)
+    if new != lines[at]:
+        lines[at] = new
+        with open(path + ".new", "wb") as fh:
+            fh.write("\n".join(lines).encode("latin-1"))
+        os.replace(path + ".new", path)
+
+
+def overlay(game, change):
+    check_game(game)
+    if not os.path.exists(os.path.join(game, "..", "..", f"appmanifest_{games.STEAM_APP}.acf")):
+        raise Problem("This is only for the Steam version of the game, in Steam's own folder. In the GOG version added to Steam the Steam button "
+                      "works by itself; set Overlay=1 in unsealed.ini there.")
+    entry, m = steam_overlay.Entry(), manifest(game)
+    if not change:
+        # another number: Steam has loaded newer data since, so the value is Valve's own
+        ours = entry.allowed and m.get("steam_overlay") == entry.change
+        say("overlay\t" + ("ours" if ours else "allowed" if entry.allowed else "blocked"))
+        return
+    steam_overlay.check_closed()
+    if change == "allow":
+        if not any(f in own_files(game, m) for f in (LOADER, ASI)):
+            raise Problem("The mod is not installed. Choose Install or repair first: without it the controls stop working when the overlay closes.")
+        switch_on_overlay(game)
+    changed = entry.allowed != (change == "allow")
+    entry.set(change == "allow")
+    if changed and m["files"]:
+        m["steam_overlay"] = entry.change if change == "allow" else None
+        write_manifest(game, m)
+    if change == "allow":
+        say("Steam's overlay is allowed for the game, and Overlay=1 is set in unsealed.ini. You can start Steam now.")
+    else:
+        say("Steam's overlay is switched off for the game again, as Steam has it. Overlay in unsealed.ini was left as it is.")
+
+
+def uninstall(game, restore_overlay=False):
     check_game(game)
     check_not_running(game)
     m = manifest(game)
     ours = own_files(game, m)
     if not ours and not m["files"]:
         raise Problem("The mod is not installed.")
+    if restore_overlay:  # first: it is refused while Steam runs, and then nothing should be removed
+        overlay(game, "restore")
     for f in sorted(ours, key=lambda f: f not in (LOADER, ASI)):  # the loader first: without it the rest does nothing
         os.remove(os.path.join(game, f))
     settings = os.path.join(game, SETTINGS)
@@ -432,10 +493,12 @@ def uninstall(game):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("find", "scan", "install", "check", "uninstall"))
+    ap.add_argument("command", choices=("find", "scan", "install", "check", "overlay", "uninstall"))
     ap.add_argument("--game")
     ap.add_argument("--files", default=os.path.join(ROOT, "assets"))
     ap.add_argument("--tweaks", action="store_true")
+    ap.add_argument("--set", choices=("allow", "restore"))
+    ap.add_argument("--restore-overlay", action="store_true")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     if a.command == "find":
@@ -453,9 +516,13 @@ def main():
     try:
         if a.command == "install":
             install(game, a.files, a.tweaks)
+        elif a.command == "overlay":
+            overlay(game, a.set)
+        elif a.command == "uninstall":
+            uninstall(game, a.restore_overlay)
         else:
-            {"check": check, "uninstall": uninstall}[a.command](game)
-    except Problem as e:
+            check(game)
+    except (Problem, steam_overlay.Problem) as e:
         say(f"error: {e}")
         sys.exit(2 if isinstance(e, NoEpilogue) else 1)
     except PermissionError as e:

@@ -21,7 +21,7 @@ import shaders
 
 ROOT = setup.ROOT
 BUILD = os.path.join(ROOT, "out", "build")
-SCRIPTS = ["setup", "games", "portdata", "stfs", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
+SCRIPTS = ["setup", "steam_overlay", "games", "portdata", "stfs", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
            "lzo2a", "x360tex"]
 NO_LIB = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "pydoc_data", "venv", "lib2to3", "__pycache__", "msilib",
           "sqlite3", "curses", "dbm", "unittest", "wsgiref", "_pyrepl"}

@@ -4,6 +4,7 @@
 |---|---|
 | `src/setup/setup.cpp` -> `Setup.exe` | the window; starts `tools/setup.py` and shows its lines |
 | `tools/setup.py` | find the game, unpack, convert, install, repair, uninstall; usable from a checkout |
+| `tools/steam_overlay.py` | allows Steam's overlay for the game (`disableoverlay` in Steam's local data), used by `setup.py overlay` |
 | `tools/stfs.py` | reads the Xbox 360 package of the DLC |
 | `tools/whispers.py` | the two whispers that only the 360 disc has: packs or downloads `whispers.zip` |
 | `tools/preflight.py` | checks before a release that checksums, whispers and ffmpeg are there and up to date |
@@ -26,6 +27,15 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
 * Installing again renews only the DLLs, unless converted files are damaged or the converter (scripts, `data/`, ffmpeg) is another one: then the package is needed again.
 * `unsealed.ini` is replaced or removed only if the player never changed it. Otherwise Setup adds the settings it lacks, with their comments and the template's value, and
   says which ones; the rest stays byte for byte. A line that the player deleted comes back that way.
+
+## "Fix Steam overlay..." (2026-12-27)
+
+* Only for the Steam version (`appmanifest_19980.acf` beside `common`) with the mod installed, never part of Install. Why it is needed: `config.md`, Overlay.
+* Steam has to be closed. Every size and checksum of Steam's file is checked first; a format other than 0x0756442A is refused and nothing is changed. Steam before November 2026 had a single `appinfo.vdf`: refused as well.
+* Sets `Overlay=1`, because without it the controls stop when the overlay closes. Undoing it leaves that setting as it is.
+* `unsealed_files.json` keeps Steam's change number of the entry (`steam_overlay`). Uninstall offers to undo the change only if the number is still the same: with another one the value is Valve's own.
+* Checked with the packed release on copies of Steam's file and a stand-in for the game folder, also through the window: allow, undo (file identical to the original), repair, uninstall with undo, nine damaged
+  or unknown files, Steam running. **Not checked:** the button on a real Steam folder; the user tried the same change made by an earlier script.
 
 ## Beside other mods (2026-12-25)
 

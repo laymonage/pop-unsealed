@@ -19,9 +19,13 @@ def _reg(root, key, name):
         return None
 
 
-def _steam():
-    home = _reg(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath") or _reg(
+def steam_home():
+    return _reg(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath") or _reg(
         winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Valve\Steam", "InstallPath")
+
+
+def _steam():
+    home = steam_home()
     if not home:
         return None
     libraries = [home]
