@@ -208,12 +208,20 @@ static void Work(const std::wstring& args) {
   }).detach();
 }
 
+// setup.py sends an error as one line, with tabs for the line breaks.
+static std::wstring ErrorText(const std::wstring& line) {
+  std::wstring s = line.substr(7);
+  for (wchar_t& c : s)
+    if (c == L'\t') c = L'\n';
+  return s;
+}
+
 // May Steam's overlay run in the game? "blocked", "allowed", "ours" (allowed by Setup), or empty and the reason in error.
 static std::wstring OverlayState(const std::wstring& game, std::wstring& error) {
   std::wstring state;
   int code = Run(L"overlay --game " + Quote(game), [&](const std::wstring& l) {
     if (l.rfind(L"overlay\t", 0) == 0) state = l.substr(8);
-    if (l.rfind(L"error: ", 0) == 0) error = l.substr(7);
+    if (l.rfind(L"error: ", 0) == 0) error = ErrorText(l);
   });
   if (code == -1) error = L"Files of Setup are missing. Unpack the whole zip file first.";
   if (state.empty() && error.empty()) error = L"Something unexpected went wrong.";
@@ -293,9 +301,7 @@ static void OnLine(const std::wstring& l) {
     SendMessageW(g_bar, PBM_SETPOS, _wtoi(l.c_str() + 2), 0);
     if (s != std::wstring::npos) SetWindowTextW(g_status, l.c_str() + s + 1);
   } else if (l.rfind(L"error: ", 0) == 0) {
-    g_error = l.substr(7);
-    for (wchar_t& c : g_error)
-      if (c == L'\t') c = L'\n';
+    g_error = ErrorText(l);
   } else {
     g_notes += l + L"\n";
   }
