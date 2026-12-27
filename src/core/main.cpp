@@ -55,22 +55,29 @@ uint32_t __fastcall ValidateHook(uintptr_t mgr, void*) {
   return r;
 }
 
+// Everything that also works without the Epilogue (display, launcher and Steam overlay are elsewhere)
+void InstallImprovements() {
+  InstallOutfits();
+  InstallArtworks();
+  InstallCutsceneSkip();
+  InstallFrameLimit();
+  InstallTextureFilter();
+  InstallFieldOfView();
+  InstallGogFixes();
+  InstallMenuSpeed();
+  InstallPageShape();
+}
+
 void Init() {
   Log("init: exe timestamp %08x", ExeTimestamp());
   if (!ResolveEngine()) {
     Log("init: engine not resolved, mod disabled");
     return;
   }
-  if (!EpilogueInstalled()) {  // only the tweaks (display and launcher are elsewhere); the main game keeps its own code
-    Log("init: the Epilogue's files are missing, tweaks only");
+  if (!EpilogueInstalled()) {  // the main game keeps its own code
+    Log("init: the Epilogue's files are missing, improvements only");
     InstallDiag();
-    InstallCutsceneSkip();
-    InstallFrameLimit();
-    InstallTextureFilter();
-    InstallFieldOfView();
-    InstallGogFixes();
-    InstallMenuSpeed();
-    InstallPageShape();
+    InstallImprovements();
     return;
   }
   if (!RedirectCall(E.ValidateCallSite, (void*)&ValidateHook)) Log("init: Validate hook FAILED");
@@ -88,15 +95,7 @@ void Init() {
   InstallTrapHooks();
   InstallShaderHooks();
   InstallBonusMenu();
-  InstallOutfits();
-  InstallArtworks();
-  InstallCutsceneSkip();
-  InstallFrameLimit();
-  InstallTextureFilter();
-  InstallFieldOfView();
-  InstallGogFixes();
-  InstallMenuSpeed();
-  InstallPageShape();
+  InstallImprovements();
   Log("init: done");
 }
 
