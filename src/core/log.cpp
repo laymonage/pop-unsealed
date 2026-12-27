@@ -36,8 +36,8 @@ void LogOpen() {
   SYSTEMTIME t;
   GetLocalTime(&t);
   if (g_log)
-    fprintf(g_log, "pop-unsealed log, session started %04d-%02d-%02d %02d:%02d:%02d\n", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute,
-            t.wSecond);
+    fprintf(g_log, "pop-unsealed " UNSEALED_VERSION " log, session started %04d-%02d-%02d %02d:%02d:%02d\n", t.wYear, t.wMonth, t.wDay,
+            t.wHour, t.wMinute, t.wSecond);
 }
 
 void Log(const char* fmt, ...) {

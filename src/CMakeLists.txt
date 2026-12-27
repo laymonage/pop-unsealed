@@ -17,6 +17,8 @@ add_library(dinput8 SHARED
   extras/display.cpp extras/enginecfg.cpp extras/framelimit.cpp extras/texfilter.cpp extras/fov.cpp extras/cutscene.cpp extras/gog.cpp extras/steam.cpp extras/menuspeed.cpp extras/pageshape.cpp
   core/dinput8.def)
 target_include_directories(dinput8 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})  # includes name the folder: "core/log.h"
+set(UNSEALED_VERSION "dev" CACHE STRING "Version in unsealed.log")  # build_pc.bat passes the environment variable
+set_source_files_properties(core/log.cpp PROPERTIES COMPILE_DEFINITIONS "UNSEALED_VERSION=\"${UNSEALED_VERSION}\"")
 target_compile_features(dinput8 PRIVATE cxx_std_20)
 target_compile_options(dinput8 PRIVATE /W3 /GS- /utf-8 /Zi)
 target_link_options(dinput8 PRIVATE /DEBUG /OPT:REF /SAFESEH:NO /PDBALTPATH:%_PDB%)

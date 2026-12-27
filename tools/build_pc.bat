@@ -5,5 +5,6 @@ if not defined VS echo Visual Studio with the C++ tools was not found & exit /b 
 call "%VS%\VC\Auxiliary\Build\vcvars32.bat" >nul
 set PATH=%VS%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;%VS%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;%PATH%
 cd /d "%~dp0.."
-if not exist out\build\pc\build.ninja cmake -G Ninja -S src -B out\build\pc -DCMAKE_BUILD_TYPE=RelWithDebInfo || exit /b 1
+if not defined UNSEALED_VERSION set UNSEALED_VERSION=dev
+cmake -G Ninja -S src -B out\build\pc -DCMAKE_BUILD_TYPE=RelWithDebInfo -DUNSEALED_VERSION=%UNSEALED_VERSION% >nul || exit /b 1
 cmake --build out\build\pc
