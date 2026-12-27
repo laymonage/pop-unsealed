@@ -1,0 +1,88 @@
+name: Something is wrong
+description: The game crashes, the Epilogue or a setting does not work, or Setup fails.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run **Install or repair** in Setup first, it may already fix the problem.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What you did, what you expected and what happened instead. Does it happen every time? Pictures or a video help.
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where does it happen?
+      options:
+        - Epilogue
+        - Main game
+        - Menus, or when the game starts
+        - Setup
+        - Fix Steam overlay.sh
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: Where in the game?
+      description: The area, fight or cutscene, or the menu page.
+      placeholder: "for example: second fight with the Warrior, right after the cutscene"
+  - type: dropdown
+    id: game
+    attributes:
+      label: Version of the game
+      options:
+        - Steam
+        - GOG
+        - GOG, added to Steam as a non-Steam game
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of pop-unsealed
+      description: It is in the title of Setup's window and in the first line of `unsealed\logs\unsealed.log` in the game's folder.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows 11
+        - Windows 10
+        - Steam Deck
+        - Other Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: details
+    attributes:
+      label: More about the system
+      description: Graphics card, language of the game, controller if you use one. On Linux also the distribution and the version of Proton or Wine.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Drag the folder `unsealed\logs` from the game's folder in here as a zip file. It has the logs of the last ten starts, crash reports and, if Setup failed, its log.
+        Copy it before you uninstall the mod: **Uninstall** deletes it. Crash reports (`.dmp`) can contain your user name.
+
+        Please do not upload game files.
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings
+      description: The content of `unsealed.ini` from the game's folder, or the settings you changed.
+      render: ini
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods and programs
+      description: Other mods of the game, ReShade, overlays such as Discord's.
