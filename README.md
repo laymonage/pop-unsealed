@@ -51,6 +51,7 @@ into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skip
 | `Display.PauseInBackground` | 1 | `borderless` and `windowed`: the game stops and is silent while another window is in front, as in `fullscreen`; with 0 it goes on |
 | `Display.KeepUIShape` | 1 | menus, HUD and subtitles keep their shape on screens that are not 16:9 (21:9, 16:10); with 0 they are stretched to the whole picture |
 | `Display.MaxFPS` | 0 | highest frame rate, 20 to 1000; 0 = no limit |
+| `Display.AnisotropicFiltering` | 0 | sharper ground and walls seen at an angle: 2, 4, 8 or 16; 0 = as in the game (4, not on all surfaces) |
 | `Engine.*` | empty | the launcher's settings: resolution, aspect ratio, vertical sync, antialiasing and so on, explained in the file. Empty = as set in the launcher |
 | `Menu.FastTransitions` | 0 | skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing |
 | `Cutscenes.HoldToSkip` | 1 | hold jump (Space, or A on a controller) for half a second to skip a cutscene |

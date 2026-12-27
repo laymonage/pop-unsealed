@@ -222,6 +222,9 @@
   "SoundMgr_Stop": "0x8F20A0",
   "Graph_RemoveRuleBook": "0x9BD8A0",
   "Settings_ReadInt": "0x846850",
+  "Samplers_SetDefaults": "0x487120",
+  "Samplers_SetMaximum": "0x48C950",
+  "Sampler_Apply": "0x481550",
   "Menu_MouseMoved": "0xAB8D10",
   "Menu_MovePointer": "0xAB8D80"
 }

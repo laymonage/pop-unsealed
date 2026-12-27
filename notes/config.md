@@ -17,6 +17,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   second, sound goes on; borderless now: as full screen, both go on afterwards. Not tested: Steam (same code), windowed, a loading screen.
 * **[Display] KeepUIShape** (`pageshape.cpp`; on by default): menus, HUD and subtitles are not stretched, see "Aspect ratio".
 * **[Display] MaxFPS** (`framelimit.cpp`; off by default, 2026-12-27): highest frame rate, 20 to 1000. Our own addition, see "Frame rate".
+* **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default, 2026-12-27): 2, 4, 8 or 16. Our own addition, see "Frame rate and texture filter".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
@@ -112,8 +113,10 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
   0.717 s in the air, 6.96 and 6.91 to 6.95 m far; fall to 8 m below 1.278 and 1.274 to 1.278 s. Key to take-off 0.127 and 0.101 to 0.106 s. Not tested: fights, wall runs, climbing, the main game.
 * **A cap that is not the game's:** windowed on GOG it stays at 164 fps, with VerticalSync 0 and 1, at 1600 x 900 and 640 x 360. Steam, borderless at 2560 x 1440: 163. The main thread waits in NVIDIA's `nvd3dum.dll` then (sampled). A small
   Direct3D 9 window of our own made 8,160 fps on the same computer (61 with vsync, desktop at 60 Hz). So it is probably a driver setting for this game (guess).
-* **Anisotropic filter:** already on. The shaders' sampler states ask for it for most material textures, not for the goo and family 0x0D; the maximum is 4 (0xF30744, set for all samplers by 0x487120; read
-  from the running game). Where the 4 comes from is not known.
+* **Anisotropic filter:** already on in the game. The shaders' sampler states ask for it for most material textures, not for the goo and family 0x0D (word 0x2220111). The maximum is 4: a number in the
+  world's graphics settings ([0xF30D34]+0x30), set for all samplers by 0x48C950 when a world is set up (0x490860), and kept in 0xF30744 for a reset of the device (0x487120).
+* **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default): changes the number in both places, and gives samplers with that word the anisotropic filter too (the distortion effect's map has
+  the same word). GOG: with 16 all samplers stay at 16 (read from the running game; changing only 0x487120 was undone half a second later).
 
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
 * Every page of the main menu has a film: opening, a part that repeats, ending. PreGameMenuHandler: films at +0xAC, "playing" flags at +0xF4, 18 of each. A press handler calls

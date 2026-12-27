@@ -13,6 +13,7 @@
 #include "extras/display.h"
 #include "extras/enginecfg.h"
 #include "extras/framelimit.h"
+#include "extras/texfilter.h"
 #include "core/diag.h"
 #include "dlc/dlcworld.h"
 #include "ui/loc.h"
@@ -64,6 +65,7 @@ void Init() {
     InstallDiag();
     InstallCutsceneSkip();
     InstallFrameLimit();
+    InstallTextureFilter();
     InstallGogFixes();
     InstallMenuSpeed();
     InstallPageShape();
@@ -88,6 +90,7 @@ void Init() {
   InstallArtworks();
   InstallCutsceneSkip();
   InstallFrameLimit();
+  InstallTextureFilter();
   InstallGogFixes();
   InstallMenuSpeed();
   InstallPageShape();

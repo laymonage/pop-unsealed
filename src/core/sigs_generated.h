@@ -304,6 +304,9 @@ static const SigDef kSigs[] = {
     { "Menu_MovePointer", "83 EC 08 56 8B F1 B9 10 00 00 00", 0, 0 },
     { "ArtGallery_Refresh", "53 55 56 8B E9 8B 4D 50", 0, 0 },
     { "Game_WndProc", "83 EC 10 53 8B 5C 24 20 55 8B 6C 24 28", 0, 0 },
+    { "Samplers_SetDefaults", "83 EC 0C 53 55 56 57 8B F1 68 00 05 00 00", 0, 0 },
+    { "Sampler_Apply", "53 56 8B 74 24 10 8B 06 57", 0, 0 },
+    { "Samplers_SetMaximum", "80 7C 24 04 00 56 57 8B F9", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -603,3 +606,6 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Menu_MovePointer                   0xab8d80    0xab9020
 // ArtGallery_Refresh                 0x6d8270    0x6d79e0
 // Game_WndProc                       0x4015d0    0x4015d0
+// Samplers_SetDefaults               0x487120    0x487220
+// Sampler_Apply                      0x481550    0x481720
+// Samplers_SetMaximum                0x48c950    0x48cb90
