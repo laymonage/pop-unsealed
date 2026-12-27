@@ -7,12 +7,16 @@
 | `tools/steam_overlay.py` | allows Steam's overlay for the game (`disableoverlay` in Steam's local data), used by `setup.py overlay` |
 | `tools/stfs.py` | reads the Xbox 360 package of the DLC |
 | `tools/whispers.py` | the two whispers that only the 360 disc has: packs or downloads `whispers.zip` |
+| `tools/buttons.py` | the PlayStation button icons: packs or downloads `buttons.zip` |
 | `tools/preflight.py` | checks before a release that checksums, whispers and ffmpeg are there and up to date |
 | `tools/ffmpeg/build.sh` | small ffmpeg.exe (2.7 MB): XMA, PCM and Vorbis only, plain C |
 | `tools/build_release.py` | packs everything with a cut-down Python: `out/release/pop-unsealed-V.zip`, 11 MB |
 
 Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffmpeg` (Linux or WSL, about a minute), `tools\native\build.bat`, `python tools/shaders.py host`, `python tools/whispers.py fetch`, `python tools/preflight.py`,
 `python tools/build_release.py --version V`. The release must have `ffmpeg-source.tar` beside the zip (LGPL). New parts by others go into `THIRD-PARTY.md`. No game files are needed. `.github/workflows/build.yml` does the same on GitHub; a tag `v...` makes a **draft** release.
+
+**buttons.zip** (PS3 icons) works like `whispers.zip` below: attached to `build-files`, address and SHA-256 in `tools/buttons.py`, `python tools/buttons.py fetch` before building. Setup puts the icons
+into `unsealed\buttons\PlayStation` and lists them; a changed icon and other packs belong to the player: they are neither overwritten nor removed. They do not count for `converter_id`.
 
 **whispers.zip** is game content, so it is not in git: it is attached to the pre-release `build-files` on GitHub (keep that release and its tag), and `tools/whispers.py` has its address (`URL`) and SHA-256. `whispers.py pack` makes the same file, byte for
 byte, from the 360 disc's files. **Preflight** stops the build of a tag; on other pushes it only warns.

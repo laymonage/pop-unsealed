@@ -1,5 +1,5 @@
 # Builds the release zip on every push; a tag like v1.0 also makes a draft release with it, to be looked at and published by hand.
-# No game files are needed here, the converter runs on the player's computer. The two whispers are downloaded (tools/whispers.py).
+# No game files are needed here, the converter runs on the player's computer. The two whispers and the button icons are downloaded (tools/whispers.py, buttons.py).
 # Steps with continue-on-error only warn on a push, but stop a tag.
 name: Build
 on:
@@ -49,6 +49,8 @@ jobs:
         shell: cmd
       - run: python tools/shaders.py host
       - run: python tools/whispers.py fetch
+        continue-on-error: ${{ github.ref_type != 'tag' }}
+      - run: python tools/buttons.py fetch
         continue-on-error: ${{ github.ref_type != 'tag' }}
       - run: python tools/preflight.py
         continue-on-error: ${{ github.ref_type != 'tag' }}

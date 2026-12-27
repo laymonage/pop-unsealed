@@ -13,7 +13,8 @@ They apply to people and agents alike. "TU" is the title update of the Xbox 360 
 * Never change the game's texts to work around a problem (a missing glyph is fixed in the font).
 * The main game must stay as it is while the Epilogue is not running, and the game's files are never modified.
 * Say what was seen in the game, what was only read in code and what is a guess. A finding without a check is marked as such in the notes.
-* Never commit game files or anything extracted from them. The two whispers in the release are downloaded when it is built (`tools/whispers.py`).
+* Never commit game files or anything extracted from them. The two whispers and the PlayStation button icons in the release are downloaded when it is built
+  (`tools/whispers.py`, `tools/buttons.py`).
 * Addresses in the loader come from patterns that match exactly once in the Steam and the GOG exe: add them to `tools/pcsig.py` or `pcsig_helpers.json` and run `pcsig.py --update NAME`. Do not
   edit files marked GENERATED.
 * After a change of the converter `data/expected.json` is out of date; `python tools/preflight.py` tells, `notes/installer.md` says how to renew it.

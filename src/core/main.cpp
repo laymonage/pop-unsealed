@@ -9,6 +9,7 @@
 #include "ui/bonus.h"
 #include "dlc/classes.h"
 #include "ui/credits.h"
+#include "extras/buttons.h"
 #include "extras/cutscene.h"
 #include "extras/display.h"
 #include "extras/enginecfg.h"
@@ -66,6 +67,7 @@ void InstallImprovements() {
   InstallGogFixes();
   InstallMenuSpeed();
   InstallPageShape();
+  InstallButtonIcons();
 }
 
 void Init() {

@@ -14,7 +14,7 @@ add_library(dinput8 SHARED
   world/effects.cpp world/traps.cpp world/energize.cpp
   fight/duel.cpp fight/struggle.cpp fight/clash.cpp fight/shapeshift.cpp fight/duelevents.cpp fight/walls.cpp fight/settings.cpp fight/actions.cpp
   ui/loc.cpp ui/font.cpp ui/credits.cpp ui/hints.cpp ui/bonus.cpp
-  extras/display.cpp extras/enginecfg.cpp extras/framelimit.cpp extras/texfilter.cpp extras/fov.cpp extras/cutscene.cpp extras/gog.cpp extras/steam.cpp extras/menuspeed.cpp extras/pageshape.cpp
+  extras/display.cpp extras/enginecfg.cpp extras/framelimit.cpp extras/texfilter.cpp extras/fov.cpp extras/cutscene.cpp extras/gog.cpp extras/steam.cpp extras/menuspeed.cpp extras/pageshape.cpp extras/buttons.cpp
   core/dinput8.def)
 target_include_directories(dinput8 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})  # includes name the folder: "core/log.h"
 set(UNSEALED_VERSION "dev" CACHE STRING "Version in unsealed.log")  # build_pc.bat passes the environment variable
@@ -23,6 +23,7 @@ target_compile_features(dinput8 PRIVATE cxx_std_20)
 target_compile_options(dinput8 PRIVATE /W3 /GS- /utf-8 /Zi)
 target_link_options(dinput8 PRIVATE /DEBUG /OPT:REF /SAFESEH:NO /PDBALTPATH:%_PDB%)
 target_compile_definitions(dinput8 PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_link_libraries(dinput8 PRIVATE gdiplus)
 
 # Skips the Ubisoft launcher; goes into the game's Launcher folder.
 add_library(launcher_d3d9 SHARED launcher/d3d9.cpp launcher/d3d9.def)

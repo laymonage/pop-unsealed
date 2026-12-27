@@ -24,6 +24,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
   game goes on at once, so the name (0x928FA0, call 0x93D558) is changed to one that does not exist.
 * **[Menu] FastTransitions** (`menuspeed.cpp`; off by default): 1 = the pages of the main menu close at once, 2 = they open at once too. Our own addition, see "Fast menu".
+* **[Controller] ButtonIcons** (`buttons.cpp`; empty = off by default, 2026-12-27): PlayStation or other icons for the controller's buttons. Our own addition, see "Button icons".
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
   cutscene". Works in the main game too, **hardly tested there**.
 * **[Steam] Overlay** (`steam.cpp`; off by default, 2026-12-25): Steam's app data for 19980 has `extended/disableoverlay = 1` (`appcache/appinfo/appinfo_a1.vdf`). Steam still loads
@@ -179,6 +180,25 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
   Extras, Credits (they move on), New game. The other pages of Options and Extras: before the flash fix. Not tested: Steam, controller, the film that starts when nobody touches the menu.
 * **Press and release.** The start screen acts when a button goes down, the main menu when it comes up: with pages this quick the Enter of the start screen also chose New game. The menu manager
   remembers the button that is down (+0x94, 0xAB8E40) and passes on only its release; a page that opens sets it to -1.
+
+## Button icons (2026-12-27, `buttons.cpp`)
+The PC game shows an icon for the action (jump, sword ..) and then its keys, "[SPACE]", and with a controller connected "[SPACE / (A)]" (0x879670 writes the text). Only the last part is changed by
+`ButtonIcons`; the action icons and the keys stay.
+
+* **Where "(A)" comes from** (read in code): 0x402C30 gives the name of a key; for a controller (device type 2) it is one character from the table 0xD29F6C, by button:
+  4 Start U+2248, 5 Back 2260, 6 left stick 0111, 7 right stick 0110, 8 LB 2265, 9 RB 2264, 10 A 0101, 11 B 0102, 12 X 0103, 13 Y 0100, 14 LT 2265, 15 RT 2264, 16 to 19 the sticks again; 0 to 3
+  (d-pad) nothing. **LB and RB have the pictures of LT and RT**, so a pack cannot tell them apart. That could only be changed with new characters.
+* **Pictures**: glyphs of the fonts "Eng PC 32" (texture 67EDC007) and "Eng Input 28" (74B84007), both 128 x 1024 DXT3, stored upside down, icons 31 or 32 pixels wide at the left edge. The place is the same
+  in all 12 tables of each font. Steam and GOG have the same bytes.
+* **How**: 0x4CD580 hands a texture to the render thread. Before that, the icons are drawn into the two textures in memory. Glyphs have their size apart from the texture, so for icons above 32 pixels the texture is
+  made 2 times as large, above 64 pixels 4 times (size, mips and format are stored twice: in the TextureMap and in its compiled object at +0x1C .. +0x2C). The letters are only enlarged, not sharper.
+* **Packs**: `unsealed\buttons\NAME\` with `a b x y lt rt ls rs start back` `.png`. Empty borders are cut off, the shape is kept, a missing file leaves the game's picture.
+  `PlayStation` comes from `dataps3.forge` of the PS3 version (`tools/buttons.py`), 64 x 64. The PC files have PS3 pictures too, but not all of them.
+
+Seen in the game (GOG, King's first fight, window 960 x 540): "[SPACE / (cross)]", text otherwise unchanged, exit code 0. The controller was a stand-in `xinput1_3.dll` that reports an idle one.
+Also seen with a pack of one 160 pixel icon and a broken file: icon right, the log names the broken one. **Not tested:** Steam with this version (an earlier one with fixed addresses worked), a real controller, the other nine
+icons in the game, other languages, the controls page (its picture of an Xbox controller stays).
+Ideas for later: hide the keys, or the controller's part; change the controller's buttons.
 
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.

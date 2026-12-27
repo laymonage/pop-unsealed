@@ -4,7 +4,7 @@ Usage: python tools/build_release.py [--version V]              -> out/release/p
        python tools/build_release.py expected GAME_DIR
            writes data/expected.json: SHA-256 of the converted files in a game folder, installed by this setup.py and tried in the game
 
-Before: tools\\build_pc.bat, tools/ffmpeg/build.sh (-> out/build/ffmpeg), tools/whispers.py and once python tools/shaders.py (builds fxhost.exe).
+Before: tools\\build_pc.bat, tools/ffmpeg/build.sh (-> out/build/ffmpeg), tools/whispers.py, tools/buttons.py and once python tools/shaders.py (builds fxhost.exe).
 Python itself is copied from the installation that runs this script; only the parts that the converter needs.
 """
 import argparse
@@ -17,6 +17,7 @@ import sys
 import tempfile
 import zipfile
 
+import buttons
 import portdata
 import setup
 import shaders
@@ -107,6 +108,10 @@ def build(version):
         copy(portdata.WHISPERS, out, "files", "whispers.zip")
     else:
         print("warning: no whispers.zip (tools/whispers.py), two whispers in the Ballroom will be silent")
+    if os.path.isdir(buttons.DIR):
+        shutil.copytree(os.path.join(buttons.DIR, "PlayStation"), os.path.join(out, "files", setup.ICONS, "PlayStation"))
+    else:
+        print("warning: no button icons (tools/buttons.py), ButtonIcons=PlayStation will do nothing")
     copy(os.path.join(BUILD, "pc", "setup", "Setup.exe"), out, "Setup.exe")
     copy(os.path.join(ROOT, "LICENSE"), out, "LICENSE.txt")
     for f in ("THIRD-PARTY.md", "LICENSE-EXCEPTION.md"):

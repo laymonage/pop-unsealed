@@ -1,6 +1,7 @@
 """Checks before a release: is everything there, and are the checksums in data/expected.json those of this converter?
 
-Usage: python tools/preflight.py        exit code 1 if something is wrong. Needs out/build/ffmpeg and out/build/whispers.zip, no game files.
+Usage: python tools/preflight.py        exit code 1 if something is wrong. Needs out/build/ffmpeg and out/build/whispers.zip and buttons.zip,
+no game files.
 
 The checksums themselves come from an installation that was tried in the game (build_release.py expected GAME_DIR). They carry the id of the
 converter that made them; when a script, data/, ffmpeg or the whispers change, the id is another one and this check fails.
@@ -10,6 +11,7 @@ import json
 import os
 import sys
 
+import buttons
 import portdata
 import setup
 import whispers
@@ -24,6 +26,10 @@ def problems():
         yield f"{portdata.WHISPERS} is missing (tools/whispers.py)"
     elif setup.sha256(portdata.WHISPERS) != whispers.SHA256:
         yield f"{portdata.WHISPERS} is not the file that tools/whispers.py expects"
+    if not os.path.exists(buttons.ZIP) or not os.path.isdir(buttons.DIR):
+        yield f"{buttons.ZIP} is missing or not unpacked (tools/buttons.py)"
+    elif setup.sha256(buttons.ZIP) != buttons.SHA256:
+        yield f"{buttons.ZIP} is not the file that tools/buttons.py expects"
     with open(setup.EXPECTED, encoding="utf-8") as fh:
         want = json.load(fh)
     if set(want.get("files", {})) != set(setup.CONVERTED):
@@ -39,4 +45,4 @@ if __name__ == "__main__":
         print(("::error::" if os.environ.get("GITHUB_ACTIONS") else "error: ") + p)
     if found:
         sys.exit(1)
-    print("Ready for a release: checksums, ffmpeg and whispers are up to date.")
+    print("Ready for a release: checksums, ffmpeg, whispers and button icons are up to date.")

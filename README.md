@@ -34,7 +34,7 @@ The Epilogue's shaders need a file of Microsoft's DirectX 9 (`d3dx9_39.dll`). If
 nothing else.
 
 **Only the improvements, without the Epilogue:** select **Improvements only** in Setup; no Xbox 360 files are needed. The Epilogue can be added later the same way. By hand: copy `dinput8.dll` and `unsealed.ini` from `files`
-into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skips the launcher).
+into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skips the launcher); for the PlayStation button icons also the folder `unsealed`.
 
 **Update or repair:** run the new Setup the same way; it selects what you have installed. The Epilogue's Xbox 360 files are needed again only if they have to be converted again,
 and Setup says so then.
@@ -54,7 +54,7 @@ Not tried on a Steam Deck yet, reports are welcome.
 settings there. If you start it through Steam, also set `Steam.Overlay=1` in `unsealed.ini`. Setup will download the DirectX 9 file mentioned above, which only the Steam version brings along.
 
 If Setup does not work there, install the mod on a Windows computer and copy these files from its game folder to the one on the Steam Deck: `dinput8.dll`, `unsealed.ini`,
-`Launcher/d3d9.dll`, `EKShadersPC_dlc.bin` and all `DataPC_*.forge` files with `DLCWorld` or `dlc` in their names. Step 3 is needed then as well.
+the folder `unsealed`, `Launcher/d3d9.dll`, `EKShadersPC_dlc.bin` and all `DataPC_*.forge` files with `DLCWorld` or `dlc` in their names. Step 3 is needed then as well.
 
 **Remove:** choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the Epilogue while it is not installed.
 
@@ -78,11 +78,16 @@ If Setup does not work there, install the mod on a Windows computer and copy the
 | `Menu.FastTransitions` | 0 | skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing |
 | `Cutscenes.HoldToSkip` | 1 | hold jump (Space, or A on a controller) for half a second to skip a cutscene |
 | `Cutscenes.SkipKey` | Space | one more key that skips |
+| `Controller.ButtonIcons` | empty | icons of the controller's buttons: empty = Xbox, `PlayStation`, or the name of your own icon pack, see below |
 | `Steam.Overlay` | 0 | starts the Steam overlay, which Steam switches off for this game. Shift+Tab opens it; for the Steam button of a controller see below. Also set it to 1 for the GOG version added to Steam as a non-Steam game: Steam starts the overlay itself there, and the setting keeps the controls working after it closes. The game sees Shift+Tab too, so it may open the map. In `fullscreen` the colours go wrong if Discord's overlay is on as well, `borderless` is fine. Little tested: please report if the controls misbehave with it |
 | `Extras.UnlockOutfits` | 0 | unlocks all outfits, also those that need a code, the finished game or 1001 light seeds |
 | `Extras.UnlockArtworks` | 0 | unlocks all artworks in the art gallery |
 
 An update keeps your settings; Setup only adds new ones that your file does not have yet.
+
+**Your own button icons:** make a folder in `unsealed\buttons` in the game's folder and write its name into `Controller.ButtonIcons`. The icons are PNG files named after the Xbox buttons:
+`a`, `b`, `x`, `y`, `lt`, `rt`, `ls`, `rs`, `start` and `back`, for example `a.png`. 128 x 128 pixels are enough; empty borders are cut off, and a missing file leaves the game's own icon. The
+game shows these icons only while a controller is connected, next to the key. It has no icons of its own for LB and RB and shows those of LT and RT.
 
 **Steam button of a controller (Steam version):** Steam switches its overlay off for this game, so the button does not open it. Exit Steam (**Steam > Exit**), start
 `Setup.exe` and choose **Fix Steam overlay...**. This changes the game's entry in Steam's local data and sets `Steam.Overlay=1`. Valve does not support it, and Steam can undo it when it

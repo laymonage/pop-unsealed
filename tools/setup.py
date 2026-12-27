@@ -53,6 +53,8 @@ else:
     TEMPLATE = os.path.join(ROOT, "src", "unsealed.ini")
 EXPECTED = os.path.join(portdata.DIR, "expected.json")  # converter_id and {file: sha256} of the converted files that were tried in the game
 FFMPEG = os.path.join(ROOT, "ffmpeg" if os.path.isdir(RELEASE) else r"out\build\ffmpeg", "ffmpeg.exe")
+ICONS = os.path.join("unsealed", "buttons")  # folder with one folder per icon pack, see src/extras/buttons.cpp; ours comes from tools/buttons.py
+ICONS_FROM = os.path.join(RELEASE if os.path.isdir(RELEASE) else os.path.join(ROOT, "out", "build"), ICONS)
 FXHOST = os.path.join(ROOT, "out", "build", "fxhost", "fxhost.exe")
 LANGUAGES = ("Eng", "Fre", "Ger", "Ita", "Spa")
 SHADERS = "EKShadersPC_dlc.bin"
@@ -153,7 +155,13 @@ def own_files(game, m):
     # another mod may have replaced a DLL since: look into it, whatever the list says
     out = [f for f in (LOADER, ASI, r"Launcher\d3d9.dll") if there(f) and is_loader(os.path.join(game, f))]
     adopted = LOADER in out or ASI in out
-    return out + [f for f in CONVERTED if there(f) and (f in m["files"] or adopted)]
+    out += [f for f in CONVERTED if there(f) and (f in m["files"] or adopted)]
+    return out + [f for f in m["files"] if f.startswith(ICONS + os.sep) and intact(game, m, [f])]  # a changed icon is the player's
+
+
+def our_icons():
+    """[path in the game folder] of the icons that come with this version"""
+    return [os.path.join(ICONS, os.path.relpath(p, ICONS_FROM)) for p in sorted(glob.glob(os.path.join(ICONS_FROM, "*", "*.png")))]
 
 
 def installed(game, m):
@@ -528,6 +536,17 @@ def place(game, tmp, out, files, old, loader, converter):
         shutil.copyfile(src, new)
         files[f] = {"size": os.path.getsize(new), "sha256": sha256(new)}
         ready.append((new, dst))
+    for f in our_icons():
+        new, dst = os.path.join(tmp, f), os.path.join(game, f)
+        os.makedirs(os.path.dirname(new), exist_ok=True)
+        shutil.copyfile(os.path.join(ICONS_FROM, os.path.relpath(f, ICONS)), new)
+        if os.path.exists(dst) and not intact(game, old, [f]) and sha256(dst) != sha256(new):
+            say(f"note: {f} was changed, it stays as it is.")
+            files.pop(f, None)
+            continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        files[f] = {"size": os.path.getsize(new), "sha256": sha256(new)}
+        ready.append((new, dst))
     if out:
         ready += [(os.path.join(out, f), os.path.join(game, f)) for f in CONVERTED]
     ready.sort(key=lambda r: os.path.basename(r[1]) == loader)
@@ -631,6 +650,12 @@ def uninstall(game, restore_overlay=False):
     changing = True
     for f in sorted(ours, key=lambda f: f not in (LOADER, ASI)):  # the loader first: without it the rest does nothing
         os.remove(os.path.join(game, f))
+    icons = os.path.join(game, ICONS)
+    for d in sorted(glob.glob(os.path.join(icons, "*", ""))) + [icons, os.path.dirname(icons)]:
+        if os.path.isdir(d) and not os.listdir(d):
+            os.rmdir(d)
+    if os.path.isdir(icons):
+        say("Your button icons were kept: " + icons)
     settings = os.path.join(game, SETTINGS)
     if os.path.exists(settings):
         if sha256(settings) in (m.get("settings"), sha256(TEMPLATE)):

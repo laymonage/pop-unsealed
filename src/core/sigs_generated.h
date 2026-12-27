@@ -311,6 +311,9 @@ static const SigDef kSigs[] = {
     { "CameraTransition_Blend", "81 EC F4 00 00 00 D9 45 08", 0, -6 },
     { "Curve_Evaluate", "F3 0F 10 15 ?? ?? ?? ?? 83 EC 14 0F 2F C8", 0, -9 },
     { "g_CameraMgrPtr", "D9 E8 51 8B 0D ?? ?? ?? ?? D9 1C 24", 1, 5 },
+    { "Texture_Upload", "56 57 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 83 C1 20", 0, 0 },
+    { "ObjectManager_IdOf", "85 DB 57 8B F9 74 62 B9 ?? ?? ?? ??", 0, -5 },
+    { "Array_Reserve", "53 55 8B 6C 24 10 56 8B 74 24 10 0F AF F5 85 F6 8B D9 74 64", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -617,3 +620,6 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // CameraTransition_Blend             0x8e0400    0x8e0d70
 // Curve_Evaluate                     0x7f3b90    0x7f3770
 // g_CameraMgrPtr                     0xf38298    0xf38298
+// Texture_Upload                     0x4cd580    0x4cd2c0
+// ObjectManager_IdOf                 0x53d790    0x53d300
+// Array_Reserve                      0x4f86f0    0x4f8800
