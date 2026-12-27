@@ -1,4 +1,13 @@
-# pop-unsealed
+<div align="center">
+
+![Prince of Persia](https://cdn2.steamgriddb.com/logo/b6aef86083b784fdf8a5418bb69d66a1.png)
+![Unsealed](.github/assets/unsealed.png)
+
+</div>
+
+<p align="center"><i>Ahriman got out in 2008, but Ubisoft sealed him away again from PC gamers. We broke the seal. Sorry, Elika.</i></p>
+
+---
 
 Play the **Epilogue** of Prince of Persia (2008) on PC. The DLC came out only for Xbox 360 and PlayStation 3; this mod converts the files of the Xbox 360 version and
 adds the code that the PC game lacks. It also has a few improvements for the main game, which work without the Epilogue too.
