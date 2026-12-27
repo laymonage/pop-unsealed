@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import py_compile
+import re
 import shutil
 import sys
 import zipfile
@@ -28,13 +29,14 @@ NO_LIB = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-package
 EXTENSIONS = ["_ctypes.pyd", "libffi-8.dll", "_lzma.pyd", "_bz2.pyd", "_multiprocessing.pyd", "_queue.pyd", "_socket.pyd", "select.pyd",
               "_overlapped.pyd"]
 
+REPOSITORY = "https://github.com/laymonage/pop-unsealed/blob/main/"
 
 ASSETS = """Copy these into this folder, then start Setup.exe:
 
 - The Epilogue for Xbox 360: the downloaded package (one large file with a long name and no extension), or the files from it. Folders
   around it do not matter.
 
-Without the Epilogue, Setup can still install the tweaks for the main game.
+Without the Epilogue, choose "Improvements only" in Setup.
 """
 
 
@@ -69,6 +71,15 @@ def copy(src, *dst):
     shutil.copyfile(src, path)
 
 
+def readme(out):
+    """The copy in the zip: links to files that are only in the repository lead there"""
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+        text = fh.read().replace("](LICENSE)", "](LICENSE.txt)")
+    text = re.sub(r"\]\((?!https?:|#)([^)]+)\)", lambda m: m[0] if os.path.exists(os.path.join(out, m[1])) else f"]({REPOSITORY}{m[1]})", text)
+    with open(os.path.join(out, "README.md"), "w", encoding="utf-8", newline="\r\n") as fh:
+        fh.write(text)
+
+
 def build(version):
     name = "pop-unsealed-" + version
     out = os.path.join(ROOT, "out", "release", name)
@@ -85,14 +96,20 @@ def build(version):
     copy(os.path.join(BUILD, "pc", "dinput8.dll"), out, "files", "dinput8.dll")
     copy(os.path.join(BUILD, "pc", "launcher", "d3d9.dll"), out, "files", "d3d9.dll")
     copy(os.path.join(ROOT, "src", "unsealed.ini"), out, "files", "unsealed.ini")
+    with open(os.path.join(out, "files", "version.txt"), "w") as fh:
+        fh.write(version + "\n")
+    with open(os.path.join(BUILD, "pc", "dinput8.dll"), "rb") as fh:
+        if f"pop-unsealed {version} log".encode() not in fh.read():
+            print(f"warning: dinput8.dll was not built as {version} (set UNSEALED_VERSION before tools\\build_pc.bat), unsealed.log will show another version")
     if os.path.exists(portdata.WHISPERS):
         copy(portdata.WHISPERS, out, "files", "whispers.zip")
     else:
         print("warning: no whispers.zip (tools/whispers.py), two whispers in the Ballroom will be silent")
     copy(os.path.join(BUILD, "pc", "setup", "Setup.exe"), out, "Setup.exe")
     copy(os.path.join(ROOT, "LICENSE"), out, "LICENSE.txt")
-    for f in ("README.md", "THIRD-PARTY.md", "LICENSE-EXCEPTION.md"):
+    for f in ("THIRD-PARTY.md", "LICENSE-EXCEPTION.md"):
         copy(os.path.join(ROOT, f), out, f)
+    readme(out)
     for f in ("ffmpeg", "libvorbis", "libogg", "mingw-w64-runtime"):
         copy(os.path.join(BUILD, "ffmpeg", f + "-LICENSE.txt"), out, "ffmpeg", f + "-LICENSE.txt")
     copy(os.path.join(BUILD, "ffmpeg", "ffmpeg.exe"), out, "ffmpeg", "ffmpeg.exe")
@@ -126,5 +143,5 @@ if __name__ == "__main__":
         expected(sys.argv[2])
     else:
         ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-        ap.add_argument("--version", default="dev")
+        ap.add_argument("--version", default=os.environ.get("UNSEALED_VERSION", "dev"))
         build(ap.parse_args().version)

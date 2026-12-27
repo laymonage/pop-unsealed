@@ -37,7 +37,9 @@ static void WriteBuffer(Buffer* b) {
 int main() {
   _setmode(_fileno(stdin), _O_BINARY);
   _setmode(_fileno(stdout), _O_BINARY);
-  HMODULE dll = LoadLibraryA("d3dx9_39.dll");
+  wchar_t file[MAX_PATH];  // UNSEALED_D3DX: a copy of it under another name (setup.py)
+  DWORD len = GetEnvironmentVariableW(L"UNSEALED_D3DX", file, MAX_PATH);
+  HMODULE dll = len && len < MAX_PATH ? LoadLibraryW(file) : LoadLibraryA("d3dx9_39.dll");
   auto compile = dll ? (CompileFn)GetProcAddress(dll, "D3DXCompileShader") : nullptr;
   if (!compile) { fprintf(stderr, "d3dx9_39.dll not found\n"); return 2; }
   for (;;) {

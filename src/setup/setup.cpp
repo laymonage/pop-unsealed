@@ -8,13 +8,31 @@
 #include <thread>
 #include <vector>
 
-enum { kGame = 100, kGameBrowse, kFiles, kFilesBrowse, kFound, kInstall, kUninstall, kOverlay, kBar, kStatus };
-enum { kLine = WM_APP, kEnd, kScanned };  // from the worker: lParam = std::wstring*; kEnd: wParam = exit code
+enum {
+  kGame = 100,
+  kGameBrowse,
+  kState,
+  kEpilogue,
+  kImprovements,
+  kFiles,
+  kFilesBrowse,
+  kFound,
+  kInstall,
+  kUninstall,
+  kOverlay,
+  kBar,
+  kStatus
+};
+enum { kLine = WM_APP, kEnd, kScanned, kStated };  // from the worker: lParam = std::wstring*; kEnd: wParam = exit code;
+                                                   // kStated: number of the question
+enum { kTypingTimer = 1 };
 
-static HWND g_wnd, g_game, g_files, g_found, g_bar, g_status;
+static HWND g_wnd, g_game, g_state, g_files, g_found, g_bar, g_status;
 static HANDLE g_job;  // ends the converter's processes together with this one
 static std::wstring g_dir, g_error, g_notes;
 static bool g_busy;
+static bool g_chosen;      // the player chose between the Epilogue and only the improvements: Setup does not change it any more
+static WPARAM g_question;  // number of the last question about the state of the game folder
 static int g_dpi = 96;
 
 static int Scale(int v) { return MulDiv(v, g_dpi, 96); }
@@ -98,9 +116,57 @@ static bool PickFolder(HWND edit) {
   return ok;
 }
 
+static bool WithEpilogue() { return SendDlgItemMessageW(g_wnd, kEpilogue, BM_GETCHECK, 0, 0) == BST_CHECKED; }
+
 static void SetBusy(bool busy) {
   g_busy = busy;
-  for (int id : {kGame, kGameBrowse, kFiles, kFilesBrowse, kInstall, kUninstall, kOverlay}) EnableWindow(GetDlgItem(g_wnd, id), !busy);
+  for (int id : {kGame, kGameBrowse, kEpilogue, kImprovements, kInstall, kUninstall, kOverlay}) EnableWindow(GetDlgItem(g_wnd, id), !busy);
+  for (int id : {kFiles, kFilesBrowse}) EnableWindow(GetDlgItem(g_wnd, id), !busy && WithEpilogue());
+}
+
+static void Choose(bool epilogue) {
+  SendDlgItemMessageW(g_wnd, kEpilogue, BM_SETCHECK, epilogue ? BST_CHECKED : BST_UNCHECKED, 0);
+  SendDlgItemMessageW(g_wnd, kImprovements, BM_SETCHECK, epilogue ? BST_UNCHECKED : BST_CHECKED, 0);
+  SetBusy(g_busy);
+}
+
+// What is installed in the game folder: "epilogue", "improvements", "none", or empty if that is not the game's folder.
+static std::wstring InstalledState(const std::wstring& game, std::wstring* version = nullptr) {
+  std::wstring state;
+  Run(L"state --game " + Quote(game), [&](const std::wstring& l) {
+    if (l.rfind(L"state\t", 0) != 0) return;
+    size_t tab = l.find(L'\t', 6);
+    state = l.substr(6, tab - 6);
+    if (version && tab != std::wstring::npos) *version = l.substr(tab + 1);
+  });
+  return state;
+}
+
+// Shows it below the folder and presets the choice: what is there is kept, and a new installation has the Epilogue.
+static void AskState() {
+  std::wstring game = Text(g_game);
+  WPARAM question = ++g_question;
+  if (game.empty()) {
+    SetWindowTextW(g_state, L"The game was not found. Choose its folder.");
+    return;
+  }
+  std::thread([game, question] {
+    std::wstring version, state = InstalledState(game, &version);
+    PostMessageW(g_wnd, kStated, question, (LPARAM) new std::wstring(state + L"\t" + version));
+  }).detach();
+}
+
+static void OnState(const std::wstring& answer) {
+  size_t tab = answer.find(L'\t');
+  std::wstring state = answer.substr(0, tab);
+  std::wstring version = answer.substr(tab + 1), text;
+  if (state.empty()) text = L"Prince of Persia (2008) is not in this folder.";
+  else if (state == L"none") text = L"The mod is not installed.";
+  else
+    text = (state == L"epilogue" ? L"Installed: Epilogue and improvements" : L"Installed: improvements only") +
+           (version.empty() ? L"." : L", version " + version + L".");
+  SetWindowTextW(g_state, text.c_str());
+  if (!g_chosen) Choose(state != L"improvements");
 }
 
 // Shows what is in the folder with the Xbox 360 files.
@@ -175,17 +241,39 @@ static void Overlay() {
     Work(L"overlay --game " + Quote(game) + (allow ? L" --set allow" : L" --set restore"));
 }
 
-static void Start(bool install, bool tweaks = false) {
+static bool Confirm(const wchar_t* text) {
+  return MessageBoxW(g_wnd, text, L"pop-unsealed", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
+}
+
+static void Install() {
   if (!GameChosen()) return;
-  std::wstring game = Text(g_game), files = Text(g_files);
-  if (!install && MessageBoxW(g_wnd, L"Remove the Epilogue from the game? Your saved games are kept.", L"pop-unsealed",
-                              MB_YESNO | MB_ICONQUESTION) != IDYES)
+  std::wstring game = Text(g_game), files = Text(g_files), args = L"install --game " + Quote(game);
+  if (WithEpilogue()) {
+    if (!files.empty()) args += L" --files " + Quote(files);
+  } else {
+    args += L" --improvements";
+    if (InstalledState(game) == L"epilogue") {
+      if (!Confirm(L"The Epilogue is installed. Remove it and keep only the improvements?\n\n"
+                   L"Your saved games are kept, but do not load a save of the Epilogue while it is not installed. To install it again you "
+                   L"need its Xbox 360 files."))
+        return;
+      args += L" --remove-epilogue";
+    }
+  }
+  Work(args);
+}
+
+static void Uninstall() {
+  if (!GameChosen()) return;
+  std::wstring game = Text(g_game), args = L"uninstall --game " + Quote(game), error;
+  if (!Confirm(
+          InstalledState(game) == L"epilogue"
+              ? L"Remove pop-unsealed, with the Epilogue, from the game?\n\n"
+                L"Your saved games are kept, but do not load a save of the Epilogue while it is not installed. To install it again you "
+                L"need its Xbox 360 files."
+              : L"Remove pop-unsealed from the game? Your saved games are kept."))
     return;
-  std::wstring args = (install ? L"install --game " : L"uninstall --game ") + Quote(game);
-  if (install && !files.empty()) args += L" --files " + Quote(files);
-  if (tweaks) args += L" --tweaks";
-  std::wstring error;
-  if (!install && OverlayState(game, error) == L"ours") {
+  if (OverlayState(game, error) == L"ours") {
     int answer = MessageBoxW(g_wnd,
                              L"Setup has allowed Steam's overlay for this game. Switch it off again, as Steam normally has it?\n\n"
                              L"Yes: exit Steam first (Steam > Exit). No: it stays allowed, but without the mod the controls stop working "
@@ -204,13 +292,16 @@ static void OnLine(const std::wstring& l) {
     if (s != std::wstring::npos) SetWindowTextW(g_status, l.c_str() + s + 1);
   } else if (l.rfind(L"error: ", 0) == 0) {
     g_error = l.substr(7);
-  } else if (!l.empty()) {
+    for (wchar_t& c : g_error)
+      if (c == L'\t') c = L'\n';
+  } else {
     g_notes += l + L"\n";
   }
 }
 
 static void OnEnd(int code) {
   SetBusy(false);
+  AskState();
   if (code == 0) {
     SendMessageW(g_bar, PBM_SETPOS, 100, 0);
     SetWindowTextW(g_status, L"Done.");
@@ -218,13 +309,7 @@ static void OnEnd(int code) {
     return;
   }
   SendMessageW(g_bar, PBM_SETPOS, 0, 0);
-  SetWindowTextW(g_status, L"Nothing was changed.");
-  if (code == 2) {
-    g_error +=
-        L"\n\nInstall only the tweaks for the main game (skip cutscenes and the launcher, window modes)? The Epilogue can be added later.";
-    if (MessageBoxW(g_wnd, g_error.c_str(), L"pop-unsealed", MB_YESNO | MB_ICONQUESTION) == IDYES) Start(true, true);
-    return;
-  }
+  SetWindowTextW(g_status, L"Not completed.");
   if (g_error.empty())
     g_error =
         code == -1 ? L"Files of Setup are missing. Unpack the whole zip file first." : L"Something unexpected went wrong:\n" + g_notes;
@@ -250,33 +335,53 @@ static void Create() {
   Add(WC_STATICW, L"Folder of Prince of Persia (2008):", 0, 14, 12, 500, 18, -1);
   g_game = Add(WC_COMBOBOXW, L"", tab | CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL, 14, 32, 400, 200, kGame);
   Add(WC_BUTTONW, L"Folder...", tab, 420, 31, 84, 26, kGameBrowse);
-  Add(WC_STATICW, L"Folder with your Xbox 360 files (the Epilogue):", 0, 14, 70, 490, 18, -1);
-  g_files = Add(WC_EDITW, (g_dir + L"assets").c_str(), tab | ES_AUTOHSCROLL, 14, 90, 400, 24, kFiles);
-  Add(WC_BUTTONW, L"Folder...", tab, 420, 89, 84, 26, kFilesBrowse);
-  g_found = Add(WC_STATICW, L"", 0, 14, 118, 490, 34, kFound);
-  g_bar = Add(PROGRESS_CLASSW, L"", 0, 14, 158, 490, 18, kBar);
-  g_status = Add(WC_STATICW, L"", SS_ENDELLIPSIS, 14, 182, 490, 18, kStatus);
-  Add(WC_BUTTONW, L"Fix Steam overlay...", tab, 14, 212, 140, 30, kOverlay);
-  Add(WC_BUTTONW, L"Install or repair", tab | BS_DEFPUSHBUTTON, 250, 212, 140, 30, kInstall);
-  Add(WC_BUTTONW, L"Uninstall", tab, 400, 212, 104, 30, kUninstall);
-  int code = Run(L"find", [](const std::wstring& l) {  // store TAB folder TAB "installed"
+  g_state = Add(WC_STATICW, L"", SS_ENDELLIPSIS, 14, 60, 490, 18, kState);
+  Add(WC_BUTTONW, L"Epilogue and improvements", tab | WS_GROUP | BS_AUTORADIOBUTTON, 14, 88, 490, 20, kEpilogue);
+  Add(WC_BUTTONW, L"Improvements only (no Xbox 360 files needed)", BS_AUTORADIOBUTTON, 14, 110, 490, 20, kImprovements);
+  Add(WC_STATICW, L"Folder with your Xbox 360 files (the Epilogue):", WS_GROUP, 14, 142, 490, 18, -1);
+  g_files = Add(WC_EDITW, (g_dir + L"assets").c_str(), tab | ES_AUTOHSCROLL, 14, 162, 400, 24, kFiles);
+  Add(WC_BUTTONW, L"Folder...", tab, 420, 161, 84, 26, kFilesBrowse);
+  g_found = Add(WC_STATICW, L"", 0, 14, 190, 490, 34, kFound);
+  g_bar = Add(PROGRESS_CLASSW, L"", 0, 14, 230, 490, 18, kBar);
+  g_status = Add(WC_STATICW, L"", SS_ENDELLIPSIS, 14, 254, 490, 18, kStatus);
+  Add(WC_BUTTONW, L"Fix Steam overlay...", tab, 14, 284, 140, 30, kOverlay);
+  Add(WC_BUTTONW, L"Install or repair", tab | BS_DEFPUSHBUTTON, 250, 284, 140, 30, kInstall);
+  Add(WC_BUTTONW, L"Uninstall", tab, 400, 284, 104, 30, kUninstall);
+  Choose(true);
+}
+
+// "version" TAB version, then for each game: store TAB folder TAB state
+static void Find() {
+  int code = Run(L"find", [](const std::wstring& l) {
     size_t a = l.find(L'\t'), b = l.find(L'\t', a + 1);
-    if (b != std::wstring::npos) SendMessageW(g_game, CB_ADDSTRING, 0, (LPARAM)l.substr(a + 1, b - a - 1).c_str());
+    if (l.rfind(L"version\t", 0) == 0) SetWindowTextW(g_wnd, (L"pop-unsealed Setup " + l.substr(8)).c_str());
+    else if (b != std::wstring::npos) SendMessageW(g_game, CB_ADDSTRING, 0, (LPARAM)l.substr(a + 1, b - a - 1).c_str());
   });
   SendMessageW(g_game, CB_SETCURSEL, 0, 0);
   if (code == -1) SetWindowTextW(g_status, L"Files of Setup are missing. Unpack the whole zip file first.");
+  else AskState();
 }
 
 static LRESULT CALLBACK Proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
   switch (msg) {
     case WM_COMMAND:
       switch (LOWORD(wp)) {
-        case kGameBrowse: PickFolder(g_game); break;
+        case kGameBrowse:
+          if (PickFolder(g_game)) AskState();
+          break;
+        case kGame:  // the text changes only after CBN_SELCHANGE, and typing is not a question for every letter
+          if (HIWORD(wp) == CBN_SELCHANGE || HIWORD(wp) == CBN_EDITCHANGE) SetTimer(w, kTypingTimer, 400, nullptr);
+          break;
+        case kEpilogue:
+        case kImprovements:
+          g_chosen = true;
+          SetBusy(g_busy);
+          break;
         case kFilesBrowse:
           if (PickFolder(g_files)) Scan();
           break;
-        case kInstall: Start(true); break;
-        case kUninstall: Start(false); break;
+        case kInstall: Install(); break;
+        case kUninstall: Uninstall(); break;
         case kOverlay: Overlay(); break;
       }
       return 0;
@@ -285,6 +390,14 @@ static LRESULT CALLBACK Proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
       delete (std::wstring*)lp;
       return 0;
     case kEnd: OnEnd((int)wp); return 0;
+    case kStated:
+      if (wp == g_question) OnState(*(std::wstring*)lp);  // else the folder was changed since
+      delete (std::wstring*)lp;
+      return 0;
+    case WM_TIMER:
+      KillTimer(w, kTypingTimer);
+      AskState();
+      return 0;
     case kScanned:
       SetBusy(false);
       SetWindowTextW(g_found, ((std::wstring*)lp)->c_str());
@@ -321,12 +434,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   wc.lpszClassName = L"unsealed_setup";
   RegisterClassW(&wc);
   const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-  RECT r = {0, 0, Scale(518), Scale(256)};
+  RECT r = {0, 0, Scale(518), Scale(328)};
   AdjustWindowRectExForDpi(&r, style, FALSE, 0, g_dpi);
   g_wnd = CreateWindowW(wc.lpszClassName, L"pop-unsealed Setup", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top,
                         nullptr, nullptr, inst, nullptr);
   Create();
   ShowWindow(g_wnd, show);
+  UpdateWindow(g_wnd);
+  Find();
   Scan();
   for (MSG m; GetMessageW(&m, nullptr, 0, 0);) {
     if (IsDialogMessageW(g_wnd, &m)) continue;

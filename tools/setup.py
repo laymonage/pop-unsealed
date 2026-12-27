@@ -2,24 +2,29 @@
 
 Usage: python tools/setup.py find
        python tools/setup.py scan [--files PATH]
-       python tools/setup.py install --game DIR [--files PATH] [--tweaks]
+       python tools/setup.py install --game DIR [--files PATH]
+       python tools/setup.py install --game DIR --improvements [--remove-epilogue]
+       python tools/setup.py state --game DIR
        python tools/setup.py check --game DIR
        python tools/setup.py overlay --game DIR [--set allow|restore]
        python tools/setup.py uninstall --game DIR [--restore-overlay]
 
   --files   a folder (default: assets, next to Setup.exe) that has, anywhere in it, the Epilogue for Xbox 360: the downloaded package (one
             file without extension) or its files
-  --tweaks  without the Epilogue: only what the mod adds to the main game (cutscene skip, launcher skip, window modes)
+  --improvements  without the Epilogue: only what the mod adds to the main game (cutscene skip, launcher skip, window modes). If the
+            Epilogue is installed this is refused, unless --remove-epilogue says to remove it
+  state     what is installed: "state TAB epilogue|improvements|none TAB version"
   overlay   Steam version: may Steam's overlay run in the game (see tools/steam_overlay.py)? Prints "overlay TAB blocked", "allowed" or
             "ours" (allowed by Setup); --set changes it. --restore-overlay: uninstall also switches it off again
   install also repairs and updates. The files are converted again only when they are missing, damaged or from another converter; only then
   the Epilogue has to be in --files. Settings (unsealed.ini) are kept; new ones are added.
 
-Output: plain lines; "@ N text" is progress in percent. Exit code 0; 1 after a line that starts with "error: "; 2 the same, but --tweaks
-would work.
+Output: plain lines; "@ N text" is progress in percent. Exit code 0, or 1 after a line that starts with "error: "
+(a tab in it is a line break).
 Everything temporary is in <game>\\unsealed_tmp and is removed at the end. Installed files are listed in <game>\\unsealed_files.json.
 """
 import argparse
+import ctypes
 import hashlib
 import json
 import os
@@ -27,6 +32,7 @@ import re
 import shutil
 import subprocess
 import sys
+import traceback
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
@@ -46,12 +52,14 @@ else:
     TEMPLATE = os.path.join(ROOT, "src", "unsealed.ini")
 EXPECTED = os.path.join(portdata.DIR, "expected.json")  # converter_id and {file: sha256} of the converted files that were tried in the game
 FFMPEG = os.path.join(ROOT, "ffmpeg" if os.path.isdir(RELEASE) else r"out\build\ffmpeg", "ffmpeg.exe")
+FXHOST = os.path.join(ROOT, "out", "build", "fxhost", "fxhost.exe")
 LANGUAGES = ("Eng", "Fre", "Ger", "Ita", "Spa")
 SHADERS = "EKShadersPC_dlc.bin"
 LOADER, ASI = "dinput8.dll", "unsealed.asi"  # the second name when an ASI loader of another mod has the first
 CONVERTED = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge", "DataPC_StreamedSounds_dlc.forge"] + [
     f"DataPC_StreamedSounds{n}_dlc.forge" for n in LANGUAGES] + [SHADERS]
 MANIFEST, TEMP, SETTINGS = "unsealed_files.json", "unsealed_tmp", "unsealed.ini"
+LAUNCH_OPTION = 'WINEDLLOVERRIDES="dinput8=n,b" %command%'
 TITLE = 0x5553080C
 GB = 1 << 30
 
@@ -62,6 +70,9 @@ class Problem(Exception):
 
 class NoEpilogue(Problem):
     pass
+
+
+changing = False  # the game folder is being changed: an error from here on leaves it half done
 
 
 def say(text):
@@ -75,6 +86,14 @@ def progress(percent, text):
 def sha256(path):
     with open(path, "rb") as fh:
         return hashlib.file_digest(fh, "sha256").hexdigest()
+
+
+def version():
+    try:
+        with open(os.path.join(RELEASE, "version.txt"), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        return "dev"
 
 
 # ---------------------------------------------------------------- the game folder
@@ -131,6 +150,12 @@ def own_files(game, m):
     out = [f for f in (LOADER, ASI, r"Launcher\d3d9.dll") if there(f) and is_loader(os.path.join(game, f))]
     adopted = LOADER in out or ASI in out
     return out + [f for f in CONVERTED if there(f) and (f in m["files"] or adopted)]
+
+
+def installed(game, m):
+    """-> "epilogue" (also when some or all of its files are damaged or gone), "improvements" or "none" """
+    files = set(own_files(game, m)) | set(m["files"])
+    return "epilogue" if files & set(CONVERTED) else "improvements" if files else "none"
 
 
 def intact(game, m, names):
@@ -214,6 +239,47 @@ def converter_id():
     return h.hexdigest()[:16]
 
 
+def unpack_cab(cab, name, dst):
+    """One file out of a cabinet, with Windows' own setupapi (Wine has it too). -> True if it was there"""
+    class Info(ctypes.Structure):  # FILE_IN_CABINET_INFO_W
+        _fields_ = [("name", ctypes.c_wchar_p), ("size", ctypes.c_uint32), ("error", ctypes.c_uint32), ("date", ctypes.c_uint16),
+                    ("time", ctypes.c_uint16), ("attributes", ctypes.c_uint16), ("target", ctypes.c_wchar * 260)]
+
+    @ctypes.WINFUNCTYPE(ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_size_t)
+    def each(_, message, p1, p2):
+        if message != 0x11:  # SPFILENOTIFY_FILEINCABINET
+            return 0
+        info = Info.from_address(p1)
+        if info.name.lower() != name:
+            return 2  # FILEOP_SKIP
+        info.target = dst
+        return 1  # FILEOP_DOIT
+
+    if len(dst) >= 260:
+        return False
+    iterate = ctypes.WinDLL("setupapi").SetupIterateCabinetW
+    iterate.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32, type(each), ctypes.c_void_p]
+    return bool(iterate(cab, 0, each, None)) and os.path.exists(dst)
+
+
+def find_compiler(game, tmp):
+    """The shaders need Microsoft's d3dx9_39.dll (32-bit). The Steam version brings it along (DirectX folder): that one works without DirectX 9
+    in Windows, and under Proton, whose own d3dx9_39.dll has another compiler. Otherwise the system's. fxhost.exe reads UNSEALED_D3DX."""
+    cab, dll = os.path.join(game, "DirectX", "Aug2008_d3dx9_39_x86.cab"), os.path.join(tmp, "unsealed_d3dx.dll")
+    os.environ.pop("UNSEALED_D3DX", None)
+    if os.path.exists(cab) and unpack_cab(cab, "d3dx9_39.dll", dll):
+        os.environ["UNSEALED_D3DX"] = dll
+    elif games.on_wine() and b"Wine builtin DLL" in magic(os.path.join(os.environ["SystemRoot"], "syswow64", "d3dx9_39.dll"), 256):
+        raise Problem("Wine's own d3dx9_39.dll cannot build the Epilogue's shaders, and this version of the game does not bring Microsoft's along (the Steam "
+                      "version does). Install d3dx9_39 with winetricks or protontricks where Setup runs, or install the mod on a Windows computer "
+                      "and copy its files (see README).")
+    if not os.path.exists(FXHOST):  # a checkout: shaders.py builds it
+        return
+    if subprocess.run([FXHOST], stdin=subprocess.DEVNULL, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW).returncode:
+        raise Problem("d3dx9_39.dll of DirectX 9 is missing, the Epilogue's shaders cannot be built without it. Install Microsoft's "
+                      '"DirectX End-User Runtimes (June 2010)", then try again.')
+
+
 def run(script, args, log, on_line):
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
     if os.path.exists(FFMPEG):
@@ -252,62 +318,105 @@ def convert(game, dlc, tmp, log):
     return out
 
 
+def expected():
+    """{file: sha256} of what this converter makes, {} if data/expected.json is from another one (a checkout)"""
+    try:
+        with open(EXPECTED, encoding="utf-8") as fh:
+            e = json.load(fh)
+    except OSError:
+        return {}
+    return e["files"] if e["converter"] == converter_id() else {}
+
+
+def up_to_date(game, m):
+    """Would converting again give the same files? Then the player does not need the Epilogue's package for an update."""
+    if not intact(game, m, CONVERTED):
+        return False
+    return m.get("converter") == converter_id() or {f: m["files"][f]["sha256"] for f in CONVERTED} == expected()
+
+
 def verify_result(hashes):
-    if not os.path.exists(EXPECTED):
+    want = expected()
+    if not want:
         return
-    with open(EXPECTED, encoding="utf-8") as fh:
-        want = json.load(fh)["files"]
     if wrong := [f for f in CONVERTED if hashes[f]["sha256"] != want[f]]:
         say("note: these files differ from the ones that were tested: " + ", ".join(wrong))
 
 
 # ---------------------------------------------------------------- commands
 
-def install(game, source, tweaks):
+def install(game, source, epilogue=True, remove_epilogue=False):
+    """epilogue: with it, or only the improvements. Going back to only the improvements removes it, if remove_epilogue allows that."""
     check_game(game)
     check_not_running(game)
     m = manifest(game)
     ours = own_files(game, m)
+    before = installed(game, m)
     loader = loader_name(game)
     if foreign := [f for f in CONVERTED if os.path.exists(os.path.join(game, f)) and f not in ours]:
         raise Problem("These files are in the game folder, but not from this mod: " + ", ".join(foreign))
+    if not epilogue and before == "epilogue" and not remove_epilogue:
+        raise Problem("The Epilogue is installed. To have only the improvements it has to be removed (--remove-epilogue).")
     tmp = os.path.join(game, TEMP)
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
     log_path = os.path.join(game, "unsealed_setup.log")
     try:
         with open(log_path, "w", encoding="utf-8") as log:
-            files = dict(m["files"])
+            log.write(f"pop-unsealed Setup {version()}, {'Epilogue' if epilogue else 'improvements only'}, before: {before}\n")
+            files, out, converter = {}, None, None
             progress(1, "Checking what is installed")
-            dlc = None if tweaks else scan(source)
-            if tweaks:
-                if set(ours) & set(CONVERTED):
-                    raise Problem("The Epilogue is installed. Uninstall it first to have only the tweaks.")
-                out, files = None, {}
-            elif m.get("converter") == converter_id() and intact(game, m, CONVERTED):
-                say("The converted files are complete, only the mod itself is renewed.")
-                out = None
-            else:
-                if not dlc:
-                    raise NoEpilogue(f"The Epilogue for Xbox 360 was not found in {source}")
-                if shutil.disk_usage(game).free < 4 * GB:
-                    raise Problem("Not enough space on the game's drive: 4 GB are needed while installing, 1.2 GB afterwards.")
-                x360 = os.path.join(tmp, "dlc")
-                os.makedirs(x360)
-                progress(3, "Unpacking the Epilogue")
-                get_dlc(dlc, x360)
-                out = convert(game, x360, tmp, log)
-                progress(94, "Checking the result")
-                for f in CONVERTED:
-                    p = os.path.join(out, f)
-                    files[f] = {"size": os.path.getsize(p), "sha256": sha256(p)}
-                verify_result(files)
+            if epilogue:
+                files, converter = dict(m["files"]), converter_id()
+                if up_to_date(game, m):
+                    say("The Epilogue's files are complete, only the mod itself is renewed.")
+                else:
+                    out = make_epilogue(game, source, m, before, tmp, log)
+                    progress(94, "Checking the result")
+                    for f in CONVERTED:
+                        p = os.path.join(out, f)
+                        files[f] = {"size": os.path.getsize(p), "sha256": sha256(p)}
+                    verify_result(files)
             progress(97, "Installing")
-            place(game, tmp, out, files, m, loader)
+            place(game, tmp, out, files, m, loader, converter)
+            if not epilogue:  # the world first: without it the loader leaves the rest alone
+                for f in [f for f in CONVERTED if f in ours]:
+                    os.remove(os.path.join(game, f))
+    except NoEpilogue:
+        os.remove(log_path)
+        raise
+    except Exception:
+        with open(log_path, "a", encoding="utf-8") as log:
+            traceback.print_exc(file=log)
+        raise
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     os.remove(log_path)  # kept only after a failure
+    if games.on_wine() and loader == LOADER:
+        say("Linux and Steam Deck: the mod only loads with this in the game's launch options in Steam "
+            "(right click on the game > Properties > General):\n\n" + LAUNCH_OPTION)
     progress(100, "Done")
+
+
+def make_epilogue(game, source, m, before, tmp, log):
+    """-> the folder with the converted files"""
+    dlc = scan(source)
+    if not dlc:
+        if before != "epilogue":
+            raise NoEpilogue(f"The Epilogue for Xbox 360 was not found in {source}\n\nCopy it there or choose its folder. "
+                             'Without it, choose "Improvements only".')
+        why = "This version of the mod converts the Epilogue differently" if intact(game, m, CONVERTED) else \
+            "Files of the installed Epilogue are missing or damaged"
+        raise NoEpilogue(f"{why}, so it has to be converted again. That needs the Epilogue for Xbox 360, which was not found in {source}\n\n"
+                         "Copy it there or choose its folder. Your installation was not changed.")
+    if shutil.disk_usage(game).free < 4 * GB:
+        raise Problem("Not enough space on the game's drive: 4 GB are needed while installing, 1.2 GB afterwards.")
+    find_compiler(game, tmp)
+    x360 = os.path.join(tmp, "dlc")
+    os.makedirs(x360)
+    progress(3, "Unpacking the Epilogue")
+    get_dlc(dlc, x360)
+    return convert(game, x360, tmp, log)
 
 
 def ini_sections(lines):
@@ -363,8 +472,10 @@ def add_settings(path, tmp):
         say("New settings in unsealed.ini: " + ", ".join(added))
 
 
-def place(game, tmp, out, files, old, loader):
+def place(game, tmp, out, files, old, loader, converter):
     """Copies aside first, then renames: the loader comes last, so a stop half way leaves a game that starts."""
+    global changing
+    changing = True
     ready = []
     other = ASI if loader == LOADER else LOADER
     files.pop(other, None)
@@ -395,7 +506,7 @@ def place(game, tmp, out, files, old, loader):
         add_settings(settings, tmp)
     listing = os.path.join(tmp, MANIFEST)
     with open(listing, "w", encoding="utf-8") as fh:
-        json.dump({"converter": converter_id() if out else old.get("converter"), "settings": template, "files": files,
+        json.dump({"version": version(), "converter": converter, "settings": template, "files": files,
                    "steam_overlay": old.get("steam_overlay")}, fh, indent=1)
     os.replace(listing, os.path.join(game, MANIFEST))
     for new, dst in ready:
@@ -442,6 +553,8 @@ def switch_on_overlay(game):
 
 def overlay(game, change):
     check_game(game)
+    if games.on_wine():  # cannot see whether Steam runs, and it does
+        raise Problem("This is only for Windows.")
     if not os.path.exists(os.path.join(game, "..", "..", f"appmanifest_{games.STEAM_APP}.acf")):
         raise Problem("This is only for the Steam version of the game, in Steam's own folder. In the GOG version added to Steam the Steam button "
                       "works by itself; set Overlay=1 in unsealed.ini there.")
@@ -473,9 +586,15 @@ def uninstall(game, restore_overlay=False):
     m = manifest(game)
     ours = own_files(game, m)
     if not ours and not m["files"]:
+        if os.path.isdir(os.path.join(game, TEMP)):  # Setup was ended by force during the first installation
+            shutil.rmtree(os.path.join(game, TEMP))
+            say("The mod is not installed. Temporary files of Setup were removed.")
+            return
         raise Problem("The mod is not installed.")
     if restore_overlay:  # first: it is refused while Steam runs, and then nothing should be removed
         overlay(game, "restore")
+    global changing
+    changing = True
     for f in sorted(ours, key=lambda f: f not in (LOADER, ASI)):  # the loader first: without it the rest does nothing
         os.remove(os.path.join(game, f))
     settings = os.path.join(game, SETTINGS)
@@ -487,24 +606,27 @@ def uninstall(game, restore_overlay=False):
     for f in ("unsealed.log", "unsealed_setup.log", MANIFEST):
         if os.path.exists(os.path.join(game, f)):
             os.remove(os.path.join(game, f))
-    shutil.rmtree(os.path.join(game, TEMP), ignore_errors=True)
+    for d in (TEMP, "unsealed_logs"):
+        shutil.rmtree(os.path.join(game, d), ignore_errors=True)
     say("Removed. Your saved games are untouched.")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("find", "scan", "install", "check", "overlay", "uninstall"))
+    ap.add_argument("command", choices=("find", "scan", "state", "install", "check", "overlay", "uninstall"))
     ap.add_argument("--game")
     ap.add_argument("--files", default=os.path.join(ROOT, "assets"))
-    ap.add_argument("--tweaks", action="store_true")
+    ap.add_argument("--improvements", action="store_true")
+    ap.add_argument("--remove-epilogue", action="store_true")
     ap.add_argument("--set", choices=("allow", "restore"))
     ap.add_argument("--restore-overlay", action="store_true")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     if a.command == "find":
+        say(f"version\t{version()}")
         for store, d in (("Steam", games.STEAM), ("GOG", games.GOG)):
             if d and os.path.exists(os.path.join(d, "DataPC.forge")):
-                say(f"{store}\t{os.path.normpath(d)}\t{'installed' if own_files(d, manifest(d)) else ''}")
+                say(f"{store}\t{os.path.normpath(d)}\t{installed(d, manifest(d))}")
         return
     if a.command == "scan":
         if found := scan(a.files):
@@ -515,20 +637,25 @@ def main():
     game = os.path.abspath(a.game)
     try:
         if a.command == "install":
-            install(game, a.files, a.tweaks)
+            install(game, a.files, not a.improvements, a.remove_epilogue)
+        elif a.command == "state":
+            check_game(game)
+            m = manifest(game)
+            say(f"state\t{installed(game, m)}\t{m.get('version', '')}")
         elif a.command == "overlay":
             overlay(game, a.set)
         elif a.command == "uninstall":
             uninstall(game, a.restore_overlay)
         else:
             check(game)
-    except (Problem, steam_overlay.Problem) as e:
-        say(f"error: {e}")
-        sys.exit(2 if isinstance(e, NoEpilogue) else 1)
-    except PermissionError as e:
-        sys.exit(say(f"error: No permission to change {e.filename}. Close the game, or start Setup as administrator.") or 1)
-    except OSError as e:
-        sys.exit(say(f"error: {e}") or 1)
+    except (Problem, steam_overlay.Problem, OSError) as e:
+        text = str(e)
+        if isinstance(e, PermissionError):
+            text = f"No permission to change {e.filename}. Close the game, or start Setup as administrator."
+        if changing:
+            text += "\n\nThis happened half way: run it again, so that the mod is complete or completely removed."
+        say("error: " + text.replace("\n", "\t"))  # one line, the window makes new ones of the tabs
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -24,16 +24,32 @@ endorsed by Ubisoft.
    * Title ID: `5553080C`
    * File name (content ID): `CFDE1CB059F4655442FB4E8A7317144EFCAF7F9F55`
    * SHA-1 of the file: `A56D0A58FA47D03452003BEBB96DEC585EF71DB9`
-3. Start `Setup.exe`, check the game's folder and choose **Install or repair**. It takes a few minutes and needs 4 GB of free space while it works, 1.2 GB
+3. Start `Setup.exe`, check the game's folder, leave **Epilogue and improvements** selected and choose **Install or repair**. It takes a few minutes and needs 4 GB of free space while it works, 1.2 GB
    afterwards.
 4. Start the game as usual: **Bonus content**, then **Epilogue**.
 
 Windows may warn about `Setup.exe` because it is not signed. If the game is in a folder that needs administrator rights, start Setup as administrator.
 
-**Only the improvements, without the Epilogue:** start Setup with an empty `assets` folder and it offers this. By hand: copy `dinput8.dll` and `unsealed.ini` from `files`
+**Only the improvements, without the Epilogue:** select **Improvements only** in Setup; no Xbox 360 files are needed. The Epilogue can be added later the same way. By hand: copy `dinput8.dll` and `unsealed.ini` from `files`
 into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skips the launcher).
 
-**Update or repair:** run the new Setup the same way. The Epilogue is needed again only if its files have to be converted again.
+**Update or repair:** run the new Setup the same way; it selects what you have installed. The Epilogue's Xbox 360 files are needed again only if they have to be converted again,
+and Setup says so then.
+
+### Steam Deck and Linux
+
+Not tried on a Steam Deck yet, reports are welcome.
+
+1. In Desktop Mode, unpack the zip file and copy the Epilogue into `assets` as above.
+2. In Steam, choose **Games > Add a Non-Steam Game to My Library** and add `Setup.exe`. In its **Properties > Compatibility**, force the use of Proton. Start it and install as above.
+   If the game is not found, choose its folder: Linux folders are under drive `Z:`.
+3. In the **Properties** of Prince of Persia, set the launch options to `WINEDLLOVERRIDES="dinput8=n,b" %command%`. Without this the mod does not load.
+4. Remove `Setup.exe` from the library again if you like; it is needed only for updates.
+
+The GOG version lacks a file that the Epilogue needs there (Microsoft's `d3dx9_39.dll`); Setup says so. "Improvements only" does not need it.
+
+If Setup does not work there, install the mod on a Windows computer and copy these files from its game folder to the one on the Steam Deck: `dinput8.dll`, `unsealed.ini`,
+`Launcher/d3d9.dll`, `EKShadersPC_dlc.bin` and all `DataPC_*.forge` files with `DLCWorld` or `dlc` in their names. Step 3 is needed then as well.
 
 **Remove:** choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the Epilogue while it is not installed.
 

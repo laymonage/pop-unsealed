@@ -20,13 +20,30 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
 ## How it behaves
 
 * One folder for the player's files, `assets` next to `Setup.exe` unless another one is chosen. It is searched with its subfolders for the package or its 11 files. The Epilogue's files are checked by SHA-256 (`dlc_files` in `data/tables.json`).
-* Without the Epilogue, Setup offers the tweaks alone (`--tweaks`): the two DLLs and `unsealed.ini`. Copying `files\dinput8.dll` and `files\unsealed.ini` into the game folder by hand,
-  and `files\d3d9.dll` into its `Launcher` folder, does the same. The loader then leaves out everything that belongs to the Epilogue.
+* The player chooses between "Epilogue and improvements" and "Improvements only" (`--improvements`: the two DLLs and `unsealed.ini`). Setup presets what is installed, and the Epilogue
+  for a new installation; it never installs less than what was chosen, it says what is missing. Going back to only the improvements removes the Epilogue's files, after a question (`--remove-epilogue`).
+* By hand: copying `files\dinput8.dll` and `files\unsealed.ini` into the game folder,
+  and `files\d3d9.dll` into its `Launcher` folder, does the same as "Improvements only". The loader then leaves out everything that belongs to the Epilogue.
 * Everything temporary is in `<game>\unsealed_tmp` and goes away, also after a failure. 4 GB are asked for. After a stop by force the next run removes it.
 * The game folder changes only at the end, by renaming, the loader last. `unsealed_files.json` lists what was installed. Files of other mods are never replaced or removed.
-* Installing again renews only the DLLs, unless converted files are damaged or the converter (scripts, `data/`, ffmpeg) is another one: then the package is needed again.
+* Installing again renews only the DLLs, unless converted files are damaged or would come out differently: then the package is needed again. They are up to date if they are from the same
+  converter (scripts, `data/`, ffmpeg) or have the hashes in this release's `data/expected.json`. So a change of the converter that gives the same files costs the player nothing, if `expected.json` was renewed.
+* The version (`files/version.txt`; in the DLL from `UNSEALED_VERSION` when it is built) is in Setup's title, in `unsealed_files.json` and in the first line of `unsealed.log`.
+* `unsealed_setup.log` stays only after a failure and has the error itself. Uninstall also removes `unsealed_logs`, and what an installation ended by force left behind.
+* Shaders are built with Microsoft's `d3dx9_39.dll`. The Steam version has it in `DirectX\Aug2008_d3dx9_39_x86.cab`, Setup unpacks it from there (`find_compiler`); the GOG version does not, there the
+  system's is used. Missing: Setup says so before it converts.
 * `unsealed.ini` is replaced or removed only if the player never changed it. Otherwise Setup adds the settings it lacks, with their comments and the template's value, and
   says which ones; the rest stays byte for byte. A line that the player deleted comes back that way.
+
+## Linux and Steam Deck (2026-12-27)
+
+* Checked in Debian's Wine (a container, Steam's folders imitated), packed release, Steam version's files: Setup finds the game through drive Z: (`games.py`), its window opens, and installing the Epilogue gives
+  the same files as on Windows (no note about other hashes). All the programs (Python, ffmpeg, fxhost) run.
+* Wine's own `d3dx9_39.dll` fails at 106 of the Epilogue's shaders (syntax errors). So the DLL from the game's `DirectX` folder is used, under another name, else Wine would take its own.
+  The GOG version has no such folder: Setup refuses the Epilogue there before it converts, unless a real `d3dx9_39.dll` was installed (winetricks; that way was not tried).
+* The mod needs `WINEDLLOVERRIDES="dinput8=n,b" %command%` in the launch options; Setup says so at the end. The Steam overlay fix is refused: Setup cannot see there whether Steam runs.
+* **Not checked:** Proton, a real Steam Deck, the game itself with the mod on Linux. A guess: shaders that the pack lacks are compiled in the game with whatever `d3dx9_39.dll` it has loaded, and may be missing
+  with Wine's (`shaders: ... MISSING` in `unsealed.log`). Not known: whether the launcher skip (`Launcher/d3d9.dll`) loads under Proton.
 
 ## "Fix Steam overlay..." (2026-12-27)
 
@@ -69,8 +86,12 @@ The packed release, unpacked into a folder with spaces and an accent, with only 
 disc image (Setup read the disc for the whispers then), all hashes as expected. Refusals: other mod's DLL that loads no `.asi`, wrong package, wrong folder, game running. Repair, uninstall with and without changed settings, Setup ended by
 force. The result starts the Epilogue on GOG.
 
-Tweaks alone (GOG): menu, new game, opening cutscene skipped, then normal play, clean exit; not looked at beyond that.
-A fresh clone builds the release with the workflow's Windows steps (ffmpeg.exe copied in); the workflow itself has not run on GitHub yet.
+Improvements alone (GOG): menu, new game, opening cutscene skipped, then normal play, clean exit; not looked at beyond that.
+A fresh clone builds the release with the workflow's Windows steps (ffmpeg.exe copied in); the workflow runs on GitHub (tags not tried).
+
+2026-12-27, packed release, folders linked to the game's files: every way between nothing, improvements and Epilogue, each also without the package; update with the same and with another result of the
+converter, damaged files, loader gone, uninstall (folder as before), leftovers. The window: presets, both questions with yes and no. Both unlock settings without the Epilogue: applied according to the log
+(GOG, clean exit), not looked at in the menus.
 
 **Not checked:** a computer without Visual Studio, Python or the DirectX of the game (`d3dx9_39.dll`, 32-bit, is needed for the shaders; the game needs it as well); another
 processor; a game folder that needs administrator rights; Windows 10; installing over a mod folder from `install_pc.py`.

@@ -4,6 +4,8 @@ Usage: python tools/games.py     (prints what it finds)
 """
 from __future__ import annotations
 
+import ctypes
+import glob
 import os
 import re
 import winreg
@@ -19,21 +21,35 @@ def _reg(root, key, name):
         return None
 
 
+def on_wine():
+    return hasattr(ctypes.WinDLL("ntdll"), "wine_get_version")
+
+
+def _linux_homes():
+    """Steam of the Linux system that Wine or Proton runs on (Steam Deck). Wine shows its files as drive Z:, the registry knows nothing of it."""
+    if not on_wine():
+        return []
+    return [d for user in (r"Z:\home\*", r"Z:\var\home\*") for sub in (r".local\share\Steam", r".steam\steam",
+            r".var\app\com.valvesoftware.Steam\.local\share\Steam") for d in glob.glob(os.path.join(user, sub))]
+
+
 def steam_home():
     return _reg(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath") or _reg(
         winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Valve\Steam", "InstallPath")
 
 
 def _steam():
-    home = steam_home()
-    if not home:
-        return None
-    libraries = [home]
-    try:
-        with open(os.path.join(home, "steamapps", "libraryfolders.vdf"), encoding="utf-8") as fh:
-            libraries += [p.replace("\\\\", "\\") for p in re.findall(r'"path"\s+"([^"]+)"', fh.read())]
-    except OSError:
-        pass
+    libraries = []
+    for home in [steam_home(), *_linux_homes()]:
+        if not home:
+            continue
+        libraries.append(home)
+        try:
+            with open(os.path.join(home, "steamapps", "libraryfolders.vdf"), encoding="utf-8") as fh:
+                paths = re.findall(r'"path"\s+"([^"]+)"', fh.read())
+        except OSError:
+            continue
+        libraries += ["Z:" + p.replace("/", "\\") if p.startswith("/") else p.replace("\\\\", "\\") for p in paths]
     for lib in libraries:
         try:
             with open(os.path.join(lib, "steamapps", f"appmanifest_{STEAM_APP}.acf"), encoding="utf-8") as fh:
