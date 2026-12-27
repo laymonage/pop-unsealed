@@ -53,7 +53,7 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
   Epilogue's graphics, sound and controller work. In its logs shaders missing from the pack are compiled in the game (33 to 95 ms each); the only `MISSING` ones are 1a to 27, right after the start,
   and the same 14 are missing on Windows (Steam and GOG). **Not checked:** GOG and Heroic there.
 * **Steam overlay there:** disabled for the game as on Windows. `[Steam] Overlay=1` alone lets the mod start it (`config.md`), but the clean way is that Steam does. Setup is started from Steam, so it ends when Steam does,
-  but the change of Steam's data needs Steam closed. So `Fix Steam overlay.sh` (`src/setup/fix_steam_overlay.sh`, `tools/steam_overlay_linux.py`) does it with the system's Python and the same code as Setup, with dialogs of
+  but the change of Steam's data needs Steam closed. So `fix_steam_overlay.sh` (`src/setup/fix_steam_overlay.sh`, `tools/steam_overlay_linux.py`) does it with the system's Python and the same code as Setup, with dialogs of
   kdialog or zenity. Checked in Ubuntu without a desktop (questions in the terminal), on imitated folders and a copy of Steam's file from Windows: allow, undo, cancel, Steam running, no mod, no Steam.
   Steam is looked for in `~/.local/share/Steam`, where the link `~/.steam/steam` leads, and in Flatpak's and Snap's folders (`games.py`; Snap's is from memory). With several the one that the game belongs to is changed, for a library that two of them use the
   one that ran last. Elsewhere the script takes the game's folder as its argument. Also checked with imitated folders only: an old native Steam beside Flatpak, Snap, a link to another folder, a second drive, a shared library.

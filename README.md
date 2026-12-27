@@ -51,7 +51,7 @@ The Steam version has been tried on a Steam Deck. The GOG version and Heroic hav
 4. Remove `Setup.exe` from the library again if you like; it is needed only for updates.
 
 **Steam overlay in Desktop Mode (Steam version):** Steam switches it off for this game. Best is to let Steam run it again: exit Steam (**Steam > Exit**), open the
-unpacked folder in the file manager, start `Fix Steam overlay.sh` and choose **Execute** if you are asked. If it opens as a text instead, allow it to run in its
+unpacked folder in the file manager, start `fix_steam_overlay.sh` and choose **Execute** if you are asked. If it opens as a text instead, allow it to run in its
 **Properties > Permissions**. Start it again to undo the change. If it does not find the game, start it in a terminal with the game's folder behind it. Setup cannot do
 this there, because Steam has to be closed. Without the script, `Steam.Overlay=1` in `unsealed.ini` alone lets the mod start the overlay. Both work on a Steam Deck. Other
 Linux systems have not been tried, reports are welcome; `unsealed/logs/overlay.log` in the game's folder helps.

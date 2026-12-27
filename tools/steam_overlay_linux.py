@@ -1,4 +1,4 @@
-"""Linux and Steam Deck: allow Steam's overlay for the game, or undo that, with a few dialogs. Started by "Fix Steam overlay.sh" of the release.
+"""Linux and Steam Deck: allow Steam's overlay for the game, or undo that, with a few dialogs. Started by "fix_steam_overlay.sh" of the release.
 
 Usage: python3 tools/steam_overlay_linux.py [GAME_DIR]
 
@@ -54,7 +54,7 @@ def main():
     try:
         if not game:
             raise setup.Problem("The Steam version of Prince of Persia (2008) was not found. If it is installed, start this in a terminal with the game's folder:\n\n"
-                                f"\"./{setup.LINUX_FIX}\" \"/path/to/steamapps/common/Prince of Persia\"")
+                                f"./{setup.LINUX_FIX} \"/path/to/steamapps/common/Prince of Persia\"")
         game = os.path.abspath(game)
         while steam_overlay.running():
             if not ask(CLOSE, "Continue"):
