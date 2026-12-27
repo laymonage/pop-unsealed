@@ -33,8 +33,8 @@ Windows may warn about `Setup.exe` because it is not signed. If the game is in a
 The Epilogue's shaders need a file of Microsoft's DirectX 9 (`d3dx9_39.dll`). If neither the game nor Windows has it, Setup downloads it from Microsoft (1.4 MB); it uses the internet for
 nothing else.
 
-**Only the improvements, without the Epilogue:** select **Improvements only** in Setup; no Xbox 360 files are needed. The Epilogue can be added later the same way. By hand: copy `dinput8.dll` and `unsealed.ini` from `files`
-into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skips the launcher); for the PlayStation button icons also the folder `unsealed`.
+**Only the improvements, without the Epilogue:** select **Improvements only** in Setup; no Xbox 360 files are needed. The Epilogue can be added later the same way. By hand: copy everything in the folder `files`
+into the game's folder. This replaces an `unsealed.ini` that is already there.
 
 **Update or repair:** run the new Setup the same way; it selects what you have installed. The Epilogue's Xbox 360 files are needed again only if they have to be converted again,
 and Setup says so then.

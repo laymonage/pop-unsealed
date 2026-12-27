@@ -97,15 +97,15 @@ def build(version):
         if f == "tu_functions.tsv": continue  # for developers
         copy(os.path.join(portdata.DIR, f), out, "data", f)
     copy(os.path.join(BUILD, "pc", "dinput8.dll"), out, "files", "dinput8.dll")
-    copy(os.path.join(BUILD, "pc", "launcher", "d3d9.dll"), out, "files", "d3d9.dll")
+    copy(os.path.join(BUILD, "pc", "launcher", "d3d9.dll"), out, "files", "Launcher", "d3d9.dll")
     copy(os.path.join(ROOT, "src", "unsealed.ini"), out, "files", "unsealed.ini")
-    with open(os.path.join(out, "files", "version.txt"), "w") as fh:
+    with open(os.path.join(out, "tools", "version.txt"), "w") as fh:
         fh.write(version + "\n")
     with open(os.path.join(BUILD, "pc", "dinput8.dll"), "rb") as fh:
         if f"pop-unsealed {version} log".encode() not in fh.read():
             print(f"warning: dinput8.dll was not built as {version} (set UNSEALED_VERSION before tools\\build_pc.bat), unsealed.log will show another version")
     if os.path.exists(portdata.WHISPERS):
-        copy(portdata.WHISPERS, out, "files", "whispers.zip")
+        copy(portdata.WHISPERS, out, "data", "whispers.zip")
     else:
         print("warning: no whispers.zip (tools/whispers.py), two whispers in the Ballroom will be silent")
     if os.path.isdir(buttons.DIR):

@@ -18,7 +18,7 @@ Licenses of everything inside Python: <https://docs.python.org/3.14/license.html
 
 ## Sounds of the game
 
-`files/whispers.zip` has two short whispers (about 3 seconds each, in five languages) from the Xbox 360 version of Prince of Persia, © Ubisoft Entertainment. The Epilogue plays them, but neither
+`data/whispers.zip` has two short whispers (about 3 seconds each, in five languages) from the Xbox 360 version of Prince of Persia, © Ubisoft Entertainment. The Epilogue plays them, but neither
 its files nor the PC game contain them. They are not covered by this project's license. Without the file Setup still works and the two whispers are silent.
 
 ## Button icons of the game

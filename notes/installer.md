@@ -26,13 +26,12 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
 * One folder for the player's files, `assets` next to `Setup.exe` unless another one is chosen. It is searched with its subfolders for the package or its 11 files. The Epilogue's files are checked by SHA-256 (`dlc_files` in `data/tables.json`).
 * The player chooses between "Epilogue and improvements" and "Improvements only" (`--improvements`: the two DLLs and `unsealed.ini`). Setup presets what is installed, and the Epilogue
   for a new installation; it never installs less than what was chosen, it says what is missing. Going back to only the improvements removes the Epilogue's files, after a question (`--remove-epilogue`).
-* By hand: copying `files\dinput8.dll` and `files\unsealed.ini` into the game folder,
-  and `files\d3d9.dll` into its `Launcher` folder, does the same as "Improvements only". The loader then leaves out everything that belongs to the Epilogue.
+* By hand: the release's folder `files` is laid out like the game folder and has nothing else in it; copying its content there does the same as "Improvements only". The loader then leaves out everything that belongs to the Epilogue.
 * Everything temporary is in `<game>\unsealed\tmp` and goes away, also after a failure. 4 GB are asked for. After a stop by force the next run removes it.
 * The game folder changes only at the end, by renaming, the loader last. `unsealed\files.json` lists what was installed. Files of other mods are never replaced or removed.
 * Installing again renews only the DLLs, unless converted files are damaged or would come out differently: then the package is needed again. They are up to date if they are from the same
   converter (scripts, `data/`, ffmpeg) or have the hashes in this release's `data/expected.json`. So a change of the converter that gives the same files costs the player nothing, if `expected.json` was renewed.
-* The version (`files/version.txt`; in the DLL from `UNSEALED_VERSION` when it is built) is in Setup's title, in `unsealed\files.json` and in the first line of `unsealed.log`.
+* The version (`tools/version.txt`; in the DLL from `UNSEALED_VERSION` when it is built) is in Setup's title, in `unsealed\files.json` and in the first line of `unsealed.log`.
 * Everything of ours that the game or the player does not need elsewhere is in `<game>\unsealed`: `files.json`, `buttons`, `logs`, `tmp`. The forges and the shader pack stay beside the game's own, `unsealed.ini` beside the exe.
 * `unsealed\logs\setup.log` stays only after a failure and has the error itself. Uninstall also removes `unsealed\logs`, and what an installation ended by force left behind.
 * Shaders are built with Microsoft's `d3dx9_39.dll`, checked by SHA-256 (`find_compiler`): from `Aug2008_d3dx9_39_x86.cab` in the game's `DirectX` folder (Steam version only) or in the folder with the

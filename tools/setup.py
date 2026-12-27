@@ -43,10 +43,10 @@ import steam_overlay  # noqa: E402
 import stfs  # noqa: E402
 
 ROOT = os.path.dirname(TOOLS)
-RELEASE = os.path.join(ROOT, "files")  # only in a release
+RELEASE = os.path.join(ROOT, "files")  # only in a release; laid out like the game folder, so that it can be copied there by hand
 BUILD = os.path.join(ROOT, "out", "build", "pc")
 if os.path.isdir(RELEASE):
-    OWN = {"dinput8.dll": os.path.join(RELEASE, "dinput8.dll"), r"Launcher\d3d9.dll": os.path.join(RELEASE, "d3d9.dll")}
+    OWN = {"dinput8.dll": os.path.join(RELEASE, "dinput8.dll"), r"Launcher\d3d9.dll": os.path.join(RELEASE, "Launcher", "d3d9.dll")}
     TEMPLATE = os.path.join(RELEASE, "unsealed.ini")
 else:
     OWN = {"dinput8.dll": os.path.join(BUILD, "dinput8.dll"), r"Launcher\d3d9.dll": os.path.join(BUILD, "launcher", "d3d9.dll")}
@@ -98,7 +98,7 @@ def sha256(path):
 
 def version():
     try:
-        with open(os.path.join(RELEASE, "version.txt"), encoding="utf-8") as fh:
+        with open(os.path.join(TOOLS, "version.txt"), encoding="utf-8") as fh:
             return fh.read().strip()
     except OSError:
         return "dev"
@@ -253,7 +253,7 @@ def converter_id():
     h = hashlib.sha256()
     names = ["convert", "convert_handlers", "audio", "shaders", "objindex", "portdata", "datafile", "forge", "x360tex"]
     files = [os.path.join(TOOLS, n + ".py") for n in names] + [os.path.join(portdata.DIR, n) for n in sorted(os.listdir(portdata.DIR))
-                                                                           if n not in ("expected.json", "tu_functions.tsv")]
+                                                                           if n not in ("expected.json", "tu_functions.tsv", "whispers.zip")]  # whispers.zip: below
     for p in files + [f for f in (FFMPEG, portdata.WHISPERS) if os.path.exists(f)]:
         with open(p, "rb") as fh:
             h.update(fh.read().replace(b"\r\n", b"\n"))
