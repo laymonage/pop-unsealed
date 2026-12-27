@@ -67,6 +67,7 @@ SETTINGS = "unsealed.ini"
 # Part of Microsoft's DirectX End-User Runtime web installer.
 D3DX_URL, D3DX_CAB = "https://download.microsoft.com/download/1/7/1/1718CCC4-6315-4D8E-9543-8E28A4E18C4C/", "Aug2008_d3dx9_39_x86.cab"
 D3DX_SHA256 = "5d29988cad858f754ecc62c3d30de555f82cc21b5b26c448b890295e9b7bee82"
+LINUX_FIX = "Fix Steam overlay.sh"  # src/setup/fix_steam_overlay.sh
 LAUNCH_OPTION = 'WINEDLLOVERRIDES="dinput8=n,b" %command%'
 TITLE = 0x5553080C
 GB = 1 << 30
@@ -619,11 +620,12 @@ def switch_on_overlay(game):
 def overlay(game, change):
     check_game(game)
     if games.on_wine():  # cannot see whether Steam runs, and it does
-        raise Problem("This is only for Windows.")
+        raise Problem(f'Setup cannot do this on Linux, because Steam has to be closed for it.\n\nExit Steam, open the folder of Setup in the file manager and '
+                      f'start "{LINUX_FIX}" there.')
     if not os.path.exists(os.path.join(game, "..", "..", f"appmanifest_{games.STEAM_APP}.acf")):
         raise Problem("This is only for the Steam version of the game, in Steam's own folder. In the GOG version added to Steam the Steam button "
                       "works by itself; set Overlay=1 in unsealed.ini there.")
-    entry, m = steam_overlay.Entry(), manifest(game)
+    entry, m = steam_overlay.Entry(game), manifest(game)
     if not change:
         # another number: Steam has loaded newer data since, so the value is Valve's own
         ours = entry.allowed and m.get("steam_overlay") == entry.change
@@ -659,6 +661,8 @@ def uninstall(game, restore_overlay=False):
         raise Problem("The mod is not installed.")
     if restore_overlay:  # first: it is refused while Steam runs, and then nothing should be removed
         overlay(game, "restore")
+    if games.on_wine() and m.get("steam_overlay"):
+        say(f'Steam\'s overlay is still allowed for the game. To undo that too, exit Steam and start "{LINUX_FIX}" in the folder of Setup.')
     global changing
     changing = True
     for f in sorted(ours, key=lambda f: f not in (LOADER, ASI)):  # the loader first: without it the rest does nothing

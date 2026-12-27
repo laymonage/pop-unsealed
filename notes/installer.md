@@ -49,8 +49,15 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
   Setup now starts the converter again after such a crash (Wine only, twice at most; finished sounds are kept). Tried with imitated crashes only.
 * A GOG game installed with Heroic is found through Heroic's `gog_store/installed.json`. Its format is from memory, tried with an imitated file only.
 * The mod needs `WINEDLLOVERRIDES="dinput8=n,b" %command%` in the launch options; Setup's window shows them at the bottom with a Copy button (only under Wine). The Steam overlay fix is refused: Setup cannot see there whether Steam runs.
-* **Not checked:** Proton, a real Steam Deck, the game itself with the mod on Linux. A guess: shaders that the pack lacks are compiled in the game with whatever `d3dx9_39.dll` it has loaded, and may be missing
-  with Wine's (`shaders: ... MISSING` in `unsealed.log`). Not known: whether the launcher skip (`Launcher/d3d9.dll`) loads under Proton.
+* **On a Steam Deck** (tried by the user, 2026-12-27, Steam version, Proton, Desktop Mode): Setup finds the game, Copy pastes into Steam, the converter ran without a crash, the game starts without the launcher, the
+  Epilogue's graphics, sound and controller work. In its logs shaders missing from the pack are compiled in the game (33 to 95 ms each); the only `MISSING` ones are 1a to 27, right after the start,
+  and the same 14 are missing on Windows (Steam and GOG). **Not checked:** GOG and Heroic there.
+* **Steam overlay there:** disabled for the game as on Windows. `[Steam] Overlay=1` alone lets the mod start it (`config.md`), but the clean way is that Steam does. Setup is started from Steam, so it ends when Steam does,
+  but the change of Steam's data needs Steam closed. So `Fix Steam overlay.sh` (`src/setup/fix_steam_overlay.sh`, `tools/steam_overlay_linux.py`) does it with the system's Python and the same code as Setup, with dialogs of
+  kdialog or zenity. Checked in Ubuntu without a desktop (questions in the terminal), on imitated folders and a copy of Steam's file from Windows: allow, undo, cancel, Steam running, no mod, no Steam.
+  Steam is looked for in `~/.local/share/Steam`, where the link `~/.steam/steam` leads, and in Flatpak's and Snap's folders (`games.py`; Snap's is from memory). With several the one that the game belongs to is changed, for a library that two of them use the
+  one that ran last. Elsewhere the script takes the game's folder as its argument. Also checked with imitated folders only: an old native Steam beside Flatpak, Snap, a link to another folder, a second drive, a shared library.
+  **Not checked:** the real file of Steam for Linux, whether the overlay then works in the game, the dialogs, a real double click.
 
 ## "Fix Steam overlay..." (2026-12-27)
 

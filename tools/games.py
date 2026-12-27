@@ -9,33 +9,41 @@ import glob
 import json
 import os
 import re
-import winreg
+
+try:
+    import winreg
+except ImportError:  # Linux: tools/steam_overlay_linux.py
+    winreg = None
 
 STEAM_APP, GOG_GAME = "19980", "1207659109"
 
 
 def _reg(root, key, name):
+    if not winreg:
+        return None
     try:
-        with winreg.OpenKey(root, key, 0, winreg.KEY_READ | winreg.KEY_WOW64_32KEY) as k:
+        with winreg.OpenKey(getattr(winreg, root), key, 0, winreg.KEY_READ | winreg.KEY_WOW64_32KEY) as k:
             return winreg.QueryValueEx(k, name)[0]
     except OSError:
         return None
 
 
 def on_wine():
-    return hasattr(ctypes.WinDLL("ntdll"), "wine_get_version")
+    return winreg is not None and hasattr(ctypes.WinDLL("ntdll"), "wine_get_version")
 
 
 def _linux(*paths):
     """Those of the paths that are in a home folder of the Linux system that Wine or Proton runs on (Steam Deck). Wine shows its files as drive Z:,
-    the registry knows nothing of the games there."""
+    the registry knows nothing of the games there. In Linux itself: the same in the own home folder."""
+    if not winreg:
+        return [d for p in paths if os.path.exists(d := os.path.join(os.path.expanduser("~"), p.replace("\\", "/")))]
     if not on_wine():
         return []
     return [d for user in (r"Z:\home\*", r"Z:\var\home\*") for p in paths for d in glob.glob(os.path.join(user, p))]
 
 
 def _linux_path(p):
-    return "Z:" + p.replace("/", "\\")
+    return "Z:" + p.replace("/", "\\") if winreg else p
 
 
 def _heroic():
@@ -50,35 +58,56 @@ def _heroic():
             pass
 
 
-def steam_home():
-    return _reg(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath") or _reg(
-        winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Valve\Steam", "InstallPath")
+# .steam/steam is a link to wherever Steam is; the others are the usual place, Flatpak's and Snap's
+STEAM_ON_LINUX = (r".local\share\Steam", r".steam\steam", r".var\app\com.valvesoftware.Steam\.local\share\Steam",
+                  r"snap\steam\common\.local\share\Steam")
+APPINFO = os.path.join("appcache", "appinfo")  # Steam's data of all games
+
+
+def _libraries(home):
+    """[folder] with a steamapps folder that this Steam uses, its own first"""
+    try:
+        with open(os.path.join(home, "steamapps", "libraryfolders.vdf"), encoding="utf-8") as fh:
+            paths = re.findall(r'"path"\s+"([^"]+)"', fh.read())
+    except OSError:
+        paths = []
+    return [home] + [_linux_path(p) if p.startswith("/") else p.replace("\\\\", "\\") for p in paths]
+
+
+def steam_home(game=None):
+    """Steam's folder. Linux: there may be several, also old ones that nobody uses; with a game folder the one that this game belongs to."""
+    if winreg:
+        return _reg("HKEY_CURRENT_USER", r"Software\Valve\Steam", "SteamPath") or _reg("HKEY_LOCAL_MACHINE", r"SOFTWARE\Valve\Steam", "InstallPath")
+    homes = list(dict.fromkeys(map(os.path.realpath, _linux(*STEAM_ON_LINUX))))
+    if game:
+        library = os.path.realpath(os.path.join(os.path.realpath(game), "..", "..", ".."))
+        if os.path.isdir(os.path.join(library, APPINFO)):  # the game is in Steam's own folder, wherever that is
+            return library
+        homes = [h for h in homes if library in map(os.path.realpath, _libraries(h))]
+
+    def used(home):
+        try:
+            return os.path.getmtime(os.path.join(home, APPINFO))
+        except OSError:
+            return 0
+
+    return max(homes, key=used, default=None)  # a library that two of them use: the one that ran last
 
 
 def _steam():
-    libraries = []
-    for home in [steam_home(), *_linux(r".local\share\Steam", r".steam\steam", r".var\app\com.valvesoftware.Steam\.local\share\Steam")]:
-        if not home:
-            continue
-        libraries.append(home)
-        try:
-            with open(os.path.join(home, "steamapps", "libraryfolders.vdf"), encoding="utf-8") as fh:
-                paths = re.findall(r'"path"\s+"([^"]+)"', fh.read())
-        except OSError:
-            continue
-        libraries += [_linux_path(p) if p.startswith("/") else p.replace("\\\\", "\\") for p in paths]
-    for lib in libraries:
-        try:
-            with open(os.path.join(lib, "steamapps", f"appmanifest_{STEAM_APP}.acf"), encoding="utf-8") as fh:
-                folder = re.search(r'"installdir"\s+"([^"]+)"', fh.read())
-        except OSError:
-            continue
-        if folder:
-            return os.path.normpath(os.path.join(lib, "steamapps", "common", folder[1]))
+    for home in [steam_home(), *_linux(*STEAM_ON_LINUX)]:
+        for lib in _libraries(home) if home else []:
+            try:
+                with open(os.path.join(lib, "steamapps", f"appmanifest_{STEAM_APP}.acf"), encoding="utf-8") as fh:
+                    folder = re.search(r'"installdir"\s+"([^"]+)"', fh.read())
+            except OSError:
+                continue
+            if folder and os.path.isdir(game := os.path.normpath(os.path.join(lib, "steamapps", "common", folder[1]))):
+                return game
 
 
 def _gog():
-    return _reg(winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\GOG.com\Games\{GOG_GAME}", "path")
+    return _reg("HKEY_LOCAL_MACHINE", rf"SOFTWARE\GOG.com\Games\{GOG_GAME}", "path")
 
 
 # "" when the game is not there, so that modules can build paths from it when they are imported

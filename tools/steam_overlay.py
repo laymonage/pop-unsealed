@@ -8,12 +8,13 @@ Usage: python tools/steam_overlay.py show|allow|restore
 
 Steam has to be closed for allow and restore: it reads the file only when it starts. Only the game's own entry is changed, and only after
 every checksum and size of the file was found right; any other format is refused. Steam undoes it when it downloads the entry again.
-Setup does the same with its button "Fix Steam overlay..." (tools/setup.py overlay). UNSEALED_STEAM_HOME: another Steam folder, for tests.
+Setup does the same with its button "Fix Steam overlay..." (tools/setup.py overlay), and tools/steam_overlay_linux.py on Linux. UNSEALED_STEAM_HOME: another Steam folder, for tests.
 
 Format (https://github.com/xPaw/SteamAppInfo, checked with 2300 apps in 256 files): appcache/appinfo/appinfo_XX.vdf, XX from a hash of the
 app id (a1 for this game). Header, index, names, data. An entry of the data starts with the SHA-1 of the rest of it. The CRCs in the header
 cover the header, index and names, not the data.
 """
+import glob
 import hashlib
 import os
 import struct
@@ -41,8 +42,26 @@ def shard(app):
     return (h ^ h >> 16) & 0xFF
 
 
+def running():
+    """Linux: is Steam running?"""
+    if os.environ.get("UNSEALED_STEAM_HOME"):
+        return False
+    for f in glob.glob("/proc/[0-9]*/comm"):
+        try:
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                if fh.read().strip() == "steam":
+                    return True
+        except OSError:  # ended since
+            pass
+    return False
+
+
 def check_closed():
     if os.environ.get("UNSEALED_STEAM_HOME"):
+        return
+    if sys.platform == "linux":
+        if running():
+            raise Problem("Steam is running. Close it with Steam > Exit (closing its window is not enough), then try again.")
         return
     try:
         r = subprocess.run(["tasklist", "/fi", "imagename eq steam.exe", "/fo", "csv", "/nh"], capture_output=True,
@@ -58,11 +77,12 @@ def check_closed():
 class Entry:
     """The game's entry in Steam's file: .allowed, .change (Steam's number of this version of the entry)"""
 
-    def __init__(self):
-        home = os.environ.get("UNSEALED_STEAM_HOME") or games.steam_home()
+    def __init__(self, game=None):
+        """game: its folder, for a computer with more than one Steam (Linux)"""
+        home = os.environ.get("UNSEALED_STEAM_HOME") or games.steam_home(game or games.STEAM)
         if not home:
             raise Problem("Steam was not found.")
-        self.path = os.path.normpath(os.path.join(home, "appcache", "appinfo", f"appinfo_{shard(APP):02x}.vdf"))
+        self.path = os.path.normpath(os.path.join(home, games.APPINFO, f"appinfo_{shard(APP):02x}.vdf"))
         try:
             with open(self.path, "rb") as fh:
                 self.data = bytearray(fh.read())

@@ -41,7 +41,7 @@ and Setup says so then.
 
 ### Steam Deck and Linux
 
-Not tried on a Steam Deck yet, reports are welcome.
+The Steam version has been tried on a Steam Deck. The GOG version and Heroic have not been tried there, reports are welcome.
 
 1. In Desktop Mode, unpack the zip file and copy the Epilogue into `assets` as above.
 2. In Steam, choose **Games > Add a Non-Steam Game to My Library** and add `Setup.exe`. In its **Properties > Compatibility**, force the use of Proton. Start it and install as above.
@@ -49,6 +49,10 @@ Not tried on a Steam Deck yet, reports are welcome.
 3. Copy the launch option from the bottom of Setup's window (**Copy**) and paste it into the **Properties > Launch options** of Prince of Persia: `WINEDLLOVERRIDES="dinput8=n,b" %command%`.
    Without this the mod does not load.
 4. Remove `Setup.exe` from the library again if you like; it is needed only for updates.
+
+**Steam overlay in Desktop Mode (Steam version):** Steam switches it off for this game. Best is to let Steam run it again: exit Steam (**Steam > Exit**), open the unpacked folder in the file manager,
+start `Fix Steam overlay.sh` and choose **Execute** if you are asked. If it opens as a text instead, allow it to run in its **Properties > Permissions**. Start it again to undo the change. If it does
+not find the game, start it in a terminal with the game's folder behind it. Setup cannot do this there, because Steam has to be closed. Without the script, `Steam.Overlay=1` in `unsealed.ini` alone lets the mod start the overlay. This works on a Steam Deck. The script is new, please report whether it works; `unsealed/logs/overlay.log` in the game's folder helps.
 
 **GOG version:** the same steps, wherever you installed it. If you start it with Heroic instead of Steam, add the environment variable `WINEDLLOVERRIDES` with the value `dinput8=n,b` in the game's
 settings there. If you start it through Steam, also set `Steam.Overlay=1` in `unsealed.ini`. Setup will download the DirectX 9 file mentioned above, which only the Steam version brings along.

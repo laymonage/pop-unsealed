@@ -24,7 +24,7 @@ import shaders
 
 ROOT = setup.ROOT
 BUILD = os.path.join(ROOT, "out", "build")
-SCRIPTS = ["setup", "steam_overlay", "games", "portdata", "stfs", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
+SCRIPTS = ["setup", "steam_overlay", "steam_overlay_linux", "games", "portdata", "stfs", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
            "lzo2a", "x360tex"]
 NO_LIB = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "pydoc_data", "venv", "lib2to3", "__pycache__", "msilib",
           "sqlite3", "curses", "dbm", "unittest", "wsgiref", "_pyrepl"}
@@ -83,6 +83,25 @@ def readme(out):
         fh.write(text)
 
 
+def pack(out):
+    """The zip, with the right to run the script for Linux: Windows has no such thing for shutil.make_archive to copy"""
+    with zipfile.ZipFile(out + ".zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for d, dirs, files in os.walk(out):
+            dirs.sort()
+            for f in [""] + sorted(files):  # "": the folder itself
+                path = os.path.join(d, f)
+                info = zipfile.ZipInfo.from_file(path, os.path.relpath(path, os.path.dirname(out)))
+                info.create_system = 3  # Unix: only then are the rights looked at
+                info.external_attr = (0o40755 if not f else 0o100755 if f.endswith(".sh") else 0o100644) << 16 | (0 if f else 0x10)
+                info.compress_type = zipfile.ZIP_DEFLATED if f else zipfile.ZIP_STORED
+                if f:
+                    with open(path, "rb") as fh:
+                        z.writestr(info, fh.read())
+                else:
+                    z.writestr(info, b"")
+    return out + ".zip"
+
+
 def build(version):
     name = "pop-unsealed-" + version
     out = os.path.join(ROOT, "out", "release", name)
@@ -113,6 +132,7 @@ def build(version):
     else:
         print("warning: no button icons (tools/buttons.py), ButtonIcons=PlayStation will do nothing")
     copy(os.path.join(BUILD, "pc", "setup", "Setup.exe"), out, "Setup.exe")
+    copy(os.path.join(ROOT, "src", "setup", "fix_steam_overlay.sh"), out, setup.LINUX_FIX)
     copy(os.path.join(ROOT, "LICENSE"), out, "LICENSE.txt")
     for f in ("THIRD-PARTY.md", "LICENSE-EXCEPTION.md"):
         copy(os.path.join(ROOT, f), out, f)
@@ -125,7 +145,7 @@ def build(version):
     os.makedirs(os.path.join(out, "assets"))
     with open(os.path.join(out, "assets", "Put your Xbox 360 files here.txt"), "w", newline="\r\n") as fh:
         fh.write(ASSETS)
-    path = shutil.make_archive(out, "zip", os.path.dirname(out), name)
+    path = pack(out)
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
     print("%s: %.1f MB, unpacked %.1f MB" % (path, os.path.getsize(path) / 1e6, size / 1e6))
 
