@@ -15,6 +15,7 @@
 #include "extras/display.h"
 #include "extras/enginecfg.h"
 #include "extras/framelimit.h"
+#include "extras/menuclock.h"
 #include "extras/texfilter.h"
 #include "extras/fov.h"
 #include "core/diag.h"
@@ -63,6 +64,7 @@ void InstallImprovements() {
   InstallArtworks();
   InstallCutsceneSkip();
   InstallFrameLimit();
+  InstallMenuClock();
   InstallTextureFilter();
   InstallFieldOfView();
   InstallGogFixes();

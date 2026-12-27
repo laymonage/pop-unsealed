@@ -315,6 +315,7 @@ static const SigDef kSigs[] = {
     { "ObjectManager_IdOf", "85 DB 57 8B F9 74 62 B9 ?? ?? ?? ??", 0, -5 },
     { "Array_Reserve", "53 55 8B 6C 24 10 56 8B 74 24 10 0F AF F5 85 F6 8B D9 74 64", 0, 0 },
     { "MagmaMgbFile_Vtbl", "8D 4F 10 C7 07 ?? ?? ?? ?? E8 ?? ?? ?? ?? 89 6F 1C", 1, 5 },
+    { "MenuMgr_Update", "A1 ?? ?? ?? ?? 81 EC 98 00 00 00 56", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -625,3 +626,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // ObjectManager_IdOf                 0x53d790    0x53d300
 // Array_Reserve                      0x4f86f0    0x4f8800
 // MagmaMgbFile_Vtbl                  0xd9cd38    0xd9cd10
+// MenuMgr_Update                     0xaba8b0    0xabab50

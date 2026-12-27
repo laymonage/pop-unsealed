@@ -136,6 +136,10 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
   0.717 s in the air, 6.96 and 6.91 to 6.95 m far; fall to 8 m below 1.278 and 1.274 to 1.278 s. Key to take-off 0.127 and 0.101 to 0.106 s. Not tested: fights, wall runs, climbing, the main game.
 * **A cap that is not the game's:** windowed on GOG it stays at 164 fps, with VerticalSync 0 and 1, at 1600 x 900 and 640 x 360. Steam, borderless at 2560 x 1440: 163. The main thread waits in NVIDIA's `nvd3dum.dll` then (sampled). A small
   Direct3D 9 window of our own made 8,160 fps on the same computer (61 with vsync, desktop at 60 Hz). So it is probably a driver setting for this game (guess).
+* **Menus above 1000 fps** (`menuclock.cpp`; always on, a fault of the game): the menu manager's update (0xABA8B0) gives the pages the frame's time in whole milliseconds and drops the rest (0xABA9D2).
+  Above 1000 fps that is 0: "Press any key", the pop-up of Bonus content and the loading screen never come to their end. Now the rest is kept for the next frame, so below 1000 fps the menus run up to their right speed too
+  (at 165 fps 1 % quicker). Steam, full screen, 2560 x 1440, no limit, 1,300 to 2,500 fps in the menus: without the fix no "Press any key" (FastTransitions=0), no pop-up and an endless loading screen (2); with it a
+  save of the main game and a new Epilogue game start, exit code 0. In a window the cap above hides the fault. Not tested: GOG (same code there, the pattern matches). The other such conversion (0x90F850) takes at least 1 ms.
 * **Anisotropic filter:** already on in the game. The shaders' sampler states ask for it for most material textures, not for the goo and family 0x0D (word 0x2220111). The maximum is 4: a number in the
   world's graphics settings ([0xF30D34]+0x30), set for all samplers by 0x48C950 when a world is set up (0x490860), and kept in 0xF30744 for a reset of the device (0x487120).
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default): changes the number in both places, and gives samplers with that word the anisotropic filter too (the distortion effect's map has

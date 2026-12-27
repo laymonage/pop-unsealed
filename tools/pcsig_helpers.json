@@ -232,5 +232,6 @@
   "Menu_MovePointer": "0xAB8D80",
   "Texture_Upload": "0x4CD580",
   "ObjectManager_IdOf": "0x53D790",
-  "Array_Reserve": "0x4F86F0"
+  "Array_Reserve": "0x4F86F0",
+  "MenuMgr_Update": "0xABA8B0"
 }
