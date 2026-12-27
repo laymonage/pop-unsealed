@@ -57,7 +57,7 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
   kdialog or zenity. Checked in Ubuntu without a desktop (questions in the terminal), on imitated folders and a copy of Steam's file from Windows: allow, undo, cancel, Steam running, no mod, no Steam.
   Steam is looked for in `~/.local/share/Steam`, where the link `~/.steam/steam` leads, and in Flatpak's and Snap's folders (`games.py`; Snap's is from memory). With several the one that the game belongs to is changed, for a library that two of them use the
   one that ran last. Elsewhere the script takes the game's folder as its argument. Also checked with imitated folders only: an old native Steam beside Flatpak, Snap, a link to another folder, a second drive, a shared library.
-  **Not checked:** the real file of Steam for Linux, whether the overlay then works in the game, the dialogs, a real double click.
+  On the Steam Deck (2026-12-27) the user ran it with the real file of Steam, and the overlay works in the game. Not reported: whether it was started with a double click and which dialogs came. **Not checked:** other distributions.
 
 ## Progress (2026-12-27)
 

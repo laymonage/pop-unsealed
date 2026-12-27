@@ -52,7 +52,7 @@ The Steam version has been tried on a Steam Deck. The GOG version and Heroic hav
 
 **Steam overlay in Desktop Mode (Steam version):** Steam switches it off for this game. Best is to let Steam run it again: exit Steam (**Steam > Exit**), open the unpacked folder in the file manager,
 start `Fix Steam overlay.sh` and choose **Execute** if you are asked. If it opens as a text instead, allow it to run in its **Properties > Permissions**. Start it again to undo the change. If it does
-not find the game, start it in a terminal with the game's folder behind it. Setup cannot do this there, because Steam has to be closed. Without the script, `Steam.Overlay=1` in `unsealed.ini` alone lets the mod start the overlay. This works on a Steam Deck. The script is new, please report whether it works; `unsealed/logs/overlay.log` in the game's folder helps.
+not find the game, start it in a terminal with the game's folder behind it. Setup cannot do this there, because Steam has to be closed. Without the script, `Steam.Overlay=1` in `unsealed.ini` alone lets the mod start the overlay. Both work on a Steam Deck. Other Linux systems have not been tried, reports are welcome; `unsealed/logs/overlay.log` in the game's folder helps.
 
 **GOG version:** the same steps, wherever you installed it. If you start it with Heroic instead of Steam, add the environment variable `WINEDLLOVERRIDES` with the value `dinput8=n,b` in the game's
 settings there. If you start it through Steam, also set `Steam.Overlay=1` in `unsealed.ini`. Setup will download the DirectX 9 file mentioned above, which only the Steam version brings along.
