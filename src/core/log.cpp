@@ -9,7 +9,13 @@ static CRITICAL_SECTION g_cs;
 static char g_dir[MAX_PATH];
 
 const char* LogDir() {
-  CreateDirectoryA(g_dir, nullptr);
+  if (!CreateDirectoryA(g_dir, nullptr) && GetLastError() == ERROR_PATH_NOT_FOUND) {
+    char parent[MAX_PATH];
+    strcpy(parent, g_dir);
+    *strrchr(parent, '\\') = 0;
+    CreateDirectoryA(parent, nullptr);
+    CreateDirectoryA(g_dir, nullptr);
+  }
   return g_dir;
 }
 
@@ -18,10 +24,10 @@ void LogOpen() {
   char path[MAX_PATH];
   GetModuleFileNameA(nullptr, path, MAX_PATH);
   char* slash = strrchr(path, '\\');
-  strcpy(slash ? slash + 1 : path, "unsealed_logs");
+  strcpy(slash ? slash + 1 : path, "unsealed\\logs");
   strcpy(g_dir, path);
-  strcpy(slash ? slash + 1 : path, "unsealed.log");
-  // Keep the last 9 sessions' logs: unsealed_logs\unsealed.N.log, 1 = newest.
+  sprintf(path, "%s\\unsealed.log", LogDir());
+  // Keep the last 9 sessions' logs: unsealed.N.log, 1 = newest.
   if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) {
     char from[MAX_PATH], to[MAX_PATH];
     for (int i = 8; i >= 1; i--) {
@@ -29,7 +35,7 @@ void LogOpen() {
       sprintf(to, "%s\\unsealed.%d.log", g_dir, i + 1);
       MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING);
     }
-    sprintf(to, "%s\\unsealed.1.log", LogDir());
+    sprintf(to, "%s\\unsealed.1.log", g_dir);
     MoveFileExA(path, to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED);
   }
   g_log = fopen(path, "w");

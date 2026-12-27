@@ -21,7 +21,7 @@ Usage: python tools/setup.py find
 
 Output: plain lines; "@ N text" is progress in percent. Exit code 0, or 1 after a line that starts with "error: "
 (a tab in it is a line break).
-Everything temporary is in <game>\\unsealed_tmp and is removed at the end. Installed files are listed in <game>\\unsealed_files.json.
+Everything temporary is in <game>\\unsealed\\tmp and is removed at the end. Installed files are listed in <game>\\unsealed\\files.json.
 """
 import argparse
 import ctypes
@@ -53,7 +53,8 @@ else:
     TEMPLATE = os.path.join(ROOT, "src", "unsealed.ini")
 EXPECTED = os.path.join(portdata.DIR, "expected.json")  # converter_id and {file: sha256} of the converted files that were tried in the game
 FFMPEG = os.path.join(ROOT, "ffmpeg" if os.path.isdir(RELEASE) else r"out\build\ffmpeg", "ffmpeg.exe")
-ICONS = os.path.join("unsealed", "buttons")  # folder with one folder per icon pack, see src/extras/buttons.cpp; ours comes from tools/buttons.py
+OWN_DIR = "unsealed"  # the mod's folder in the game folder
+ICONS = os.path.join(OWN_DIR, "buttons")  # folder with one folder per icon pack, see src/extras/buttons.cpp; ours comes from tools/buttons.py
 ICONS_FROM = os.path.join(RELEASE if os.path.isdir(RELEASE) else os.path.join(ROOT, "out", "build"), ICONS)
 FXHOST = os.path.join(ROOT, "out", "build", "fxhost", "fxhost.exe")
 LANGUAGES = ("Eng", "Fre", "Ger", "Ita", "Spa")
@@ -61,7 +62,8 @@ SHADERS = "EKShadersPC_dlc.bin"
 LOADER, ASI = "dinput8.dll", "unsealed.asi"  # the second name when an ASI loader of another mod has the first
 CONVERTED = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge", "DataPC_StreamedSounds_dlc.forge"] + [
     f"DataPC_StreamedSounds{n}_dlc.forge" for n in LANGUAGES] + [SHADERS]
-MANIFEST, TEMP, SETTINGS = "unsealed_files.json", "unsealed_tmp", "unsealed.ini"
+MANIFEST, TEMP, LOGS = (os.path.join(OWN_DIR, f) for f in ("files.json", "tmp", "logs"))
+SETTINGS = "unsealed.ini"
 # Part of Microsoft's DirectX End-User Runtime web installer.
 D3DX_URL, D3DX_CAB = "https://download.microsoft.com/download/1/7/1/1718CCC4-6315-4D8E-9543-8E28A4E18C4C/", "Aug2008_d3dx9_39_x86.cab"
 D3DX_SHA256 = "5d29988cad858f754ecc62c3d30de555f82cc21b5b26c448b890295e9b7bee82"
@@ -157,6 +159,13 @@ def own_files(game, m):
     adopted = LOADER in out or ASI in out
     out += [f for f in CONVERTED if there(f) and (f in m["files"] or adopted)]
     return out + [f for f in m["files"] if f.startswith(ICONS + os.sep) and intact(game, m, [f])]  # a changed icon is the player's
+
+
+def remove_empty(game):
+    for d in (LOGS, OWN_DIR):
+        d = os.path.join(game, d)
+        if os.path.isdir(d) and not os.listdir(d):
+            os.rmdir(d)
 
 
 def our_icons():
@@ -402,7 +411,8 @@ def install(game, source, epilogue=True, remove_epilogue=False):
     tmp = os.path.join(game, TEMP)
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
-    log_path = os.path.join(game, "unsealed_setup.log")
+    os.makedirs(os.path.join(game, LOGS), exist_ok=True)
+    log_path = os.path.join(game, LOGS, "setup.log")
     try:
         with open(log_path, "w", encoding="utf-8") as log:
             log.write(f"pop-unsealed Setup {version()}, {'Epilogue' if epilogue else 'improvements only'}, before: {before}\n")
@@ -433,7 +443,9 @@ def install(game, source, epilogue=True, remove_epilogue=False):
         raise
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+        remove_empty(game)
     os.remove(log_path)  # kept only after a failure
+    remove_empty(game)
     if games.on_wine() and loader == LOADER:
         say("Linux and Steam Deck: the mod only loads with this in the game's launch options in Steam "
             "(right click on the game > Properties > General). Setup's window has a button to copy it:\n\n" + LAUNCH_OPTION)
@@ -557,7 +569,7 @@ def place(game, tmp, out, files, old, loader, converter):
         template = sha256(settings)
     else:
         add_settings(settings, tmp)
-    listing = os.path.join(tmp, MANIFEST)
+    listing = os.path.join(tmp, os.path.basename(MANIFEST))
     with open(listing, "w", encoding="utf-8") as fh:
         json.dump({"version": version(), "converter": converter, "settings": template, "files": files,
                    "steam_overlay": old.get("steam_overlay")}, fh, indent=1)
@@ -641,6 +653,7 @@ def uninstall(game, restore_overlay=False):
     if not ours and not m["files"]:
         if os.path.isdir(os.path.join(game, TEMP)):  # Setup was ended by force during the first installation
             shutil.rmtree(os.path.join(game, TEMP))
+            remove_empty(game)
             say("The mod is not installed. Temporary files of Setup were removed.")
             return
         raise Problem("The mod is not installed.")
@@ -651,7 +664,7 @@ def uninstall(game, restore_overlay=False):
     for f in sorted(ours, key=lambda f: f not in (LOADER, ASI)):  # the loader first: without it the rest does nothing
         os.remove(os.path.join(game, f))
     icons = os.path.join(game, ICONS)
-    for d in sorted(glob.glob(os.path.join(icons, "*", ""))) + [icons, os.path.dirname(icons)]:
+    for d in sorted(glob.glob(os.path.join(icons, "*", ""))) + [icons]:
         if os.path.isdir(d) and not os.listdir(d):
             os.rmdir(d)
     if os.path.isdir(icons):
@@ -662,11 +675,11 @@ def uninstall(game, restore_overlay=False):
             os.remove(settings)
         else:
             say("Your settings were kept: " + settings)
-    for f in ("unsealed.log", "unsealed_setup.log", MANIFEST):
-        if os.path.exists(os.path.join(game, f)):
-            os.remove(os.path.join(game, f))
-    for d in (TEMP, "unsealed_logs"):
+    if os.path.exists(os.path.join(game, MANIFEST)):
+        os.remove(os.path.join(game, MANIFEST))
+    for d in (TEMP, LOGS):
         shutil.rmtree(os.path.join(game, d), ignore_errors=True)
+    remove_empty(game)
     say("Removed. Your saved games are untouched.")
 
 

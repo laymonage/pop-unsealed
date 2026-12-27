@@ -63,7 +63,7 @@ const char* GuessClass(uint32_t v) {
   } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
 }
 
-// Minidump of the faulting process into unsealed_logs\crash_<time>.dmp (stacks, exe .data, memory referenced from
+// Minidump of the faulting process into unsealed\logs\crash_<time>.dmp (stacks, exe .data, memory referenced from
 // stacks/registers). dbghelp is loaded on demand. At most 2 per session (first-chance: the game may handle some).
 typedef BOOL(WINAPI* MiniDumpWriteDumpFn)(HANDLE, DWORD, HANDLE, int, const void*, const void*, const void*);
 volatile LONG g_dumpCount;

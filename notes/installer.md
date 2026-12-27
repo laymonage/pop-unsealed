@@ -28,12 +28,13 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
   for a new installation; it never installs less than what was chosen, it says what is missing. Going back to only the improvements removes the Epilogue's files, after a question (`--remove-epilogue`).
 * By hand: copying `files\dinput8.dll` and `files\unsealed.ini` into the game folder,
   and `files\d3d9.dll` into its `Launcher` folder, does the same as "Improvements only". The loader then leaves out everything that belongs to the Epilogue.
-* Everything temporary is in `<game>\unsealed_tmp` and goes away, also after a failure. 4 GB are asked for. After a stop by force the next run removes it.
-* The game folder changes only at the end, by renaming, the loader last. `unsealed_files.json` lists what was installed. Files of other mods are never replaced or removed.
+* Everything temporary is in `<game>\unsealed\tmp` and goes away, also after a failure. 4 GB are asked for. After a stop by force the next run removes it.
+* The game folder changes only at the end, by renaming, the loader last. `unsealed\files.json` lists what was installed. Files of other mods are never replaced or removed.
 * Installing again renews only the DLLs, unless converted files are damaged or would come out differently: then the package is needed again. They are up to date if they are from the same
   converter (scripts, `data/`, ffmpeg) or have the hashes in this release's `data/expected.json`. So a change of the converter that gives the same files costs the player nothing, if `expected.json` was renewed.
-* The version (`files/version.txt`; in the DLL from `UNSEALED_VERSION` when it is built) is in Setup's title, in `unsealed_files.json` and in the first line of `unsealed.log`.
-* `unsealed_setup.log` stays only after a failure and has the error itself. Uninstall also removes `unsealed_logs`, and what an installation ended by force left behind.
+* The version (`files/version.txt`; in the DLL from `UNSEALED_VERSION` when it is built) is in Setup's title, in `unsealed\files.json` and in the first line of `unsealed.log`.
+* Everything of ours that the game or the player does not need elsewhere is in `<game>\unsealed`: `files.json`, `buttons`, `logs`, `tmp`. The forges and the shader pack stay beside the game's own, `unsealed.ini` beside the exe.
+* `unsealed\logs\setup.log` stays only after a failure and has the error itself. Uninstall also removes `unsealed\logs`, and what an installation ended by force left behind.
 * Shaders are built with Microsoft's `d3dx9_39.dll`, checked by SHA-256 (`find_compiler`): from `Aug2008_d3dx9_39_x86.cab` in the game's `DirectX` folder (Steam version only) or in the folder with the
   Xbox 360 files, else the one of Windows, else that cabinet is downloaded from Microsoft (1.4 MB). This is the only time Setup uses the internet.
 * `unsealed.ini` is replaced or removed only if the player never changed it. Otherwise Setup adds the settings it lacks, with their comments and the template's value, and
@@ -57,7 +58,7 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
 * Only for the Steam version (`appmanifest_19980.acf` beside `common`) with the mod installed, never part of Install. Why it is needed: `config.md`, Overlay.
 * Steam has to be closed. Every size and checksum of Steam's file is checked first; a format other than 0x0756442A is refused and nothing is changed. Steam before November 2026 had a single `appinfo.vdf`: refused as well.
 * Sets `Overlay=1`, because without it the controls stop when the overlay closes. Undoing it leaves that setting as it is.
-* `unsealed_files.json` keeps Steam's change number of the entry (`steam_overlay`). Uninstall offers to undo the change only if the number is still the same: with another one the value is Valve's own.
+* `unsealed\files.json` keeps Steam's change number of the entry (`steam_overlay`). Uninstall offers to undo the change only if the number is still the same: with another one the value is Valve's own.
 * Checked with the packed release on copies of Steam's file and a stand-in for the game folder, also through the window: allow, undo (file identical to the original), repair, uninstall with undo, nine damaged
   or unknown files, Steam running. **Not checked:** the button on a real Steam folder; the user tried the same change made by an earlier script.
 

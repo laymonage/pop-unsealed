@@ -7,7 +7,7 @@ Usage: python tools/install_pc.py install|uninstall [--gog] [--game DIR] [--data
   template src/unsealed.ini) unless there is one.
   --boot (tests): also writes scimitar.ini ([PC] COMMANDLINE=/world:DLCWorld), which boots straight into the Epilogue. An
   existing scimitar.ini is renamed to scimitar.ini.unsealed_bak and restored on uninstall.
-  uninstall: removes exactly those files (unsealed.ini only if it was not changed). Crash logs/dumps in <game>\\unsealed_logs are left in place.
+  uninstall: removes exactly those files (unsealed.ini only if it was not changed). Crash logs/dumps in <game>\\unsealed\\logs are left in place.
 """
 import os, shutil, sys
 import buttons, games

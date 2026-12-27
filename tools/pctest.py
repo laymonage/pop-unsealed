@@ -286,8 +286,8 @@ take_lock()
 if "--noidle" not in sys.argv and (PRESS or CLICKS or COMBO or MASH or "--keys" in sys.argv or "--click" in sys.argv or WAIT > 120): wait_idle()
 atexit.register(lambda: [os.remove(f) for f in (GO, LOCK) if os.path.exists(f)])
 added = []
-LOG = os.path.join(GAME, "unsealed.log")
-LOGDIR = os.path.join(GAME, "unsealed_logs")  # rotated logs + crash dumps (moved to out/pctest/ afterwards)
+LOGDIR = os.path.join(GAME, "unsealed", "logs")  # logs + crash dumps (moved to out/pctest/ afterwards)
+LOG = os.path.join(LOGDIR, "unsealed.log")
 assert not os.path.exists(LOGDIR), LOGDIR
 try:
     if mode in ("dll", "dlc"):
@@ -297,7 +297,7 @@ try:
             shutil.copyfile(ASI, dst); added.append(dst)
             dst = os.path.join(GAME, "unsealed.asi")
             assert not os.path.exists(dst)
-        shutil.copyfile(DLL, dst); added.append(dst); added.append(LOG)
+        shutil.copyfile(DLL, dst); added.append(dst)
     if mode == "dlc":
         for f in FILES:
             dst = os.path.join(GAME, f)
@@ -410,7 +410,8 @@ finally:
     if os.path.isdir(LOGDIR):
         keep = os.path.join(ROOT, "out", "pctest", "unsealed_logs_" + time.strftime("%Y%m%d_%H%M%S"))
         shutil.move(LOGDIR, keep)
-        print("unsealed_logs ->", keep, os.listdir(keep))
+        print("unsealed\\logs ->", keep, os.listdir(keep))
+        if not os.listdir(os.path.dirname(LOGDIR)): os.rmdir(os.path.dirname(LOGDIR))
     for f in added:
         for _ in range(10):
             try:

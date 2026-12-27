@@ -108,9 +108,9 @@ The game has no option for the resolution: set `Engine.ScreenResolutionWidth` an
 
 ## Something is wrong
 
-Run **Install or repair** first. Then open an issue and say where in the game it happened, whether you have the Steam or the GOG version, and add `unsealed.log` from the game's folder
-(start the game again only after copying it) and, after a crash, the newest files from `unsealed_logs`. If Setup itself failed, add `unsealed_setup.log`. Copy the logs before you uninstall the mod:
-**Uninstall** deletes them. Please do not upload game files.
+Run **Install or repair** first. Then open an issue and say where in the game it happened, whether you have the Steam or the GOG version, and add the folder `unsealed\logs` from the
+game's folder as a zip file. It has the logs of the last ten starts, crash reports and, if Setup failed, its log. Copy it before you uninstall the mod:
+**Uninstall** deletes it. Please do not upload game files.
 
 ## Building and contributing
 

@@ -10,11 +10,11 @@
 | `from_save.sh` | loads a saved game, optionally goes somewhere or starts a scene | a folder with saved games, presses keys |
 | `switch_games.sh` | Epilogue, main game's Load page, Epilogue again, optionally with a fight in each visit; `NEW=1`: Epilogue, then a new main game | a folder with saved games, presses keys |
 
-`tools/test_fights.py` puts the player before a fight to try it by hand. `tools/dumpinfo.py` reads the crash dumps from `<game>\unsealed_logs`.
+`tools/test_fights.py` puts the player before a fight to try it by hand. `tools/dumpinfo.py` reads the crash dumps from `<game>\unsealed\logs`.
 
 ## Rules
 
-* The mod must not be installed in the game folder during a run (`tools/install_pc.py uninstall`), and no `unsealed_logs` folder may be there. Pass `--docs` (the scenarios do), or
+* The mod must not be installed in the game folder during a run (`tools/install_pc.py uninstall`), and no `unsealed\logs` folder may be there. Pass `--docs` (the scenarios do), or
   the game saves into your real saved games.
 * A run that presses keys needs the game in front; without key presses it may stay in the background (`pctest.py` turns `[Display] PauseInBackground`
   off for that; full screen always stops there). One run at a time.
