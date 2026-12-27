@@ -5,8 +5,8 @@ adds the code that the PC game lacks. It also has a few improvements for the mai
 
 > **Before 1.0:** expect a bug here and there, and keep a copy of your saved games.
 
-**The game and the Epilogue are not included.** You need the PC game (Steam or GOG) and your own copy of the Epilogue for Xbox 360. This is a fan project, not connected with or
-endorsed by Ubisoft.
+**The game and the Epilogue are not included.** You need the PC game (Steam or GOG) and your own copy of the Epilogue for Xbox 360. This is a fan project, not connected
+with or endorsed by Ubisoft.
 
 ## What you get
 
@@ -19,43 +19,46 @@ endorsed by Ubisoft.
 
 ## Install
 
-1. Download the zip file from the releases page and **unpack all of it**.
+1. Download the zip file from the [releases page](https://github.com/laymonage/pop-unsealed/releases) and **unpack all of it**.
 2. Copy the Epilogue for Xbox 360 into the `assets` folder next to `Setup.exe`: the package (~650 MB file) or the files from it. Folders around it do not matter.
    * Title ID: `5553080C`
    * File name (content ID): `CFDE1CB059F4655442FB4E8A7317144EFCAF7F9F55`
    * SHA-1 of the file: `A56D0A58FA47D03452003BEBB96DEC585EF71DB9`
-3. Start `Setup.exe`, check the game's folder, leave **Epilogue and improvements** selected and choose **Install or repair**. It takes a few minutes and needs 4 GB of free space while it works, 1.2 GB
-   afterwards.
+3. Start `Setup.exe`, check the game's folder, leave **Epilogue and improvements** selected and choose **Install or repair**. It takes a few minutes and needs 4 GB of
+   free space while it works, 1.2 GB afterwards.
 4. Start the game as usual: **Bonus content**, then **Epilogue**.
 
 Windows may warn about `Setup.exe` because it is not signed. If the game is in a folder that needs administrator rights, start Setup as administrator.
 
-The Epilogue's shaders need a file of Microsoft's DirectX 9 (`d3dx9_39.dll`). If neither the game nor Windows has it, Setup downloads it from Microsoft (1.4 MB); it uses the internet for
-nothing else.
+The Epilogue's shaders need a file of Microsoft's DirectX 9 (`d3dx9_39.dll`). If neither the game nor Windows has it, Setup downloads it from Microsoft (1.4 MB); it uses
+the internet for nothing else.
 
-**Only the improvements, without the Epilogue:** select **Improvements only** in Setup; no Xbox 360 files are needed. The Epilogue can be added later the same way. By hand: copy everything in the folder `files`
-into the game's folder. This replaces an `unsealed.ini` that is already there.
+**Only the improvements, without the Epilogue:** select **Improvements only** in Setup; no Xbox 360 files are needed. The Epilogue can be added later the same way. By
+hand: copy everything in the folder `files` into the game's folder. This replaces an `unsealed.ini` that is already there.
 
-**Update or repair:** run the new Setup the same way; it selects what you have installed. The Epilogue's Xbox 360 files are needed again only if they have to be converted again,
-and Setup says so then.
+**Update or repair:** run the new Setup the same way; it selects what you have installed. The Epilogue's Xbox 360 files are needed again only if they have to be converted
+again, and Setup says so then.
 
 ### Steam Deck and Linux
 
 The Steam version has been tried on a Steam Deck. The GOG version and Heroic have not been tried there, reports are welcome.
 
 1. In Desktop Mode, unpack the zip file and copy the Epilogue into `assets` as above.
-2. In Steam, choose **Games > Add a Non-Steam Game to My Library** and add `Setup.exe`. In its **Properties > Compatibility**, force the use of Proton. Start it and install as above.
-   If the game is not found, choose its folder: Linux folders are under drive `Z:`.
-3. Copy the launch option from the bottom of Setup's window (**Copy**) and paste it into the **Properties > Launch options** of Prince of Persia: `WINEDLLOVERRIDES="dinput8=n,b" %command%`.
-   Without this the mod does not load.
+2. In Steam, choose **Games > Add a Non-Steam Game to My Library** and add `Setup.exe`. In its **Properties > Compatibility**, force the use of Proton. Start it and
+   install as above. If the game is not found, choose its folder: Linux folders are under drive `Z:`.
+3. Copy the launch option from the bottom of Setup's window (**Copy**) and paste it into the **Properties > Launch options** of Prince of Persia:
+   `WINEDLLOVERRIDES="dinput8=n,b" %command%`. Without this the mod does not load.
 4. Remove `Setup.exe` from the library again if you like; it is needed only for updates.
 
-**Steam overlay in Desktop Mode (Steam version):** Steam switches it off for this game. Best is to let Steam run it again: exit Steam (**Steam > Exit**), open the unpacked folder in the file manager,
-start `Fix Steam overlay.sh` and choose **Execute** if you are asked. If it opens as a text instead, allow it to run in its **Properties > Permissions**. Start it again to undo the change. If it does
-not find the game, start it in a terminal with the game's folder behind it. Setup cannot do this there, because Steam has to be closed. Without the script, `Steam.Overlay=1` in `unsealed.ini` alone lets the mod start the overlay. Both work on a Steam Deck. Other Linux systems have not been tried, reports are welcome; `unsealed/logs/overlay.log` in the game's folder helps.
+**Steam overlay in Desktop Mode (Steam version):** Steam switches it off for this game. Best is to let Steam run it again: exit Steam (**Steam > Exit**), open the
+unpacked folder in the file manager, start `Fix Steam overlay.sh` and choose **Execute** if you are asked. If it opens as a text instead, allow it to run in its
+**Properties > Permissions**. Start it again to undo the change. If it does not find the game, start it in a terminal with the game's folder behind it. Setup cannot do
+this there, because Steam has to be closed. Without the script, `Steam.Overlay=1` in `unsealed.ini` alone lets the mod start the overlay. Both work on a Steam Deck. Other
+Linux systems have not been tried, reports are welcome; `unsealed/logs/overlay.log` in the game's folder helps.
 
-**GOG version:** the same steps, wherever you installed it. If you start it with Heroic instead of Steam, add the environment variable `WINEDLLOVERRIDES` with the value `dinput8=n,b` in the game's
-settings there. If you start it through Steam, also set `Steam.Overlay=1` in `unsealed.ini`. Setup will download the DirectX 9 file mentioned above, which only the Steam version brings along.
+**GOG version:** the same steps, wherever you installed it. If you start it with Heroic instead of Steam, add the environment variable `WINEDLLOVERRIDES` with the value
+`dinput8=n,b` in the game's settings there. If you start it through Steam, also set `Steam.Overlay=1` in `unsealed.ini`. Setup will download the DirectX 9 file mentioned
+above, which only the Steam version brings along.
 
 If Setup does not work there, install the mod on a Windows computer and copy these files from its game folder to the one on the Steam Deck: `dinput8.dll`, `unsealed.ini`,
 the folder `unsealed`, `Launcher/d3d9.dll`, `EKShadersPC_dlc.bin` and all `DataPC_*.forge` files with `DLCWorld` or `dlc` in their names. Step 3 is needed then as well.
@@ -90,15 +93,17 @@ the folder `unsealed`, `Launcher/d3d9.dll`, `EKShadersPC_dlc.bin` and all `DataP
 
 An update keeps your settings; Setup only adds new ones that your file does not have yet.
 
-**Your own button icons:** make a folder in `unsealed\buttons` in the game's folder and write its name into `Controller.ButtonIcons`. The icons are PNG files named after the Xbox buttons:
-`a`, `b`, `x`, `y`, `lt`, `rt`, `ls`, `rs`, `start` and `back`, for example `a.png`. 128 x 128 pixels are enough; empty borders are cut off, and a missing file leaves the game's own icon. The
-game shows these icons only while a controller is connected, next to the key. It has no icons of its own for LB and RB and shows those of LT and RT.
+**Your own button icons:** make a folder in `unsealed\buttons` in the game's folder and write its name into `Controller.ButtonIcons`. The icons are PNG files named after
+the Xbox buttons: `a`, `b`, `x`, `y`, `lt`, `rt`, `ls`, `rs`, `start` and `back`, for example `a.png`. 128 x 128 pixels are enough; empty borders are cut off, and a
+missing file leaves the game's own icon. The game shows these icons only while a controller is connected, next to the key. It has no icons of its own for LB and RB and
+shows those of LT and RT.
 
 **Steam button of a controller (Steam version):** Steam switches its overlay off for this game, so the button does not open it. Exit Steam (**Steam > Exit**), start
 `Setup.exe` and choose **Fix Steam overlay...**. This changes the game's entry in Steam's local data and sets `Steam.Overlay=1`. Valve does not support it.
 This change can be undone by Steam when it updates its data or by you with the same button. You can reapply the fix afterwards.
 
-The game has no option for the resolution. It uses the one that the launcher has saved, on a Steam Deck probably 1280 x 720. To change it, set `Engine.ScreenResolutionWidth` and `Engine.ScreenResolutionHeight`, or use the launcher (`Launcher.Skip=0`).
+The game has no option for the resolution. It uses the one that the launcher has saved, on a Steam Deck probably 1280 x 720. To change it, set
+`Engine.ScreenResolutionWidth` and `Engine.ScreenResolutionHeight`, or use the launcher (`Launcher.Skip=0`).
 
 ## Known limits
 
@@ -112,19 +117,19 @@ The game has no option for the resolution. It uses the one that the launcher has
 
 ## Something is wrong
 
-Run **Install or repair** first. Then open an issue and say where in the game it happened, whether you have the Steam or the GOG version, and add the folder `unsealed\logs` from the
-game's folder as a zip file. It has the logs of the last ten starts, crash reports and, if Setup failed, its log. Copy it before you uninstall the mod:
-**Uninstall** deletes it. Please do not upload game files.
+Run **Install or repair** first. Then open an issue and say where in the game it happened, whether you have the Steam or the GOG version, and add the folder
+`unsealed\logs` from the game's folder as a zip file. It has the logs of the last ten starts, crash reports and, if Setup failed, its log. Copy it before you uninstall
+the mod: **Uninstall** deletes it. Please do not upload game files.
 
 ## Building and contributing
 
 Help is welcome: bug reports, fixes, tests in other languages. If you improve something in your own copy, please send it back as a pull request, so that everyone who uses
 the mod gets it. For larger changes, open an issue first, so that nobody does the same work twice.
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md): it explains the parts, how to build them and where the findings about the game are written down. The rules for changes are in
-[AGENTS.md](AGENTS.md).
+Start with [CONTRIBUTING.md](CONTRIBUTING.md): it explains the parts, how to build them and where the findings about the game are written down. The rules for changes are
+in [AGENTS.md](AGENTS.md).
 
 ## License
 
-[GPL-3.0](LICENSE), with [permission to combine it with the game](LICENSE-EXCEPTION.md). The release contains parts by others: [THIRD-PARTY.md](THIRD-PARTY.md). Prince of Persia is a trademark of Ubisoft Entertainment; the game and
-its files belong to their owners and are not covered by this license.
+[GPL-3.0](LICENSE), with [permission to combine it with the game](LICENSE-EXCEPTION.md). The release contains parts by others: [THIRD-PARTY.md](THIRD-PARTY.md). Prince of
+Persia is a trademark of Ubisoft Entertainment; the game and its files belong to their owners and are not covered by this license.
