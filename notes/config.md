@@ -200,6 +200,19 @@ Also seen with a pack of one 160 pixel icon and a broken file: icon right, the l
 icons in the game, other languages, the controls page (its picture of an Xbox controller stays).
 Ideas for later: hide the keys, or the controller's part; change the controller's buttons.
 
+## Ghosts from the Past (2026-12-27, `gametitle.cpp`)
+`[Extras] GhostsFromThePast` (off by default), our own addition: shows an unused picture of the game on the title screen.
+
+* `GameTitle_Map` (A03CC167, 512 x 64, DXT5) in Game Bootstrap reads "Ghosts from the Past", black with a pale glow. The Xbox 360 main game has a texture of the same name and id. Its MapSpec is listed in all
+  12 layouts of `MagmaPregame_MGB`, but no element refers to it, there or in the 360 file, and the PC exe has neither its name nor its crc (pictures that code sets, as `PreviewCanyon`, have their
+  name there). The 360 code was not searched. That it was a working title is a guess.
+* The title page is the film `StartScreenE3.bik` (it has the "Prince of Persia" logo; no texture of that logo was found), a gradient and "Press START button", handler `StartMenuE3Handler_m`.
+* We add an image element to the page (crc 15653C5B) after the layout is loaded, with the keys of the button: visible from frame 195 to 210 on, gone at 225. The format is described in `gametitle.cpp`.
+  The Serialize function has no pattern of its own (a sister class has the same code), so its place in the class's table is replaced (`MagmaMgbFile_Vtbl`).
+* Its y is that of the 720 lines of the picture. The button's 675 is on a page of 960 lines, although both are on the same page: measured, reason not known.
+
+Seen on Steam in a window, 960 x 540 and 1280 x 800: between logo and "Press any key", goes away with it, exit code 0. **Not tested:** GOG, other languages, 21:9.
+
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.
 

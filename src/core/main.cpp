@@ -10,6 +10,7 @@
 #include "dlc/classes.h"
 #include "ui/credits.h"
 #include "extras/buttons.h"
+#include "extras/gametitle.h"
 #include "extras/cutscene.h"
 #include "extras/display.h"
 #include "extras/enginecfg.h"
@@ -68,6 +69,7 @@ void InstallImprovements() {
   InstallMenuSpeed();
   InstallPageShape();
   InstallButtonIcons();
+  InstallGameTitle();
 }
 
 void Init() {

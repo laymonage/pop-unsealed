@@ -82,6 +82,7 @@ the folder `unsealed`, `Launcher/d3d9.dll`, `EKShadersPC_dlc.bin` and all `DataP
 | `Steam.Overlay` | 0 | starts the Steam overlay, which Steam switches off for this game. Shift+Tab opens it; for the Steam button of a controller see below. Also set it to 1 for the GOG version added to Steam as a non-Steam game: Steam starts the overlay itself there, and the setting keeps the controls working after it closes. The game sees Shift+Tab too, so it may open the map. In `fullscreen` the colours go wrong if Discord's overlay is on as well, `borderless` is fine. Little tested: please report if the controls misbehave with it |
 | `Extras.UnlockOutfits` | 0 | unlocks all outfits, also those that need a code, the finished game or 1001 light seeds |
 | `Extras.UnlockArtworks` | 0 | unlocks all artworks in the art gallery |
+| `Extras.GhostsFromThePast` | 0 | shows "Ghosts from the Past" under the logo of the title screen: the game has a picture of these words, but never shows it |
 
 An update keeps your settings; Setup only adds new ones that your file does not have yet.
 
