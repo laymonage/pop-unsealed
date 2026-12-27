@@ -16,6 +16,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   Measured on GOG in the Epilogue's opening, another window in front for 6 to 8 s, exit code 0: full screen: bit set, no frames, sound level 0; borderless before: bit clear, 60 frames a
   second, sound goes on; borderless now: as full screen, both go on afterwards. Not tested: Steam (same code), windowed, a loading screen.
 * **[Display] KeepUIShape** (`pageshape.cpp`; on by default): menus, HUD and subtitles are not stretched, see "Aspect ratio".
+* **[Display] MaxFPS** (`framelimit.cpp`; off by default, 2026-12-27): highest frame rate, 20 to 1000. Our own addition, see "Frame rate".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
@@ -102,6 +103,11 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
   (it would be off to the side), what the batches' own draw callbacks (+0xB54) do.
 
 `pctest.py` saves every picture as 960 x 540: undo that before judging shapes.
+
+## Frame rate (2026-12-27)
+* **The game's clock** (0x846430, engine object [0xF38694]; mode at +0) has four modes: 0 fixed step, 1 steps between set rates, 2 real time, 3 real time averaged over 15 frames.
+  The game sets 3 (0x402F60; 3 read from the running game). Only 0 and 1 reach the engine's own limiter, a busy loop at 0x8464A4, so the game has no limit. A frame counts as 1/15 s at most (+0x2C).
+* **MaxFPS** waits at the call 0x84643E, before the clock is read. GOG, windowed, opening of the Epilogue: 90 gives 90.0; 5 is refused.
 
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
 * Every page of the main menu has a film: opening, a part that repeats, ending. PreGameMenuHandler: films at +0xAC, "playing" flags at +0xF4, 18 of each. A press handler calls

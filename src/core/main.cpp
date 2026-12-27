@@ -12,6 +12,7 @@
 #include "extras/cutscene.h"
 #include "extras/display.h"
 #include "extras/enginecfg.h"
+#include "extras/framelimit.h"
 #include "core/diag.h"
 #include "dlc/dlcworld.h"
 #include "ui/loc.h"
@@ -62,6 +63,7 @@ void Init() {
     Log("init: the Epilogue's files are missing, tweaks only");
     InstallDiag();
     InstallCutsceneSkip();
+    InstallFrameLimit();
     InstallGogFixes();
     InstallMenuSpeed();
     InstallPageShape();
@@ -85,6 +87,7 @@ void Init() {
   InstallOutfits();
   InstallArtworks();
   InstallCutsceneSkip();
+  InstallFrameLimit();
   InstallGogFixes();
   InstallMenuSpeed();
   InstallPageShape();
