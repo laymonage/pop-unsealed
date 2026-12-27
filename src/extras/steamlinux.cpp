@@ -12,7 +12,6 @@
 #include "core/log.h"
 #include <windows.h>
 #include <cstring>
-#include <initializer_list>
 #include <string>
 
 namespace {
