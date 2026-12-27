@@ -21,7 +21,9 @@ enum {
   kUninstall,
   kOverlay,
   kBar,
-  kStatus
+  kStatus,
+  kOption,
+  kCopy
 };
 enum { kLine = WM_APP, kEnd, kScanned, kStated };  // from the worker: lParam = std::wstring*; kEnd: wParam = exit code;
                                                    // kStated: number of the question
@@ -350,11 +352,22 @@ static void Create() {
   Choose(true);
 }
 
-// "version" TAB version, then for each game: store TAB folder TAB state
+// Linux and Steam Deck: what the game's launch options in Steam need, at the bottom of the window, to be copied
+static void AddLaunchOption(const std::wstring& option) {
+  RECT r;
+  GetWindowRect(g_wnd, &r);
+  SetWindowPos(g_wnd, nullptr, 0, 0, r.right - r.left, r.bottom - r.top + Scale(62), SWP_NOMOVE | SWP_NOZORDER);
+  Add(WC_STATICW, L"Needed in the game's launch options in Steam, else the mod does not load:", 0, 14, 326, 490, 18, -1);
+  Add(WC_EDITW, option.c_str(), WS_TABSTOP | ES_AUTOHSCROLL | ES_READONLY, 14, 346, 400, 24, kOption);
+  Add(WC_BUTTONW, L"Copy", WS_TABSTOP, 420, 345, 84, 26, kCopy);
+}
+
+// "version" TAB version, under Wine "launch option" TAB text, then for each game: store TAB folder TAB state
 static void Find() {
   int code = Run(L"find", [](const std::wstring& l) {
     size_t a = l.find(L'\t'), b = l.find(L'\t', a + 1);
     if (l.rfind(L"version\t", 0) == 0) SetWindowTextW(g_wnd, (L"pop-unsealed Setup " + l.substr(8)).c_str());
+    else if (l.rfind(L"launch option\t", 0) == 0) AddLaunchOption(l.substr(14));
     else if (b != std::wstring::npos) SendMessageW(g_game, CB_ADDSTRING, 0, (LPARAM)l.substr(a + 1, b - a - 1).c_str());
   });
   SendMessageW(g_game, CB_SETCURSEL, 0, 0);
@@ -379,6 +392,11 @@ static LRESULT CALLBACK Proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
           break;
         case kFilesBrowse:
           if (PickFolder(g_files)) Scan();
+          break;
+        case kCopy:
+          SendDlgItemMessageW(w, kOption, EM_SETSEL, 0, -1);
+          SendDlgItemMessageW(w, kOption, WM_COPY, 0, 0);
+          SetWindowTextW(g_status, L"Copied.");
           break;
         case kInstall: Install(); break;
         case kUninstall: Uninstall(); break;

@@ -30,8 +30,8 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
   converter (scripts, `data/`, ffmpeg) or have the hashes in this release's `data/expected.json`. So a change of the converter that gives the same files costs the player nothing, if `expected.json` was renewed.
 * The version (`files/version.txt`; in the DLL from `UNSEALED_VERSION` when it is built) is in Setup's title, in `unsealed_files.json` and in the first line of `unsealed.log`.
 * `unsealed_setup.log` stays only after a failure and has the error itself. Uninstall also removes `unsealed_logs`, and what an installation ended by force left behind.
-* Shaders are built with Microsoft's `d3dx9_39.dll`. The Steam version has it in `DirectX\Aug2008_d3dx9_39_x86.cab`, Setup unpacks it from there (`find_compiler`); the GOG version does not, there the
-  system's is used. Missing: Setup says so before it converts.
+* Shaders are built with Microsoft's `d3dx9_39.dll`, checked by SHA-256 (`find_compiler`): from `Aug2008_d3dx9_39_x86.cab` in the game's `DirectX` folder (Steam version only) or in the folder with the
+  Xbox 360 files, else the one of Windows, else that cabinet is downloaded from Microsoft (1.4 MB). This is the only time Setup uses the internet.
 * `unsealed.ini` is replaced or removed only if the player never changed it. Otherwise Setup adds the settings it lacks, with their comments and the template's value, and
   says which ones; the rest stays byte for byte. A line that the player deleted comes back that way.
 
@@ -40,8 +40,9 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
 * Checked in Debian's Wine (a container, Steam's folders imitated), packed release, Steam version's files: Setup finds the game through drive Z: (`games.py`), its window opens, and installing the Epilogue gives
   the same files as on Windows (no note about other hashes). All the programs (Python, ffmpeg, fxhost) run.
 * Wine's own `d3dx9_39.dll` fails at 106 of the Epilogue's shaders (syntax errors). So the DLL from the game's `DirectX` folder is used, under another name, else Wine would take its own.
-  The GOG version has no such folder: Setup refuses the Epilogue there before it converts, unless a real `d3dx9_39.dll` was installed (winetricks; that way was not tried).
-* The mod needs `WINEDLLOVERRIDES="dinput8=n,b" %command%` in the launch options; Setup says so at the end. The Steam overlay fix is refused: Setup cannot see there whether Steam runs.
+  The GOG version has no such folder: the file is downloaded there (see above). The shaders built with it from the GOG version's files are the same as on Windows.
+* A GOG game installed with Heroic is found through Heroic's `gog_store/installed.json`. Its format is from memory, tried with an imitated file only.
+* The mod needs `WINEDLLOVERRIDES="dinput8=n,b" %command%` in the launch options; Setup's window shows them at the bottom with a Copy button (only under Wine). The Steam overlay fix is refused: Setup cannot see there whether Steam runs.
 * **Not checked:** Proton, a real Steam Deck, the game itself with the mod on Linux. A guess: shaders that the pack lacks are compiled in the game with whatever `d3dx9_39.dll` it has loaded, and may be missing
   with Wine's (`shaders: ... MISSING` in `unsealed.log`). Not known: whether the launcher skip (`Launcher/d3d9.dll`) loads under Proton.
 

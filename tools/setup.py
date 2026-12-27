@@ -26,6 +26,7 @@ Everything temporary is in <game>\\unsealed_tmp and is removed at the end. Insta
 import argparse
 import ctypes
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -33,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import traceback
+import urllib.request
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
@@ -59,6 +61,9 @@ LOADER, ASI = "dinput8.dll", "unsealed.asi"  # the second name when an ASI loade
 CONVERTED = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge", "DataPC_StreamedSounds_dlc.forge"] + [
     f"DataPC_StreamedSounds{n}_dlc.forge" for n in LANGUAGES] + [SHADERS]
 MANIFEST, TEMP, SETTINGS = "unsealed_files.json", "unsealed_tmp", "unsealed.ini"
+# Part of Microsoft's DirectX End-User Runtime web installer. http: the packed Python has no TLS, and the hash is what counts.
+D3DX_URL, D3DX_CAB = "http://download.microsoft.com/download/1/7/1/1718CCC4-6315-4D8E-9543-8E28A4E18C4C/", "Aug2008_d3dx9_39_x86.cab"
+D3DX_SHA256 = "5d29988cad858f754ecc62c3d30de555f82cc21b5b26c448b890295e9b7bee82"
 LAUNCH_OPTION = 'WINEDLLOVERRIDES="dinput8=n,b" %command%'
 TITLE = 0x5553080C
 GB = 1 << 30
@@ -262,22 +267,35 @@ def unpack_cab(cab, name, dst):
     return bool(iterate(cab, 0, each, None)) and os.path.exists(dst)
 
 
-def find_compiler(game, tmp):
-    """The shaders need Microsoft's d3dx9_39.dll (32-bit). The Steam version brings it along (DirectX folder): that one works without DirectX 9
-    in Windows, and under Proton, whose own d3dx9_39.dll has another compiler. Otherwise the system's. fxhost.exe reads UNSEALED_D3DX."""
-    cab, dll = os.path.join(game, "DirectX", "Aug2008_d3dx9_39_x86.cab"), os.path.join(tmp, "unsealed_d3dx.dll")
-    os.environ.pop("UNSEALED_D3DX", None)
-    if os.path.exists(cab) and unpack_cab(cab, "d3dx9_39.dll", dll):
-        os.environ["UNSEALED_D3DX"] = dll
-    elif games.on_wine() and b"Wine builtin DLL" in magic(os.path.join(os.environ["SystemRoot"], "syswow64", "d3dx9_39.dll"), 256):
-        raise Problem("Wine's own d3dx9_39.dll cannot build the Epilogue's shaders, and this version of the game does not bring Microsoft's along (the Steam "
-                      "version does). Install d3dx9_39 with winetricks or protontricks where Setup runs, or install the mod on a Windows computer "
-                      "and copy its files (see README).")
-    if not os.path.exists(FXHOST):  # a checkout: shaders.py builds it
-        return
-    if subprocess.run([FXHOST], stdin=subprocess.DEVNULL, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW).returncode:
-        raise Problem("d3dx9_39.dll of DirectX 9 is missing, the Epilogue's shaders cannot be built without it. Install Microsoft's "
-                      '"DirectX End-User Runtimes (June 2010)", then try again.')
+def find_compiler(game, source, tmp):
+    """The shaders need Microsoft's d3dx9_39.dll (32-bit): it is not in every Windows, and Wine and Proton have one of their own that cannot compile
+    them. The Steam version brings it along (DirectX folder), the GOG version does not. fxhost.exe loads the copy that UNSEALED_D3DX names;
+    its name is another one, else Wine would take its own."""
+    dll = os.path.join(tmp, "unsealed_d3dx.dll")
+
+    def right():
+        return os.path.exists(dll) and sha256(dll) == D3DX_SHA256
+
+    system = os.path.join(os.environ["SystemRoot"], "SysWOW64", "d3dx9_39.dll")
+    for folder in (os.path.join(game, "DirectX"), source):  # the second one for a computer without internet
+        cab = os.path.join(folder, D3DX_CAB)
+        if not right() and os.path.exists(cab):
+            unpack_cab(cab, "d3dx9_39.dll", dll)
+    if not right() and os.path.exists(system):
+        shutil.copyfile(system, dll)
+    if not right():
+        progress(2, "Downloading d3dx9_39.dll from Microsoft")
+        cab = os.path.join(tmp, D3DX_CAB)
+        try:
+            with urllib.request.urlopen(D3DX_URL + D3DX_CAB, timeout=30) as r, open(cab, "wb") as fh:
+                shutil.copyfileobj(r, fh)
+            unpack_cab(cab, "d3dx9_39.dll", dll)
+        except (OSError, http.client.HTTPException) as e:
+            say(f"note: {e}")
+    if not right():
+        raise Problem("The Epilogue's shaders cannot be built without d3dx9_39.dll of DirectX 9, and it could not be downloaded from Microsoft. Connect to the "
+                      f"internet and try again, or download this file and put it into the folder {source}\n\n{D3DX_URL}{D3DX_CAB}")
+    os.environ["UNSEALED_D3DX"] = dll
 
 
 def run(script, args, log, on_line):
@@ -394,7 +412,7 @@ def install(game, source, epilogue=True, remove_epilogue=False):
     os.remove(log_path)  # kept only after a failure
     if games.on_wine() and loader == LOADER:
         say("Linux and Steam Deck: the mod only loads with this in the game's launch options in Steam "
-            "(right click on the game > Properties > General):\n\n" + LAUNCH_OPTION)
+            "(right click on the game > Properties > General). Setup's window has a button to copy it:\n\n" + LAUNCH_OPTION)
     progress(100, "Done")
 
 
@@ -411,7 +429,7 @@ def make_epilogue(game, source, m, before, tmp, log):
                          "Copy it there or choose its folder. Your installation was not changed.")
     if shutil.disk_usage(game).free < 4 * GB:
         raise Problem("Not enough space on the game's drive: 4 GB are needed while installing, 1.2 GB afterwards.")
-    find_compiler(game, tmp)
+    find_compiler(game, source, tmp)
     x360 = os.path.join(tmp, "dlc")
     os.makedirs(x360)
     progress(3, "Unpacking the Epilogue")
@@ -624,6 +642,8 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     if a.command == "find":
         say(f"version\t{version()}")
+        if games.on_wine():
+            say(f"launch option\t{LAUNCH_OPTION}")
         for store, d in (("Steam", games.STEAM), ("GOG", games.GOG)):
             if d and os.path.exists(os.path.join(d, "DataPC.forge")):
                 say(f"{store}\t{os.path.normpath(d)}\t{installed(d, manifest(d))}")

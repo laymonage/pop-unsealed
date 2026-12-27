@@ -43,10 +43,12 @@ Not tried on a Steam Deck yet, reports are welcome.
 1. In Desktop Mode, unpack the zip file and copy the Epilogue into `assets` as above.
 2. In Steam, choose **Games > Add a Non-Steam Game to My Library** and add `Setup.exe`. In its **Properties > Compatibility**, force the use of Proton. Start it and install as above.
    If the game is not found, choose its folder: Linux folders are under drive `Z:`.
-3. In the **Properties** of Prince of Persia, set the launch options to `WINEDLLOVERRIDES="dinput8=n,b" %command%`. Without this the mod does not load.
+3. Copy the launch option from the bottom of Setup's window (**Copy**) and paste it into the **Properties > Launch options** of Prince of Persia: `WINEDLLOVERRIDES="dinput8=n,b" %command%`.
+   Without this the mod does not load.
 4. Remove `Setup.exe` from the library again if you like; it is needed only for updates.
 
-The GOG version lacks a file that the Epilogue needs there (Microsoft's `d3dx9_39.dll`); Setup says so. "Improvements only" does not need it.
+**GOG version:** the same steps, wherever you installed it. If you start it with Heroic instead of Steam, add the environment variable `WINEDLLOVERRIDES` with the value `dinput8=n,b` in the game's
+settings there. If you start it through Steam, also set `Steam.Overlay=1` in `unsealed.ini`. To install the Epilogue, Setup downloads one file from Microsoft (1.4 MB, part of DirectX 9) that the Steam version has already.
 
 If Setup does not work there, install the mod on a Windows computer and copy these files from its game folder to the one on the Steam Deck: `dinput8.dll`, `unsealed.ini`,
 `Launcher/d3d9.dll`, `EKShadersPC_dlc.bin` and all `DataPC_*.forge` files with `DLCWorld` or `dlc` in their names. Step 3 is needed then as well.

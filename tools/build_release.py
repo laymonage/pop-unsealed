@@ -27,7 +27,7 @@ SCRIPTS = ["setup", "steam_overlay", "games", "portdata", "stfs", "convert", "co
 NO_LIB = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "pydoc_data", "venv", "lib2to3", "__pycache__", "msilib",
           "sqlite3", "curses", "dbm", "unittest", "wsgiref", "_pyrepl"}
 EXTENSIONS = ["_ctypes.pyd", "libffi-8.dll", "_lzma.pyd", "_bz2.pyd", "_multiprocessing.pyd", "_queue.pyd", "_socket.pyd", "select.pyd",
-              "_overlapped.pyd"]
+              "_overlapped.pyd", "unicodedata.pyd"]  # the last one: any host name (setup.py downloads a file)
 
 REPOSITORY = "https://github.com/laymonage/pop-unsealed/blob/main/"
 
