@@ -47,9 +47,11 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   the overlay's window of this game (`webhelper_js.txt`: onGlobalMenuButtonDown gamepadoverlay_uid<our overlay's pid>), so the player hears it, but `gameoverlay_ui.txt` has no "Overlay enable requested". With
   another game the overlay's windows become visible at that moment. The script then calls `SteamClient.Overlay.SetOverlayState` (read in Steam's script). Guess: the client drops that call because of
   `disableoverlay` (it also starts the game with `SteamNoOverlayUI=1`); Shift+Tab is handled by the renderer in the game.
+  Where Steam decides (read in steamclient64.dll, BIsAppOverlayEnabled): `extended/disableoverlay = 1` of the app data forces "off", the player's per-game option (`OverlayAppEnable`) cannot turn it on again.
+  The app data is cached in `appcache/appinfo/appinfo_a1.vdf`; each entry starts with the SHA-1 of the rest of it. Not tried yet: the value set to 0 there. Only for a test, Steam can load the data again.
   **As a non-Steam game (2026-12-27):** the Steam exe refuses ("Application load error P:0000065432", tried by the user). The GOG exe works, Steam starts its overlay itself (2 s after the game) and the Steam button
   opens it (tried by the user), but without the mod the controls are dead afterwards: the WM_CAPTURECHANGED fault above, same address in the GOG exe. Checked on GOG by sending that message to the window: input
-  manager +0xC0/+0xC1 go from 1 to 0 with Overlay=0 and stay 1 with Overlay=1. Not tried yet: the mod together with Steam's own overlay on GOG.
+  manager +0xC0/+0xC1 go from 1 to 0 with Overlay=0 and stay 1 with Overlay=1. The mod with Overlay=1 and Steam's own overlay on GOG: Steam button and controls work, in Big Picture too (tried by the user).
   **Controller not recognised (2026-12-27, not our fault):** the game saw two connected pads in XInput slots 0 and 1 (read from its memory), both virtual ones of Steam without a controller behind them; the real one
   was in slot 2 (`Steam/logs/controller.txt`: "reserving XInput slot"). The menu seems to take the first connected pad (read in code, 0xABAEF0). Steam restarted and a layout with gamepad buttons chosen: works
   (tried by the user). Some community layouts for this game send only keys.
