@@ -3,12 +3,13 @@
 // Steam's data for this game has "disableoverlay" = 1. Steam still loads its gameoverlayrenderer.dll into the game, which hooks Direct3D and
 // asks Steam to start the overlay's program (gameoverlayui64.exe), but Steam never does. So we start it, with Steam's own arguments; it
 // connects to the renderer in the game and ends with the game. Nothing of Steam is changed. Without Steam the DLL is not there and
-// nothing happens. The GOG game added to Steam as a non-Steam game gets its overlay from Steam and only needs KeepInputOn.
+// nothing happens. Linux: steamlinux.cpp. The GOG game added to Steam as a non-Steam game gets its overlay from Steam and only needs KeepInputOn.
 //
 // The game's window procedure (0x4015D0) takes WM_CAPTURECHANGED for a lost focus and switches its input off until the next WM_SETFOCUS. The
 // overlay captures the mouse and lets go of it when it closes, so the game had no controls until the player switched windows. The game never
 // captures the mouse itself, and a lost focus has its own message (WM_KILLFOCUS), so that check is skipped.
 #include "extras/steam.h"
+#include "extras/steamlinux.h"
 #include "core/config.h"
 #include "core/engine.h"
 #include "core/log.h"
@@ -66,6 +67,14 @@ DWORD WINAPI OverlayThread(void*) {
     Sleep(250);
     EnumWindows(&FindWindowOfGame, (LPARAM)&window);
   }
+  char game[32];
+  DWORD len = GetEnvironmentVariableA("SteamGameId", game, sizeof game);
+  if (!len || len >= sizeof game || strspn(game, "0123456789") != len) strcpy(game, "19980");
+  if (window && OnWine()) {
+    Sleep(4000);
+    StartOverlayOnLinux(game);
+    return 0;
+  }
   HMODULE renderer = GetModuleHandleA("gameoverlayrenderer.dll");
   if (!window || !renderer) {
     Log("steam: no overlay, %s", window ? "the game was not started by Steam" : "no window");
@@ -76,7 +85,7 @@ DWORD WINAPI OverlayThread(void*) {
     Log("steam: the overlay runs already");
     return 0;
   }
-  char dir[MAX_PATH], exe[MAX_PATH + 32], cmd[MAX_PATH + 200], game[32];
+  char dir[MAX_PATH], exe[MAX_PATH + 32], cmd[MAX_PATH + 200];
   DWORD n = GetModuleFileNameA(renderer, dir, MAX_PATH), steam = 0, size = sizeof steam;
   char* slash = n && n < MAX_PATH ? strrchr(dir, '\\') : nullptr;
   if (!slash) return 0;
@@ -92,8 +101,6 @@ DWORD WINAPI OverlayThread(void*) {
     return 0;
   }
   RegGetValueA(HKEY_CURRENT_USER, "Software\\Valve\\Steam\\ActiveProcess", "pid", RRF_RT_REG_DWORD, nullptr, &steam, &size);
-  DWORD len = GetEnvironmentVariableA("SteamGameId", game, sizeof game);
-  if (!len || len >= sizeof game || strspn(game, "0123456789") != len) strcpy(game, "19980");
   sprintf(cmd, "\"%s\" -pid %lu -steampid %lu -manuallyclearframes 0 -gameid %s", exe, GetCurrentProcessId(), steam, game);
   STARTUPINFOA si = {sizeof si};
   PROCESS_INFORMATION pi;
