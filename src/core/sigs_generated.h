@@ -307,6 +307,10 @@ static const SigDef kSigs[] = {
     { "Samplers_SetDefaults", "83 EC 0C 53 55 56 57 8B F1 68 00 05 00 00", 0, 0 },
     { "Sampler_Apply", "53 56 8B 74 24 10 8B 06 57", 0, 0 },
     { "Samplers_SetMaximum", "80 7C 24 04 00 56 57 8B F9", 0, 0 },
+    { "Camera_ToView", "83 EC 0C 56 8B F1 80 7E 34 00", 0, -6 },
+    { "CameraTransition_Blend", "81 EC F4 00 00 00 D9 45 08", 0, -6 },
+    { "Curve_Evaluate", "F3 0F 10 15 ?? ?? ?? ?? 83 EC 14 0F 2F C8", 0, -9 },
+    { "g_CameraMgrPtr", "D9 E8 51 8B 0D ?? ?? ?? ?? D9 1C 24", 1, 5 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -609,3 +613,7 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Samplers_SetDefaults               0x487120    0x487220
 // Sampler_Apply                      0x481550    0x481720
 // Samplers_SetMaximum                0x48c950    0x48cb90
+// Camera_ToView                      0x9df5e0    0x9df420
+// CameraTransition_Blend             0x8e0400    0x8e0d70
+// Curve_Evaluate                     0x7f3b90    0x7f3770
+// g_CameraMgrPtr                     0xf38298    0xf38298

@@ -215,7 +215,7 @@ GLOBALS = {
     "g_AutoMountExclusions": 0xE8EC74, "g_ObjHeap": 0xF37420, "g_MemTracker": 0xF95598, "g_ForgeFlag": 0xE46324, "g_MissionMgrPtr": 0xF0E86C,
     "g_MovieHostPtr": 0xF0E820,
     "g_LocMgr": 0xF38280, "g_NameMap": 0xF0E83C, "g_OasisMgr": 0xF3827C, "g_SoundMgrPtr": 0xF38288,
-    "g_DuelMgrPtr": 0xF38130, "g_StateMgrPtr": 0xF37F28, "g_GameplaySettingsPtr": 0xF37F64, "g_DialogueMgrPtr": 0xF37F70, "g_TimeMgrPtr": 0xF38218, "g_PrincePtr": 0xF37F34, "TremorControl_Vtbl": 0xD68730, "g_ElikaPtr": 0xF37F38, "g_GameClock": 0xF33318, "g_SaveMgrPtr": 0xF0E85C, "g_OnDemandMgrPtr": 0xF0E82C, "g_ShaderMgrPtr": 0xF2F2E8,
+    "g_DuelMgrPtr": 0xF38130, "g_StateMgrPtr": 0xF37F28, "g_GameplaySettingsPtr": 0xF37F64, "g_DialogueMgrPtr": 0xF37F70, "g_TimeMgrPtr": 0xF38218, "g_PrincePtr": 0xF37F34, "TremorControl_Vtbl": 0xD68730, "g_ElikaPtr": 0xF37F38, "g_GameClock": 0xF33318, "g_CameraMgrPtr": 0xF38298, "g_SaveMgrPtr": 0xF0E85C, "g_OnDemandMgrPtr": 0xF0E82C, "g_ShaderMgrPtr": 0xF2F2E8,
     "g_InputMgrPtr": 0xF37F30, "g_MenuMgrPtr": 0xF0E808, "g_MenuPagesPtr": 0xF3819C, "g_PauseMgrPtr": 0xF0E860, "g_FrontEndObjectsPtr": 0xF0E868, "g_MagmaListType": 0xDDA658,
 }
 # serializer helpers: filled in after reverse engineering (name -> steam VA)

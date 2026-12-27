@@ -18,6 +18,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Display] KeepUIShape** (`pageshape.cpp`; on by default): menus, HUD and subtitles are not stretched, see "Aspect ratio".
 * **[Display] MaxFPS** (`framelimit.cpp`; off by default, 2026-12-27): highest frame rate, 20 to 1000. Our own addition, see "Frame rate".
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default, 2026-12-27): 2, 4, 8 or 16. Our own addition, see "Frame rate and texture filter".
+* **[Display] FOVScale** (`fov.cpp`; 100 = off by default, 2026-12-27): field of view, 50 to 200 percent. Our own addition, see "Field of view".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
@@ -117,6 +118,23 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
   world's graphics settings ([0xF30D34]+0x30), set for all samplers by 0x48C950 when a world is set up (0x490860), and kept in 0xF30744 for a reset of the device (0x487120).
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default): changes the number in both places, and gives samplers with that word the anisotropic filter too (the distortion effect's map has
   the same word). GOG: with 16 all samplers stay at 16 (read from the running game; changing only 0x487120 was undone half a second later).
+
+## Field of view (2026-12-27, `fov.cpp`)
+* **Where the angle comes from** (read in code, Steam addresses). Every Camera (3cb0eb33) has its vertical angle at +0x34 in radians, 0.768 (44 degrees) by default. The camera manager [0xF38298] has the
+  active one in the handle at +0x4c (handle +0xc = object id). Once a frame 0x9F6050 takes its position, rotation and angle, lets the camera effects add theirs (0x9DF5E0, called only there) and
+  writes them to every view (+0x80); 0x4252C0 makes the projection (+0x120) and the frustum planes (+0x200) from it. FOVScale multiplies the angle after the effects, at most up to 2.4 radians.
+  No camera is changed, so game code that asks a camera for its angle gets the old one. So does the choice of the level of detail (0x91D820): it stays as fine as without the setting.
+* **Culling** (0x91D820) makes its frustum from the view's projection, so it follows. Read from the running game with 200: view, projection and planes 88 degrees vertical, 119 horizontal (44 and 71
+  before the start of the game's own camera).
+* **Which cameras.** By class: free roaming, movement compensation (cracks), column, axis and spline cameras are scaled. Cutscenes (PathAnimationCamera), fights (LookAtTargetFreeRoamingCamera, Duel...,
+  InsertCamera for the clash), PopFixedCamera, healing and the map keep their angle. In the data of the main game 11 scenes use a spline or free roaming camera; ten have cameras of their own and are
+  left out by object id (the same on Steam and GOG), DE3_A1_SCE_CIN_WorldCorrupted shares its camera with normal play and is scaled. The Epilogue has no such scene.
+* **Between two cameras** a transition is the active camera (+0x13c from, +0x140 to). 0x8E0400 mixes the angles by a curve; the scale follows the same curve. A cut changes it at once.
+* **Seen on GOG**, windowed 16:9, exit code 0. Opening and King's first fight without the setting, with 130 and with 200: play is wider and nothing is missing at the edges, the cutscene keeps 14 to 26
+  degrees, the fight 50.5 and its picture is the same. Epilogue save of area 5 with 150: walking and a rebound's spline camera 66 degrees instead of 44; after Elika's rescue (its shots keep their angle)
+  the scale went from 1 to 1.5 within the transition without a jump. The close-up while the Prince drowns in the goo is a free roaming camera and is scaled too (16 to 23 degrees).
+* Not tested: Steam (same patterns), the main game with its ten scenes, crack, column and axis cameras, levers and healing, less than 100, 21:9 together with it.
+* `/fixedfov` (handler 0x404560) takes degrees and writes radians to the settings object +0x150. No code that reads it was found, so it was not tried.
 
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
 * Every page of the main menu has a film: opening, a part that repeats, ending. PreGameMenuHandler: films at +0xAC, "playing" flags at +0xF4, 18 of each. A press handler calls

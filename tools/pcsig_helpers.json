@@ -225,6 +225,9 @@
   "Samplers_SetDefaults": "0x487120",
   "Samplers_SetMaximum": "0x48C950",
   "Sampler_Apply": "0x481550",
+  "Camera_ToView": "0x9DF5E0",
+  "CameraTransition_Blend": "0x8E0400",
+  "Curve_Evaluate": "0x7F3B90",
   "Menu_MouseMoved": "0xAB8D10",
   "Menu_MovePointer": "0xAB8D80"
 }
