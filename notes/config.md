@@ -49,6 +49,9 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   `disableoverlay` (it also starts the game with `SteamNoOverlayUI=1`); Shift+Tab is handled by the renderer in the game.
   Where Steam decides (read in steamclient64.dll, BIsAppOverlayEnabled): `extended/disableoverlay = 1` of the app data forces "off", the player's per-game option (`OverlayAppEnable`) cannot turn it on again.
   The app data is cached in `appcache/appinfo/appinfo_a1.vdf`; each entry starts with the SHA-1 of the rest of it. With the value set to 0 there (Steam closed, hash renewed) the Steam button works on the Steam version, in Big Picture too (tried by the user, 2026-12-27, Overlay=1). Only for a test: Steam can load the data again.
+  Started by Steam (value 0) the overlay has the same arguments as ours; its parent is steam.exe and it lacks the game's variables (`SteamAppId` is empty, no `SteamNoOverlayUI`). `SteamNoOverlayUI` is no switch we
+  could change: Steam's client sets it, and no other of 98 programs and DLLs of Steam contains the name (the renderer knows only `SteamNoOverlayUIDrawing`, another variable, not set here). Guess: with the value 1
+  CSteamEngine::CheckForOverlayInstancesNeeded leaves early and Steam never records that the game has an overlay, so the call to show it finds none.
   **As a non-Steam game (2026-12-27):** the Steam exe refuses ("Application load error P:0000065432", tried by the user). The GOG exe works, Steam starts its overlay itself (2 s after the game) and the Steam button
   opens it (tried by the user), but without the mod the controls are dead afterwards: the WM_CAPTURECHANGED fault above, same address in the GOG exe. Checked on GOG by sending that message to the window: input
   manager +0xC0/+0xC1 go from 1 to 0 with Overlay=0 and stay 1 with Overlay=1. The mod with Overlay=1 and Steam's own overlay on GOG: Steam button and controls work, in Big Picture too (tried by the user).
