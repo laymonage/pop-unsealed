@@ -43,12 +43,12 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   (0 % black pixels before, about 40 % after, in three runs), a desert save looks washed out. Not with Overlay=0, not in borderless, and not on GOG in full screen with the overlay.
   Discord's overlay (`discordhook.dll`) was in the Steam game in every one of these runs and not in the GOG game, and without Discord the colours stay right (tried by the user): the two overlays together cause it. How is not known.
   NVIDIA's `nvppe.dll` is loaded in the good runs too.
-  **Steam button of a controller (open, 2026-12-27, Steam Controller):** does not show the overlay, Shift+Tab does. Seen in Steam's logs: Steam gets the button; in Big Picture its script opens the menu in
+  **Steam button of a controller (2026-12-27, Steam Controller; cause known, no fix in the mod):** does not show the overlay, Shift+Tab does. Seen in Steam's logs: Steam gets the button; in Big Picture its script opens the menu in
   the overlay's window of this game (`webhelper_js.txt`: onGlobalMenuButtonDown gamepadoverlay_uid<our overlay's pid>), so the player hears it, but `gameoverlay_ui.txt` has no "Overlay enable requested". With
   another game the overlay's windows become visible at that moment. The script then calls `SteamClient.Overlay.SetOverlayState` (read in Steam's script). Guess: the client drops that call because of
   `disableoverlay` (it also starts the game with `SteamNoOverlayUI=1`); Shift+Tab is handled by the renderer in the game.
   Where Steam decides (read in steamclient64.dll, BIsAppOverlayEnabled): `extended/disableoverlay = 1` of the app data forces "off", the player's per-game option (`OverlayAppEnable`) cannot turn it on again.
-  The app data is cached in `appcache/appinfo/appinfo_a1.vdf`; each entry starts with the SHA-1 of the rest of it. Not tried yet: the value set to 0 there. Only for a test, Steam can load the data again.
+  The app data is cached in `appcache/appinfo/appinfo_a1.vdf`; each entry starts with the SHA-1 of the rest of it. With the value set to 0 there (Steam closed, hash renewed) the Steam button works on the Steam version, in Big Picture too (tried by the user, 2026-12-27, Overlay=1). Only for a test: Steam can load the data again.
   **As a non-Steam game (2026-12-27):** the Steam exe refuses ("Application load error P:0000065432", tried by the user). The GOG exe works, Steam starts its overlay itself (2 s after the game) and the Steam button
   opens it (tried by the user), but without the mod the controls are dead afterwards: the WM_CAPTURECHANGED fault above, same address in the GOG exe. Checked on GOG by sending that message to the window: input
   manager +0xC0/+0xC1 go from 1 to 0 with Overlay=0 and stay 1 with Overlay=1. The mod with Overlay=1 and Steam's own overlay on GOG: Steam button and controls work, in Big Picture too (tried by the user).
