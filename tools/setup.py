@@ -26,7 +26,6 @@ Everything temporary is in <game>\\unsealed_tmp and is removed at the end. Insta
 import argparse
 import ctypes
 import hashlib
-import http.client
 import json
 import os
 import re
@@ -34,7 +33,6 @@ import shutil
 import subprocess
 import sys
 import traceback
-import urllib.request
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
@@ -61,8 +59,8 @@ LOADER, ASI = "dinput8.dll", "unsealed.asi"  # the second name when an ASI loade
 CONVERTED = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge", "DataPC_StreamedSounds_dlc.forge"] + [
     f"DataPC_StreamedSounds{n}_dlc.forge" for n in LANGUAGES] + [SHADERS]
 MANIFEST, TEMP, SETTINGS = "unsealed_files.json", "unsealed_tmp", "unsealed.ini"
-# Part of Microsoft's DirectX End-User Runtime web installer. http: the packed Python has no TLS, and the hash is what counts.
-D3DX_URL, D3DX_CAB = "http://download.microsoft.com/download/1/7/1/1718CCC4-6315-4D8E-9543-8E28A4E18C4C/", "Aug2008_d3dx9_39_x86.cab"
+# Part of Microsoft's DirectX End-User Runtime web installer.
+D3DX_URL, D3DX_CAB = "https://download.microsoft.com/download/1/7/1/1718CCC4-6315-4D8E-9543-8E28A4E18C4C/", "Aug2008_d3dx9_39_x86.cab"
 D3DX_SHA256 = "5d29988cad858f754ecc62c3d30de555f82cc21b5b26c448b890295e9b7bee82"
 LAUNCH_OPTION = 'WINEDLLOVERRIDES="dinput8=n,b" %command%'
 TITLE = 0x5553080C
@@ -286,12 +284,9 @@ def find_compiler(game, source, tmp):
     if not right():
         progress(2, "Downloading d3dx9_39.dll from Microsoft")
         cab = os.path.join(tmp, D3DX_CAB)
-        try:
-            with urllib.request.urlopen(D3DX_URL + D3DX_CAB, timeout=30) as r, open(cab, "wb") as fh:
-                shutil.copyfileobj(r, fh)
+        # Windows' own function: the packed Python has no TLS
+        if ctypes.WinDLL("urlmon").URLDownloadToFileW(None, ctypes.c_wchar_p(D3DX_URL + D3DX_CAB), ctypes.c_wchar_p(cab), 0, None) == 0:
             unpack_cab(cab, "d3dx9_39.dll", dll)
-        except (OSError, http.client.HTTPException) as e:
-            say(f"note: {e}")
     if not right():
         raise Problem("The Epilogue's shaders cannot be built without d3dx9_39.dll of DirectX 9, and it could not be downloaded from Microsoft. Connect to the "
                       f"internet and try again, or download this file and put it into the folder {source}\n\n{D3DX_URL}{D3DX_CAB}")

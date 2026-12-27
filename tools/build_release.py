@@ -14,6 +14,7 @@ import py_compile
 import re
 import shutil
 import sys
+import tempfile
 import zipfile
 
 import portdata
@@ -27,7 +28,7 @@ SCRIPTS = ["setup", "steam_overlay", "games", "portdata", "stfs", "convert", "co
 NO_LIB = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "pydoc_data", "venv", "lib2to3", "__pycache__", "msilib",
           "sqlite3", "curses", "dbm", "unittest", "wsgiref", "_pyrepl"}
 EXTENSIONS = ["_ctypes.pyd", "libffi-8.dll", "_lzma.pyd", "_bz2.pyd", "_multiprocessing.pyd", "_queue.pyd", "_socket.pyd", "select.pyd",
-              "_overlapped.pyd", "unicodedata.pyd"]  # the last one: any host name (setup.py downloads a file)
+              "_overlapped.pyd"]
 
 REPOSITORY = "https://github.com/laymonage/pop-unsealed/blob/main/"
 
@@ -49,17 +50,18 @@ def python(out):
     for f in EXTENSIONS:
         shutil.copyfile(os.path.join(base, "DLLs", f), os.path.join(out, f))
     lib = os.path.join(base, "Lib")
-    tmp = os.path.join(out, "tmp.pyc")
-    with zipfile.ZipFile(os.path.join(out, dll + ".zip"), "w", zipfile.ZIP_DEFLATED) as z:
+    # a new name for each: a virus scanner may still have the one before open
+    with (tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp_dir,
+          zipfile.ZipFile(os.path.join(out, dll + ".zip"), "w", zipfile.ZIP_DEFLATED) as z):
         for d, dirs, files in os.walk(lib):
             dirs[:] = sorted(x for x in dirs if x not in NO_LIB)
             for f in sorted(files):
                 if f.endswith(".py"):
                     rel = os.path.relpath(os.path.join(d, f), lib)
+                    tmp = os.path.join(tmp_dir, f"{len(z.filelist)}.pyc")
                     py_compile.compile(os.path.join(d, f), tmp, "<python>/" + rel.replace("\\", "/"), doraise=True, optimize=0,
                                        invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
                     z.write(tmp, rel + "c")
-    os.remove(tmp)
     # with this file Python ignores the registry, environment variables and any other installation
     with open(os.path.join(out, dll + "._pth"), "w") as fh:
         fh.write(f"{dll}.zip\n.\n..\\tools\n")
