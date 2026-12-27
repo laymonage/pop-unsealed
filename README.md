@@ -57,7 +57,7 @@ into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skip
 | `Menu.FastTransitions` | 0 | skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing |
 | `Cutscenes.HoldToSkip` | 1 | hold jump (Space, or A on a controller) for half a second to skip a cutscene |
 | `Cutscenes.SkipKey` | Space | one more key that skips |
-| `Steam.Overlay` | 0 | starts the Steam overlay, which Steam switches off for this game. The game sees Shift+Tab too, so it may open the map. In `fullscreen` the colours go wrong if Discord's overlay is on as well, `borderless` is fine. Little tested: please report if the controls misbehave with it |
+| `Steam.Overlay` | 0 | starts the Steam overlay, which Steam switches off for this game. The Steam button of a controller does not open it, Shift+Tab does. Also set it to 1 for the GOG version added to Steam as a non-Steam game: Steam starts the overlay itself there, and the setting keeps the controls working after it closes. The game sees Shift+Tab too, so it may open the map. In `fullscreen` the colours go wrong if Discord's overlay is on as well, `borderless` is fine. Little tested: please report if the controls misbehave with it |
 | `Extras.UnlockOutfits` | 0 | unlocks all outfits, also those that need a code, the finished game or 1001 light seeds |
 | `Extras.UnlockArtworks` | 0 | unlocks all artworks in the art gallery |
 

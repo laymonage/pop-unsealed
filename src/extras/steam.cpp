@@ -2,8 +2,8 @@
 //
 // Steam's data for this game has "disableoverlay" = 1. Steam still loads its gameoverlayrenderer.dll into the game, which hooks Direct3D and
 // asks Steam to start the overlay's program (gameoverlayui64.exe), but Steam never does. So we start it, with Steam's own arguments; it
-// connects to the renderer in the game and ends with the game. Nothing of Steam is changed. Without Steam (GOG) the DLL is not there and
-// nothing happens.
+// connects to the renderer in the game and ends with the game. Nothing of Steam is changed. Without Steam the DLL is not there and
+// nothing happens. The GOG game added to Steam as a non-Steam game gets its overlay from Steam and only needs KeepInputOn.
 //
 // The game's window procedure (0x4015D0) takes WM_CAPTURECHANGED for a lost focus and switches its input off until the next WM_SETFOCUS. The
 // overlay captures the mouse and lets go of it when it closes, so the game had no controls until the player switched windows. The game never
