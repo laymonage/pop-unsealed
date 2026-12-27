@@ -94,7 +94,7 @@ game shows these icons only while a controller is connected, next to the key. It
 `Setup.exe` and choose **Fix Steam overlay...**. This changes the game's entry in Steam's local data and sets `Steam.Overlay=1`. Valve does not support it, and Steam can undo it when it
 updates its data; then do it again. The same button undoes it.
 
-The game has no option for the resolution: set `Engine.ScreenResolutionWidth` and `Engine.ScreenResolutionHeight`, or use the launcher (`Launcher.Skip=0`).
+The game has no option for the resolution. It uses the one that the launcher has saved, on a Steam Deck probably 1280 x 720. To change it, set `Engine.ScreenResolutionWidth` and `Engine.ScreenResolutionHeight`, or use the launcher (`Launcher.Skip=0`).
 
 ## Known limits
 
