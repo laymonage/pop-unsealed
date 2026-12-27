@@ -41,6 +41,8 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
   the same files as on Windows (no note about other hashes). All the programs (Python, ffmpeg, fxhost) run.
 * Wine's own `d3dx9_39.dll` fails at 106 of the Epilogue's shaders (syntax errors). So the DLL from the game's `DirectX` folder is used, under another name, else Wine would take its own.
   The GOG version has no such folder: the file is downloaded there (see above). The shaders built with it from the GOG version's files are the same as on Windows.
+* One of the full installations in the container ended with a page fault in the converter, as it began to convert the sounds. Cause not known; 2,200 ffmpeg runs in a row did not repeat it.
+  Setup now starts the converter again after such a crash (Wine only, twice at most; finished sounds are kept). Tried with imitated crashes only.
 * A GOG game installed with Heroic is found through Heroic's `gog_store/installed.json`. Its format is from memory, tried with an imitated file only.
 * The mod needs `WINEDLLOVERRIDES="dinput8=n,b" %command%` in the launch options; Setup's window shows them at the bottom with a Copy button (only under Wine). The Steam overlay fix is refused: Setup cannot see there whether Steam runs.
 * **Not checked:** Proton, a real Steam Deck, the game itself with the mod on Linux. A guess: shaders that the pack lacks are compiled in the game with whatever `d3dx9_39.dll` it has loaded, and may be missing

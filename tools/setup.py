@@ -25,6 +25,7 @@ Everything temporary is in <game>\\unsealed_tmp and is removed at the end. Insta
 """
 import argparse
 import ctypes
+import glob
 import hashlib
 import json
 import os
@@ -293,7 +294,22 @@ def find_compiler(game, source, tmp):
     os.environ["UNSEALED_D3DX"] = dll
 
 
-def run(script, args, log, on_line):
+def run(script, args, log, on_line, before_retry=lambda: None):
+    """Under Wine the converter crashed once in a while (page fault inside Wine, cause not known): then it is started again. Errors that it reports
+    itself, with exit code 1, are not tried again."""
+    for left in (2, 1, 0):
+        code = run_once(script, args, log, on_line)
+        if not code:
+            return
+        log.write(f"{script}: exit code {code:#x}\n")
+        if code < 0xC0000000 or not left or not games.on_wine():
+            log.flush()
+            raise Problem(f"Converting failed ({script}). Details: {log.name}")
+        say("note: the converter crashed and is started again.")
+        before_retry()
+
+
+def run_once(script, args, log, on_line):
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
     if os.path.exists(FFMPEG):
         env["UNSEALED_FFMPEG"] = FFMPEG
@@ -302,9 +318,7 @@ def run(script, args, log, on_line):
     for line in p.stdout:
         log.write(line)
         on_line(line)
-    if p.wait():
-        log.flush()
-        raise Problem(f"Converting failed ({script}). Details: {log.name}")
+    return p.wait()
 
 
 def convert(game, dlc, tmp, log):
@@ -313,6 +327,13 @@ def convert(game, dlc, tmp, log):
     progress(12, "Reading the game's files")
 
     indexed = 0
+    cache = os.path.join(tmp, "cache")
+
+    def before_retry():  # the finished sounds and the index are complete files, the rest may be cut off
+        nonlocal indexed
+        indexed = 0
+        for f in [os.path.join(out, f) for f in os.listdir(out)] + glob.glob(os.path.join(glob.escape(cache), "*.pkl")):
+            os.remove(f)
 
     def on_convert(line):
         nonlocal indexed
@@ -324,8 +345,8 @@ def convert(game, dlc, tmp, log):
         elif m := re.search(r"(\S+) -> (DataPC\S+)", line):
             progress(75, f"Writing {m[2]}")
 
-    run("convert.py", ["--dlc-dir", dlc, "--pc-dir", game, "--pc-tag", "game", "--out", out, "--cache", os.path.join(tmp, "cache"),
-                       "--index", os.path.join(tmp, "index")], log, on_convert)
+    run("convert.py", ["--dlc-dir", dlc, "--pc-dir", game, "--pc-tag", "game", "--out", out, "--cache", cache,
+                       "--index", os.path.join(tmp, "index")], log, on_convert, before_retry)
     progress(85, "Building shaders")
     run("shaders.py", ["build", "--dlc-dir", dlc, "--pc-dir", game, "--out", os.path.join(out, SHADERS)], log, lambda line: None)
     return out
