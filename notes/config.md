@@ -104,10 +104,16 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
 
 `pctest.py` saves every picture as 960 x 540: undo that before judging shapes.
 
-## Frame rate (2026-12-27)
+## Frame rate and texture filter (2026-12-27)
 * **The game's clock** (0x846430, engine object [0xF38694]; mode at +0) has four modes: 0 fixed step, 1 steps between set rates, 2 real time, 3 real time averaged over 15 frames.
   The game sets 3 (0x402F60; 3 read from the running game). Only 0 and 1 reach the engine's own limiter, a busy loop at 0x8464A4, so the game has no limit. A frame counts as 1/15 s at most (+0x2C).
 * **MaxFPS** waits at the call 0x84643E, before the clock is read. GOG, windowed, opening of the Epilogue: 90 gives 90.0; 5 is refused.
+* **Same movement at 60 and 164 fps** (GOG, Epilogue save of area 3, same key presses, three times each, position of every frame): run 6.39 and 6.41 to 6.42 m/s; running jump 1.23 m high,
+  0.717 s in the air, 6.96 and 6.91 to 6.95 m far; fall to 8 m below 1.278 and 1.274 to 1.278 s. Key to take-off 0.127 and 0.101 to 0.106 s. Not tested: fights, wall runs, climbing, the main game.
+* **A cap that is not the game's:** windowed on GOG it stays at 164 fps, with VerticalSync 0 and 1, at 1600 x 900 and 640 x 360. Steam, borderless at 2560 x 1440: 163. The main thread waits in NVIDIA's `nvd3dum.dll` then (sampled). A small
+  Direct3D 9 window of our own made 8,160 fps on the same computer (61 with vsync, desktop at 60 Hz). So it is probably a driver setting for this game (guess).
+* **Anisotropic filter:** already on. The shaders' sampler states ask for it for most material textures, not for the goo and family 0x0D; the maximum is 4 (0xF30744, set for all samplers by 0x487120; read
+  from the running game). Where the 4 comes from is not known.
 
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
 * Every page of the main menu has a film: opening, a part that repeats, ending. PreGameMenuHandler: films at +0xAC, "playing" flags at +0xF4, 18 of each. A press handler calls
