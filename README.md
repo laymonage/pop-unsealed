@@ -30,6 +30,9 @@ endorsed by Ubisoft.
 
 Windows may warn about `Setup.exe` because it is not signed. If the game is in a folder that needs administrator rights, start Setup as administrator.
 
+The Epilogue's shaders need a file of Microsoft's DirectX 9 (`d3dx9_39.dll`). If neither the game nor Windows has it, Setup downloads it from Microsoft (1.4 MB); it uses the internet for
+nothing else.
+
 **Only the improvements, without the Epilogue:** select **Improvements only** in Setup; no Xbox 360 files are needed. The Epilogue can be added later the same way. By hand: copy `dinput8.dll` and `unsealed.ini` from `files`
 into the game's folder, and `d3d9.dll` into its `Launcher` folder (this one skips the launcher).
 
@@ -48,7 +51,7 @@ Not tried on a Steam Deck yet, reports are welcome.
 4. Remove `Setup.exe` from the library again if you like; it is needed only for updates.
 
 **GOG version:** the same steps, wherever you installed it. If you start it with Heroic instead of Steam, add the environment variable `WINEDLLOVERRIDES` with the value `dinput8=n,b` in the game's
-settings there. If you start it through Steam, also set `Steam.Overlay=1` in `unsealed.ini`. To install the Epilogue, Setup downloads one file from Microsoft (1.4 MB, part of DirectX 9) that the Steam version has already.
+settings there. If you start it through Steam, also set `Steam.Overlay=1` in `unsealed.ini`. Setup will download the DirectX 9 file mentioned above, which only the Steam version brings along.
 
 If Setup does not work there, install the mod on a Windows computer and copy these files from its game folder to the one on the Steam Deck: `dinput8.dll`, `unsealed.ini`,
 `Launcher/d3d9.dll`, `EKShadersPC_dlc.bin` and all `DataPC_*.forge` files with `DLCWorld` or `dlc` in their names. Step 3 is needed then as well.
@@ -100,7 +103,8 @@ The game has no option for the resolution: set `Engine.ScreenResolutionWidth` an
 ## Something is wrong
 
 Run **Install or repair** first. Then open an issue and say where in the game it happened, whether you have the Steam or the GOG version, and add `unsealed.log` from the game's folder
-(start the game again only after copying it) and, after a crash, the newest files from `unsealed_logs`. If Setup itself failed, add `unsealed_setup.log`. Please do not upload game files.
+(start the game again only after copying it) and, after a crash, the newest files from `unsealed_logs`. If Setup itself failed, add `unsealed_setup.log`. Copy the logs before you uninstall the mod:
+**Uninstall** deletes them. Please do not upload game files.
 
 ## Building and contributing
 
