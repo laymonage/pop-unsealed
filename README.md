@@ -57,18 +57,18 @@ If you don't want to install the Epilogue, you can also copy everything in the f
 ### Steam Deck and Linux
 
 1. In Desktop Mode, unpack the zip file and copy the Epilogue into `assets` as above.
-2. Open Steam, choose **Games > Add a Non-Steam Game to My Library** and add `Setup.exe`. Start it and
-   install as above.
+2. If you have not played the game on this computer yet, start it from Steam once and close it again. Then run `setup.sh` (choose Execute when asked) and install as above.
 3. Copy the launch option from the bottom of Setup's window. Then, right click on Prince of Persia in your library and select **Properties**. In the **General** tab, paste the value into the **Launch options** box:
    ```
    WINEDLLOVERRIDES="dinput8=n,b" %command%
    ```
-4. Remove `Setup.exe` from the library again if you like. It is only needed for updates.
-5. If you would like to use the Steam overlay when launching the game from Desktop Mode, exit Steam and run `fix_steam_overlay.sh` (choose Execute when asked). This is optional. Setting `Steam.Overlay=1` in `unsealed.ini` already lets the mod start the overlay, but the script lets Steam launch the overlay itself.
+4. If you would like to use the Steam overlay when launching the game from Desktop Mode, exit Steam and run `fix_steam_overlay.sh` (choose Execute when asked). This is optional. Setting `Steam.Overlay=1` in `unsealed.ini` already lets the mod start the overlay, but the script lets Steam launch the overlay itself.
 
 The Steam version has been tried on a Steam Deck. The GOG version and Heroic have not been tried there, reports are welcome.
 
-If Setup does not work on Linux, install the mod on a Windows computer and copy these files from its game folder to the one on Linux:
+If `setup.sh` does not work, open Steam, choose **Games > Add a Non-Steam Game to My Library**, add `Setup.exe` and start it from there. This is also the way for the GOG version. You can remove it from the library afterwards.
+
+If Setup does not work on Linux at all, install the mod on a Windows computer and copy these files from its game folder to the one on Linux:
 
 - `dinput8.dll`
 - `unsealed.ini`

@@ -68,7 +68,7 @@ SETTINGS = "unsealed.ini"
 # Part of Microsoft's DirectX End-User Runtime web installer.
 D3DX_URL, D3DX_CAB = "https://download.microsoft.com/download/1/7/1/1718CCC4-6315-4D8E-9543-8E28A4E18C4C/", "Aug2008_d3dx9_39_x86.cab"
 D3DX_SHA256 = "5d29988cad858f754ecc62c3d30de555f82cc21b5b26c448b890295e9b7bee82"
-LINUX_FIX = "fix_steam_overlay.sh"  # from src/setup
+LINUX_SETUP, LINUX_FIX = "setup.sh", "fix_steam_overlay.sh"  # from src/setup
 LAUNCH_OPTION = 'WINEDLLOVERRIDES="dinput8=n,b" %command%'
 TITLE = 0x5553080C
 GB = 1 << 30

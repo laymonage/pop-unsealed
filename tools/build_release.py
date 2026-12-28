@@ -24,7 +24,7 @@ import shaders
 
 ROOT = setup.ROOT
 BUILD = os.path.join(ROOT, "out", "build")
-SCRIPTS = ["setup", "steam_overlay", "steam_overlay_linux", "games", "portdata", "stfs", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
+SCRIPTS = ["setup", "steam_overlay", "steam_overlay_linux", "setup_linux", "games", "portdata", "stfs", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
            "lzo2a", "x360tex"]
 NO_LIB = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "pydoc_data", "venv", "lib2to3", "__pycache__", "msilib",
           "sqlite3", "curses", "dbm", "unittest", "wsgiref", "_pyrepl"}
@@ -132,7 +132,8 @@ def build(version):
     else:
         print("warning: no button icons (tools/buttons.py), ButtonIcons=PlayStation will do nothing")
     copy(os.path.join(BUILD, "pc", "setup", "Setup.exe"), out, "Setup.exe")
-    copy(os.path.join(ROOT, "src", "setup", "fix_steam_overlay.sh"), out, setup.LINUX_FIX)
+    for f in (setup.LINUX_SETUP, setup.LINUX_FIX):
+        copy(os.path.join(ROOT, "src", "setup", f), out, f)
     copy(os.path.join(ROOT, "LICENSE"), out, "LICENSE.txt")
     for f in ("THIRD-PARTY.md", "LICENSE-EXCEPTION.md"):
         copy(os.path.join(ROOT, f), out, f)

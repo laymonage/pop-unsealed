@@ -5,6 +5,7 @@
 | `src/setup/setup.cpp` -> `Setup.exe` | the window; starts `tools/setup.py` and shows its lines |
 | `tools/setup.py` | find the game, unpack, convert, install, repair, uninstall; usable from a checkout |
 | `tools/steam_overlay.py` | allows Steam's overlay for the game (`disableoverlay` in Steam's local data), used by `setup.py overlay` |
+| `tools/setup_linux.py`, `src/setup/setup.sh` | Linux and Steam Deck: opens `Setup.exe` with the Proton and the prefix of the game |
 | `tools/stfs.py` | reads the Xbox 360 package of the DLC |
 | `tools/whispers.py` | the two whispers that only the 360 disc has: packs or downloads `whispers.zip` |
 | `tools/buttons.py` | the PlayStation button icons: packs or downloads `buttons.zip` |
@@ -58,6 +59,16 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
   Steam is looked for in `~/.local/share/Steam`, where the link `~/.steam/steam` leads, and in Flatpak's and Snap's folders (`games.py`; Snap's is from memory). With several the one that the game belongs to is changed, for a library that two of them use the
   one that ran last. Elsewhere the script takes the game's folder as its argument. Also checked with imitated folders only: an old native Steam beside Flatpak, Snap, a link to another folder, a second drive, a shared library.
   On the Steam Deck (2026-12-27) the user ran it with the real file of Steam, and the overlay works in the game. Not reported: whether it was started with a double click and which dialogs came. **Not checked:** other distributions.
+
+## setup.sh (2026-12-28)
+
+* Opens `Setup.exe` without adding it to Steam: with the Proton that Steam last used for the game (a path in `steamapps/compatdata/19980/config_info`), in the game's own prefix, inside the
+  "Steam Linux Runtime" that this Proton asks for (`toolmanifest.vdf`) if Steam has downloaded it. The game must have been started once from Steam. Setup gets the game's folder through `UNSEALED_STEAM_DIR`.
+* Setup itself still needs Wine, in whatever language it is written: the shaders are built with Microsoft's 32-bit `d3dx9_39.dll`, and Wine's own compiler fails at 106 of them.
+* Steam version only. GOG and Heroic: add `Setup.exe` to the launcher as before.
+* Checked in a container (Ubuntu 24.04, GE-Proton 11-20, Steam Linux Runtime 4, Steam's folders imitated, the prefix made by Proton): the window opens with the game found, the Epilogue installs with all hashes as
+  expected, closing it is no error; the game in `/run/media/...` and in `/data`: found. With imitated folders: no game, never started, Proton gone, runtime missing.
+  **Not checked:** a real Steam Deck, Valve's own Proton builds, Steam from Flatpak or Snap, starting it with a double click.
 
 ## Progress and time (2026-12-28)
 
