@@ -14,7 +14,7 @@ add_library(dinput8 SHARED
   world/effects.cpp world/traps.cpp world/energize.cpp
   fight/duel.cpp fight/struggle.cpp fight/clash.cpp fight/shapeshift.cpp fight/duelevents.cpp fight/walls.cpp fight/settings.cpp fight/actions.cpp
   ui/loc.cpp ui/font.cpp ui/credits.cpp ui/hints.cpp ui/bonus.cpp
-  extras/display.cpp extras/enginecfg.cpp extras/framelimit.cpp extras/menuclock.cpp extras/savenotice.cpp extras/texfilter.cpp extras/depthoffield.cpp extras/fov.cpp extras/cutscene.cpp extras/gog.cpp extras/steam.cpp extras/steamlinux.cpp extras/menuspeed.cpp extras/pageshape.cpp extras/buttons.cpp extras/gametitle.cpp
+  extras/display.cpp extras/enginecfg.cpp extras/framelimit.cpp extras/menuclock.cpp extras/savenotice.cpp extras/texfilter.cpp extras/posteffects.cpp extras/fov.cpp extras/cutscene.cpp extras/gog.cpp extras/steam.cpp extras/steamlinux.cpp extras/menuspeed.cpp extras/pageshape.cpp extras/buttons.cpp extras/gametitle.cpp
   core/dinput8.def)
 target_include_directories(dinput8 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})  # includes name the folder: "core/log.h"
 set(UNSEALED_VERSION "dev" CACHE STRING "Version in unsealed.log")  # build_pc.bat passes the environment variable

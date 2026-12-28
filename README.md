@@ -98,7 +98,13 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 | `Display.KeepUIShape` | `1` | Menus, HUD and subtitles keep their shape on screens that are not 16:9 (21:9, 16:10); with 0 they are stretched to the whole picture. |
 | `Display.MaxFPS` | `0` | Highest frame rate, `20` to `1000`. Setting it to `0` removes the limiter. |
 | `Display.AnisotropicFiltering` | `0` | Sharper ground and walls seen at an angle: `2`, `4`, `8` or `16`; `0` = as in the game (`4`, not on all surfaces). |
-| `Display.DepthOfField` | `1` | The blurred background, for example in fights; `0` switches it off. |
+| `Display.DepthOfField` | `1` | The blurred background, for example in fights; `0` switches it off, like the next five. |
+| `Display.Bloom` | `1` | The glow around bright things. |
+| `Display.RadialBlur` | `1` | The smeared edges of the picture in fights. |
+| `Display.EdgeLines` | `1` | Bright lines on the edges of the scenery. |
+| `Display.Vignette` | `1` | The darker border of the picture. |
+| `Display.Outlines` | `1` | The black outlines of the characters. Dark lines that are part of their textures stay. |
+| `Display.AssassinFilter` | `0` | `1` switches on an unused filter that is still in the engine: less colour, more contrast, much darker. |
 | `Display.FOVScale` | `100` | Field of view (in percent) of the game's angle, `50` to `200`. Cutscenes, fights, and fixed cameras keep theirs. |
 | `Engine.*` | empty | The launcher's settings: resolution, aspect ratio, vertical sync, antialiasing and so on, explained in the file. Empty = as set in the launcher. |
 | `Menu.FastTransitions` | `0` | Skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing. |

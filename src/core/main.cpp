@@ -17,7 +17,7 @@
 #include "extras/framelimit.h"
 #include "extras/menuclock.h"
 #include "extras/texfilter.h"
-#include "extras/depthoffield.h"
+#include "extras/posteffects.h"
 #include "extras/fov.h"
 #include "core/diag.h"
 #include "dlc/dlcworld.h"
@@ -69,7 +69,7 @@ void InstallImprovements() {
   InstallMenuClock();
   InstallSaveNotice();
   InstallTextureFilter();
-  InstallDepthOfField();
+  InstallPostEffects();
   InstallFieldOfView();
   InstallGogFixes();
   InstallMenuSpeed();

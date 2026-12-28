@@ -18,7 +18,8 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Display] KeepUIShape** (`pageshape.cpp`; on by default): menus, HUD and subtitles are not stretched, see "Aspect ratio".
 * **[Display] MaxFPS** (`framelimit.cpp`; off by default, 2026-12-27): highest frame rate, 20 to 1000. Our own addition, see "Frame rate".
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default, 2026-12-27): 2, 4, 8 or 16. Our own addition, see "Frame rate and texture filter".
-* **[Display] DepthOfField** (`depthoffield.cpp`; 1 = as in the game by default, 2026-12-28): 0 leaves the blur out. Our own addition, see "Depth of field".
+* **[Display] DepthOfField, Bloom, RadialBlur, EdgeLines, Vignette, Outlines, AssassinFilter** (`posteffects.cpp`; all as in the game by default, 2026-12-28): effects of the picture off, and an unused one on.
+  Our own addition, see "Post effects".
 * **[Display] FOVScale** (`fov.cpp`; 100 = off by default, 2026-12-27): field of view, 50 to 200 percent. Our own addition, see "Field of view".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
@@ -168,15 +169,33 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default): changes the number in both places, and gives samplers with that word the anisotropic filter too (the distortion effect's map has
   the same word). GOG: with 16 all samplers stay at 16 (read from the running game; changing only 0x487120 was undone half a second later).
 
-## Depth of field (2026-12-28, `depthoffield.cpp`)
-* **Where it is** (read in code, Steam addresses). A frame's post effects come from one settings object with a DepthOfFieldSettings (6579df3e) at +0x4f8: +4 on, then four floats, `g_depthoffieldparams` of
-  `ekdepthoffield.fx`: sharp distance, range until the full blur, strength nearer, strength farther. The pass is 0x4CB430, called only from the function that draws the effects (test at 0xAFB518).
-* 0xAEDBC0 counts the effects that are on, so that the last one draws into the final picture. An effect that is left out must not be counted either, so DepthOfField=0 changes both tests (je to jmp).
-  `[Engine] PostEffects=0` switches this effect off too, with most others (0xAFB3B2).
-* **Not only in cutscenes.** Seen in the log on GOG: off from the start of the Epilogue through its opening, on when the King's first fight starts and until the end of the run (distance 10.69, range 3, near 0, far 0.8:
-  only the background is blurred). Other scenes and the main game were not looked at.
-* EyeBlurredDoFSettings (a99294ae, +0x510) is a second kind in the same object. No pass that uses it was found in that function (read in code).
-* Seen on GOG in that fight, exit code 0: with 0 the pass is never drawn and the gate behind the Prince is sharp; with the two tests put back during the run it is blurred. **Not tested:** Steam (both patterns match there), the main game.
+## Post effects (2026-12-28, `posteffects.cpp`)
+* **Where they are** (read in code, Steam addresses). A frame's post effects come from one settings object. Each effect is a block of it (class, then the switch at +4, then its values). They are drawn in a fixed order by one
+  function (tests from 0xAFB33B on). Before that 0xAEDBC0 counts those that are on, so that the last one draws into the final picture: an effect that is left out must not be counted either, so both tests are changed.
+  `[Engine] PostEffects=0` skips most of the list (0xAFB3B2).
+
+| Block, switch | Setting | Seen in the Epilogue (GOG, log and pictures) |
+|---|---|---|
+| ColorBalance +0x4c0, ColourControl +0x88 | | never on |
+| AssassinFilter +0xa4 | `AssassinFilter` | never on, see below |
+| BlurredMask +0xc4 | `Bloom` | always on |
+| RadialBlur +0x1b4 | `RadialBlur` | on from the start of the King's first fight; smears the floor towards the edges |
+| SelfOverlay +0x1e0, Glitcher +0x1fc, LumaRemap +0x360, Distortion +0x3e4 and +0x42c, GaussianBlur +0x534, MotionSmooth +0x474 | | never on |
+| PrinceOfPersia +0x2b0 (edge detection) | `EdgeLines` | always on; thin bright lines on the scenery |
+| DepthOfField +0x4fc | `DepthOfField` | on from the start of the King's first fight (distance 10.69, range 3, near 0, far 0.8: only the background); off in the opening |
+| TextureOverlay +0x2e8 (not counted) | `Vignette` | always on; without it the corners are brighter (110 to 137 of 255) |
+| second TextureOverlay +0x36c | | never on |
+| Fade +0x294 | | on for some seconds during the opening |
+| SSAO +0x540 | | never on, and its shader is missing in the PC's cache (family 0x4A) |
+
+  "Never" is for two runs only: the opening and the King's first fight. Other scenes and the main game were not looked at.
+* **Bloom and an effect before it:** an effect whose shader is missing draws nothing, and the next one then takes an old picture: glowing blobs and streaks (seen with AssassinFilter and SSAO switched on without a shader).
+* **Outlines** are no post effect. A material with an OutlineExtend (cdb83afa) that is on (+0x48) is drawn a second time, larger and inside out (`OUTLINE` in ekgeneric.fx). Its virtual function +0x40 (0xAF8F60) registers that when a
+  mesh is set up; with Outlines=0 ours does nothing. Seen: no more lines around arms, gloves and sword. Dark borders of the scarf and the clothes stay, they are probably in the textures (guess).
+* **AssassinFilter:** the pass (0x4BCDB0) is complete and has values in the Epilogue's data (desaturation 0.8, opacity 1.29, tint 0.70 0.78 0.89), but its shader (family 0x29, ekassassinfilter.fx) is not in the PC's cache. We compile one of our own
+  when the game asks for it (`AddShader` in `shaders.cpp`), after the formula of that source; it keeps the alpha channel, where the source writes 1. Seen: much darker, more contrast. Works without the Epilogue's files
+  too (switched on and compiled, start screen only).
+* Seen on GOG, exit code 0 each time: the first five and Outlines off together, Outlines off alone, AssassinFilter on alone. **Not tested:** Steam (all patterns and offsets match there), the main game beyond the start screen.
 
 ## Field of view (2026-12-27, `fov.cpp`)
 * **Where the angle comes from** (read in code, Steam addresses). Every Camera (3cb0eb33) has its vertical angle at +0x34 in radians, 0.768 (44 degrees) by default. The camera manager [0xF38298] has the

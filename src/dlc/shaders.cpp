@@ -48,6 +48,7 @@ void** g_shaderMgr;
 SRWLOCK g_lock = SRWLOCK_INIT;
 std::set<uint64_t> g_seen;                         // keys already logged
 std::map<uint64_t, std::vector<uint8_t>> g_built;  // compiled here (the engine may keep pointers into a blob)
+std::map<uint64_t, const char*> g_own;             // AddShader
 int g_served, g_missing;
 
 // ---- compiling a permutation ---------------------------------------------------------------------------------------
@@ -107,6 +108,12 @@ struct Reader {
   }
 };
 
+bool FindCompiler() {
+  HMODULE dll = GetModuleHandleA("d3dx9_39.dll");
+  if (dll) g_compile = (CompileFn)GetProcAddress(dll, "D3DXCompileShader");
+  return g_compile != nullptr;
+}
+
 bool ReadCompilerData(const uint8_t* p, const uint8_t* end) {
   Reader r{p, end};
   for (uint32_t nf = r.U32(); nf-- && r.ok;) {
@@ -128,9 +135,8 @@ bool ReadCompilerData(const uint8_t* p, const uint8_t* end) {
       s.tail = r.Str();
     }
   }
-  if (HMODULE dll = GetModuleHandleA("d3dx9_39.dll")) g_compile = (CompileFn)GetProcAddress(dll, "D3DXCompileShader");
   if (!r.ok) g_families.clear();
-  return r.ok && g_compile;
+  return r.ok && FindCompiler();
 }
 
 typedef std::vector<std::pair<std::string, std::string>> Macros;
@@ -183,6 +189,23 @@ uint64_t Hash(const std::vector<uint32_t>& code) {  // identity of the code for 
   uint64_t h = 0xcbf29ce484222325ull;
   for (uint32_t w : code) h = (h ^ w) * 0x100000001b3ull;
   return h;
+}
+
+// A blob for a shader of our own that reads only the picture (sampler PointSamplingSampler of g_Texture) and sets no states.
+std::vector<uint8_t> BuildOwn(const char* source) {
+  auto ps = Compile(source, {}, "PSMain", "ps_3_0"), vs = Compile(source, {}, "VSMain", "vs_3_0");
+  if (ps.empty() || vs.empty()) return {};
+  static const char kSampler[] =
+      "PointSamplingSampler\0g_Texture\0\0\0\0\0\0\0\0\0\x33\x01\x11\x01\0\0\0";  // register 0, no border, point filter, clamped
+  uint8_t head[48] = {0xEF, 0xBE, 0, 0, 1};
+  uint32_t sizes[2] = {(uint32_t)vs.size() * 4, (uint32_t)ps.size() * 4}, tail[4] = {Scan(vs, nullptr) + 1, Scan(ps, nullptr), 1, 0};
+  uint64_t hashes[2] = {Hash(vs), Hash(ps)};
+  memcpy(head + 8, sizes, 8), memcpy(head + 16, hashes, 16), memcpy(head + 32, tail, 16);
+  std::vector<uint8_t> out(head, head + 48);
+  out.insert(out.end(), (uint8_t*)vs.data(), (uint8_t*)(vs.data() + vs.size()));
+  out.insert(out.end(), (uint8_t*)ps.data(), (uint8_t*)(ps.data() + ps.size()));
+  out.insert(out.end(), kSampler, kSampler + sizeof kSampler);
+  return out;
 }
 
 // The cache blob for a key, or empty when the family is unknown or the shader does not compile.
@@ -319,7 +342,8 @@ bool __fastcall LoadHook(void* db, void*, uint32_t lo, uint32_t hi) {
   } else {
     if (g_seen.insert(id).second) {
       uint32_t t = GetTickCount();
-      auto b = BuildBlob(lo, hi);
+      auto own = g_own.find(id);
+      auto b = own != g_own.end() ? BuildOwn(own->second) : BuildBlob(lo, hi);
       if (b.empty()) Log("shaders: %08x%08x MISSING (%d)", hi, lo, ++g_missing);
       else Log("shaders: %08x%08x compiled, %u ms", hi, lo, GetTickCount() - t), g_built[id] = std::move(b);
     }
@@ -334,23 +358,32 @@ bool __fastcall LoadHook(void* db, void*, uint32_t lo, uint32_t hi) {
   return true;
 }
 
-}  // namespace
-
-void InstallShaderHooks() {
+bool HookLookup() {
+  if (g_load) return true;
   uintptr_t load = Sym("ShaderDb_Load");
   g_addBlob = (AddBlobFn)Sym("ShaderMgr_AddBlob");
   g_commit = (MapCommitFn)Sym("ShaderMap_Commit");
   if (!load || !g_addBlob || !g_commit || !Sym("g_ShaderMgrPtr")) {
     Log("shaders: symbols not resolved");
-    return;
+    return false;
   }
   g_shaderMgr = (void**)Sym("g_ShaderMgrPtr");
   static const uint8_t kExpect[10] = {0x53, 0x55, 0x8B, 0xE9, 0x8B, 0x8D, 0x70, 0x07, 0x00, 0x00};
   g_load = (LoadFn)Detour(load, (void*)&LoadHook, sizeof kExpect, kExpect);
-  if (!g_load) {
-    Log("shaders: hook FAILED");
-    return;
-  }
+  if (!g_load) Log("shaders: hook FAILED");
+  return g_load != nullptr;
+}
+
+}  // namespace
+
+bool AddShader(uint32_t key, const char* source) {
+  if (!HookLookup() || !FindCompiler()) return false;
+  g_own[key] = source;
+  return true;
+}
+
+void InstallShaderHooks() {
+  if (!HookLookup()) return;
   OpenPack();
   SelfTest();
 }
