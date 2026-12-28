@@ -352,7 +352,7 @@ def step(phase, done, total, text):
 
 
 def times():
-    """How long each step took. A start of ffmpeg is measured as well: there are about 6,500, and Wine may need longer for each than Windows."""
+    """How long each step took. A start of ffmpeg is measured as well: Wine needs much longer for it than Windows."""
     steps = [*started.items(), ("", time.monotonic())]
     text = ", ".join(f"{name} {end - begin:.0f} s" for (name, begin), (_, end) in zip(steps, steps[1:]))
     if os.path.exists(FFMPEG):

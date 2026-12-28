@@ -70,6 +70,7 @@ PC_VERSION = 0x10
 XMA_PACKET = 2048
 FFMPEG = os.environ.get("UNSEALED_FFMPEG", "ffmpeg")
 OGG_BITRATE = {1: 72000, 2: 112000}
+GROUP_SOUNDS, GROUP_BYTES = 50, 32 << 20  # sounds that one start of ffmpeg converts, and how much PCM they may have
 PREFETCH_SECONDS = 1.0   # PC prefetch: Ogg header pages + about this much audio
 
 
@@ -238,15 +239,21 @@ def stream_forges(game_dir: str):
 # ---------------------------------------------------------------- XMA / Ogg
 
 class Codec:
-    """ffmpeg wrappers with an on-disk cache keyed by the input bytes."""
+    """ffmpeg wrappers with an on-disk cache keyed by the input bytes.
+
+    prepare() fills the cache with many sounds for each start of ffmpeg, because a start takes long under Wine and Proton (0.1 s). The other
+    methods then find them there, and convert one by one what is missing."""
 
     def __init__(self, cache_dir: str):
         self.cache = cache_dir
         os.makedirs(cache_dir, exist_ok=True)
         self.guard, self.locks = threading.Lock(), {}
 
+    def _path(self, key: bytes, ext: str):
+        return os.path.join(self.cache, hashlib.sha1(key).hexdigest() + ext)
+
     def _cached(self, key: bytes, ext: str, make):
-        path = os.path.join(self.cache, hashlib.sha1(key).hexdigest() + ext)
+        path = self._path(key, ext)
         with self.guard:
             lock = self.locks.setdefault(path, threading.Lock())
         with lock:  # several sounds share the same data: one thread converts it, the others wait
@@ -267,8 +274,9 @@ class Codec:
             raise RuntimeError(f"ffmpeg {' '.join(args)}: {r.stderr.decode(errors='replace')[-400:]}")
         return r.stdout
 
-    def xma_to_pcm(self, xma: bytes, fmt360: bytes | None = None):
-        """360 XMA1 data -> (pcm s16le, rate, channels).  Streamed data starts with
+    @staticmethod
+    def _riff(xma: bytes, fmt360: bytes | None = None):
+        """360 XMA1 data -> (WAV file for ffmpeg, rate, channels).  Streamed data starts with
         the XMAWAVEFORMAT and a seek table (padded so that 2048-byte packets
         follow); memory sounds give the format separately (fmt360) and hold
         only packets."""
@@ -288,19 +296,109 @@ class Codec:
         ch = sum(s[5] for s in streams)
         riff = (b"RIFF" + struct.pack("<I", 4 + 8 + len(fmt) + 8 + len(packets)) + b"WAVE"
                 + b"fmt " + struct.pack("<I", len(fmt)) + fmt + b"data" + struct.pack("<I", len(packets)) + packets)
-        pcm = self._cached(riff, ".pcm", lambda: self._ffmpeg(
-            ["-f", "wav", "-i", "pipe:0", "-f", "s16le", "-ac", str(ch), "pipe:1"], riff))
-        return pcm, rate, ch
+        return riff, rate, ch
+
+    @staticmethod
+    def _decode_args(ch: int):
+        """-> (options of the input, options of the output)"""
+        return ["-f", "wav"], ["-f", "s16le", "-ac", str(ch)]
+
+    def xma_to_pcm(self, xma: bytes, fmt360: bytes | None = None):
+        """360 XMA1 data -> (pcm s16le, rate, channels)"""
+        riff, rate, ch = self._riff(xma, fmt360)
+        before, after = self._decode_args(ch)
+        return self._cached(riff, ".pcm", lambda: self._ffmpeg([*before, "-i", "pipe:0", *after, "pipe:1"], riff)), rate, ch
+
+    @staticmethod
+    def _encode_args(rate: int, ch: int, page_us: int = 0):
+        """-> (part of the cache key, options of the input, options of the output)"""
+        br = OGG_BITRATE.get(ch, 56000 * ch)
+        return (struct.pack("<III", rate, ch, br) + (struct.pack("<I", page_us) if page_us else b""),
+                ["-f", "s16le", "-ar", str(rate), "-ac", str(ch)],
+                ["-c:a", "libvorbis", "-b:a", str(br), "-minrate", str(br), "-maxrate", str(br),
+                 "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
+                 *(["-page_duration", str(page_us)] if page_us else []), "-f", "ogg"])
 
     def pcm_to_ogg(self, pcm: bytes, rate: int, ch: int, page_us: int = 0) -> bytes:
         """page_us: longest Ogg page in microseconds (0 = ffmpeg's 1 s)."""
-        br = OGG_BITRATE.get(ch, 56000 * ch)
-        key = pcm + struct.pack("<III", rate, ch, br) + (struct.pack("<I", page_us) if page_us else b"")
-        return self._cached(key, ".ogg", lambda: self._ffmpeg(
-            ["-f", "s16le", "-ar", str(rate), "-ac", str(ch), "-i", "pipe:0",
-             "-c:a", "libvorbis", "-b:a", str(br), "-minrate", str(br), "-maxrate", str(br),
-             "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
-             *(["-page_duration", str(page_us)] if page_us else []), "-f", "ogg", "pipe:1"], pcm))
+        key, before, after = self._encode_args(rate, ch, page_us)
+        return self._cached(pcm + key, ".ogg", lambda: self._ffmpeg([*before, "-i", "pipe:0", *after, "pipe:1"], pcm))
+
+    def _group(self, sounds):
+        """One start of ffmpeg for [(input file, output file, options of the input, options of the output)], names in the cache folder. If it
+        fails, nothing of the group is kept: then each sound is converted alone and the error is that of the sound."""
+        args = [FFMPEG, "-hide_banner", "-loglevel", "error", "-nostdin", "-y"]
+        for src, _, before, _ in sounds:
+            args += [*before, "-i", src]
+        for k, (_, dst, _, after) in enumerate(sounds):
+            args += ["-map", f"{k}:a", *after, dst + ".part"]
+        r = subprocess.run(args, cwd=self.cache, stdin=subprocess.DEVNULL, capture_output=True)
+        parts = [(os.path.join(self.cache, dst + ".part"), os.path.join(self.cache, dst)) for _, dst, _, _ in sounds]
+        good = not r.returncode and all(os.path.exists(part) for part, _ in parts)
+        if not good:
+            log(f"note: ffmpeg failed for a group of {len(sounds)} sounds (code {r.returncode}), they are converted one by one: "
+                f"{r.stderr.decode(errors='replace')[-400:]}")
+        for part, path in parts:
+            if good:
+                os.replace(part, path)
+            elif os.path.exists(part):
+                os.remove(part)
+
+    def _groups(self, ex, sounds, each):
+        """sounds: {output file: (size, *what _group wants)}. Sounds of about the same length together, the longest first."""
+        groups, size = [], 0
+        for n, *sound in sorted(sounds.values(), key=lambda x: (-x[0], x[2])):
+            if not groups or len(groups[-1]) == GROUP_SOUNDS or size + n > GROUP_BYTES:
+                groups.append([])
+                size = 0
+            groups[-1].append(sound)
+            size += n
+        futs = {ex.submit(self._group, g): len(g) for g in groups}
+        for f in cf.as_completed(futs):
+            f.result()
+            each(futs[f])
+
+    def prepare(self, sounds, jobs: int, progress):
+        """sounds: [(XMA data, its format or None, encode it as well?)]; progress(done, total) counts files."""
+        decode, encode = {}, {}
+        for xma, fmt, ogg in sounds:
+            try:
+                riff, rate, ch = self._riff(xma, fmt)
+            except (ValueError, struct.error):
+                continue  # reported when it is converted alone
+            pcm = self._path(riff, ".pcm")
+            name = os.path.basename(pcm)
+            if ogg:
+                encode[name, rate, ch] = pcm
+            if name not in decode and not os.path.exists(pcm):
+                with open(pcm + ".wav", "wb") as fh:
+                    fh.write(riff)
+                samples = len(riff) * 8  # about: XMA is 8 to 12 times smaller
+                decode[name] = (samples, name + ".wav", name, *self._decode_args(ch))
+        done, total = 0, len(decode) + len(encode)
+
+        def each(n):
+            nonlocal done
+            done += n
+            progress(done, total)
+
+        def encoding(item):
+            (name, rate, ch), pcm = item
+            if not os.path.exists(pcm):
+                return None
+            with open(pcm, "rb") as fh:
+                data = fh.read()
+            key, before, after = self._encode_args(rate, ch)
+            ogg = self._path(data + key, ".ogg")
+            return None if os.path.exists(ogg) else (len(data), name, os.path.basename(ogg), before, after)
+
+        with cf.ThreadPoolExecutor(max_workers=jobs) as ex:
+            self._groups(ex, decode, each)
+            for name in decode:
+                os.remove(os.path.join(self.cache, name + ".wav"))
+            todo = {x[2]: x for x in ex.map(encoding, encode.items()) if x}
+            each(len(encode) - len(todo))
+            self._groups(ex, todo, each)
 
 
 def ogg_info(ogg: bytes):
@@ -574,14 +672,11 @@ class Sounds:
                     self.pc_streams[int(r, 16), pre] = (fg, e)
         self._base_streams()
         log(f"sounds: converting {len(tasks)} XMA sounds with {jobs} jobs ...")
-        done = 0
+        self._prepare(parsed, tasks, jobs)
         with cf.ThreadPoolExecutor(max_workers=jobs) as ex:
             futs = {ex.submit(self._sound, parsed, lang, bao): (oid, k) for oid, k, lang, bao in tasks}
             for f in cf.as_completed(futs):
                 oid, k = futs[f]
-                done += 1
-                if done % 25 == 0:
-                    log(f"  {done}/{len(tasks)}")
                 try:
                     hdr, resource, stream = f.result()
                 except Exception as e:
@@ -674,28 +769,15 @@ class Sounds:
         self.stream_override[fname, ename] = bytes(hdr) + sb
         return bytes(out)
 
-    def _sound(self, parsed, lang, h: bytes):
-        """One 360 subtype-1 header -> (PC header, (resource oid, entry, PC BAO) or None, stream or None)."""
-        g = lambda o: be32(h, o)
-        size, rid, codec, pf = g(0x30), g(0x44), g(0x8C), g(0x9C)
-        if codec != 5:
-            raise ValueError(f"codec {codec} (only XMA converted)")
-        memory = is_memory_header(h)
+    def _uses_base_data(self, rid: int, lang: int) -> bool:
+        """The DLC does not have the data of this sound, only the base game has"""
         roid = self.by_bao.get(rid)
-        stream = self.streams.get((rid, LANG_PREFIX.get(lang)))
-        if (roid is None or roid in self.from_pc) and stream is None:
-            pc = self.pc_headers.get((rid, lang))
-            if pc is None:
-                pc = self._header_from_pc_stream(h, rid, lang)
-            if pc is None:
-                raise ValueError(f"data {rid:#x} is neither in the DLC nor in the PC game")
-            # the data is the base game's: take the PC header's audio fields
-            out = bytearray(bao_head_to_pc(h[:40]) + swap32(h[40:0xA0]) + pc[0xA0:])
-            out[0x30:0x34] = pc[0x30:0x34]
-            out[0x6C:0x90] = pc[0x6C:0x90]
-            out[0x9C:0xA0] = pc[0x9C:0xA0]      # +0x90 to +0x98 belong to the sound: +0x98 is the same on both platforms in all 36,902 pairs
-            self.conv.stats["soundbao_sound_base_data"] += 1
-            return bytes(out), None, None
+        return (roid is None or roid in self.from_pc) and (rid, LANG_PREFIX.get(lang)) not in self.streams
+
+    def _xma(self, parsed, lang, h: bytes):
+        """-> (entry in the resource object, resource BAO, XMA data, its format if the data does not have it) of a sound header"""
+        rid, pf, memory = be32(h, 0x44), be32(h, 0x9C), is_memory_header(h)
+        roid, stream = self.by_bao.get(rid), self.streams.get((rid, LANG_PREFIX.get(lang)))
         res = rk = None
         if roid is not None:
             if roid not in parsed:
@@ -716,6 +798,46 @@ class Sounds:
             tail = stream[2][0x1B8 + 40:] if stream else b""
             xma = head + tail
             fmt = None
+        return rk, res, xma, fmt
+
+    def _prepare(self, parsed, tasks, jobs: int):
+        """The sounds of all tasks into the codec's cache. What cannot be read is left out: _sound says why."""
+        sounds = []
+        for _, _, lang, h in tasks:
+            rid = be32(h, 0x44)
+            if be32(h, 0x8C) != 5 or self._uses_base_data(rid, lang) or (rid, LANG_PREFIX.get(lang)) in self.silent:
+                continue
+            try:
+                _, _, xma, fmt = self._xma(parsed, lang, h)
+            except ValueError:
+                continue
+            if is_memory_header(h) or len(xma) == be32(h, 0x30):
+                sounds.append((xma, fmt, not is_memory_header(h)))
+        self.codec.prepare(sounds, jobs, lambda done, total: log(f"  {len(tasks) * done // max(total, 1)}/{len(tasks)}"))
+
+    def _sound(self, parsed, lang, h: bytes):
+        """One 360 subtype-1 header -> (PC header, (resource oid, entry, PC BAO) or None, stream or None)."""
+        g = lambda o: be32(h, o)
+        size, rid, codec, pf = g(0x30), g(0x44), g(0x8C), g(0x9C)
+        if codec != 5:
+            raise ValueError(f"codec {codec} (only XMA converted)")
+        memory = is_memory_header(h)
+        roid = self.by_bao.get(rid)
+        stream = self.streams.get((rid, LANG_PREFIX.get(lang)))
+        if self._uses_base_data(rid, lang):
+            pc = self.pc_headers.get((rid, lang))
+            if pc is None:
+                pc = self._header_from_pc_stream(h, rid, lang)
+            if pc is None:
+                raise ValueError(f"data {rid:#x} is neither in the DLC nor in the PC game")
+            # the data is the base game's: take the PC header's audio fields
+            out = bytearray(bao_head_to_pc(h[:40]) + swap32(h[40:0xA0]) + pc[0xA0:])
+            out[0x30:0x34] = pc[0x30:0x34]
+            out[0x6C:0x90] = pc[0x6C:0x90]
+            out[0x9C:0xA0] = pc[0x9C:0xA0]      # +0x90 to +0x98 belong to the sound: +0x98 is the same on both platforms in all 36,902 pairs
+            self.conv.stats["soundbao_sound_base_data"] += 1
+            return bytes(out), None, None
+        rk, res, xma, fmt = self._xma(parsed, lang, h)
         if (rid, LANG_PREFIX.get(lang)) in self.silent:
             rate, ch = g(0x74), g(0x6C)
             pcm = bytes(2 * ch * g(0x7C))

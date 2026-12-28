@@ -68,7 +68,8 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
 * Steam version only. GOG and Heroic: add `Setup.exe` to the launcher as before.
 * Checked in a container (Ubuntu 24.04, GE-Proton 11-20, Steam Linux Runtime 4, Steam's folders imitated, the prefix made by Proton): the window opens with the game found, the Epilogue installs with all hashes as
   expected, closing it is no error; the game in `/run/media/...` and in `/data`: found. With imitated folders: no game, never started, Proton gone, runtime missing.
-  **Not checked:** a real Steam Deck, Valve's own Proton builds, Steam from Flatpak or Snap, starting it with a double click.
+  On a Steam Deck the user installed the Epilogue with it (2026-12-28); started by double click, and the Epilogue runs with sound.
+  **Not checked:** Steam from Flatpak or Snap.
 
 ## Progress and time (2026-12-28)
 
@@ -77,8 +78,12 @@ times. The window counts the seconds while a step reports nothing.
 
 * Comparing sounds took about 46 s with 8 threads, because the game's forges were unpacked two more times on one thread. Now `objindex.py` keeps the sound objects while it reads them (1.1 GB in `tmp`, removed before the
   Epilogue's files are written; at most 3.3 GB were in use in all).
-* **Under Proton** (the container above, 8 threads): 338 s, of which 189 s sounds (the layered music, about 15 s on Windows, still counted as comparing then). Starting ffmpeg takes 114 ms there and 16 ms on Windows, about 6,500 times, 6 at once: about 2 of those minutes. Fewer
-  starts would help there most (not done). A Steam Deck was not measured; the user's estimate before these changes was 10 minutes.
+* **Under Proton** (the container above, 8 threads) starting ffmpeg takes 0.11 s, on Windows 0.02 s. With two starts for each sound, about 6,500, an installation took 338 s there; now 223 s (read 30 s, compare 18 s,
+  sounds 104 s, write 33 s, shaders 23 s).
+* **On a Steam Deck** (the user, 2026-12-28, Steam version, through `setup.sh`): 346 s (read 58 s, compare 17 s, sounds 171 s, write 41 s, shaders 59 s; starting ffmpeg 120 ms). Before all these changes it was 10 minutes or more, by the user's estimate.
+* `Codec.prepare` in `audio.py` gives each start of ffmpeg up to 50 sounds, 131 starts in all. The 6,470 files are the same as one by one. Groups of 25, 50 and 100 took 38.5, 39.8 and 39.4 s on Windows (8 threads), one by one
+  47.8 s. If a group fails its sounds are converted one by one, so the error is that of the sound; tried with four kinds of damaged sounds.
+* An ffmpeg for Linux would save only the few seconds that the starts still take, and might give other bytes.
 
 ## "Fix Steam overlay..." (2026-12-27)
 
