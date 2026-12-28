@@ -52,17 +52,17 @@ Windows may warn about `Setup.exe` because it is not signed. If the game is in a
 
 The Epilogue's shaders need a DirectX 9 file (`d3dx9_39.dll`). If it doesn't exist in the game's folder or in Windows, Setup downloads it from Microsoft (1.4 MB). It does not use the internet for anything else.
 
-If you don't want to install the Epilogue, you can also copy everything in the folder `files` into the game's folder. The epilogue can still be installed later with the above steps.
+If you only want the improvements without the Epilogue, you can also copy everything in the folder `files` into the game's folder. The Epilogue can still be installed later with the above steps.
 
 ### Steam Deck and Linux
 
 1. In Desktop Mode, unpack the zip file and copy the Epilogue into `assets` as above.
-2. If you have not played the game on this computer yet, start it from Steam once and close it again. Then run `setup.sh` (choose Execute when asked) and install as above.
+2. If you have not played the game on this computer yet, start it from Steam once and close it again. Then run `setup.sh` (choose Launch when asked) and install as above.
 3. Copy the launch option from the bottom of Setup's window. Then, right click on Prince of Persia in your library and select **Properties**. In the **General** tab, paste the value into the **Launch options** box:
    ```
    WINEDLLOVERRIDES="dinput8=n,b" %command%
    ```
-4. If you would like to use the Steam overlay when launching the game from Desktop Mode, exit Steam and run `fix_steam_overlay.sh` (choose Execute when asked). This is optional. Setting `Steam.Overlay=1` in `unsealed.ini` already lets the mod start the overlay, but the script lets Steam launch the overlay itself.
+4. If you would like to use the Steam overlay when launching the game from Desktop Mode, exit Steam and run `fix_steam_overlay.sh` (choose Launch when asked). This is optional. Setting `Steam.Overlay=1` in `unsealed.ini` already lets the mod start the overlay, but the script lets Steam launch the overlay itself.
 
 The Steam version has been tried on a Steam Deck. The GOG version and Heroic have not been tried there, reports are welcome.
 
@@ -85,7 +85,7 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 
 ## Settings
 
-`unsealed.ini` in the game's folder, open it with a text editor. 1 is on, 0 is off.
+`unsealed.ini` in the game's folder, open it with a text editor. `1` is on, `0` is off, unless noted.
 
 | Setting | Default | Effect |
 |---|---|---|
@@ -104,7 +104,7 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 | `Cutscenes.HoldToSkip` | `1` | Hold the jump button (<kbd>Space</kbd>, or <kbd>A</kbd> on a controller) for half a second to skip a cutscene. |
 | `Cutscenes.SkipKey` | `Space` | An additional key for skipping cutscenes (keyboard only). |
 | `Controller.ButtonIcons` | empty | Icons of the controller's buttons: empty = Xbox, `PlayStation`, or the name of your own icon pack, see below section on custom button prompts. |
-| `Steam.Overlay` | `0` | Starts the Steam overlay (<kbd>Shift + Tab</kbd>), which Steam switches off for this game. If you use the Home/Guide button on a controller, apply the fix from Setup (see install step 4). Also set it to `1` for the GOG version added to Steam as a non-Steam game, otherwise the controls stop working when the overlay is closed. In `fullscreen`, the colours may go wrong if Discord's overlay is on as well. |
+| `Steam.Overlay` | `0` | Starts the Steam overlay (<kbd>Shift + Tab</kbd>), which Steam switches off for this game. If you use the Home/Guide button on a controller, apply the fix from Setup (see install step 4). Also set it to `1` if you add the GOG version to Steam as a non-Steam game, otherwise the controls stop working when the overlay is closed. In `fullscreen`, the colours may go wrong if Discord's overlay is on as well. |
 | `Extras.UnlockSkins` | `0` | Unlocks all skins, also those that need a code, the finished game, or 1001 light seeds. Does not modify your save game. |
 | `Extras.UnlockArtworks` | `0` | Unlocks all artworks in the art gallery. Does not modify your save game. |
 | `Extras.GhostsFromThePast` | `0` | Shows the unused "Ghosts from the Past" texture under the logo in the title screen. |
