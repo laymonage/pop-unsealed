@@ -9,136 +9,147 @@
 
 ---
 
-Play the **Epilogue** of Prince of Persia (2008) on PC. The DLC came out only for Xbox 360 and PlayStation 3; this mod converts the files of the Xbox 360 version and
-adds the code that the PC game lacks. It also has a few improvements for the main game, which work without the Epilogue too.
+A mod for Prince of Persia (2008) that brings the Epilogue DLC and quality-of-life improvements to the PC (Steam/GOG) release.
 
-> **Before 1.0:** expect a bug here and there, and keep a copy of your saved games.
+## Features
 
-**The game and the Epilogue are not included.** You need the PC game (Steam or GOG) and your own copy of the Epilogue for Xbox 360. This is a fan project, not connected
-with or endorsed by Ubisoft.
+### Epilogue
 
-## What you get
+The Epilogue campaign, which picks up the story from the main game's ending and includes new fight mechanics, enemies, power plate, music, voices, etc. It is accessible directly from the main menu under "Bonus content", just like on consoles. Available in all languages the game supports: English, French, Spanish, German, Italian.
 
-* The whole Epilogue: story, fights, enemies, traps, the new power plate, music and voices, in the main menu under **Bonus content**, as on the Xbox 360.
-* Your main game and its saves stay as they are; you can switch between the two games in the menu.
-* Extras for both games:
-  * skip cutscenes by holding the jump button
-  * start without the launcher window, and without the logo
-  * fullscreen, borderless or windowed
+**The game and the Epilogue data are not included.** You need the PC game (Steam or GOG) and your own copy of the Epilogue for Xbox 360.
+
+### Improvements
+
+- Launcher and intro logo skip
+- Custom FPS limit (or uncapped)
+- Borderless and windowed modes
+- Ultrawide support without stretching the UI
+- Custom field of view (FOV) setting
+- PlayStation button prompts
+- Steam overlay compatibility fix
+- and more!
 
 ## Install
 
-1. Download the zip file from the [releases page](https://github.com/laymonage/pop-unsealed/releases) and **unpack all of it**.
-2. Copy the Epilogue for Xbox 360 into the `assets` folder next to `Setup.exe`: the package (~650 MB file) or the files from it. Folders around it do not matter.
-   * Title ID: `5553080C`
-   * File name (content ID): `CFDE1CB059F4655442FB4E8A7317144EFCAF7F9F55`
-   * SHA-1 of the file: `A56D0A58FA47D03452003BEBB96DEC585EF71DB9`
-3. Start `Setup.exe`, check the game's folder, leave **Epilogue and improvements** selected and choose **Install or repair**. It takes a few minutes and needs 4 GB of
-   free space while it works, 1.2 GB afterwards.
-4. Start the game as usual: **Bonus content**, then **Epilogue**.
+1. Download and unzip the file from the [latest release](https://github.com/laymonage/pop-unsealed/releases/latest).
+2. Copy the Epilogue for Xbox 360 into the `assets` folder next to `Setup.exe`. This may be a single package (~650 MB file) or the files from it. Optional: you can install the improvements only, without the Epilogue.
 
-Windows may warn about `Setup.exe` because it is not signed. If the game is in a folder that needs administrator rights, start Setup as administrator.
+   | Field | Value |
+   | --- | --- |
+   | Title ID | `5553080C` |
+   | Content ID | `CFDE1CB059F4655442FB4E8A7317144EFCAF7F9F55` |
+   | SHA-1 | `A56D0A58FA47D03452003BEBB96DEC585EF71DB9` |
 
-The Epilogue's shaders need a file of Microsoft's DirectX 9 (`d3dx9_39.dll`). If neither the game nor Windows has it, Setup downloads it from Microsoft (1.4 MB); it uses
-the internet for nothing else.
+3. Start `Setup.exe`, check the game's folder, choose whether to install the Epilogue or the improvements only, and choose **Install or repair**. Installing the Epilogue takes a few minutes (depending on your computer) and needs ~4 GB of free space while it works, 1.2 GB afterwards.
+4. If you would like to use the Steam overlay, exit Steam and click on the "Fix Steam overlay..." button. Setting `Steam.Overlay=1` in `unsealed.ini` already lets the mod start the overlay, but the fix lets Steam launch the overlay itself. This fixes an issue with the Steam button on a Steam Controller or when using Big Picture mode.
+5. Go to the game's installation folder and edit `unsealed.ini` to your liking.
+6. Start the game as usual. To start the Epilogue, go to **Bonus content** > **Epilogue**.
 
-**Only the improvements, without the Epilogue:** select **Improvements only** in Setup; no Xbox 360 files are needed. The Epilogue can be added later the same way. By
-hand: copy everything in the folder `files` into the game's folder. This replaces an `unsealed.ini` that is already there.
+If there is a new update, you can run the new Setup the same way. The Epilogue's Xbox 360 files are needed again only if they have to be converted again. Setup will tell you if this is the case.
 
-**Update or repair:** run the new Setup the same way; it selects what you have installed. The Epilogue's Xbox 360 files are needed again only if they have to be converted
-again, and Setup says so then.
+Windows may warn about `Setup.exe` because it is not signed. If the game is in a folder that needs administrator rights, run `Setup.exe` as administrator.
+
+The Epilogue's shaders need a DirectX 9 file (`d3dx9_39.dll`). If it doesn't exist in the game's folder or in Windows, Setup downloads it from Microsoft (1.4 MB). It does not use the internet for anything else.
+
+If you don't want to install the Epilogue, you can also copy everything in the folder `files` into the game's folder. The epilogue can still be installed later with the above steps.
 
 ### Steam Deck and Linux
 
+1. In Desktop Mode, unpack the zip file and copy the Epilogue into `assets` as above.
+2. Open Steam, choose **Games > Add a Non-Steam Game to My Library** and add `Setup.exe`. Start it and
+   install as above.
+3. Copy the launch option from the bottom of Setup's window. Then, right click on Prince of Persia in your library and select **Properties**. In the **General** tab, paste the value into the **Launch options** box:
+   ```
+   WINEDLLOVERRIDES="dinput8=n,b" %command%
+   ```
+4. Remove `Setup.exe` from the library again if you like. It is only needed for updates.
+5. If you would like to use the Steam overlay when launching the game from Desktop Mode, exit Steam and run `fix_steam_overlay.sh` (choose Execute when asked). This is optional. Setting `Steam.Overlay=1` in `unsealed.ini` already lets the mod start the overlay, but the script lets Steam launch the overlay itself.
+
 The Steam version has been tried on a Steam Deck. The GOG version and Heroic have not been tried there, reports are welcome.
 
-1. In Desktop Mode, unpack the zip file and copy the Epilogue into `assets` as above.
-2. In Steam, choose **Games > Add a Non-Steam Game to My Library** and add `Setup.exe`. In its **Properties > Compatibility**, force the use of Proton. Start it and
-   install as above. If the game is not found, choose its folder: Linux folders are under drive `Z:`.
-3. Copy the launch option from the bottom of Setup's window (**Copy**) and paste it into the **Properties > Launch options** of Prince of Persia:
-   `WINEDLLOVERRIDES="dinput8=n,b" %command%`. Without this the mod does not load.
-4. Remove `Setup.exe` from the library again if you like; it is needed only for updates.
+If Setup does not work on Linux, install the mod on a Windows computer and copy these files from its game folder to the one on Linux:
 
-**Steam overlay in Desktop Mode (Steam version):** Steam switches it off for this game. Best is to let Steam run it again: exit Steam (**Steam > Exit**), open the
-unpacked folder in the file manager, start `fix_steam_overlay.sh` and choose **Execute** if you are asked. If it opens as a text instead, allow it to run in its
-**Properties > Permissions**. Start it again to undo the change. If it does not find the game, start it in a terminal with the game's folder behind it. Setup cannot do
-this there, because Steam has to be closed. Without the script, `Steam.Overlay=1` in `unsealed.ini` alone lets the mod start the overlay. Both work on a Steam Deck. Other
-Linux systems have not been tried, reports are welcome; `unsealed/logs/overlay.log` in the game's folder helps.
+- `dinput8.dll`
+- `unsealed.ini`
+- the folder `unsealed`
+- `Launcher/d3d9.dll`
+- `EKShadersPC_dlc.bin`
+- all `DataPC_*.forge` files with `DLCWorld` or `dlc` in their name
 
-**GOG version:** the same steps, wherever you installed it. If you start it with Heroic instead of Steam, add the environment variable `WINEDLLOVERRIDES` with the value
-`dinput8=n,b` in the game's settings there. If you start it through Steam, also set `Steam.Overlay=1` in `unsealed.ini`. Setup will download the DirectX 9 file mentioned
-above, which only the Steam version brings along.
+Don't forget setting the `WINEDLLOVERRIDES` option from step 3.
 
-If Setup does not work there, install the mod on a Windows computer and copy these files from its game folder to the one on the Steam Deck: `dinput8.dll`, `unsealed.ini`,
-the folder `unsealed`, `Launcher/d3d9.dll`, `EKShadersPC_dlc.bin` and all `DataPC_*.forge` files with `DLCWorld` or `dlc` in their names. Step 3 is needed then as well.
+## Uninstall
 
-**Remove:** choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the Epilogue while it is not installed.
+Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the Epilogue while it is not installed.
 
 ## Settings
 
 `unsealed.ini` in the game's folder, open it with a text editor. 1 is on, 0 is off.
 
-| Setting | At first | Effect |
+| Setting | Default | Effect |
 |---|---|---|
-| `Launcher.Skip` | 1 | starts the game without the launcher window |
-| `Startup.SkipLogo` | 0 | skips the logo at the start |
-| `Display.DisplayMode` | borderless | `fullscreen`, `borderless` or `windowed` |
-| `Display.ForceExactResolution` | 0 | only for `borderless`: 1 makes the window as large as the resolution instead of stretching it to the whole screen |
-| `Display.CenterWindow` | 1 | a window that does not cover the screen opens in the middle, with 0 in the top left corner |
-| `Display.PauseInBackground` | 1 | `borderless` and `windowed`: the game stops and is silent while another window is in front, as in `fullscreen`; with 0 it goes on |
-| `Display.KeepUIShape` | 1 | menus, HUD and subtitles keep their shape on screens that are not 16:9 (21:9, 16:10); with 0 they are stretched to the whole picture |
-| `Display.MaxFPS` | 0 | highest frame rate, 20 to 1000; 0 = no limit |
-| `Display.AnisotropicFiltering` | 0 | sharper ground and walls seen at an angle: 2, 4, 8 or 16; 0 = as in the game (4, not on all surfaces) |
-| `Display.FOVScale` | 100 | field of view in percent of the game's angle, 50 to 200; cutscenes, fights and fixed cameras keep theirs |
-| `Engine.*` | empty | the launcher's settings: resolution, aspect ratio, vertical sync, antialiasing and so on, explained in the file. Empty = as set in the launcher |
-| `Menu.FastTransitions` | 0 | skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing |
-| `Cutscenes.HoldToSkip` | 1 | hold jump (Space, or A on a controller) for half a second to skip a cutscene |
-| `Cutscenes.SkipKey` | Space | one more key that skips |
-| `Controller.ButtonIcons` | empty | icons of the controller's buttons: empty = Xbox, `PlayStation`, or the name of your own icon pack, see below |
-| `Steam.Overlay` | 0 | starts the Steam overlay (Shift+Tab), which Steam switches off for this game; for the Steam button of a controller see below. Also set it to 1 for the GOG version added to Steam as a non-Steam game, else the controls stop working when the overlay closes. In `fullscreen` the colours go wrong if Discord's overlay is on as well, `borderless` is fine |
-| `Extras.UnlockSkins` | 0 | unlocks all skins, also those that need a code, the finished game or 1001 light seeds |
-| `Extras.UnlockArtworks` | 0 | unlocks all artworks in the art gallery |
-| `Extras.GhostsFromThePast` | 0 | shows "Ghosts from the Past" under the logo of the title screen: the game has a picture of these words, but never shows it |
+| `Launcher.Skip` | `1` | Starts the game without the launcher window. |
+| `Startup.SkipLogo` | `0` | Skips the Ubisoft logo at the start. |
+| `Display.DisplayMode` | `borderless` | `fullscreen`, `borderless` or `windowed` |
+| `Display.ForceExactResolution` | `0` | Only for `borderless`: 1 makes the window as large as the resolution instead of stretching it to the whole screen. |
+| `Display.CenterWindow` | `1` | A window that does not cover the screen opens in the middle, with 0 in the top left corner. |
+| `Display.PauseInBackground` | `1` | `borderless` and `windowed`: the game stops and is silent when the window is inactive; with 0 it goes on. |
+| `Display.KeepUIShape` | `1` | Menus, HUD and subtitles keep their shape on screens that are not 16:9 (21:9, 16:10); with 0 they are stretched to the whole picture. |
+| `Display.MaxFPS` | `0` | Highest frame rate, `20` to `1000`. Setting it to `0` removes the limiter. |
+| `Display.AnisotropicFiltering` | `0` | Sharper ground and walls seen at an angle: `2`, `4`, `8` or `16`; `0` = as in the game (`4`, not on all surfaces). |
+| `Display.FOVScale` | `100` | Field of view (in percent) of the game's angle, `50` to `200`. Cutscenes, fights, and fixed cameras keep theirs. |
+| `Engine.*` | empty | The launcher's settings: resolution, aspect ratio, vertical sync, antialiasing and so on, explained in the file. Empty = as set in the launcher. |
+| `Menu.FastTransitions` | `0` | Skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing. |
+| `Cutscenes.HoldToSkip` | `1` | Hold the jump button (<kbd>Space</kbd>, or <kbd>A</kbd> on a controller) for half a second to skip a cutscene. |
+| `Cutscenes.SkipKey` | `Space` | An additional key for skipping cutscenes (keyboard only). |
+| `Controller.ButtonIcons` | empty | Icons of the controller's buttons: empty = Xbox, `PlayStation`, or the name of your own icon pack, see below section on custom button prompts. |
+| `Steam.Overlay` | `0` | Starts the Steam overlay (<kbd>Shift + Tab</kbd>), which Steam switches off for this game. If you use the Home button on a controller, apply the fix from Setup (see install step 4). Also set it to `1` for the GOG version added to Steam as a non-Steam game, otherwise the controls stop working when the overlay is closed. In `fullscreen`, the colours may go wrong if Discord's overlay is on as well. |
+| `Extras.UnlockSkins` | `0` | Unlocks all skins, also those that need a code, the finished game, or 1001 light seeds. Does not modify your save game. |
+| `Extras.UnlockArtworks` | `0` | Unlocks all artworks in the art gallery. Does not modify your save game. |
+| `Extras.GhostsFromThePast` | `0` | Shows the unused "Ghosts from the Past" texture under the logo in the title screen. |
 
-An update keeps your settings; Setup only adds new ones that your file does not have yet.
+If Unsealed is updated, your settings will be kept. Setup only adds new ones that your file does not have yet.
 
-**Your own button icons:** make a folder in `unsealed\buttons` in the game's folder and write its name into `Controller.ButtonIcons`. The icons are PNG files named after
-the Xbox buttons: `a`, `b`, `x`, `y`, `lt`, `rt`, `ls`, `rs`, `start` and `back`, for example `a.png`. 128 x 128 pixels are enough; empty borders are cut off, and a
-missing file leaves the game's own icon. The game shows these icons only while a controller is connected, next to the key. It has no icons of its own for LB and RB and
-shows those of LT and RT.
+## Custom button prompts
 
-**Steam button of a controller (Steam version):** Steam switches its overlay off for this game, so the button does not open it. Exit Steam (**Steam > Exit**), start
-`Setup.exe` and choose **Fix Steam overlay...**. This changes the game's entry in Steam's local data and sets `Steam.Overlay=1`. Valve does not support it.
-This change can be undone by Steam when it updates its data or by you with the same button. You can reapply the fix afterwards.
+Make a folder in `unsealed\buttons` in the game's folder and write its name into `Controller.ButtonIcons`. Place the icons in the new folder as PNG files named after the Xbox buttons: `a`, `b`, `x`, `y`, `lt`, `rt`, `ls`, `rs`, `start` and `back`, for example `a.png`.
 
-The game has no option for the resolution. It uses the one that the launcher has saved, on a Steam Deck probably 1280 x 720. To change it, set
-`Engine.ScreenResolutionWidth` and `Engine.ScreenResolutionHeight`, or use the launcher (`Launcher.Skip=0`).
+Icons of 128x128 pixels are enough. Empty borders are cut off, and a
+missing file uses the game's own icon as fallback. The game shows these icons only while a controller is connected, next to the key.
+
+The game has no icons of its own for LB and RB and shows those of LT and RT instead.
 
 ## Known limits
 
 * Achievements are left out.
-* Skipping cutscenes has been tried in only a few scenes of the main game.
-* The Epilogue has been tested in English on Windows 11. It has voices in English, French, German, Italian and Spanish. Reports about other languages, Windows 10 or
+* Not all cutscenes in the main game have been allowed to skip.
+* The Epilogue has been fully tested in English on Windows 11. It has voices in English, French, German, Italian and Spanish. Other languages were briefly tested. Reports about other languages, Windows 10, or
   Linux are welcome.
-* Another mod's `dinput8.dll`: if it is an ASI loader, Setup installs this mod as `unsealed.asi` beside it (by hand: rename our `dinput8.dll`). Tested with Ultimate ASI
-  Loader. With any other `dinput8.dll` the two cannot be used together.
-* Small differences from the Xbox 360 version are listed in [notes/differences.md](notes/differences.md).
+* Another mod's `dinput8.dll`: if it is an ASI loader, Setup installs this mod as `unsealed.asi` beside it (by hand: rename Unsealed's `dinput8.dll` to `unsealed.asi`). Tested with Ultimate ASI
+  Loader. Other `dinput8.dll` mods without an ASI loader are incompatible.
 
-## Something is wrong
+## Bug reports
 
-Run **Install or repair** first. Then open an issue and say where in the game it happened, whether you have the Steam or the GOG version, and add the folder
+Ensure you have the latest version, then open the Setup application and choose **Install or repair** first.
+
+If the bug is still there, open an issue and say where in the game it happened, whether you have the Steam or the GOG version, and add the folder
 `unsealed\logs` from the game's folder as a zip file. It has the logs of the last ten starts, crash reports and, if Setup failed, its log. Copy it before you uninstall
 the mod: **Uninstall** deletes it. Please do not upload game files.
 
 ## Building and contributing
 
 Help is welcome: bug reports, fixes, tests in other languages. If you improve something in your own copy, please send it back as a pull request, so that everyone who uses
-the mod gets it. For larger changes, open an issue first, so that nobody does the same work twice.
+the mod gets it.
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md): it explains the parts, how to build them and where the findings about the game are written down. The rules for changes are
 in [AGENTS.md](AGENTS.md).
 
+## AI disclosure
+
+This project was made with the assistance of AI, otherwise it would take months (if not years) to be possible.
+
 ## License
 
 [GPL-3.0](LICENSE), with [permission to combine it with the game](LICENSE-EXCEPTION.md). The release contains parts by others: [THIRD-PARTY.md](THIRD-PARTY.md). Prince of
-Persia is a trademark of Ubisoft Entertainment; the game and its files belong to their owners and are not covered by this license.
+Persia is a trademark of Ubisoft Entertainment. The game and its files belong to their owners and are not covered by this license.

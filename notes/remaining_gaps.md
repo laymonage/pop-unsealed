@@ -62,6 +62,15 @@ game and real time run alike. For scripts: `UNSEALED_TEST_TELEPORT="5:-14.89,30.
 operator is 0x24 bytes, so there is no room for the flag: remember flagged objects when they are read, or compare ids. Then take out `a[0x25b] = 0`.
 **Test:** area 10 recipe in `differences.md`; the smoke must stay from "shift: loading" until the new enemy is there, and must then end (FX rule e3258b4f).
 
+### Resolved: the new enemy of a shape-shift skipped his entrance (2026-12-23 to 2026-12-24)
+
+In areas 5 and 10 the level lets the new enemy play his fight entrance (actor +0x25b, TU +0x360), so the Hunter comes about 3.7 s after the Warrior has gone.
+We had switched that off, because the entrance could be seen without any smoke. The real fault was the smoke: the engine ended it as soon as there was no enemy
+to hang on, and the TU's exception for this effect was missing on PC. `src/world/effects.cpp` adds it; the smoke now covers the entrance and the skip is gone.
+Still only read, not seen: that the 360 waits just as long. Details: section 1 of `remaining_gaps.md`.
+
+Test: area 10, `UNSEALED_TEST_SHIFT=-6`, `UNSEALED_TEST_TELEPORT="5:@9a8e4720"`, `pctest.py --shoton "shift: loading"`; `UNSEALED_TEST_SMOKEOFF=1` = without the fix.
+
 ## 2. Epilogue credits
 
 `DLCCreditsAddon` (e77f4b5e) lists four Credit objects: eaeb1861 (the "PRINCE OF PERSIA: EPILOGUE" team), e77f4b64 (testers), eaeb186f (voice talent),
