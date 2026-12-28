@@ -67,6 +67,20 @@ Start-up crash in the user's log (10:38, once, 0x416415): base game bug, not fix
 controller button is pressed and used a film object (+0x4C) whose memory was already reused. The crash logger faulted while
 reporting it and wrote dumps of itself; `Veh` in diag.cpp now ignores its own faults.
 
+## The Xbox 360's saving notice (2026-12-28, `src/extras/savenotice.cpp`)
+
+Seen once by the user on Steam: "When the game is saving content, an icon will appear ... Xbox 360 console ..." lay over the main menu, the menu worked behind it, no button closed it. It went away when a
+game was loaded and was back after quitting to the menu; not seen again after a restart.
+
+* What it is (read in the game's data and in the running game): the page `P_MainMenu` (MagmaPregame_MGB) contains the page 1289d6a7 of MagmaCommon_MGB as its layer 588eac9a, a clip with its own timeline:
+  layer +0xC = component, that one's +0x34 = clip, +0x64 = time in ms, +0x6C = playing. It is created playing, and the stop at its frame 0 holds it, invisible, in the first tick of the page.
+  Once it plays from there it stops at frame 15, visible. Neither number is in the exe, so no code there was found that closes it.
+* Started by hand in memory it gives the same picture as the user's screenshot.
+* **What starts it is not known.** Not the cause, tried on the first opening of the main menu: a freeze of the game (1 s or more) at the page's frames 0, 50, 58 and 59, and many frames of 0.067 s in a row.
+  Steam's log has the controller's Home button at 11:51:03 and 11:51:07 in that session, some seconds after a quit to the menu: a possible cause, not checked. Not tried without the mod.
+* Fix, always on: before each update of the menus the clip goes back to frame 0 if it has left it. The log then has "saving notice had started" with the state of the menu: look there if it happens again.
+* Tested on Steam in a window: a normal opening logs nothing; clip started, and set to the state of the screenshot: closed in less than 0.1 s, exit code 0. Not tested: GOG, after loading and quitting, a controller.
+
 ## Planned: "Load game" in the pause menu (nothing built yet)
 
 What is known already (Steam addresses; "read" = only read in code):

@@ -27,6 +27,7 @@
 #include "ui/font.h"
 #include "extras/gog.h"
 #include "extras/menuspeed.h"
+#include "extras/savenotice.h"
 #include "extras/pageshape.h"
 #include "dlc/graphs.h"
 #include "ui/hints.h"
@@ -65,6 +66,7 @@ void InstallImprovements() {
   InstallCutsceneSkip();
   InstallFrameLimit();
   InstallMenuClock();
+  InstallSaveNotice();
   InstallTextureFilter();
   InstallFieldOfView();
   InstallGogFixes();
