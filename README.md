@@ -42,7 +42,7 @@ The Epilogue campaign, which picks up the story from the main game's ending and 
    | SHA-1 | `A56D0A58FA47D03452003BEBB96DEC585EF71DB9` |
 
 3. Start `Setup.exe`, check the game's folder, choose whether to install the Epilogue or the improvements only, and choose **Install or repair**. Installing the Epilogue takes a few minutes (depending on your computer) and needs ~4 GB of free space while it works, 1.2 GB afterwards.
-4. If you would like to use the Steam overlay, exit Steam and click on the "Fix Steam overlay..." button. Setting `Steam.Overlay=1` in `unsealed.ini` already lets the mod start the overlay, but the fix lets Steam launch the overlay itself. This fixes an issue with the Steam button on a Steam Controller or when using Big Picture mode.
+4. If you would like to use the Steam overlay, exit Steam and click on the "Fix Steam overlay..." button. Setting `Steam.Overlay=1` in `unsealed.ini` alone uses a workaround by starting the overlay from the mod, but it only works with the keyboard and does not work with the Home/Guide button on a controller. The fix changes Steam's local data so it runs the overlay as normal instead.
 5. Go to the game's installation folder and edit `unsealed.ini` to your liking.
 6. Start the game as usual. To start the Epilogue, go to **Bonus content** > **Epilogue**.
 
@@ -104,7 +104,7 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 | `Cutscenes.HoldToSkip` | `1` | Hold the jump button (<kbd>Space</kbd>, or <kbd>A</kbd> on a controller) for half a second to skip a cutscene. |
 | `Cutscenes.SkipKey` | `Space` | An additional key for skipping cutscenes (keyboard only). |
 | `Controller.ButtonIcons` | empty | Icons of the controller's buttons: empty = Xbox, `PlayStation`, or the name of your own icon pack, see below section on custom button prompts. |
-| `Steam.Overlay` | `0` | Starts the Steam overlay (<kbd>Shift + Tab</kbd>), which Steam switches off for this game. If you use the Home button on a controller, apply the fix from Setup (see install step 4). Also set it to `1` for the GOG version added to Steam as a non-Steam game, otherwise the controls stop working when the overlay is closed. In `fullscreen`, the colours may go wrong if Discord's overlay is on as well. |
+| `Steam.Overlay` | `0` | Starts the Steam overlay (<kbd>Shift + Tab</kbd>), which Steam switches off for this game. If you use the Home/Guide button on a controller, apply the fix from Setup (see install step 4). Also set it to `1` for the GOG version added to Steam as a non-Steam game, otherwise the controls stop working when the overlay is closed. In `fullscreen`, the colours may go wrong if Discord's overlay is on as well. |
 | `Extras.UnlockSkins` | `0` | Unlocks all skins, also those that need a code, the finished game, or 1001 light seeds. Does not modify your save game. |
 | `Extras.UnlockArtworks` | `0` | Unlocks all artworks in the art gallery. Does not modify your save game. |
 | `Extras.GhostsFromThePast` | `0` | Shows the unused "Ghosts from the Past" texture under the logo in the title screen. |

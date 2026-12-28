@@ -249,16 +249,16 @@ static void Overlay() {
   }
   bool allow = state == L"blocked";
   const wchar_t* text =
-      allow
-          ? L"Steam disables its overlay for this game. Setting Overlay=1 in unsealed.ini allows the game to call the overlay on its "
-            L"own.\n\n"
-            L"It works with the keyboard, but it might not work with the Steam button on a Steam Controller or in Big Picture mode. Setup "
-            L"can fix this by changing the game's entry in Steam's local data to let Steam run the overlay as normal.\n\n"
-            L"This change can be undone by Steam when it updates its data or by you from here. You can reapply the fix afterwards.\n\n"
-            L"Before applying, exit Steam first (Steam > Exit). Apply the fix now?"
-          : L"The fix is applied: Steam runs its overlay for this game as normal. Keep Overlay=1 in unsealed.ini, else the controls stop "
-            L"working after the overlay closes.\n\n"
-            L"To undo the fix, exit Steam first (Steam > Exit). Undo the fix now?";
+      allow ? L"Steam disables its overlay for this game. Setting Overlay=1 in unsealed.ini allows the game to call the overlay on its "
+              L"own.\n\n"
+              L"It works with the keyboard, but it does not work with the Home/Guide button on controllers or in Big Picture mode. Setup "
+              L"can fix this by changing the game's entry in Steam's local data to tell Steam to run the overlay as normal.\n\n"
+              L"This change can be undone by Steam when it updates its data or by you from here. You can reapply the fix afterwards.\n\n"
+              L"Before applying, exit Steam first (Steam > Exit). Apply the fix now?"
+            : L"The fix is applied: Steam runs its overlay for this game as normal. Keep Overlay=1 in unsealed.ini, otherwise the controls "
+              L"stop "
+              L"working after the overlay closes.\n\n"
+              L"To undo the fix, exit Steam first (Steam > Exit). Undo the fix now?";
   if (MessageBoxW(g_wnd, text, L"pop-unsealed", MB_YESNO | MB_ICONQUESTION | (allow ? 0 : MB_DEFBUTTON2)) == IDYES)
     Work(L"overlay --game " + Quote(game) + (allow ? L" --set allow" : L" --set restore"));
 }
@@ -296,11 +296,12 @@ static void Uninstall() {
               : L"Remove pop-unsealed from the game? Your saved games are kept."))
     return;
   if (OverlayState(game, error) == L"ours") {
-    int answer = MessageBoxW(g_wnd,
-                             L"Setup has allowed Steam's overlay for this game. Switch it off again, as Steam normally has it?\n\n"
-                             L"Yes: exit Steam first (Steam > Exit). No: it stays allowed, but without the mod the controls stop working "
-                             L"when the overlay closes.",
-                             L"pop-unsealed", MB_YESNOCANCEL | MB_ICONQUESTION);
+    int answer = MessageBoxW(
+        g_wnd,
+        L"Setup has modified Steam's config to allow overlay for this game. Switch it off again, as the original config has it?\n\n"
+        L"Yes: exit Steam first (Steam > Exit). No: it stays allowed, but without the mod the controls stop working "
+        L"when the overlay closes.",
+        L"pop-unsealed", MB_YESNOCANCEL | MB_ICONQUESTION);
     if (answer == IDCANCEL) return;
     if (answer == IDYES) args += L" --restore-overlay";
   }

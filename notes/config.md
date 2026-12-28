@@ -44,6 +44,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   (0 % black pixels before, about 40 % after, in three runs), a desert save looks washed out. Not with Overlay=0, not in borderless, and not on GOG in full screen with the overlay.
   Discord's overlay (`discordhook.dll`) was in the Steam game in every one of these runs and not in the GOG game, and without Discord the colours stay right (tried by the user): the two overlays together cause it. How is not known.
   NVIDIA's `nvppe.dll` is loaded in the good runs too.
+  **Xbox controller, Home button (2026-12-28, tried by the user):** the same as the Steam Controller below: the overlay does not show, Shift+Tab does. The state of Setup's fix was not noted.
   **Steam button of a controller (2026-12-27, Steam Controller; cause known, no fix in the mod, but in Setup):** does not show the overlay, Shift+Tab does. Seen in Steam's logs: Steam gets the button; in Big Picture its script opens the menu in
   the overlay's window of this game (`webhelper_js.txt`: onGlobalMenuButtonDown gamepadoverlay_uid<our overlay's pid>), so the player hears it, but `gameoverlay_ui.txt` has no "Overlay enable requested". With
   another game the overlay's windows become visible at that moment. The script then calls `SteamClient.Overlay.SetOverlayState` (read in Steam's script). Guess: the client drops that call because of

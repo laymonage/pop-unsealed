@@ -21,8 +21,8 @@ TITLE = "pop-unsealed"
 CLOSE = "Steam is running. Close it with Steam > Exit (closing its window is not enough), wait until it is gone, then choose Continue."
 # The same words as in Setup (Overlay() in src/setup/setup.cpp)
 ALLOW = ("Steam disables its overlay for this game. Setting Overlay=1 in unsealed.ini allows the game to call the overlay on its own.\n\n"
-         "It works with the keyboard, but it might not work with the Steam button on a Steam Controller or in Big Picture mode. The script can fix this by "
-         "changing the game's entry in Steam's local data to let Steam run the overlay as normal.\n\n"
+         "It works with the keyboard, but it does not work with the Home/Guide button on controllers or in Big Picture mode. The script can fix this by "
+         "changing the game's entry in Steam's local data to tell Steam to run the overlay as normal.\n\n"
          "This change can be undone by Steam when it updates its data or by you from here. You can reapply the fix afterwards.\n\nApply the fix now?")
 RESTORE = ("The fix is applied: Steam runs its overlay for this game as normal. Keep Overlay=1 in unsealed.ini, else the controls stop working after the overlay "
            "closes.\n\nUndo the fix now?")
