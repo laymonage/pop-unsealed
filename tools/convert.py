@@ -419,7 +419,7 @@ def main(argv):
     os.makedirs(a.out, exist_ok=True)
     tag = a.pc_tag or objindex.pc_tag(a.pc_dir)
     log(f"PC reference: {a.pc_dir} (tag {tag})")
-    if not os.path.exists(objindex.index_path(a.index, "pc", tag)):
+    if not os.path.exists(objindex.index_path(a.index, "pc", tag)) or not os.path.exists(objindex.sounds_dir(a.index, tag)):
         objindex.main(["--only", "pc", "--pc-dir", a.pc_dir, "--pc-tag", tag, "--out", a.index])
     tables = portdata.tables()
     names = a.forge or sorted(n for n in os.listdir(a.dlc_dir) if n.startswith("Data360") and n.endswith(".forge"))

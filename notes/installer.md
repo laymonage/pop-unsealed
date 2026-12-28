@@ -59,10 +59,15 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
   one that ran last. Elsewhere the script takes the game's folder as its argument. Also checked with imitated folders only: an old native Steam beside Flatpak, Snap, a link to another folder, a second drive, a shared library.
   On the Steam Deck (2026-12-27) the user ran it with the real file of Steam, and the overlay works in the game. Not reported: whether it was started with a double click and which dialogs came. **Not checked:** other distributions.
 
-## Progress (2026-12-27)
+## Progress and time (2026-12-28)
 
-A full installation with 8 threads on the developer's computer: 182 s before, 164 s with more shader compilers at once (`--jobs`). The bar's parts (`PHASES` in `setup.py`) follow the time each step takes there: reading the game's files 10 s, comparing sounds
-with the game's about 60 s, converting them 45 s, writing 15 s, shaders 25 s. Each step reports many small parts; the longest time without one is 16 s, and the window counts the seconds meanwhile. A Steam Deck was not measured.
+Setup says at the end how long each step took. A full installation on the developer's computer (16 threads, 2026-12-28): read 12 s, compare 6 s, sounds 47 s, write 15 s, shaders 12 s; starting ffmpeg 17 ms. The bar's parts (`PHASES` in `setup.py`) follow these
+times. The window counts the seconds while a step reports nothing.
+
+* Comparing sounds took about 46 s with 8 threads, because the game's forges were unpacked two more times on one thread. Now `objindex.py` keeps the sound objects while it reads them (1.1 GB in `tmp`, removed before the
+  Epilogue's files are written; at most 3.3 GB were in use in all).
+* **Under Proton** (the container above, 8 threads): 338 s, of which 189 s sounds (the layered music, about 15 s on Windows, still counted as comparing then). Starting ffmpeg takes 114 ms there and 16 ms on Windows, about 6,500 times, 6 at once: about 2 of those minutes. Fewer
+  starts would help there most (not done). A Steam Deck was not measured; the user's estimate before these changes was 10 minutes.
 
 ## "Fix Steam overlay..." (2026-12-27)
 

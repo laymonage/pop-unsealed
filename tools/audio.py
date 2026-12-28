@@ -64,7 +64,7 @@ import forge
 import objindex
 import portdata
 
-SOUNDBAO = 0xD8295DCB
+SOUNDBAO = objindex.SOUNDBAO
 BAO_SIG = b"\x02\x1f\x00"
 PC_VERSION = 0x10
 XMA_PACKET = 2048
@@ -195,14 +195,14 @@ def apply_changes(pc_entries, changes):
 
 
 def load_variants(rows, want, game_dir: str) -> dict:
-    """{object name: {(forge suffix, entry name): body}} of the SoundBaos named in `want`; rows: tools/objindex.py."""
+    """{object name: {(forge suffix, entry name): body}} of the SoundBaos named in `want`; rows: tools/objindex.py.
+    Reads the forges; for the PC game pc_variants does the same faster."""
     todo = defaultdict(list)
     for r in rows:
         if r.get("c") == SOUNDBAO and r["name"] in want:
             todo[r["forge"], r["eid"]].append(r)
     out = defaultdict(dict)
     known = {}  # most entries repeat the same objects: keep each only once (3.4 GB otherwise)
-    done = 0
     for fname in sorted({f for f, _ in todo}):
         fg = forge.Forge.open(os.path.join(game_dir, fname))
         key = fname.replace("DataPC", "").replace("Data360", "")
@@ -215,9 +215,17 @@ def load_variants(rows, want, game_dir: str) -> dict:
                 obj = objs[r["id"]]
                 body = bytes(obj[objindex.envelope(obj, df.endian)[3]:])
                 out[r["name"]][key, r["entry"]] = known.setdefault(body, body)
-            done += 1
-            log(f"  variants {done}/{len(todo)}")
     log(f"sounds: loaded variants of {len(out)} names from {len(todo)} entries")
+    return dict(out)
+
+
+def pc_variants(index_dir: str, tag: str, want) -> dict:
+    """load_variants for the PC game, from what tools/objindex.py kept"""
+    rows = [r for r in objindex.load(index_dir, "pc", tag) if r.get("c") == SOUNDBAO and r["name"] in want]
+    out = defaultdict(dict)
+    for r, body in objindex.sound_bodies(index_dir, tag, rows):
+        out[r["name"]][r["forge"].replace("DataPC", ""), r["entry"]] = body
+    log(f"sounds: loaded variants of {len(out)} names")
     return dict(out)
 
 
@@ -426,7 +434,7 @@ class Sounds:
                 ck, var = pickle.load(fh)
             if ck == key:
                 return var
-        var = load_variants(objindex.load(self.index_dir, "pc", self.tag), set(want), self.pc_dir)
+        var = pc_variants(self.index_dir, self.tag, set(want))
         with open(cache, "wb") as fh:
             pickle.dump((key, var), fh)
         return var
@@ -476,24 +484,15 @@ class Sounds:
         for r in objindex.load(self.index_dir, "pc", self.tag):
             if r.get("c") == SOUNDBAO and r["name"] not in first:
                 first[r["name"]] = r
-        rows = defaultdict(set)
-        for r in first.values():
-            rows[r["forge"], r["eid"]].add(r["id"])
         out = {}
-        for done, ((fname, eid), ids) in enumerate(rows.items()):
-            log(f"  headers {done}/{len(rows)}")
-            fg = forge.Forge.open(os.path.join(self.pc_dir, fname))
-            ent = next(e for e in fg.entries if e.id == eid)
-            for oid, obj in datafile.DataFile.parse(fg.read(ent)).objects:
-                if oid not in ids:
-                    continue
-                try:
-                    _, _, entries = parse(obj[objindex.envelope(obj, "<")[3]:], "<")
-                except ValueError:
-                    continue
-                for lang, bao in entries:
-                    if len(bao) >= 0xA8 and bao[0x23] == 0x20 and le32(bao, 0x2C) == 1:
-                        out.setdefault((le32(bao, 0x44), lang), bao)
+        for _, body in objindex.sound_bodies(self.index_dir, self.tag, first.values()):
+            try:
+                _, _, entries = parse(body, "<")
+            except ValueError:
+                continue
+            for lang, bao in entries:
+                if len(bao) >= 0xA8 and bao[0x23] == 0x20 and le32(bao, 0x2C) == 1:
+                    out.setdefault((le32(bao, 0x44), lang), bao)
         log(f"sounds: indexed {len(out)} PC sound headers")
         with open(cache, "wb") as fh:
             pickle.dump(out, fh)
@@ -634,7 +633,7 @@ class Sounds:
         """Multi-layer memory sound (data inside the header BAO) that copies a main-game sound under another id: the PC BAO of that
         sound, with the DLC's ids and its +0x3c."""
         name = self.tables["layers"].get(str(oid))
-        found = load_variants(objindex.load(self.index_dir, "pc", self.tag), {name}, self.pc_dir) if name else {}
+        found = pc_variants(self.index_dir, self.tag, {name}) if name else {}
         for _, body in sorted(found.get(name, {}).items()):
             for l, pc in parse(body, "<")[2]:
                 if l == lang and pc and pc[0x23] == 0x20 and le32(pc, 0x2C) == 6:

@@ -8,6 +8,9 @@ convert.py uses to pair 360 base-game objects with their PC counterparts
 (the generated object ids differ between platforms for some classes) and to
 decide which DLC objects override base ones.
 
+The bodies of the PC's SoundBao objects are kept as well, because the converter needs most of them and reading the forges again takes
+longer than everything else here: OUT/pc_<tag>.sounds/<forge>.bin, each different body once, at the offset "at" of its rows.
+
 Usage: python tools/objindex.py [--out out/index] [--jobs N]
 Writes OUT/{pc_<tag>,base,dlc}.jsonl.gz (tag derived from --pc-dir, or --pc-tag).
 """
@@ -17,10 +20,13 @@ import argparse
 import concurrent.futures as cf
 import glob
 import gzip
+import hashlib
 import json
+import mmap
 import multiprocessing
 import os
 import re
+import shutil
 import struct
 import sys
 import zlib
@@ -33,6 +39,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PC_DIR = games.STEAM or games.GOG
 X360_DIR = os.path.join(ROOT, "assets", "base")
 DLC_DIR = os.path.join(ROOT, "assets", "epilogue")
+SOUNDBAO = 0xD8295DCB
 
 
 def envelope(obj: bytes, e: str):
@@ -52,8 +59,17 @@ def share(counter):
 
 
 def index_forge(task):
-    side, path = task
+    side, path, sounds = task
+    if side != "pc":
+        return side, path, index_entries(side, path, None)
+    with open(os.path.join(sounds, os.path.basename(path) + ".bin"), "wb") as fh:
+        return side, path, index_entries(side, path, fh)
+
+
+def index_entries(side, path, sounds):
+    """sounds: file for the bodies of the SoundBaos, or None"""
     rows = []
+    known = {}  # hash of a body -> its offset in that file
     fg = forge.Forge.open(path)
     for ent in fg.entries:
         with read_bytes.get_lock():
@@ -69,10 +85,17 @@ def index_forge(task):
             continue
         for k, (oid, obj) in enumerate(df.objects):
             cid, name, flag, bs = envelope(obj, df.endian)
-            rows.append({"side": side, "forge": os.path.basename(path), "eid": ent.id,
-                         "entry": ent.name, "k": k, "id": oid, "c": cid, "name": name,
-                         "n": len(obj) - bs, "flag": flag, "crc": zlib.crc32(obj[bs:])})
-    return side, path, rows
+            row = {"side": side, "forge": os.path.basename(path), "eid": ent.id,
+                   "entry": ent.name, "k": k, "id": oid, "c": cid, "name": name,
+                   "n": len(obj) - bs, "flag": flag, "crc": zlib.crc32(obj[bs:])}
+            if sounds and cid == SOUNDBAO:
+                key = hashlib.sha1(obj[bs:]).digest()
+                if key not in known:
+                    known[key] = sounds.tell()
+                    sounds.write(obj[bs:])
+                row["at"] = known[key]
+            rows.append(row)
+    return rows
 
 
 def is_ours(path):
@@ -113,6 +136,29 @@ def load(out_dir: str, side: str, tag: str | None = None):
         return [json.loads(line) for line in fh]
 
 
+def sounds_dir(out_dir: str, tag: str) -> str:
+    return os.path.join(out_dir, f"pc_{tag}.sounds")
+
+
+def sound_bodies(out_dir: str, tag: str, rows):
+    """-> (row, body) for rows of the PC's SoundBaos, in their order; equal bodies of a forge are the same object"""
+    files, known = {}, {}
+    try:
+        for r in rows:
+            if "at" not in r:
+                sys.exit("the object index is from an older version: run tools/objindex.py")
+            f, at = r["forge"], r["at"]
+            if (f, at) not in known:
+                if f not in files:
+                    with open(os.path.join(sounds_dir(out_dir, tag), f + ".bin"), "rb") as fh:
+                        files[f] = mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ)
+                known[f, at] = files[f][at:at + r["n"]]
+            yield r, known[f, at]
+    finally:
+        for m in files.values():
+            m.close()
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(ROOT, "out", "index"))
@@ -128,13 +174,17 @@ def main(argv):
     os.makedirs(a.out, exist_ok=True)
     sides = a.only or ["pc", "base", "dlc"]
     tag = a.pc_tag or pc_tag(a.pc_dir)
-    tasks = sorted((t for t in forges(a.pc_dir, a.x360_dir, a.dlc_dir, a.sounds) if t[0] in sides),
+    sounds = sounds_dir(a.out, tag)
+    if "pc" in sides:
+        shutil.rmtree(sounds, ignore_errors=True)
+        os.makedirs(sounds, exist_ok=True)
+    tasks = sorted(((*t, sounds) for t in forges(a.pc_dir, a.x360_dir, a.dlc_dir, a.sounds) if t[0] in sides),
                    key=lambda t: -os.path.getsize(t[1]))
     if not tasks:
         sys.exit("no forges found")
     # written aside first: a run that stops half way must not leave a short index behind
     sinks = {s: gzip.open(index_path(a.out, s, tag) + ".part", "wt") for s in sides}
-    done, total = multiprocessing.Value("q"), sum(os.path.getsize(p) for _, p in tasks)
+    done, total = multiprocessing.Value("q"), sum(os.path.getsize(p) for _, p, _ in tasks)
     with cf.ProcessPoolExecutor(max_workers=a.jobs, initializer=share, initargs=(done,)) as ex:
         left = {ex.submit(index_forge, t) for t in tasks}
         while left:

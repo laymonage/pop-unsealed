@@ -33,6 +33,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import traceback
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -340,18 +341,33 @@ def run_once(script, args, log, on_line):
 
 
 # Part of the progress bar for each step, by the time it took with 8 threads (notes/installer.md)
-PHASES = {"read": (5, 12), "variants": (12, 29), "headers": (29, 42), "sounds": (42, 70), "write": (70, 80), "shaders": (80, 94)}
+PHASES = {"read": (5, 17), "compare": (17, 24), "sounds": (24, 67), "write": (67, 83), "shaders": (83, 94)}
+started = {}  # step -> when it began
 
 
 def step(phase, done, total, text):
+    started.setdefault(phase, time.monotonic())
     first, last = PHASES[phase]
     progress(first + (last - first) * min(done, total) // max(total, 1), text)
+
+
+def times():
+    """How long each step took. A start of ffmpeg is measured as well: there are about 6,500, and Wine may need longer for each than Windows."""
+    steps = [*started.items(), ("", time.monotonic())]
+    text = ", ".join(f"{name} {end - begin:.0f} s" for (name, begin), (_, end) in zip(steps, steps[1:]))
+    if os.path.exists(FFMPEG):
+        begin = time.monotonic()
+        for _ in range(10):
+            subprocess.run([FFMPEG, "-version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+        text += f"; starting ffmpeg {(time.monotonic() - begin) * 100:.0f} ms"
+    return text
 
 
 def convert(game, dlc, tmp, log):
     out = os.path.join(tmp, "out")
     os.makedirs(out)
-    progress(PHASES["read"][0], "Reading the game's files")
+    started.clear()
+    step("read", 0, 1, "Reading the game's files")
 
     written = 0
     size = sum(os.path.getsize(os.path.join(dlc, f)) for f in os.listdir(dlc) if f.endswith(".forge"))
@@ -367,10 +383,16 @@ def convert(game, dlc, tmp, log):
         nonlocal written
         if m := re.match(r"  read (\d+)/(\d+) MB$", line):
             step("read", int(m[1]), int(m[2]), f"Reading the game's files, {int(m[1]):,} of {int(m[2]):,} MB")
-        elif m := re.match(r"  (variants|headers) (\d+)/(\d+)$", line):
-            step(m[1], int(m[2]), int(m[3]), f"Comparing sounds with the game's, part {1 if m[1] == 'variants' else 2} of 2")
+        elif line.startswith("id remap: "):
+            step("compare", 0, 1, "Comparing sounds with the game's")
+        elif " DLC SoundBaos take their BAOs from the PC" in line:  # the layered music is next, then the numbered ones
+            step("sounds", 0, 1, "Converting sounds")
         elif m := re.match(r"  (\d+)/(\d+)$", line):
             step("sounds", int(m[1]), int(m[2]), f"Converting sounds, {int(m[1]):,} of {int(m[2]):,}")
+        elif " -> DataPC" in line:
+            step("write", written, size, "Writing the Epilogue's files")
+            for d in glob.glob(os.path.join(glob.escape(tmp), "index", "*.sounds")):  # 1.1 GB, not needed any more
+                shutil.rmtree(d, ignore_errors=True)
         elif m := re.match(r"  .+: (\d+) -> \d+$", line):
             before, written = written, written + int(m[1])
             if before >> 23 != written >> 23:
@@ -378,7 +400,7 @@ def convert(game, dlc, tmp, log):
 
     run("convert.py", ["--dlc-dir", dlc, "--pc-dir", game, "--pc-tag", "game", "--out", out, "--cache", cache,
                        "--index", os.path.join(tmp, "index")], log, on_convert, before_retry)
-    progress(PHASES["shaders"][0], "Building shaders")
+    step("shaders", 0, 1, "Building shaders")
 
     def on_shaders(line):
         if m := re.match(r"  (\d+) / (\d+)$", line):
@@ -386,6 +408,7 @@ def convert(game, dlc, tmp, log):
 
     run("shaders.py", ["build", "--dlc-dir", dlc, "--pc-dir", game, "--out", os.path.join(out, SHADERS), "--jobs", str(max(1, (os.cpu_count() or 2) - 1))],
         log, on_shaders)
+    say("Time: " + times())
     return out
 
 
