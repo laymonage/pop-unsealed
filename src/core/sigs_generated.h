@@ -316,6 +316,8 @@ static const SigDef kSigs[] = {
     { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
     { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
     { "MagmaMgbFile_Vtbl", "8D 4F 10 C7 07 ?? ?? ?? ?? E8 ?? ?? ?? ?? 89 6F 1C", 1, 5 },
+    { "PostEffects_Count", "56 57 8B 7C 24 0C 83 CE FF", 0, 0 },
+    { "PostEffects_DepthOfFieldTest", "80 BB FC 04 00 00 00 74 27", 2, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -627,3 +629,5 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_FrontEndObjectsPtr               0xf0e868    0xf0e868
 // g_MagmaListType                    0xdda658    0xdda4d8
 // MagmaMgbFile_Vtbl                  0xd9cd38    0xd9cd10
+// PostEffects_Count                  0xaedbc0    0xaedd70
+// PostEffects_DepthOfFieldTest       0xafb518    0xafb708

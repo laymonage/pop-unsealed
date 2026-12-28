@@ -18,6 +18,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Display] KeepUIShape** (`pageshape.cpp`; on by default): menus, HUD and subtitles are not stretched, see "Aspect ratio".
 * **[Display] MaxFPS** (`framelimit.cpp`; off by default, 2026-12-27): highest frame rate, 20 to 1000. Our own addition, see "Frame rate".
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default, 2026-12-27): 2, 4, 8 or 16. Our own addition, see "Frame rate and texture filter".
+* **[Display] DepthOfField** (`depthoffield.cpp`; 1 = as in the game by default, 2026-12-28): 0 leaves the blur out. Our own addition, see "Depth of field".
 * **[Display] FOVScale** (`fov.cpp`; 100 = off by default, 2026-12-27): field of view, 50 to 200 percent. Our own addition, see "Field of view".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
@@ -166,6 +167,16 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
   world's graphics settings ([0xF30D34]+0x30), set for all samplers by 0x48C950 when a world is set up (0x490860), and kept in 0xF30744 for a reset of the device (0x487120).
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default): changes the number in both places, and gives samplers with that word the anisotropic filter too (the distortion effect's map has
   the same word). GOG: with 16 all samplers stay at 16 (read from the running game; changing only 0x487120 was undone half a second later).
+
+## Depth of field (2026-12-28, `depthoffield.cpp`)
+* **Where it is** (read in code, Steam addresses). A frame's post effects come from one settings object with a DepthOfFieldSettings (6579df3e) at +0x4f8: +4 on, then four floats, `g_depthoffieldparams` of
+  `ekdepthoffield.fx`: sharp distance, range until the full blur, strength nearer, strength farther. The pass is 0x4CB430, called only from the function that draws the effects (test at 0xAFB518).
+* 0xAEDBC0 counts the effects that are on, so that the last one draws into the final picture. An effect that is left out must not be counted either, so DepthOfField=0 changes both tests (je to jmp).
+  `[Engine] PostEffects=0` switches this effect off too, with most others (0xAFB3B2).
+* **Not only in cutscenes.** Seen in the log on GOG: off from the start of the Epilogue through its opening, on when the King's first fight starts and until the end of the run (distance 10.69, range 3, near 0, far 0.8:
+  only the background is blurred). Other scenes and the main game were not looked at.
+* EyeBlurredDoFSettings (a99294ae, +0x510) is a second kind in the same object. No pass that uses it was found in that function (read in code).
+* Seen on GOG in that fight, exit code 0: with 0 the pass is never drawn and the gate behind the Prince is sharp; with the two tests put back during the run it is blurred. **Not tested:** Steam (both patterns match there), the main game.
 
 ## Field of view (2026-12-27, `fov.cpp`)
 * **Where the angle comes from** (read in code, Steam addresses). Every Camera (3cb0eb33) has its vertical angle at +0x34 in radians, 0.768 (44 degrees) by default. The camera manager [0xF38298] has the
