@@ -4,6 +4,8 @@
 #include <commctrl.h>
 #include <shellapi.h>
 #include <shobjidl.h>
+#include <uxtheme.h>
+#include <vssym32.h>
 #include <string>
 #include <thread>
 #include <vector>
@@ -326,7 +328,9 @@ static void OnEnd(int code) {
   if (code == 0) {
     SendMessageW(g_bar, PBM_SETPOS, 100, 0);
     SetWindowTextW(g_status, L"Done.");
-    MessageBoxW(g_wnd, (g_notes + L"\nDone.").c_str(), L"pop-unsealed", MB_ICONINFORMATION);
+    size_t first = g_notes.find_first_not_of(L'\n'), last = g_notes.find_last_not_of(L'\n');
+    std::wstring text = first == std::wstring::npos ? L"Done." : g_notes.substr(first, last - first + 1);
+    MessageBoxW(g_wnd, text.c_str(), L"pop-unsealed", MB_ICONINFORMATION);
     return;
   }
   SendMessageW(g_bar, PBM_SETPOS, 0, 0);
@@ -371,13 +375,31 @@ static void Create() {
   Choose(true);
 }
 
+// Wine gives a read-only box a second ring inside its border: draw the border of the other boxes instead.
+static LRESULT CALLBACK PlainBorder(HWND w, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR) {
+  HTHEME theme = msg == WM_NCPAINT ? OpenThemeData(w, L"Edit") : nullptr;
+  if (!theme) return DefSubclassProc(w, msg, wp, lp);
+  RECT r;
+  GetWindowRect(w, &r);
+  OffsetRect(&r, -r.left, -r.top);
+  int x = GetSystemMetrics(SM_CXEDGE), y = GetSystemMetrics(SM_CYEDGE);
+  HDC dc = GetWindowDC(w);
+  ExcludeClipRect(dc, x, y, r.right - x, r.bottom - y);
+  DrawThemeBackground(theme, dc, EP_EDITTEXT, ETS_NORMAL, &r, nullptr);
+  ReleaseDC(w, dc);
+  CloseThemeData(theme);
+  return 0;
+}
+
 // Linux and Steam Deck: what the game's launch options in Steam need, at the bottom of the window, to be copied
 static void AddLaunchOption(const std::wstring& option) {
   RECT r;
   GetWindowRect(g_wnd, &r);
   SetWindowPos(g_wnd, nullptr, 0, 0, r.right - r.left, r.bottom - r.top + Scale(62), SWP_NOMOVE | SWP_NOZORDER);
   Add(WC_STATICW, L"Needed in the game's launch options in Steam, else the mod does not load:", 0, 14, 326, 490, 18, -1);
-  Add(WC_EDITW, option.c_str(), WS_TABSTOP | ES_AUTOHSCROLL | ES_READONLY, 14, 346, 400, 24, kOption);
+  HWND box = Add(WC_EDITW, option.c_str(), WS_TABSTOP | ES_AUTOHSCROLL | ES_READONLY, 14, 346, 400, 24, kOption);
+  SetWindowSubclass(box, PlainBorder, 0, 0);
+  SetWindowPos(box, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
   Add(WC_BUTTONW, L"Copy", WS_TABSTOP, 420, 345, 84, 26, kCopy);
 }
 

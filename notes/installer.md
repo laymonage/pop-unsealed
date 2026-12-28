@@ -73,7 +73,7 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
 
 ## Progress and time (2026-12-28)
 
-Setup says at the end how long each step took. A full installation on the developer's computer (16 threads, 2026-12-28): read 12 s, compare 6 s, sounds 47 s, write 15 s, shaders 12 s; starting ffmpeg 17 ms. The bar's parts (`PHASES` in `setup.py`) follow these
+From a checkout `setup.py` says at the end how long each step took; a release does not. A full installation on the developer's computer (16 threads, 2026-12-28): read 12 s, compare 6 s, sounds 47 s, write 15 s, shaders 12 s; starting ffmpeg 17 ms. The bar's parts (`PHASES` in `setup.py`) follow these
 times. The window counts the seconds while a step reports nothing.
 
 * Comparing sounds took about 46 s with 8 threads, because the game's forges were unpacked two more times on one thread. Now `objindex.py` keeps the sound objects while it reads them (1.1 GB in `tmp`, removed before the

@@ -352,15 +352,9 @@ def step(phase, done, total, text):
 
 
 def times():
-    """How long each step took. A start of ffmpeg is measured as well: Wine needs much longer for it than Windows."""
+    """How long each step took"""
     steps = [*started.items(), ("", time.monotonic())]
-    text = ", ".join(f"{name} {end - begin:.0f} s" for (name, begin), (_, end) in zip(steps, steps[1:]))
-    if os.path.exists(FFMPEG):
-        begin = time.monotonic()
-        for _ in range(10):
-            subprocess.run([FFMPEG, "-version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
-        text += f"; starting ffmpeg {(time.monotonic() - begin) * 100:.0f} ms"
-    return text
+    return ", ".join(f"{name} {end - begin:.0f} s" for (name, begin), (_, end) in zip(steps, steps[1:]))
 
 
 def convert(game, dlc, tmp, log):
@@ -408,7 +402,8 @@ def convert(game, dlc, tmp, log):
 
     run("shaders.py", ["build", "--dlc-dir", dlc, "--pc-dir", game, "--out", os.path.join(out, SHADERS), "--jobs", str(max(1, (os.cpu_count() or 2) - 1))],
         log, on_shaders)
-    say("Time: " + times())
+    if not os.path.isdir(RELEASE):  # for developers
+        say("Time: " + times())
     return out
 
 
@@ -489,8 +484,9 @@ def install(game, source, epilogue=True, remove_epilogue=False):
         remove_empty(game)
     os.remove(log_path)  # kept only after a failure
     remove_empty(game)
+    say("\n" + ("pop-unsealed and the Epilogue are installed." if epilogue else "pop-unsealed is installed, without the Epilogue."))
     if games.on_wine() and loader == LOADER:
-        say("Linux and Steam Deck: the mod only loads with this in the game's launch options in Steam "
+        say("\nLinux and Steam Deck: the mod only loads with this in the game's launch options in Steam "
             "(right click on the game > Properties > General). Setup's window has a button to copy it:\n\n" + LAUNCH_OPTION)
     progress(100, "Done")
 
@@ -703,8 +699,10 @@ def uninstall(game, restore_overlay=False):
         raise Problem("The mod is not installed.")
     if restore_overlay:  # first: it is refused while Steam runs, and then nothing should be removed
         overlay(game, "restore")
+        say("")
+    epilogue, notes = installed(game, m) == "epilogue", []
     if games.on_wine() and m.get("steam_overlay"):
-        say(f'Steam\'s overlay is still allowed for the game. To undo that too, exit Steam and start "{LINUX_FIX}" in the folder of Setup.')
+        notes.append(f'Steam\'s overlay is still allowed for the game. To undo that too, exit Steam and start "{LINUX_FIX}" in the folder of Setup.')
     global changing
     changing = True
     for f in sorted(ours, key=lambda f: f not in (LOADER, ASI)):  # the loader first: without it the rest does nothing
@@ -714,19 +712,21 @@ def uninstall(game, restore_overlay=False):
         if os.path.isdir(d) and not os.listdir(d):
             os.rmdir(d)
     if os.path.isdir(icons):
-        say("Your button icons were kept: " + icons)
+        notes.append("Your button icons were kept: " + icons)
     settings = os.path.join(game, SETTINGS)
     if os.path.exists(settings):
         if sha256(settings) in (m.get("settings"), sha256(TEMPLATE)):
             os.remove(settings)
         else:
-            say("Your settings were kept: " + settings)
+            notes.append("Your settings were kept: " + settings)
     if os.path.exists(os.path.join(game, MANIFEST)):
         os.remove(os.path.join(game, MANIFEST))
     for d in (TEMP, LOGS):
         shutil.rmtree(os.path.join(game, d), ignore_errors=True)
     remove_empty(game)
-    say("Removed. Your saved games are untouched.")
+    say(("pop-unsealed and the Epilogue were" if epilogue else "pop-unsealed was") + " removed from the game. Your saved games are untouched.")
+    if notes:
+        say("\n" + "\n\n".join(notes))
 
 
 def main():
