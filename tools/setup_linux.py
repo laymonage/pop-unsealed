@@ -61,6 +61,8 @@ def command(game):
     env = dict(os.environ, STEAM_COMPAT_DATA_PATH=prefix, STEAM_COMPAT_CLIENT_INSTALL_PATH=home, STEAM_COMPAT_INSTALL_PATH=game,
                STEAM_COMPAT_LIBRARY_PATHS=library, STEAM_COMPAT_MOUNTS=setup.ROOT,  # what the container has to show, besides the home folder
                UNSEALED_STEAM_DIR="Z:" + game.replace("/", "\\"))  # for games.py in Setup
+    # Proton's help for controllers (Xalia) puts a frame around a part of the window, which stays on top of other windows
+    env.setdefault("PROTON_USE_XALIA", "0")
     return [*runtime_of(proton, home), os.path.join(proton, "proton"), "waitforexitandrun", os.path.join(setup.ROOT, "Setup.exe")], env
 
 

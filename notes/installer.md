@@ -65,6 +65,8 @@ byte, from the 360 disc's files. **Preflight** stops the build of a tag; on othe
 * Opens `Setup.exe` without adding it to Steam: with the Proton that Steam last used for the game (a path in `steamapps/compatdata/19980/config_info`), in the game's own prefix, inside the
   "Steam Linux Runtime" that this Proton asks for (`toolmanifest.vdf`) if Steam has downloaded it. The game must have been started once from Steam. Setup gets the game's folder through `UNSEALED_STEAM_DIR`.
 * Setup itself still needs Wine, in whatever language it is written: the shaders are built with Microsoft's 32-bit `d3dx9_39.dll`, and Wine's own compiler fails at 106 of them.
+* It switches off Xalia (`PROTON_USE_XALIA=0`), Proton's help for controllers: that puts a frame around the launch option box, in a window of its own that stays on top of other programs. Seen on a Steam Deck with
+  Proton 11.0-3, gone with the setting (the user, 2026-12-28). Setup added to Steam as a game of its own still has it.
 * Steam version only. GOG and Heroic: add `Setup.exe` to the launcher as before.
 * Checked in a container (Ubuntu 24.04, GE-Proton 11-20, Steam Linux Runtime 4, Steam's folders imitated, the prefix made by Proton): the window opens with the game found, the Epilogue installs with all hashes as
   expected, closing it is no error; the game in `/run/media/...` and in `/data`: found. With imitated folders: no game, never started, Proton gone, runtime missing.
