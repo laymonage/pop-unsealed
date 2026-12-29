@@ -43,7 +43,7 @@ The Epilogue campaign, which picks up the story from the main game's ending and 
 
 3. Start `Setup.exe`, check the game's folder, choose whether to install the Epilogue or the improvements only, and choose **Install or repair**. Installing the Epilogue takes a few minutes (depending on your computer) and needs ~4 GB of free space while it works, 1.2 GB afterwards.
 4. If you would like to use the Steam overlay, exit Steam and click on the "Fix Steam overlay..." button. Setting `Steam.Overlay=1` in `unsealed.ini` alone uses a workaround by starting the overlay from the mod, but it only works with the keyboard and does not work with the Home/Guide button on a controller. The fix changes Steam's local data so it runs the overlay as normal instead.
-5. Go to the game's installation folder and edit `unsealed.ini` to your liking.
+5. Go to the game's installation folder and edit `unsealed.ini` to your liking (e.g. `MaxFPS`, `ScreenResolutionWidth`, `ScreenResolutionHeight`).
 6. Start the game as usual. To start the Epilogue, go to **Bonus content** > **Epilogue**.
 
 If there is a new update, you can run the new Setup the same way. The Epilogue's Xbox 360 files are needed again only if they have to be converted again. Setup will tell you if this is the case.
