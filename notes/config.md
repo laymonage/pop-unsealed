@@ -122,6 +122,10 @@ Now the ratio is that of the screen whenever borderless stretches; the picture t
 right shape; 1280 x 720 with 160 (the Deck's case, on a 16:9 screen) gives the page 10 % less height. On the Steam Deck with the resolution left empty (1280 x 720, 160): the menus look right (seen by the user).
 Not tested: Steam, full screen, the other values, a missing registry key.
 
+**First start on GOG** (read in the installer's files, not seen): `Launcher\regvs.cmd` writes 1280 x 768, ratio 166, Antialiasing 0. With `[Launcher] Skip=1` a new player keeps
+that until they set `[Engine]` or open the launcher; borderless stretches it to the screen. The install script (`goggame-1207659109.script`) also names `HKCU\Software\Ubisoft\Prince of Persia`
+with `deleteSubkeys`, and the player's profile is in there: save the key before installing GOG again.
+
 **Aspect ratio.** The launcher (0x406500) writes width * 100 / height, rounded down. Only with the box "Widescreen" and a resolution of 4:3 or narrower it writes the desktop's ratio instead (178 if that is
 4:3 or narrower too): a 4:3 picture that the monitor stretches. The game keeps ratio / 100 in 0xF2F144 and never compares it with the resolution, so a wrong value distorts the picture. With the right one:
 * 3D: the camera takes it as its aspect (0x42567F), the vertical angle stays; a wider picture shows more at the sides. Seen at 4:3, 16:9 and 21:9 (1680 x 720) in the opening.
@@ -195,7 +199,8 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
 * **AssassinFilter:** the pass (0x4BCDB0) is complete and has values in the Epilogue's data (desaturation 0.8, opacity 1.29, tint 0.70 0.78 0.89), but its shader (family 0x29, ekassassinfilter.fx) is not in the PC's cache. We compile one of our own
   when the game asks for it (`AddShader` in `src/core/shadercache.cpp`), after the formula of that source; it keeps the alpha channel, where the source writes 1. Seen: much darker, more contrast. Works without the Epilogue's files
   too (switched on and compiled, start screen only).
-* Seen on GOG, exit code 0 each time: the first five and Outlines off together, Outlines off alone, AssassinFilter on alone. **Not tested:** Steam (all patterns and offsets match there), the main game beyond the start screen.
+* Seen on GOG, exit code 0 each time: the first five and Outlines off together, Outlines off alone, AssassinFilter on alone. Steam (2026-12-29, the Epilogue's opening, exit code 0): once with the defaults (log only), once with the first five and Outlines off and AssassinFilter on
+  (log: all applied, the shader compiled; one picture, dark as expected). **Not tested:** the main game beyond the start screen.
 
 ## Field of view (2026-12-27, `fov.cpp`)
 * **Where the angle comes from** (read in code, Steam addresses). Every Camera (3cb0eb33) has its vertical angle at +0x34 in radians, 0.768 (44 degrees) by default. The camera manager [0xF38298] has the
