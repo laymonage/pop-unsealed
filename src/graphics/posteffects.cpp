@@ -9,7 +9,7 @@
 //
 // AssassinFilter is a pass that the game never uses (named after Assassin's Creed, the same engine): less colour, a tint, more contrast. Its values are set (desaturation +0xa8,
 // opacity +0xac, tint +0xb0), but it is off, and its shader is missing in the PC's cache. We bring one that does the same and keeps the alpha channel.
-#include "extras/posteffects.h"
+#include "graphics/posteffects.h"
 #include "core/config.h"
 #include "core/engine.h"
 #include "core/log.h"

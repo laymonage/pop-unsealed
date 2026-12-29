@@ -5,7 +5,7 @@
 // the resolution. CenterWindow=0: a window that does not cover the screen goes to its top left corner instead of the middle.
 // PauseInBackground: the main loop (0x8460F0) stops the game and its sound while another window is in front, if the engine's switch /allowpause is on.
 // The handler of /fullScreen (0x4B9C10) gives /allowpause the same value, so ":off" stopped that too; it is switched on again behind it.
-#include "extras/display.h"
+#include "graphics/display.h"
 #include "core/config.h"
 #include "core/log.h"
 #include "core/patch.h"

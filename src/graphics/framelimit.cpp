@@ -3,7 +3,7 @@
 // The engine has a limiter (Engine_UpdateTime, 0x8464A4), but only in the clock modes 0 and 1, and it keeps a processor core busy. The game runs in
 // mode 3: real time, averaged over 15 frames. So the wait is ours, at the start of that function, before it reads the clock: the time waited belongs to
 // the frame, and the mode stays as it is.
-#include "extras/framelimit.h"
+#include "graphics/framelimit.h"
 #include "core/config.h"
 #include "core/engine.h"
 #include "core/log.h"

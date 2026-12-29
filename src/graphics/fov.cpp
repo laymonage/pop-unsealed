@@ -8,7 +8,7 @@
 // Only cameras of normal play are scaled. Cutscenes (PathAnimationCamera), fights (LookAtTarget..., Duel..., InsertCamera), fixed views, healing and
 // the map have classes of their own and keep the angle they were made for. Between two cameras a transition is active, a camera too: its angle
 // goes from one to the other by a curve (0x8E0400), and the scale follows the same curve.
-#include "extras/fov.h"
+#include "graphics/fov.h"
 #include "core/config.h"
 #include "core/engine.h"
 #include "core/log.h"

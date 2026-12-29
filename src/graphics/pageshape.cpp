@@ -4,7 +4,7 @@
 // spans the page is a background (pause menu, map, loading screen, the shade behind a hint) and still reaches the window's edges: only its outermost part
 // is stretched, more and more towards the edge, because the map's regions and the pause menu's panel are painted into it and belong under the markers and
 // texts. The mouse is converted between window and page by two other functions. When the page has the picture's ratio, nothing changes.
-#include "extras/pageshape.h"
+#include "graphics/pageshape.h"
 #include "core/config.h"
 #include "core/engine.h"
 #include "core/log.h"

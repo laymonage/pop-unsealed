@@ -6,7 +6,7 @@
 // The goo (ekgoo.fx) and the layered materials of shader family 0x0D ask for plain linear filters. Their word is always 0x2220111 (all linear, wrapped),
 // which besides them only the map of the distortion effect has; it gets the anisotropic filter as well. Shadow maps, post effects, videos and cube maps
 // have other words and stay as they are.
-#include "extras/texfilter.h"
+#include "graphics/texfilter.h"
 #include "core/config.h"
 #include "core/engine.h"
 #include "core/log.h"
