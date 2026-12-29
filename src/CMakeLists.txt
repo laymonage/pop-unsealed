@@ -9,7 +9,7 @@ endif()
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_library(dinput8 SHARED
-  core/main.cpp core/log.cpp core/patch.cpp core/engine.cpp core/diag.cpp core/config.cpp
+  core/main.cpp core/log.cpp core/patch.cpp core/engine.cpp core/diag.cpp core/config.cpp core/shadercache.cpp
   dlc/classes.cpp dlc/classes_ser.cpp dlc/forgeread.cpp dlc/dlcworld.cpp dlc/streams.cpp dlc/graphs.cpp dlc/shaders.cpp
   world/effects.cpp world/traps.cpp world/energize.cpp
   fight/duel.cpp fight/struggle.cpp fight/clash.cpp fight/shapeshift.cpp fight/duelevents.cpp fight/walls.cpp fight/settings.cpp fight/actions.cpp

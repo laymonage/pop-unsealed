@@ -14,7 +14,7 @@
 #include "core/engine.h"
 #include "core/log.h"
 #include "core/patch.h"
-#include "dlc/shaders.h"
+#include "core/shadercache.h"
 #include <cstdint>
 #include <cstring>
 

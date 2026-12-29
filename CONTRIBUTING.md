@@ -13,7 +13,7 @@ cutscenes. It has two halves:
 |---|---|
 | `README.md`, `THIRD-PARTY.md`, `LICENSE-EXCEPTION.md` | for players; licenses of what the release contains; the GPL exception for the game |
 | `src/` | the loader, in the folders below, and the settings template `unsealed.ini`; one file per topic, each starts with a comment on what the 360 does and how the PC differs |
-| `src/core/` | start (`main.cpp`), addresses and patches, settings file, log, crash dumps |
+| `src/core/` | start (`main.cpp`), addresses and patches, settings file, log, crash dumps, shader lookup and compiler |
 | `src/dlc/` | making the game load the Epilogue: its world, classes, forges, sounds, shaders, rule graphs; switching games |
 | `src/world/` | plates, traps, effects |
 | `src/fight/` | arenas, clash, struggle, shape-shift, enemy behaviour, difficulty |

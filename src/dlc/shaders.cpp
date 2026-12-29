@@ -4,7 +4,7 @@
 // draws nothing / black when the key is absent. On the 360 the DLC brings a second cache (ekshadersxenoncompress_dlc.bin)
 // that the title update loads; the PC cache has only 16 of its 122 keys, and none of the depth pre-pass variants that only
 // the PC renderer asks for. tools/shaders.py compiles the missing permutations from the HLSL source the caches contain and
-// writes EKShadersPC_dlc.bin, which this file serves whenever the game's own lookup fails.
+// writes EKShadersPC_dlc.bin, which this file serves whenever the game's own lookup fails (core/shadercache.cpp).
 // Base-game materials can also meet a light setup in the Epilogue that the PC cache has no shader for, so a key that is in
 // neither cache is compiled here on first use (~30 ms), with the same source, macros, compiler and blob layout.
 //
@@ -14,11 +14,9 @@
 // u32 n * {u32 state class, u32 constant states, u32 named states, str constants, str names},
 // u32 n * {str sampler name, str record before the register, str record after it}}.
 #include "dlc/shaders.h"
-#include "core/engine.h"
 #include "core/log.h"
-#include "core/patch.h"
+#include "core/shadercache.h"
 #include <windows.h>
-#include <cfloat>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -36,20 +34,7 @@ struct PackEntry {
 const uint8_t* g_pack;
 uint32_t g_packSize, g_count;
 const PackEntry* g_entries;
-
-typedef bool(__thiscall* LoadFn)(void* db, uint32_t lo, uint32_t hi);
-typedef void(__thiscall* AddBlobFn)(void* mgr, const uint32_t* key, const uint8_t* blob);
-typedef void(__thiscall* MapCommitFn)(void* map, int flag);
-LoadFn g_load;
-AddBlobFn g_addBlob;
-MapCommitFn g_commit;
-void** g_shaderMgr;
-
-SRWLOCK g_lock = SRWLOCK_INIT;
-std::set<uint64_t> g_seen;                         // keys already logged
-std::map<uint64_t, std::vector<uint8_t>> g_built;  // compiled here (the engine may keep pointers into a blob)
-std::map<uint64_t, const char*> g_own;             // AddShader
-int g_served, g_missing;
+std::set<uint32_t> g_served;  // entries already logged
 
 // ---- compiling a permutation ---------------------------------------------------------------------------------------
 struct Var {
@@ -70,20 +55,6 @@ struct Family {
   std::map<std::string, Sampler> samplers;
 };
 std::map<uint32_t, Family> g_families;
-
-struct Buffer {  // ID3DXBuffer
-  virtual long __stdcall QueryInterface(const void*, void**) = 0;
-  virtual unsigned long __stdcall AddRef() = 0;
-  virtual unsigned long __stdcall Release() = 0;
-  virtual void* __stdcall GetBufferPointer() = 0;
-  virtual DWORD __stdcall GetBufferSize() = 0;
-};
-struct Macro {
-  const char *name, *value;
-};
-typedef long(WINAPI* CompileFn)(const char* src, UINT len, const Macro*, void* include, const char* entry, const char* profile, DWORD flags,
-                                Buffer** code, Buffer** messages, void** constants);
-CompileFn g_compile;
 
 struct Reader {
   const uint8_t *p, *end;
@@ -108,12 +79,6 @@ struct Reader {
   }
 };
 
-bool FindCompiler() {
-  HMODULE dll = GetModuleHandleA("d3dx9_39.dll");
-  if (dll) g_compile = (CompileFn)GetProcAddress(dll, "D3DXCompileShader");
-  return g_compile != nullptr;
-}
-
 bool ReadCompilerData(const uint8_t* p, const uint8_t* end) {
   Reader r{p, end};
   for (uint32_t nf = r.U32(); nf-- && r.ok;) {
@@ -136,85 +101,16 @@ bool ReadCompilerData(const uint8_t* p, const uint8_t* end) {
     }
   }
   if (!r.ok) g_families.clear();
-  return r.ok && FindCompiler();
-}
-
-typedef std::vector<std::pair<std::string, std::string>> Macros;
-
-std::vector<uint32_t> Compile(const std::string& src, const Macros& macros, const char* entry, const char* profile) {
-  std::vector<Macro> m;
-  for (auto& d : macros) m.push_back({d.first.c_str(), d.second.c_str()});
-  m.push_back({nullptr, nullptr});
-  // The shipped shaders were built with truncating x87 arithmetic; a depth pre-pass and its colour pass must agree.
-  unsigned cw, old;
-  _controlfp_s(&old, 0, 0);
-  _controlfp_s(&cw, _PC_53 | _RC_CHOP, _MCW_PC | _MCW_RC);
-  Buffer *code = nullptr, *msg = nullptr;
-  g_compile(src.data(), (UINT)src.size(), m.data(), nullptr, entry, profile, 0x1008 /* compatibility, row-major */, &code, &msg, nullptr);
-  _controlfp_s(&cw, old, _MCW_PC | _MCW_RC);
-  std::vector<uint32_t> out;
-  if (code) {
-    auto* w = (const uint32_t*)code->GetBufferPointer();
-    out.assign(w, w + code->GetBufferSize() / 4);
-    code->Release();
-  } else if (msg) {
-    Log("shaders: %s: %.300s", entry, (const char*)msg->GetBufferPointer());
-  }
-  if (msg) msg->Release();
-  return out;
-}
-
-// Instructions of a shader without declarations and definitions; `inputs` receives VTXOUT_<semantic><n> of its inputs.
-uint32_t Scan(const std::vector<uint32_t>& w, Macros* inputs) {
-  uint32_t count = 0;
-  for (size_t i = 1; i < w.size() && w[i] != 0xFFFF;) {
-    uint32_t op = w[i] & 0xFFFF;
-    if (op == 0xFFFE) {
-      i += 1 + ((w[i] >> 16) & 0x7FFF);
-      continue;
-    }
-    if (op == 0x1F && inputs && i + 2 < w.size() && (((w[i + 2] >> 28) & 7) | ((w[i + 2] >> 8) & 0x18)) == 1) {
-      uint32_t usage = w[i + 1] & 0x1F;
-      char name[32];
-      wsprintfA(name, "VTXOUT_%s%u", usage == 10 ? "COLOR" : "TEXCOORD", (w[i + 1] >> 16) & 0xF);
-      inputs->push_back({name, "1"});
-    }
-    if (op != 0x1F && op != 0x51 && op != 0x30 && op != 0x2F) count++;
-    i += 1 + ((w[i] >> 24) & 0xF);
-  }
-  return count;
-}
-
-uint64_t Hash(const std::vector<uint32_t>& code) {  // identity of the code for the engine's shader maps
-  uint64_t h = 0xcbf29ce484222325ull;
-  for (uint32_t w : code) h = (h ^ w) * 0x100000001b3ull;
-  return h;
-}
-
-// A blob for a shader of our own that reads only the picture (sampler PointSamplingSampler of g_Texture) and sets no states.
-std::vector<uint8_t> BuildOwn(const char* source) {
-  auto ps = Compile(source, {}, "PSMain", "ps_3_0"), vs = Compile(source, {}, "VSMain", "vs_3_0");
-  if (ps.empty() || vs.empty()) return {};
-  static const char kSampler[] =
-      "PointSamplingSampler\0g_Texture\0\0\0\0\0\0\0\0\0\x33\x01\x11\x01\0\0\0";  // register 0, no border, point filter, clamped
-  uint8_t head[48] = {0xEF, 0xBE, 0, 0, 1};
-  uint32_t sizes[2] = {(uint32_t)vs.size() * 4, (uint32_t)ps.size() * 4}, tail[4] = {Scan(vs, nullptr) + 1, Scan(ps, nullptr), 1, 0};
-  uint64_t hashes[2] = {Hash(vs), Hash(ps)};
-  memcpy(head + 8, sizes, 8), memcpy(head + 16, hashes, 16), memcpy(head + 32, tail, 16);
-  std::vector<uint8_t> out(head, head + 48);
-  out.insert(out.end(), (uint8_t*)vs.data(), (uint8_t*)(vs.data() + vs.size()));
-  out.insert(out.end(), (uint8_t*)ps.data(), (uint8_t*)(ps.data() + ps.size()));
-  out.insert(out.end(), kSampler, kSampler + sizeof kSampler);
-  return out;
+  return r.ok && FindShaderCompiler();
 }
 
 // The cache blob for a key, or empty when the family is unknown or the shader does not compile.
 std::vector<uint8_t> BuildBlob(uint32_t lo, uint32_t hi) {
   auto fam = g_families.find(lo & 0xFF);
-  if (!g_compile || fam == g_families.end()) return {};
+  if (!FindShaderCompiler() || fam == g_families.end()) return {};
   const Family& f = fam->second;
   uint64_t key = (uint64_t)hi << 32 | lo;
-  Macros macros{{"PC", "1"}};
+  ShaderMacros macros{{"PC", "1"}};
   uint32_t pos = 8, cls = 0;
   static const char* const kStateVars[] = {"SHADOWMAP", "DEPTHOUT", "NEEDDEPTH", "OUTLINE", "SKYBLEND"};
   for (const Var& v : f.vars) {
@@ -227,10 +123,10 @@ std::vector<uint8_t> BuildBlob(uint32_t lo, uint32_t hi) {
   }
   auto st = f.states.find(cls);
   if (st == f.states.end()) return {};
-  auto ps = Compile(f.source, macros, "PSMain", "ps_3_0");
+  auto ps = CompileShader(f.source, macros, "PSMain", "ps_3_0");
   if (ps.empty()) return {};
-  uint32_t psCount = Scan(ps, &macros);
-  auto vs = Compile(f.source, macros, "VSMain", "vs_3_0");
+  uint32_t psCount = ScanShader(ps, &macros);
+  auto vs = CompileShader(f.source, macros, "VSMain", "vs_3_0");
   if (vs.empty()) return {};
 
   std::vector<uint8_t> out(48);
@@ -261,8 +157,8 @@ std::vector<uint8_t> BuildBlob(uint32_t lo, uint32_t hi) {
   add(st->second.names.data(), st->second.names.size());
   uint8_t head[48] = {0xEF, 0xBE, (uint8_t)st->second.nconst, (uint8_t)st->second.nnames, (uint8_t)nsamplers};
   uint32_t sizes[2] = {(uint32_t)vs.size() * 4, (uint32_t)ps.size() * 4};
-  uint64_t hashes[2] = {Hash(vs), Hash(ps)};
-  uint32_t tail[4] = {Scan(vs, nullptr) + 1, psCount, flags, 0};
+  uint64_t hashes[2] = {HashShader(vs), HashShader(ps)};
+  uint32_t tail[4] = {ScanShader(vs, nullptr) + 1, psCount, flags, 0};
   memcpy(head + 8, sizes, 8), memcpy(head + 16, hashes, 16), memcpy(head + 32, tail, 16);
   memcpy(out.data(), head, 48);
   return out;
@@ -316,6 +212,13 @@ const PackEntry* Find(uint32_t lo, uint32_t hi) {
   return nullptr;
 }
 
+const uint8_t* FindBlob(uint32_t lo, uint32_t hi) {
+  const PackEntry* e = Find(lo, hi);
+  if (!e) return nullptr;
+  if (g_served.insert((uint32_t)(e - g_entries)).second) Log("shaders: %08x%08x from the DLC pack (%u)", hi, lo, (unsigned)g_served.size());
+  return g_pack + e->offset;
+}
+
 // Test only (UNSEALED_TEST_SHADERCOMPILE=N): build every N-th pack entry here and compare it with the pack, hashes aside.
 void SelfTest() {
   char v[16] = "";
@@ -330,60 +233,11 @@ void SelfTest() {
   Log("test: shaders: %u of %u compiled here equal the pack, %u ms", same, total, GetTickCount() - t0);
 }
 
-// 0x4E6E70: finds the key in the game's cache, reads the blob and registers it; false when the cache lacks the key.
-bool __fastcall LoadHook(void* db, void*, uint32_t lo, uint32_t hi) {
-  if (g_load(db, lo, hi)) return true;
-  uint64_t id = (uint64_t)hi << 32 | lo;
-  const uint8_t* blob = nullptr;
-  AcquireSRWLockExclusive(&g_lock);
-  if (const PackEntry* e = Find(lo, hi)) {
-    blob = g_pack + e->offset;
-    if (g_seen.insert(id).second) Log("shaders: %08x%08x from the DLC pack (%d)", hi, lo, ++g_served);
-  } else {
-    if (g_seen.insert(id).second) {
-      uint32_t t = GetTickCount();
-      auto own = g_own.find(id);
-      auto b = own != g_own.end() ? BuildOwn(own->second) : BuildBlob(lo, hi);
-      if (b.empty()) Log("shaders: %08x%08x MISSING (%d)", hi, lo, ++g_missing);
-      else Log("shaders: %08x%08x compiled, %u ms", hi, lo, GetTickCount() - t), g_built[id] = std::move(b);
-    }
-    auto it = g_built.find(id);
-    if (it != g_built.end()) blob = it->second.data();
-  }
-  ReleaseSRWLockExclusive(&g_lock);
-  if (!blob) return false;
-  uint32_t key[2] = {lo, hi};
-  g_addBlob(*g_shaderMgr, key, blob);
-  g_commit((uint8_t*)*g_shaderMgr + 0x2C, 1);  // as the original does after registering
-  return true;
-}
-
-bool HookLookup() {
-  if (g_load) return true;
-  uintptr_t load = Sym("ShaderDb_Load");
-  g_addBlob = (AddBlobFn)Sym("ShaderMgr_AddBlob");
-  g_commit = (MapCommitFn)Sym("ShaderMap_Commit");
-  if (!load || !g_addBlob || !g_commit || !Sym("g_ShaderMgrPtr")) {
-    Log("shaders: symbols not resolved");
-    return false;
-  }
-  g_shaderMgr = (void**)Sym("g_ShaderMgrPtr");
-  static const uint8_t kExpect[10] = {0x53, 0x55, 0x8B, 0xE9, 0x8B, 0x8D, 0x70, 0x07, 0x00, 0x00};
-  g_load = (LoadFn)Detour(load, (void*)&LoadHook, sizeof kExpect, kExpect);
-  if (!g_load) Log("shaders: hook FAILED");
-  return g_load != nullptr;
-}
-
 }  // namespace
 
-bool AddShader(uint32_t key, const char* source) {
-  if (!HookLookup() || !FindCompiler()) return false;
-  g_own[key] = source;
-  return true;
-}
-
 void InstallShaderHooks() {
-  if (!HookLookup()) return;
+  if (!HookShaderLookup()) return;
   OpenPack();
+  SetShaderSource(FindBlob, BuildBlob);
   SelfTest();
 }

@@ -193,7 +193,7 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
 * **Outlines** are no post effect. A material with an OutlineExtend (cdb83afa) that is on (+0x48) is drawn a second time, larger and inside out (`OUTLINE` in ekgeneric.fx). Its virtual function +0x40 (0xAF8F60) registers that when a
   mesh is set up; with Outlines=0 ours does nothing. Seen: no more lines around arms, gloves and sword. Dark borders of the scarf and the clothes stay, they are probably in the textures (guess).
 * **AssassinFilter:** the pass (0x4BCDB0) is complete and has values in the Epilogue's data (desaturation 0.8, opacity 1.29, tint 0.70 0.78 0.89), but its shader (family 0x29, ekassassinfilter.fx) is not in the PC's cache. We compile one of our own
-  when the game asks for it (`AddShader` in `shaders.cpp`), after the formula of that source; it keeps the alpha channel, where the source writes 1. Seen: much darker, more contrast. Works without the Epilogue's files
+  when the game asks for it (`AddShader` in `src/core/shadercache.cpp`), after the formula of that source; it keeps the alpha channel, where the source writes 1. Seen: much darker, more contrast. Works without the Epilogue's files
   too (switched on and compiled, start screen only).
 * Seen on GOG, exit code 0 each time: the first five and Outlines off together, Outlines off alone, AssassinFilter on alone. **Not tested:** Steam (all patterns and offsets match there), the main game beyond the start screen.
 
