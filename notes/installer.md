@@ -14,7 +14,7 @@
 | `tools/build_release.py` | packs everything with a cut-down Python: `out/release/pop-unsealed-V.zip`, 11 MB |
 
 Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffmpeg` (Linux or WSL, about a minute), `tools\native\build.bat`, `python tools/shaders.py host`, `python tools/whispers.py fetch`, `python tools/preflight.py`,
-`python tools/build_release.py --version V`. The release must have `ffmpeg-source.tar` beside the zip (LGPL). New parts by others go into `THIRD-PARTY.md`. No game files are needed. `.github/workflows/build.yml` does the same on GitHub; a tag `v...` makes a **draft** release.
+`python tools/build_release.py --version V`. The release must have `ffmpeg-source.tar` beside the zip (LGPL). New parts by others go into `THIRD-PARTY.md`. No game files are needed. `.github/workflows/build.yml` does the same on GitHub; a tag `v...` makes a **draft** release, marked as a pre-release if the tag has a hyphen (`v1.0.0-rc2`).
 
 **buttons.zip** (PS3 icons) works like `whispers.zip` below: attached to `build-files`, address and SHA-256 in `tools/buttons.py`, `python tools/buttons.py fetch` before building. Setup puts the icons
 into `unsealed\buttons\PlayStation` and lists them; a changed icon and other packs belong to the player: they are neither overwritten nor removed. They do not count for `converter_id`.
@@ -129,7 +129,7 @@ disc image (Setup read the disc for the whispers then), all hashes as expected. 
 force. The result starts the Epilogue on GOG.
 
 Improvements alone (GOG): menu, new game, opening cutscene skipped, then normal play, clean exit; not looked at beyond that.
-A fresh clone builds the release with the workflow's Windows steps (ffmpeg.exe copied in); the workflow runs on GitHub (tags not tried).
+A fresh clone builds the release with the workflow's Windows steps (ffmpeg.exe copied in); the workflow runs on GitHub, also for a tag (v1.0.0-rc1; the pre-release mark came later and is not tried).
 
 2026-12-27, packed release, folders linked to the game's files: every way between nothing, improvements and Epilogue, each also without the package; update with the same and with another result of the
 converter, damaged files, loader gone, uninstall (folder as before), leftovers. The window: presets, both questions with yes and no. Both unlock settings without the Epilogue: applied according to the log
