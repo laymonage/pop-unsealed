@@ -18,7 +18,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Display] KeepUIShape** (`pageshape.cpp`; on by default): menus, HUD and subtitles are not stretched, see "Aspect ratio".
 * **[Display] MaxFPS** (`framelimit.cpp`; off by default, 2026-12-27): highest frame rate, 20 to 1000. Our own addition, see "Frame rate".
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default, 2026-12-27): 2, 4, 8 or 16. Our own addition, see "Frame rate and texture filter".
-* **[Display] DepthOfField, Bloom, RadialBlur, EdgeLines, Vignette, Outlines, AssassinFilter** (`posteffects.cpp`; all as in the game by default, 2026-12-28): effects of the picture off, and an unused one on.
+* **[Effects] DepthOfField, Bloom, RadialBlur, EdgeLines, Vignette, Outlines, AssassinFilter** (`posteffects.cpp`; all as in the game by default, 2026-12-28): effects of the picture off, and an unused one on.
   Our own addition, see "Post effects".
 * **[Display] FOVScale** (`fov.cpp`; 100 = off by default, 2026-12-27): field of view, 50 to 200 percent. Our own addition, see "Field of view".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".

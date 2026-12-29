@@ -1,4 +1,4 @@
-// Single post effects off, and an unused one on (unsealed.ini [Display], see kEffects, Outlines and AssassinFilter). Our own addition.
+// Single post effects off, and an unused one on (unsealed.ini [Effects], see kEffects, Outlines and AssassinFilter). Our own addition.
 //
 // The post effects of a frame come from one settings object, a block of values with a switch for each effect. One function draws them in a fixed order
 // and tests each switch (from 0xAFB33B on). Before that 0xAEDBC0 counts the effects that are on, since the last one has to draw into the final picture:
@@ -90,9 +90,9 @@ bool OutlinesOff() {
 
 void InstallPostEffects() {
   for (const Effect& e : kEffects)
-    if (!ConfigOn("Display", e.key, true)) Log("post effects: %s %s", e.key, Switch(e, false) ? "off" : "NOT switched off");
-  if (!ConfigOn("Display", "Outlines", true)) Log("post effects: Outlines %s", OutlinesOff() ? "off" : "NOT switched off");
-  if (ConfigOn("Display", "AssassinFilter"))
+    if (!ConfigOn("Effects", e.key, true)) Log("post effects: %s %s", e.key, Switch(e, false) ? "off" : "NOT switched off");
+  if (!ConfigOn("Effects", "Outlines", true)) Log("post effects: Outlines %s", OutlinesOff() ? "off" : "NOT switched off");
+  if (ConfigOn("Effects", "AssassinFilter"))
     Log("post effects: AssassinFilter %s",
         AddShader(kAssassinFamily, kAssassinShader) && Switch(kAssassin, true) ? "on" : "NOT switched on");
 }
