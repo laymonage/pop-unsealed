@@ -2,9 +2,12 @@
 #include <windows.h>
 #include <cstdarg>
 #include <cstdio>
+#include "core/config.h"
 
 static FILE* g_log;
 static CRITICAL_SECTION g_cs;
+static bool g_on = true;
+static volatile LONG g_crashes;  // reports being written
 
 static char g_dir[MAX_PATH];
 
@@ -44,10 +47,19 @@ void LogOpen() {
   if (g_log)
     fprintf(g_log, "pop-unsealed " UNSEALED_VERSION " log, session started %04d-%02d-%02d %02d:%02d:%02d\n", t.wYear, t.wMonth, t.wDay,
             t.wHour, t.wMinute, t.wSecond);
+  if (!ConfigOn("Troubleshooting", "Log", true)) {
+    Log("logging is off (unsealed.ini [Troubleshooting] Log=0), only crashes are written");
+    g_on = false;
+  }
+}
+
+void LogCrash(bool begin) {
+  if (begin) InterlockedIncrement(&g_crashes);
+  else InterlockedDecrement(&g_crashes);
 }
 
 void Log(const char* fmt, ...) {
-  if (!g_log) return;
+  if (!g_log || (!g_on && !g_crashes)) return;
   EnterCriticalSection(&g_cs);
   fprintf(g_log, "[%7lu] ", GetTickCount() % 10000000);
   va_list ap;

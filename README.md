@@ -117,6 +117,7 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 | `Extras.UnlockSkins` | `0` | Unlocks all skins, also those that need a code, the finished game, or 1001 light seeds. Does not modify your save game. |
 | `Extras.UnlockArtworks` | `0` | Unlocks all artworks in the art gallery. Does not modify your save game. |
 | `Extras.GhostsFromThePast` | `0` | Shows the unused "Ghosts from the Past" texture under the logo in the title screen. |
+| `Troubleshooting.Log` | `1` | Writes what the mod does into `unsealed\logs\unsealed.log`, which helps with bug reports. With `0`, only the version and crashes are written. |
 
 If Unsealed is updated, your settings will be kept. Setup only adds new ones that your file does not have yet.
 
@@ -142,7 +143,7 @@ The game has no icons of its own for LB and RB and shows those of LT and RT inst
 
 Ensure you have the latest version, then open the Setup application and choose **Install or repair** first.
 
-If the bug is still there, open an issue and say where in the game it happened, whether you have the Steam or the GOG version, and add the folder
+If the bug is still there and you have set `Troubleshooting.Log` to `0`, set it back to `1` and let the bug happen again. Then open an issue and say where in the game it happened, whether you have the Steam or the GOG version, and add the folder
 `unsealed\logs` from the game's folder as a zip file. It has the logs of the last ten starts, crash reports and, if Setup failed, its log. Copy it before you uninstall
 the mod: **Uninstall** deletes it. Please do not upload game files.
 

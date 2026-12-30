@@ -191,7 +191,9 @@ LONG CALLBACK Veh(EXCEPTION_POINTERS* ep) {
   if (reporting == me) return EXCEPTION_CONTINUE_SEARCH;
   const DWORD before = reporting;
   reporting = me;
+  LogCrash(true);
   const LONG rc = Report(ep);
+  LogCrash(false);
   reporting = before;
   return rc;
 }

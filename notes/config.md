@@ -24,6 +24,10 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Display] DrawDistance** (`drawdistance.cpp`; 100 = off by default, 2026-12-30): how far away grass, smaller objects and detailed models are drawn, 100 to 1000 percent. Our own addition, see "Draw distance".
 * **[Display] ShadowResolution** (`shadows.cpp`; 1024 = off by default, 2026-12-30): size of the shadow maps, 1024, 2048 or 4096. Our own addition, see "Shadows".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
+* **[Troubleshooting] Log** (`log.cpp`; on by default, also without the file, 2026-12-30): 0 = `unsealed.log` has only the first line with the version, a note that logging is off, and crashes; the
+  crash dumps are written as before. A matter of taste, not of speed: a line takes about 5 microseconds (the same code in a test program, 20000 lines), a session of 35 to 53 s has 400 to 550 lines, at
+  most 172 in a second while loading. That is why there are no levels. Not measured: Steam Deck, slow drives, the work of collecting what is logged.
+  Seen on Steam: with 0 two lines after a normal exit; with UNSEALED_TEST_CRASH the crash is in the log and the dump is written, with some lines of other threads in between. GOG not run.
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
   game goes on at once, so the name (0x928FA0, call 0x93D558) is changed to one that does not exist.
