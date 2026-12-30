@@ -30,6 +30,10 @@ Both were data that stayed big-endian: a black square, and a crash on the way do
 - `LogAddressSpace` (`src/core/diag.cpp`) logs free address space before the DLC entry and at a crash: about 1 GB free when the Garden loads, so memory
   was not the cause.
 
+- **Goo that comes out of the floor in the Hammam is a trap of the game, no fault.** Seen beside the Prince at the save of area 5 (Steam, 2026-12-30), twice in 15 s at the same times in two
+  runs. The 360 data of the area has the objects `DLC_05_BBL_Hammam_Tremor_*`, `TRP_Tremor_Attack` and `GFX_TRP_Tremor`; Tremor is one of the game's kinds of trap. That these objects are what
+  was seen is concluded from the names. Not compared with the 360 on screen.
+
 ## Energize plates
 
 - Facts: the title update adds only three names for it: `MagicPlateEnergizeComponentParams` (F61CDF0B, 72 bytes on the 360, create 0x8262F2B8, parent
