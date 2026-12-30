@@ -116,7 +116,7 @@ in `[Engine]` first; missing, empty or not a whole number = the registry. It als
 | Shadows | only 0 or not 0 counts (0x4019F2); the launcher writes 2 |
 | ParticleEffectNumber | clamped to 50..100 (0x401A0C) |
 | DegradedTextures | leaves out the largest level of textures (0x496A67) |
-| LNG_Language | 1 to 13; 1 English, 2 French, 3 Spanish, 5 German, 8 Italian (0x401330: from Windows' language when missing) |
+| LNG_Language | 1 to 13; 1 English, 2 French, 3 Spanish, 5 German, 8 Italian, 13 Dutch (names of all 13: table at 0xD3C238). 13 sets the voices to English and only the texts to Dutch (0x401487) (0x401330: from Windows' language when missing) |
 
 Seen on GOG (2026-12-26, start screen only, exit code 0): 1280 x 720 windowed in the corner, borderless at its exact size in the middle, borderless stretched to 2560 x 1440; French with
 LNG_Language=2; the registry's 1600 x 900 with an empty key; "abc" refused. VerticalSync and ParticleEffectNumber were passed on (log), their effect was not looked at.

@@ -15,7 +15,7 @@ A mod for Prince of Persia (2008) that brings the Epilogue DLC and quality-of-li
 
 ### Epilogue
 
-The Epilogue campaign, which picks up the story from the main game's ending and includes new fight mechanics, enemies, power plate, music, voices, etc. It is accessible directly from the main menu under "Bonus content", just like on consoles. Available in all languages the game supports: English, French, Spanish, German, Italian.
+The Epilogue campaign, which picks up the story from the main game's ending and includes new fight mechanics, enemies, power plate, music, voices, etc. It is accessible directly from the main menu under "Bonus content", just like on consoles. Available in all languages the game supports: English, French, Spanish, German, Italian, and Dutch (with English voices, like the main game).
 
 **The game and the Epilogue data are not included.** You need the PC game (Steam or GOG) and your own copy of the Epilogue for Xbox 360.
 
