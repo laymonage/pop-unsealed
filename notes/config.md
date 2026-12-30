@@ -21,6 +21,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Effects] DepthOfField, Bloom, RadialBlur, EdgeLines, Vignette, Outlines, AssassinFilter** (`posteffects.cpp`; all as in the game by default, 2026-12-28): effects of the picture off, and an unused one on.
   Our own addition, see "Post effects".
 * **[Display] FOVScale** (`fov.cpp`; 100 = off by default, 2026-12-27): field of view, 50 to 200 percent. Our own addition, see "Field of view".
+* **[Display] DrawDistance** (`drawdistance.cpp`; 100 = off by default, 2026-12-30): how far away grass, smaller objects and detailed models are drawn, 100 to 1000 percent. Our own addition, see "Draw distance".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
@@ -218,6 +219,24 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
   the scale went from 1 to 1.5 within the transition without a jump. The close-up while the Prince drowns in the goo is a free roaming camera and is scaled too (16 to 23 degrees).
 * Not tested: Steam (same patterns), the main game with its ten scenes, crack, column and axis cameras, levers and healing, less than 100, 21:9 together with it.
 * `/fixedfov` (handler 0x404560) takes degrees and writes radians to the settings object +0x150. No code that reads it was found, so it was not tried.
+
+## Draw distance (2026-12-30, `drawdistance.cpp`)
+Three things appear or change while the Prince comes closer. DrawDistance multiplies the distances of all three. Addresses: Steam; read in code unless noted.
+* **Objects.** The graphics settings [0xF30D34] have two distances beyond which an object is not drawn: +0x8 for entities with bit 6 of their flags (+0x68), +0x1c for bit 7, switched on by the byte +0xe0.
+  Read from the running game: 70 and 150 m, on. 0x46B170 asks for them. +0xbc and +0xc0 (50 and 100 m) decide in the same way about casting shadows; they are not changed.
+* **Grass.** GrassPattern (bdd96f63) has the distances at which it begins to fade and is gone (+0x2c, +0x30; 60 and 80 m from the constructor, the values in the data were not looked at). 0x4B88E0 copies them into
+  the grass that is drawn. The main game has 91 patterns, the Epilogue two.
+* **Models.** A LODSelector (51dc6b80) has up to five versions of a model. 0x41B790 picks one by (distance * scale of the object + settings +0x88) * settings +0x8c; no other reader of +0x8c was found. The
+  main game's data has 1651, 1549 of them for goo: 804 have a simpler model from 20 m, the others only one model. About 100 objects of the areas OB and HC change at 20 to 65 m. The Epilogue has 258.
+* **Seen on Steam**, main game, healed Temple and desert, 2560 x 1440, exit code 0: with 400 grass on the far dunes, stones and a beam of a ruin that are missing with 100; with 10 (test build) nearly no grass.
+  Before the objects were added also 1000, and 400 in the Epilogue's area 5: no crash. As smooth as with 100 in a recording at 60 frames a second, as much address space free.
+* **Not seen:** a model that changes (no goo or such object was in the picture). **Not tested:** GOG (the patterns match and the patched instructions are the same), the frame rate without a limit, slow computers.
+
+Not covered by the setting:
+* **Whole regions.** While the Prince is at the temple, the rocks with the gate across the desert are a simple stand-in; the real ones replace it when he comes past the end of the stairs. Seen in three recordings,
+  always at the same place (43.55 s). The log has loads from PC_lod during these runs; which of them is this one was not looked up. More loaded regions would need address space.
+* **Shadows.** They get finer as the Prince comes closer: a border moves over the pillar below the temple's door. Seen the same with 100 and 400. The shaders have `g_ShadowCascadeRangesMin/Max`, so it
+  is most likely the change from a coarse to a fine shadow map. Multiplying +0xbc and +0xc0 by 4 as well (test build) changed nothing visible at the temple or in the desert, so it was left out.
 
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
 * Every page of the main menu has a film: opening, a part that repeats, ending. PreGameMenuHandler: films at +0xAC, "playing" flags at +0xF4, 18 of each. A press handler calls

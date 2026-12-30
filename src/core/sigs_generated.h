@@ -320,6 +320,9 @@ static const SigDef kSigs[] = {
     { "PostEffects_DepthOfFieldTest", "80 BB FC 04 00 00 00 74 27", 2, 0 },
     { "OutlineExtend_Vtbl", "0F 57 C0 C7 06 ?? ?? ?? ?? C6 46 48 00", 1, 5 },
     { "Subtitles_Update", "57 8B F9 80 7F 68 00 0F 84 ?? ?? ?? ??", 0, 0 },
+    { "LODSelector_Select", "83 E4 F0 8B 45 08 8B 90 1C 02 00 00", 0, -3 },
+    { "Grass_Make", "83 EC 28 53 55 56 8B F1 33 DB 57", 0, 0 },
+    { "Object_Draw", "55 8B EC 83 E4 F0 81 EC 94 00 00 00 0F 28 0D ?? ?? ?? ?? 0F 57 C0", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -635,3 +638,6 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // PostEffects_DepthOfFieldTest       0xafb518    0xafb708
 // OutlineExtend_Vtbl                 0xda1678    0xda14f8
 // Subtitles_Update                   0x7c35f0    0x7c2f40
+// LODSelector_Select                 0x41b790    0x41b800
+// Grass_Make                         0x4b88e0    0x4b8430
+// Object_Draw                        0x46b170    0x46b4c0

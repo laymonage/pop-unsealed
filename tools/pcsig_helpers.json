@@ -235,5 +235,8 @@
   "ObjectManager_IdOf": "0x53D790",
   "Array_Reserve": "0x4F86F0",
   "MenuMgr_Update": "0xABA8B0",
-  "Subtitles_Update": "0x7C35F0"
+  "Subtitles_Update": "0x7C35F0",
+  "LODSelector_Select": "0x41B790",
+  "Grass_Make": "0x4B88E0",
+  "Object_Draw": "0x46B170"
 }

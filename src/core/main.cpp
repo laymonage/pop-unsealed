@@ -18,6 +18,7 @@
 #include "extras/menuclock.h"
 #include "graphics/texfilter.h"
 #include "graphics/posteffects.h"
+#include "graphics/drawdistance.h"
 #include "graphics/fov.h"
 #include "core/diag.h"
 #include "dlc/dlcworld.h"
@@ -71,6 +72,7 @@ void InstallImprovements() {
   InstallTextureFilter();
   InstallPostEffects();
   InstallFieldOfView();
+  InstallDrawDistance();
   InstallGogFixes();
   InstallMenuSpeed();
   InstallPageShape();
