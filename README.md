@@ -161,5 +161,6 @@ This project was made with the assistance of AI, otherwise it would take months 
 
 ## License
 
-[GPL-3.0](LICENSE), with [permission to combine it with the game](LICENSE-EXCEPTION.md). The release contains parts by others: [THIRD-PARTY.md](THIRD-PARTY.md). Prince of
-Persia is a trademark of Ubisoft Entertainment. The game and its files belong to their owners and are not covered by this license.
+[GPL-3.0](LICENSE), with [permission to combine it with the game](LICENSE-EXCEPTION.md). The release contains parts by others: [THIRD-PARTY.md](THIRD-PARTY.md).
+Prince of Persia: Unsealed is an unofficial, fan-made project. Prince of Persia is a trademark of Ubisoft Entertainment.
+This project is not affiliated with or endorsed by Ubisoft. The game and its files belong to their owners and are not covered by this license.
