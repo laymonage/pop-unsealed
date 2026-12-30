@@ -319,10 +319,17 @@ static const SigDef kSigs[] = {
     { "PostEffects_Count", "56 57 8B 7C 24 0C 83 CE FF", 0, 0 },
     { "PostEffects_DepthOfFieldTest", "80 BB FC 04 00 00 00 74 27", 2, 0 },
     { "OutlineExtend_Vtbl", "0F 57 C0 C7 06 ?? ?? ?? ?? C6 46 48 00", 1, 5 },
-    { "Subtitles_Update", "57 8B F9 80 7F 68 00 0F 84 ?? ?? ?? ??", 0, 0 },
     { "LODSelector_Select", "83 E4 F0 8B 45 08 8B 90 1C 02 00 00", 0, -3 },
     { "Grass_Make", "83 EC 28 53 55 56 8B F1 33 DB 57", 0, 0 },
     { "Object_Draw", "55 8B EC 83 E4 F0 81 EC 94 00 00 00 0F 28 0D ?? ?? ?? ?? 0F 57 C0", 0, 0 },
+    { "Subtitles_Update", "57 8B F9 80 7F 68 00 0F 84 ?? ?? ?? ??", 0, 0 },
+    { "Shadow_DrawCascade", "81 EC 94 00 00 00 0F 28 0D ?? ?? ?? ?? 53", 0, -6 },
+    { "Shadow_FitCascade", "55 8B EC 83 E4 F0 81 EC 5C 01 00 00 D9 45 08", 0, 0 },
+    { "Shadow_ViewCorners", "55 8B EC 83 E4 F0 81 EC 14 02 00 00 53 56 57", 0, 0 },
+    { "Shadow_Scissor", "83 E4 F0 83 EC 24 53 8B 5D 08 56 57 8B F9", 0, -3 },
+    { "Shadow_Setup", "55 8B EC 83 E4 F0 81 EC 54 01 00 00 8B 45 0C", 0, 0 },
+    { "Renderer_GetTarget", "83 EC 44 53 55 33 ED 56", 0, 0 },
+    { "PixelShader_Create", "81 EC 80 00 00 00 53 55 56 57 8B BC 24 9C 00 00 00", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -637,7 +644,14 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // PostEffects_Count                  0xaedbc0    0xaedd70
 // PostEffects_DepthOfFieldTest       0xafb518    0xafb708
 // OutlineExtend_Vtbl                 0xda1678    0xda14f8
-// Subtitles_Update                   0x7c35f0    0x7c2f40
 // LODSelector_Select                 0x41b790    0x41b800
 // Grass_Make                         0x4b88e0    0x4b8430
 // Object_Draw                        0x46b170    0x46b4c0
+// Subtitles_Update                   0x7c35f0    0x7c2f40
+// Shadow_DrawCascade                 0xaf14f0    0xaf15a0
+// Shadow_FitCascade                  0x4901b0    0x4903f0
+// Shadow_ViewCorners                 0x4984e0    0x498780
+// Shadow_Scissor                     0x498ad0    0x498d70
+// Shadow_Setup                       0x4a4250    0x4a3fc0
+// Renderer_GetTarget                 0x4aa3b0    0x4a9f20
+// PixelShader_Create                 0x4e4a00    0x4e4900

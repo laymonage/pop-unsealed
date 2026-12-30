@@ -238,5 +238,12 @@
   "Subtitles_Update": "0x7C35F0",
   "LODSelector_Select": "0x41B790",
   "Grass_Make": "0x4B88E0",
-  "Object_Draw": "0x46B170"
+  "Object_Draw": "0x46B170",
+  "Shadow_DrawCascade": "0xAF14F0",
+  "Shadow_FitCascade": "0x4901B0",
+  "Shadow_ViewCorners": "0x4984E0",
+  "Shadow_Scissor": "0x498AD0",
+  "Shadow_Setup": "0x4A4250",
+  "Renderer_GetTarget": "0x4AA3B0",
+  "PixelShader_Create": "0x4E4A00"
 }

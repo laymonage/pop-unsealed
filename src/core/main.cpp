@@ -19,6 +19,7 @@
 #include "graphics/texfilter.h"
 #include "graphics/posteffects.h"
 #include "graphics/drawdistance.h"
+#include "graphics/shadows.h"
 #include "graphics/fov.h"
 #include "core/diag.h"
 #include "dlc/dlcworld.h"
@@ -73,6 +74,7 @@ void InstallImprovements() {
   InstallPostEffects();
   InstallFieldOfView();
   InstallDrawDistance();
+  InstallShadows();
   InstallGogFixes();
   InstallMenuSpeed();
   InstallPageShape();

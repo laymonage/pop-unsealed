@@ -22,6 +22,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   Our own addition, see "Post effects".
 * **[Display] FOVScale** (`fov.cpp`; 100 = off by default, 2026-12-27): field of view, 50 to 200 percent. Our own addition, see "Field of view".
 * **[Display] DrawDistance** (`drawdistance.cpp`; 100 = off by default, 2026-12-30): how far away grass, smaller objects and detailed models are drawn, 100 to 1000 percent. Our own addition, see "Draw distance".
+* **[Display] ShadowResolution** (`shadows.cpp`; 1024 = off by default, 2026-12-30): size of the shadow maps, 1024, 2048 or 4096. Our own addition, see "Shadows".
 * **[Engine]** (`enginecfg.cpp`): the launcher's settings, see "Engine settings".
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
@@ -235,8 +236,25 @@ Three things appear or change while the Prince comes closer. DrawDistance multip
 Not covered by the setting:
 * **Whole regions.** While the Prince is at the temple, the rocks with the gate across the desert are a simple stand-in; the real ones replace it when he comes past the end of the stairs. Seen in three recordings,
   always at the same place (43.55 s). The log has loads from PC_lod during these runs; which of them is this one was not looked up. More loaded regions would need address space.
-* **Shadows.** They get finer as the Prince comes closer: a border moves over the pillar below the temple's door. Seen the same with 100 and 400. The shaders have `g_ShadowCascadeRangesMin/Max`, so it
-  is most likely the change from a coarse to a fine shadow map. Multiplying +0xbc and +0xc0 by 4 as well (test build) changed nothing visible at the temple or in the desert, so it was left out.
+* **Shadows.** They get finer as the Prince comes closer, the same with 100 and 400: see "Shadows". Multiplying +0xbc and +0xc0 by 4 as well (test build) changed nothing visible at the temple or in the desert,
+  so it was left out.
+
+## Shadows (2026-12-30, `shadows.cpp`)
+Addresses: Steam; read in code unless noted. The same instructions and numbers are in the GOG exe (compared in the file).
+* **How the game does it.** The sun's shadows are four square maps around the Prince, set up by 0x4A4250. Their radii come from the light's data (getters 0x910B50 to 0x910C70), without it 4, 16 and 64 m and the
+  view's shadow distance (+0x88); the values in the data were not looked at. Each has 1024 x 1024 pixels, side by side in one R32F texture of 4096 x 1024. The pixel shader takes the smallest map that contains the
+  point (`g_ShadowCascadeRangesMin/Max`), without blending: that is the border that moves over the temple's pillar.
+* **ShadowResolution** makes the maps larger. The borders stay where they are. The size is in the code of 0xAF14F0 (texture, viewport), 0x4901B0 (whole-pixel steps), 0x4984E0 and 0x498AD0 (scissor), 0x4A4250 (bias:
+  the diagonal of a pixel), and in the pixel shaders: 4096, 1024, 1/4096 and 1/1024 are constants in 2588 of the game's and 1969 of the Epilogue's, all that read the maps, and in no other (counted). They are replaced
+  when a shader is created (0x4E4A00).
+* **Pool of render targets** (0x4AA3B0). It gives out any free depth buffer that is large enough, and the colour target takes the size of that. The larger maps would fit the screen's passes, so the two kinds
+  are kept apart. That it goes wrong without this is a guess, not tried.
+* A card that does not allow a texture four maps wide gets the next smaller size (needs 16384 for 4096; not seen).
+* **Seen on Steam**, 2560 x 1440, exit code 0. Main game, run from the desert to the healed Temple: with 1024 the blurred part moves up the pillar and the balcony's shadow is a smear until the Prince is near; with 4096
+  the edges are sharp from the start and no border is noticed. 2048 seen on the way through the court only: between the two. Thin shadows (edges of stones, leaves) appear that are missing with 1024. The Epilogue's
+  area 5 with 4096: normal picture, but the room is dark and shows no shadow of the sun, so its shadows are not checked.
+* **Cost**, 1024 to 4096 (RTX 4070 Ti SUPER, same run): 500 MB more graphics memory, load 41 to 43 %, address space the same. 2048: about 100 MB, calculated.
+* **Not tested:** GOG, slow computers and Steam Deck, a card with little memory, the frame rate without a limit.
 
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
 * Every page of the main menu has a film: opening, a part that repeats, ending. PreGameMenuHandler: films at +0xAC, "playing" flags at +0xF4, 18 of each. A press handler calls
