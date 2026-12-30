@@ -49,7 +49,18 @@ The user's Xbox screenshots and the title update (0x826BBD88, condition 0x82647B
 - Load page picture: 0x6E6D30 (area code "<hash>.X05" -> MapSpec) knows no Epilogue areas; they get PreviewGeneric_MapSpec as in the title update.
 - Tested, GOG: Esc and reopen, click Load -> picture -> save loaded, quit pop-up has its red icon, spoiler warning, click New -> "Loading / Epilogue" -> intro.
   Steam: all three versions (completed flag set in memory), Space with the focus on New / on Cancel, click Cancel, Esc, click Load -> picture.
-- Not tested: gamepad (X = Load, B = cancel), other languages (long spoiler text), a real completed profile.
+- Not tested: gamepad (X = Load, B = cancel), a real completed profile.
+
+## Languages (2026-12-30)
+
+- The main menu asks for "Bonus content" before any LocalizationPackage is loaded, so the text was English in every language. Until then the language now comes from the exe's own
+  setting (`TextLanguage_Get`, 0x51F210). `ListItem_SetText` (0x79D560) needs the children 1 and 2 of a main menu row; the page's row has its text in child 5, so setting it by key
+  did nothing and it always said "Epilogue". It now gets the word when it is added. The words are the names in the 360 package's header (en, ja, de, fr, es, it, ko); Dutch: `differences.md`.
+- Seen on Steam (windowed): main menu and page in French, Spanish, German, Italian and Dutch; in Dutch also the pop-up, the spoiler warning, the opening's subtitles and a loaded save.
+  Not tested: GOG (the pattern matches in its exe).
+- Dutch (13) has all 871 texts of the Epilogue and English voices, as in the main game.
+- The exe knows seven more languages (Polish, Chinese, Hungarian, Japanese, Czech, Korean, Russian), but the PC game cannot show them (read in the data, not run): "Main menu" was not
+  found in any of them among the menu texts, and the subtitle font lacks their letters. The Epilogue has Japanese and Korean texts; its Czech package is only "Empty_String".
 
 ## Menu music and early start after a switch
 User report: menu music gone, then on New game a scream and a flash of the Prince falling, and the intro without Elika.

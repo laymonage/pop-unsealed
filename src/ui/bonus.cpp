@@ -44,7 +44,7 @@ struct Key {
 };
 const Key kNew = {kDomain, 0xd16ddcb9}, kLoad = {kDomain, 0x00c9a377}, kExtras = {kDomain, 0x45312201}, kQuit = {kDomain, 0xd45aaa9e};
 const Key kSelect = {kDomain, 0x2858ad10}, kBack = {kDomain, 0xfa3ebc3c};
-const Key kBonus = {kDomain, kTextBonusContent}, kEpilogue = {kDomain, kTextEpilogue}, kChoose = {kDomain, kTextNewOrLoad};
+const Key kBonus = {kDomain, kTextBonusContent}, kChoose = {kDomain, kTextNewOrLoad};
 const Key kSpoilers = {kDomain, kTextSpoilers}, kCancel = {kDomain, 0x35bc82a2};
 
 enum { kEventExtras = 10, kEventMain = 7, kEventStartScreen = 2, kEventLoadPage = 8, kEventLoading = 11 };
@@ -223,8 +223,7 @@ uint8_t __fastcall PageBind(uint8_t* model, void*, void* arg) {
   }
   widget[0x20] |= 1;
   int before = ListCount(list);
-  if (!before) AddItem(list, L"Epilogue");
-  if (ListCount(list) > 0) SetItemText(ListItem(list, 0), kEpilogue);
+  if (!before) AddItem(list, EpilogueWord());  // not by key: ListItem_SetText only knows rows like those of the main menu
   if (ListCount(list) > 0) {
     // The rows are those of the Load page: children 5..7 are its text columns (area, date, time). One is enough here.
     auto* row = (uint8_t*)ListItem(list, 0);

@@ -14,3 +14,7 @@ it would change the main game. `Extras.UnlockSkins=1` unlocks all skins instead,
   here it is there once. Without the Epilogue's files (improvements only) the list stays PC's.
 * Epilogue: our own entry for the PC port, after "Tested by". Set `Credits.PCPort=0` in `unsealed.ini` to leave it out. The setting is left out of the
   template and the README on purpose. Code: `src/ui/credits.cpp`.
+
+## Name of the Epilogue in Dutch
+
+The 360 package has no Dutch name for itself, so the 360 presumably shows "Epilogue" there. Here it is "Epiloog". Code: `src/ui/loc.cpp`, `EpilogueWord`.

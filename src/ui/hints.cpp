@@ -152,8 +152,7 @@ const wchar_t* DlcUiText(uint32_t domain, uint32_t crc, uint32_t lang) {
       if (Crc32Upper(code) == crc) return Text(12 + i, lang);
     }
   }
-  if (domain ==
-      0xbaef29d8) {  // Bonus content menu: LocStringId 0 DLCTitle, 2 LoadOptionsString, 4 DidNotCompletedMainGame (kTextEpilogue: loc.cpp)
+  if (domain == 0xbaef29d8) {  // Bonus content menu: LocStringId 0 DLCTitle, 2 LoadOptionsString, 4 DidNotCompletedMainGame
     if (crc == kTextBonusContent) return Text(0, lang);
     if (crc == kTextNewOrLoad) return Text(2, lang);
     if (crc == kTextSpoilers) return Text(4, lang);

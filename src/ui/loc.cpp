@@ -44,8 +44,7 @@ struct DlcOasis {
 };
 std::vector<DlcString> g_dlcStr;
 std::vector<DlcOasis> g_dlcOasis;
-uint32_t g_dlcLang = 0xFFFFFFFF;     // language enum of the loaded DLC package
-char g_dlcLangName[32] = "English";  // its name ("LocalizationPackage_<name>")
+uint32_t g_dlcLang = 0xFFFFFFFF;  // language enum of the loaded DLC package
 CRITICAL_SECTION g_dlcCs;
 volatile LONG g_dlcState;  // 0 = not tried, 1 = loading, 2 = done
 
@@ -124,15 +123,11 @@ void LoadDlcTables() {
       eng = v;
       engLang = l;
     }
-    if (l == lang) {
-      match = v;
-      strncpy(g_dlcLangName, e.name + 20, sizeof g_dlcLangName - 1);
-    }
+    if (l == lang) match = v;
   }
   if (match.empty() && !eng.empty()) {
     match = eng;
     lang = engLang;
-    strcpy(g_dlcLangName, "English");
   }
   std::stable_sort(match.begin(), match.end(), [](const DlcString& a, const DlcString& b) { return a.id < b.id; });
   g_dlcStr = std::move(match);
@@ -211,16 +206,6 @@ int g_fakeNext;
 uint8_t g_fakeTemplate[0x40];
 bool g_fakeReady;
 
-const wchar_t* EpilogueWord() {
-  const char* name = g_dlcLangName;
-  if (!strcmp(name, "French")) return L"\u00C9pilogue";
-  if (!strcmp(name, "German") || !strcmp(name, "Czech")) return L"Epilog";
-  if (!strcmp(name, "Italian")) return L"Epilogo";
-  if (!strcmp(name, "Spanish")) return L"Ep\u00EDlogo";
-  if (!strcmp(name, "Dutch")) return L"Epiloog";
-  return L"Epilogue";
-}
-
 // Area id (+0x14C) -> area code (std "TL"-like short code) of the current position; used for the names of saves. The PC
 // code only knows the base game's areas and falls back to the code of the world ("X00" for the Epilogue). The title
 // update (0x82659E58) adds this table.
@@ -275,7 +260,6 @@ constexpr uint32_t kIntoTheStorm = 0x7985954b;  // "Into The Storm", the loading
 void* __fastcall NameFindHook(void* self, void*, const uint32_t* key) {
   void* r = g_nameFind(self, key);
   if (r && key[0] == kPregameDomain && key[1] == kIntoTheStorm && EpilogueActive()) {
-    DlcReady();  // picks the language
     void* e = FakeEntry(self, key[1], EpilogueWord());
     return e ? e : r;
   }
@@ -283,9 +267,9 @@ void* __fastcall NameFindHook(void* self, void*, const uint32_t* key) {
   bool epilogueArea = false;
   if (key[0] == kNameDomain)
     for (uint32_t h : g_epilogueKeys) epilogueArea |= h == key[1];
-  DlcReady();  // picks the language of the DLC strings
+  DlcReady();
   const wchar_t* text = DlcUiText(key[0], key[1], LocDlcLanguage());
-  if (!text && (epilogueArea || (key[0] == kPregameDomain && key[1] == kTextEpilogue))) text = EpilogueWord();  // X00 (unmapped area)
+  if (!text && epilogueArea) text = EpilogueWord();  // X00 (unmapped area)
   if (text) {
     r = FakeEntry(self, key[1], text);
     if (g_nameLogged < 40 && Seen(key[1] + 1)) {
@@ -353,7 +337,23 @@ void __fastcall OasisHook(void* self, void*, uint32_t sound, uint32_t* strId, ui
 
 }  // namespace
 
-uint32_t LocDlcLanguage() { return g_dlcLang == 0xFFFFFFFF ? 1 : g_dlcLang; }
+// The main menu asks for its texts before the packages are loaded: then the language that the exe took from its settings.
+uint32_t LocDlcLanguage() { return g_dlcLang == 0xFFFFFFFF ? ((uint32_t(__cdecl*)())Sym("TextLanguage_Get"))() : g_dlcLang; }
+
+// The names that the 360's Epilogue package has for itself. It has none in Dutch and Czech, those are ours.
+const wchar_t* EpilogueWord() {
+  switch (LocDlcLanguage()) {
+    case 2: return L"\u00C9pilogue";
+    case 3: return L"Ep\u00EDlogo";
+    case 5:
+    case 10: return L"Epilog";
+    case 8: return L"Epilogo";
+    case 9: return L"\u30A8\u30D4\u30ED\u30FC\u30B0";
+    case 11: return L"\uC5D0\uD544\uB85C\uADF8";
+    case 13: return L"Epiloog";
+  }
+  return L"Epilogue";
+}
 
 void LocObjectCreated(unsigned classId, unsigned objId, void* obj) {
   static int n;
