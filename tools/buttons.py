@@ -23,7 +23,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 BUILD = os.path.join(ROOT, "out", "build")
 ZIP, DIR = os.path.join(BUILD, "buttons.zip"), os.path.join(BUILD, "unsealed", "buttons")
 URL = "https://github.com/laymonage/pop-unsealed/releases/download/build-files/buttons.zip"  # the pre-release "build-files", as whispers.zip
-SHA256 = "8e0875c6281cf914e4e778a07bf20c20f58e1869da1795de90a4f58c50efc61a"
+SHA256 = "1146d4f7a5fc101dc4cee7d6b138ca749f4dc9e943d7ec1331d4af474ed639ac"
 # file name (the Xbox button, see src/extras/buttons.cpp) -> texture PS3_<name>_Map
 ICONS = {"a": "button_x", "b": "button_c", "x": "button_s", "y": "button_t", "lt": "left_trigger", "rt": "right_trigger", "ls": "left_thumbstick",
          "rs": "right_thumbstick", "start": "start", "back": "select"}
@@ -75,7 +75,7 @@ def pack(path):
             w, h, _, fmt = struct.unpack_from(">4I", body, 8)
             if fmt != DXT5:
                 sys.exit(f"PS3_{name}_Map has format {fmt}, expected {DXT5}")
-            at = body.index(COMPILED) + 8 + 128  # length, header of the PS3 texture
+            at = body.index(COMPILED) + 8 + 80  # length, header of the PS3 texture
             info = zipfile.ZipInfo(f"PlayStation/{f}.png")
             info.create_system = 0
             z.writestr(info, png(dxt5(body[at:at + w * h], w, h), w))
