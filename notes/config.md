@@ -303,6 +303,8 @@ run with a normal quit (`pctest.py --quit`, exit code 0).
 * Subtitles have their own queue in real time (page 71665929 +0xb4, ring at +0x50). What the game does when it cuts speech off (0x7C5770) only
   shortens the waiting lines to the time for reading; they still come one after another. The entries are set to 2 = done, the widget's update
   (0x7C35F0) then removes them and hides the box.
+  A line that began during the skip still showed for a moment, with the text of the line before it (seen in a recording, 2026-12-30). Now the widget's switch for subtitles (+0x68) is
+  off during its updates while it is fast; the game then empties the queue and the text itself. Seen on Steam in the first cutscene: gone at once, nothing flickers. Not run on GOG.
 * Videos (VideoClip 3811e504, main game only; movie +0xa0) play in real time. Stopping the movie (0x4163F0) is enough: the engine's callback 0x93A0A0
   ends the clip as after a normal end. The part of the scene it belongs to still lasts as long as before, with a blank picture; until the clip
   goes from state 4 to 5 that is sped up as well.

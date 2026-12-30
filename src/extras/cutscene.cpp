@@ -130,6 +130,18 @@ void ClearSubtitles() {
   for (i %= cap, end %= cap; i != end; i = (i + 1) % cap, n++) *(uint32_t*)(entries + i * 0x24) = 2;
   g_removed += n;
 }
+// A line that begins during the skip would still be seen for a moment, with the text of the line before it. With +0x68 = 0 (subtitles are switched off)
+// the widget's update empties the queue, the text and the box by itself: so they are off while it is fast.
+bool g_noSubtitles;
+typedef bool(__thiscall* SubtitlesFn)(uint8_t* widget, void* a, void* b);
+SubtitlesFn g_subtitles;
+bool __fastcall SubtitlesHook(uint8_t* widget, void*, void* a, void* b) {
+  uint8_t on = widget[0x68];
+  if (g_noSubtitles) widget[0x68] = 0;
+  bool r = g_subtitles(widget, a, b);
+  widget[0x68] = on;
+  return r;
+}
 void StopSounds() {
   auto* mgr = *(uint8_t**)Sym("g_SoundMgrPtr");
   if (!mgr) return;
@@ -291,6 +303,7 @@ void __fastcall ClockHook(uint8_t* time, void*) {
   static bool wasActing;
   if (g_skipping && (acting || wasActing)) StopSounds();     // once more after the end; what the fight says then is not touched
   if (g_skipping && wasActing && !acting) ClearSubtitles();  // also those whose sound had already ended
+  g_noSubtitles = g_skipping && (acting || wasActing);
   wasActing = acting;
   g_waits = 0;
   auto& speed = *(float*)(time + 0x1c);
@@ -361,5 +374,7 @@ void InstallCutsceneSkip() {
                                     0x14, 0xFF, 0x3F, 0x00, 0x00};  // push esi; mov esi, ecx; test [esi+0x14], 0x3fff
   g_update = (UpdateFn)Detour(Sym("Scene_Update"), (void*)&UpdateHook, sizeof kUpdate, kUpdate);
   if (g_update && (on || g_testAfter >= 0)) g_clock = (ClockFn)RedirectCall(Sym("TimeMgr_UpdateCall"), (void*)&ClockHook);
-  Log("cutscene hooks: %s, key %02x", g_update && (g_clock || !on) ? "ok" : "FAIL", g_key);
+  static const uint8_t kSubtitles[] = {0x57, 0x8B, 0xF9, 0x80, 0x7F, 0x68, 0x00};  // push edi; mov edi, ecx; cmp byte [edi+0x68], 0
+  if (g_clock) g_subtitles = (SubtitlesFn)Detour(Sym("Subtitles_Update"), (void*)&SubtitlesHook, sizeof kSubtitles, kSubtitles);
+  Log("cutscene hooks: %s, key %02x", g_update && (g_clock || !on) && (g_subtitles || !g_clock) ? "ok" : "FAIL", g_key);
 }

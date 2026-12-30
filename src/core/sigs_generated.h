@@ -319,6 +319,7 @@ static const SigDef kSigs[] = {
     { "PostEffects_Count", "56 57 8B 7C 24 0C 83 CE FF", 0, 0 },
     { "PostEffects_DepthOfFieldTest", "80 BB FC 04 00 00 00 74 27", 2, 0 },
     { "OutlineExtend_Vtbl", "0F 57 C0 C7 06 ?? ?? ?? ?? C6 46 48 00", 1, 5 },
+    { "Subtitles_Update", "57 8B F9 80 7F 68 00 0F 84 ?? ?? ?? ??", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -633,3 +634,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // PostEffects_Count                  0xaedbc0    0xaedd70
 // PostEffects_DepthOfFieldTest       0xafb518    0xafb708
 // OutlineExtend_Vtbl                 0xda1678    0xda14f8
+// Subtitles_Update                   0x7c35f0    0x7c2f40
