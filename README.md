@@ -97,10 +97,10 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 | `Display.PauseInBackground` | `1` | `borderless` and `windowed`: the game stops and is silent when the window is inactive; with 0 it goes on. |
 | `Display.KeepUIShape` | `1` | Menus, HUD and subtitles keep their shape on screens that are not 16:9 (21:9, 16:10); with 0 they are stretched to the whole picture. |
 | `Display.MaxFPS` | `0` | Highest frame rate, `20` to `1000`. Setting it to `0` removes the limiter. |
-| `Display.AnisotropicFiltering` | `0` | Sharper ground and walls seen at an angle: `2`, `4`, `8` or `16`; `0` = as in the game (`4`, not on all surfaces). |
+| `Display.AnisotropicFiltering` | `0` | Sharper ground and walls seen at an angle: `2`, `4`, `8` or `16`; `0` = default (`4`, not on all surfaces). |
 | `Display.FOVScale` | `100` | Field of view (in percent) of the game's angle, `50` to `200`. Cutscenes, fights, and fixed cameras keep theirs. |
 | `Display.DrawDistance` | `100` | Draw distance (in percent) of the game's distances, `100` to `1000`. With `400`, for example, grass and smaller objects no longer appear while you come closer. |
-| `Display.ShadowResolution` | `1024` | Sharper shadows, most visible in the distance: `2048` or `4096`; `1024` = as in the game. |
+| `Display.ShadowResolution` | `1024` | Sharper shadows, most visible in the distance: `2048` or `4096`; `1024` = default. |
 | `Effects.DepthOfField` | `1` | The blurred background, for example in fights; `0` switches it off, like the next five. |
 | `Effects.Bloom` | `1` | The glow around bright things. |
 | `Effects.RadialBlur` | `1` | The smeared edges of the picture in fights. |
