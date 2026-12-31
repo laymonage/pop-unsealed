@@ -137,13 +137,22 @@ def bao_head_to_pc(h: bytes) -> bytes:
     return h[:3] + bytes([PC_VERSION]) + swap32(h[4:8]) + h[8:24] + swap32(h[24:40])
 
 
+# New sounds for which the rule below is wrong: BAO id -> dB. Read from the PS3's Epilogue (notes/ps3.md), whose levels are the PC's in
+# 4,007 of the 4,015 sounds that it shares with the PC game.
+LEVEL_RAISE = {**dict.fromkeys((0x45EEB6, 0x4779AE, 0x477A01, 0x477A04, 0x477A07, 0x477A11, 0x477A25, 0x477A36, 0x477A58, 0x477A68, 0x477A75,
+                                0x477A76), 3), 0x47E190: 0}
+
+
 def pc_level_raise(h: bytes, lang: int) -> int:
     """dB that the PC version adds to the level (+0x3c, 16.16 dB) of a 360 sound header.
 
     PC plays a part of its sounds louder than the 360; the headers do not say which.  The rule comes from the 38,784 sounds that both
     versions of the base game have, for the kinds of sound the DLC adds (per language): voice with +0x98 = 0: +3 in 5,620 of 5,678;
     voice with +0x98 = 7 at -7 dB: 52 of 52; other sounds with +0x98 = 0 at -9 dB: 1,155 of 1,165; containers of subtype 4 at -3 dB:
-    387 of 388; subtype 5: 171 of 178.  The other groups of new sounds are mostly equal on both, or too mixed to tell: left alone."""
+    387 of 388; subtype 5: 171 of 178.  The other groups of new sounds are mostly equal on both, or too mixed to tell: left alone.
+    Checked against the PS3's Epilogue: right for 3,389 of 3,402 (per language), the others are in LEVEL_RAISE."""
+    if (bao := be32(h, 0x28)) in LEVEL_RAISE:
+        return LEVEL_RAISE[bao]
     kind, group, level = be32(h, 0x2C), be32(h, 0x98), struct.unpack_from(">i", h, 0x3C)[0] / 65536
     if kind == 1:
         up = (group == 0 and (lang != 0 or level == -9)) or (group == 7 and lang != 0 and level == -7)
