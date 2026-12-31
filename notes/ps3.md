@@ -51,6 +51,9 @@ Each statement says how it was checked: *measured* (a script compared the files)
 * The three clash sounds were listened to (2026-12-31): the same as the 360's. The others were not.
 * Open: listening to the rest, a full play-through, the hashes in `data/expected.json`, Linux (the AES of Wine).
 
+* **Checked after that (2026-12-31):** a saved game in each of areas 1 to 11 loaded with both consoles' files (GOG, 36 s each): same enemies, classes, and messages in the log, same picture, no crash. In the files: no object is
+  missing, all DLC objects that the loader names exist, every streamed sound finds its file, and all 3,220 converted voices of the five languages have the 360's length (within 44 ms) and level (within 0.3 dB). Not covered:
+  playing through, cutscenes after the opening, achievements.
 * **Entry ids:** 11 entries of the forges (the nine `LocalizationPackage_*` and the unnamed one in `DLCWorld` and `lod_dlc`) have a generated id, which differs from the 360's like those of the objects. It is in
   the forge's index, in the entry's header (0x187), and, for the unnamed ones, in `GlobalMetaFile` (0x25B), from where the game loads that entry first. All three are translated (`convert_forge`). With only the objects
   translated the loader found no text, so there were no subtitles; with the index but not `GlobalMetaFile` the game waited forever while loading (both seen in the game). Subtitles seen in the opening (GOG).
