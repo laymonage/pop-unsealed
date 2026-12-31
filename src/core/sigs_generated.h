@@ -336,6 +336,8 @@ static const SigDef kSigs[] = {
     { "DuelFighter_LookBehind", "83 EC 34 53 56 8B 71 6C", 0, -6 },
     { "PrinceHealth_Hit", "56 57 8B F9 8B 47 04 BE 00 00 00 10", 0, 0 },
     { "PrinceHealth_SetWounded", "8B 46 04 F7 40 08 ?? ?? ?? ?? 74 55", 0, -3 },
+    { "PrinceHealth_Kill", "56 8B F1 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B CE", 0, 0 },
+    { "ElikaDuel_OnEvent", "81 EC F4 00 00 00 53 8B 5D 08 8B 43 14", 0, -6 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -667,3 +669,5 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // DuelFighter_LookBehind             0x8222b0    0x822020
 // PrinceHealth_Hit                   0x7ce4c0    0x7cde90
 // PrinceHealth_SetWounded            0x7ce410    0x7cdde0
+// PrinceHealth_Kill                  0x7df510    0x7defa0
+// ElikaDuel_OnEvent                  0x77efe0    0x77ed50

@@ -37,6 +37,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   cutscene". Works in the main game too, **hardly tested there**.
 * **[Trainer] OneHitKill** (`trainer.cpp`; off by default, 2026-12-31): cheat, enemies die in one hit. Our own addition, see "One hit kill".
 * **[Trainer] NoDamage** (`trainer.cpp`; off by default, 2026-12-31): cheat, the Prince is never wounded. Our own addition, see "No damage".
+* **[Trainer] ElikaNeverDown** (`trainer.cpp`; off by default, 2026-12-31): cheat, Elika does not stay on the ground. Our own addition, see "Elika never goes down".
 * **[Steam] Overlay** (`steam.cpp`; off by default, 2026-12-25): Steam's app data for 19980 has `extended/disableoverlay = 1` (`appcache/appinfo/appinfo_a1.vdf`). Steam still loads
   gameoverlayrenderer.dll into the game; it hooks D3D9 and logs "Asking Steam to start the overlay ui" (`Steam/logs/gameoverlay_renderer.txt`), but the program is not started. The DLL
   starts `gameoverlayui64.exe -pid .. -steampid .. -manuallyclearframes 0 -gameid 19980` itself, 4 s after the window is there.
@@ -353,6 +354,18 @@ the Warrior and the King in the Ballroom's first arena lose nothing. *Without th
 Seen on GOG in a window with an idle Prince, exit code 0. *Without the cheat (area 8, Warrior):* wounded by the first blow, a rescue after 30 s. *With it:* Warrior (area 8), Hunter (area 8) and the King pushing the Prince to the ledge six times
 (Ballroom, arena 1), 40 to 60 s of fighting each: never wounded, no rescue. *Main game:* the guard of the fight tutorial hits him five times, the same.
 **Not tested:** Steam (the patterns match there), the main game's bosses, enemies' attacks on Elika.
+
+## Elika never goes down (2026-12-31, `trainer.cpp`)
+`[Trainer] ElikaNeverDown` (off by default), our own addition, in the main game too and without the Epilogue's files.
+
+* **How she goes down** (read in the code): an enemy who catches her attack holds her and ends it with event 0x1e to her. Int 1 = he throws her down, 0 = he only lets go. Her handler (0x77EFE0) then sets +0x124 = 1, and her update (0x75D500)
+  turns that into the knocked-down state: time from settings +0x4c, +0x50 until the Prince can help her up.
+* We let the handler run and take the request back, so the grab and the throw still play and the enemy's attacks stay as they are. Leaving out the grab itself would have changed which attacks an enemy uses.
+* Event 0x30 makes the same request at the start of a fight. In our logs only the King's first fight (6529c01e) has it: the scene before it leaves her on the ground. We leave that alone.
+
+Seen on GOG in a window, area 8, Warrior, Elika's attack pressed all the time, exit code 0. *Without the cheat:* thrown once, state 22, and she took no further part until the run ended 36 s later. *With it:* thrown three times, about 2 s
+after the enemy let go she was back and attacked again; a wall struggle right after a throw worked with her. All three stages of the King and the main game's fight tutorial were played with it on, but nobody threw her down there.
+**Not tested:** a throw by the King, the Hunter or a main-game enemy; Steam (the pattern matches there).
 
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.

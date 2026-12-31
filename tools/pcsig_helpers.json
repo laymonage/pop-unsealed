@@ -207,6 +207,7 @@
   "DuelFighter_LookBehind": "0x8222B0",
   "PrinceHealth_Hit": "0x7CE4C0",
   "PrinceHealth_SetWounded": "0x7CE410",
+  "ElikaDuel_OnEvent": "0x77EFE0",
   "EnemyBar_Update": "0x7D1380",
   "Prince_PushFromWalls": "0x7E08F0",
   "DuelMgr_AttackRoom": "0x7DEF80",

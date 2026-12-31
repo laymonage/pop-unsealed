@@ -1,6 +1,7 @@
 // Cheats (unsealed.ini [Trainer], all off by default). Our own addition, in the main game and in the Epilogue.
 //
 // NoDamage: see PrinceHitHook.
+// ElikaNeverDown: see ElikaEventHook.
 //
 // OneHitKill: whatever hurts the enemy of a fight goes through 0x7F8CC0 (enemy's goal, damage, flags): blows, breakable objects, damage over time.
 // Flag 2 = a hit, 1 = the weak state multiplies it (goal +0x75c). It takes the damage from his health, and at 0 the health object lets him die (its
@@ -112,12 +113,31 @@ void InstallNoDamage() {
   Log("trainer: no damage %s", g_princeHit && g_setWounded ? "on" : "FAILED");
 }
 
+// Duel events of Elika's behaviour. 0x1e: the enemy who caught her lets go of her, with int 1 he throws her down: then +0x124 = 1 asks for the
+// knocked-down state, in which she cannot help until she gets up. Event 0x30 asks for the same: a fight whose scene leaves her on the ground.
+typedef void(__thiscall* ElikaEventFn)(uint8_t* self, uint8_t* ev);
+ElikaEventFn g_elikaEvent;
+void __fastcall ElikaEventHook(uint8_t* self, void*, uint8_t* ev) {
+  auto& down = *(int*)(self + 0x124);
+  int before = down;
+  g_elikaEvent(self, ev);
+  if (*(int*)(ev + 0x14) != 0x1e || down != 1 || before) return;
+  down = 0;
+  Log("trainer: Elika stays on her feet");
+}
+void InstallElikaUp() {
+  static const uint8_t kProlog[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};  // push ebp; mov ebp, esp; and esp, -16
+  if (uintptr_t f = Sym("ElikaDuel_OnEvent")) g_elikaEvent = (ElikaEventFn)Detour(f, (void*)&ElikaEventHook, sizeof kProlog, kProlog);
+  Log("trainer: Elika never goes down %s", g_elikaEvent ? "on" : "FAILED");
+}
+
 }  // namespace
 
 bool TrainerOneHitKill() { return g_applyDamage != nullptr; }
 
 void InstallTrainer() {
   if (ConfigOn("Trainer", "NoDamage")) InstallNoDamage();
+  if (ConfigOn("Trainer", "ElikaNeverDown")) InstallElikaUp();
   if (!ConfigOn("Trainer", "OneHitKill")) return;
   static const uint8_t kProlog[] = {0x53, 0x8B, 0x5C, 0x24, 0x08};  // push ebx; mov ebx, [esp+8]
   if (uintptr_t f = Sym("DuelGoal_ApplyDamage")) g_applyDamage = (ApplyDamageFn)Detour(f, (void*)&ApplyDamageHook, sizeof kProlog, kProlog);
