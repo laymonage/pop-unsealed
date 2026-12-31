@@ -28,6 +28,7 @@ constexpr DWORD kHoldMs = 500, kGapMs = 300;
 int g_key = VK_SPACE;
 int g_testAfter = -1;  // UNSEALED_TEST_SKIP=ms: as if the key was held from that long after a cutscene's start
 uint32_t g_testScene;
+ULONGLONG g_lastPlayed;              // tick count of the last frame with a cutscene, for UNSEALED_TEST_TELEPORT
 DWORD g_testSceneAt, g_firstUpdate;  // UNSEALED_TEST_SCENE=seconds:entity: start that entity's scene
 
 bool g_testClips;  // UNSEALED_TEST_CLIPS=1: log the clips of the cutscenes as they start and end
@@ -240,6 +241,7 @@ void __fastcall UpdateHook(uint8_t* scene, void*) {
     return;
   }
   g_playing = true;
+  g_lastPlayed = GetTickCount64();
   if (Video(scene, g_skipping) || IsActing(scene)) g_acting = true;
   if (g_skipping) NoteWaiting(scene);
 }
@@ -293,7 +295,7 @@ void __fastcall ClockHook(uint8_t* time, void*) {
       g_heldSince = 0;
     } else if (g_released || g_testAfter >= 0) {
       if (!g_heldSince) g_heldSince = now;
-      if (now - g_heldSince >= kHoldMs) {
+      if (now - g_heldSince >= kHoldMs || g_testAfter >= 0) {
         g_skipping = true;
         g_stopped = g_removed = 0;
         Log("cutscene: skipping after %.1f s", (now - g_since) / 1000.0);
@@ -317,6 +319,12 @@ void __fastcall ClockHook(uint8_t* time, void*) {
 }
 
 }  // namespace
+
+ULONGLONG CutsceneLastPlayed() { return g_lastPlayed; }
+void CutsceneTestStart(uint32_t entity) {
+  g_testScene = entity;
+  g_testSceneAt = 0;
+}
 
 // The Ubisoft logo is a movie the game plays before anything else and waits for (0x93D490). If its file is missing, the game goes on at once: so
 // it is given a name that does not exist. (0x928FA0 makes the name: Videos/<language>/Ubi_Logo.bik or /Ubi_Logo.bik.)
@@ -347,8 +355,11 @@ void InstallCutsceneSkip() {
       g_testScene = strtoul(colon + 1, nullptr, 16);
     }
   }
+  char stops[256];
+  uint32_t n = GetEnvironmentVariableA("UNSEALED_TEST_TELEPORT", stops, sizeof stops);
+  bool testStops = n && n < sizeof stops && strpbrk(stops, "+!");  // they need to know about scenes
   bool on = ConfigOn("Cutscenes", "HoldToSkip");
-  if (!on && g_testAfter < 0 && !g_testScene && !g_testClips) return;
+  if (!on && g_testAfter < 0 && !g_testScene && !g_testClips && !testStops) return;
   ConfigText("Cutscenes", "SkipKey", v, sizeof v);
   if (v[0] && !(g_key = KeyCode(v))) {
     g_key = VK_SPACE;

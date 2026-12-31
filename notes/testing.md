@@ -5,7 +5,7 @@
 
 | Script | What it does | Needs |
 |---|---|---|
-| `king_fight.sh` | new game up to the King's first fight | nothing |
+| `king_fight.sh` | new game up to the King's first fight, which starts after about 10 s | nothing |
 | `opening.sh` | opening of the Epilogue, `MAIN=1`: of the main game | nothing (`MAIN=1` presses keys) |
 | `from_save.sh` | loads a saved game, optionally goes somewhere or starts a scene | a folder with saved games, presses keys |
 | `switch_games.sh` | Epilogue, main game's Load page, Epilogue again, optionally with a fight in each visit; `NEW=1`: Epilogue, then a new main game | a folder with saved games, presses keys |
@@ -24,7 +24,9 @@
 * End runs with `--quit` and look for exit code 0: several faults only showed when the game closed.
 * Test both builds. The DLL finds its addresses by pattern, and some faults exist in one exe only (`src/extras/gog.cpp`).
 * When a scene looks out of step after a teleport, suspect the teleport first: dropping the Prince from 1 m was once taken for a deadly fall, and Elika's rescue delayed the scene.
-* Teleports into the King's arena must touch the ElikaPursuit triggers on the way, or the intro never starts.
+* The intro of the King's first fight does not start by itself after a teleport to the slide: `DLC_01_SCE_ElikaPursuit02` switches on the slide's trigger, and only the pursuit through the triggers
+  `ElikaPursuit_Start01` to `03` gets there. `king_fight.sh` starts the intro's scene (d38e856a) itself. Against the old way through the triggers (GOG, one run each) the log of the fight's start is the same.
+  To test the pursuit or the slide's own scene, play it or stop at the triggers.
 * `install_pc.py` hard-links the forges. Never write into a folder of converted forges that is installed somewhere: convert to a new one (`--out`).
 * `pctest.py` takes only the first `--press` and `--clicks`: a scenario that has its own cannot be given others.
 * A change of the converter is best checked by comparing its output with the one before, file by file.
@@ -37,9 +39,9 @@
 | `UNSEALED_TEST_DOCS=dir` | documents folder (set by `--docs`) |
 | `UNSEALED_TEST_PROFILE=name` | the player's profile (options, unlock codes, finished game) comes from and goes to `HKCU\Software\pop-unsealed-test\name`; a new name = never played. `--docs` alone still uses the real profile. Delete the key afterwards |
 | `UNSEALED_TEST_SPEED=N`, `_SPEEDSECS=S` | game N times faster, only for the first S seconds |
-| `UNSEALED_TEST_TELEPORT="s:x,y,z;s:@entity"` | moves the Prince s seconds after he exists. In the main game too, with `UNSEALED_MANUAL_MENU=1`; the area around the target loads by itself, but he falls until it is there: repeat the stop |
+| `UNSEALED_TEST_TELEPORT="s:x,y,z;s:@entity;s:!entity"` | moves the Prince s seconds after he exists; `!`: starts the scene of that entity instead. `+s`: s seconds after the stop before it or the end of the last cutscene, whichever is later (the first one after New game waits for the opening); better than fixed times. In the main game too, with `UNSEALED_MANUAL_MENU=1`; the area around the target loads by itself, but he falls until it is there: repeat the stop |
 | `UNSEALED_TEST_SCENE=s:entity` | starts the scene of an entity |
-| `UNSEALED_TEST_SKIP=ms` | as if the skip key was held from that long after a cutscene's start |
+| `UNSEALED_TEST_SKIP=ms` | as if the skip key was held from that long after a cutscene's start; 0 = at once |
 | `UNSEALED_TEST_CLIPS=1`, `UNSEALED_TEST_DUELLOG=1` | more log: clips of cutscenes, fights |
 | `UNSEALED_TEST_DAMAGE=N` | damage to enemies times N |
 | `UNSEALED_TEST_ELIKAUP=1`, `UNSEALED_TEST_GOTOELIKA=dist` | Elika does not start a fight knocked down; go to her |

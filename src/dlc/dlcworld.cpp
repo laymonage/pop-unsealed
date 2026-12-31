@@ -376,6 +376,9 @@ void HoldDlcMission() {
   Log("dlc start: holding handle %p for %08x", g_dlcHandle, kDlcMissionId);
 }
 
+constexpr uint32_t kPreGameMenuClass = 0xe9095210;  // PreGameMenuHandler_m
+constexpr uint32_t kStartScreenClass = 0x3d86ec61;  // StartMenuE3Handler_m
+typedef uint8_t*(__thiscall* FindMenuFn)(void* unused, uint32_t classId);
 void TryStartDlc() {
   if (g_startDone || !g_setMission || !g_dlcHandle) return;
   uint8_t* mm = *(uint8_t**)Sym("g_MissionMgrPtr");
@@ -388,7 +391,11 @@ void TryStartDlc() {
           g_dlcHandle[2], g_dlcHandle[3]);
     return;
   }
-  if (g_frames < 120) return;  // front end settled
+  // The front end is ready once it shows the start screen (120 frames: without it, as before).
+  auto find = (FindMenuFn)Sym("MenuFindHandler");
+  uint8_t* pregame = find(nullptr, kPreGameMenuClass);
+  uint8_t* page = pregame ? *(uint8_t**)(pregame + 0x1b8) : nullptr;
+  if (g_frames < 120 && (!page || page != find(nullptr, kStartScreenClass))) return;
   g_startDone = true;
   void* h = g_dlcHandle;
   Log("dlc start: SetMission(slot %p, handle %p for %08x)", mm + 0x28, h, kDlcMissionId);
@@ -406,11 +413,8 @@ void TryStartDlc() {
 //   start screen (StartMenuE3Handler_m): item 0 -> state 0x6CC510 fires event 7 -> main menu;
 //   main menu (PreGameMainMenuHandler_m): item 0 = New Game -> state 0x6E97D0 calls 0x6E94E0, event 11 ->
 //   loading screen; the game manager then loads the set mission.
-// The press is repeated every 30 PeekMessage calls (the first stops can come before the video has started).
-constexpr uint32_t kPreGameMenuClass = 0xe9095210;  // PreGameMenuHandler_m
-constexpr uint32_t kStartScreenClass = 0x3d86ec61;  // StartMenuE3Handler_m
-constexpr uint32_t kMainMenuClass = 0x5bd7a72e;     // PreGameMainMenuHandler_m
-typedef uint8_t*(__thiscall* FindMenuFn)(void* unused, uint32_t classId);
+// The press is repeated every 5 PeekMessage calls (the first stops can come before the video has started).
+constexpr uint32_t kMainMenuClass = 0x5bd7a72e;  // PreGameMainMenuHandler_m
 typedef void*(__thiscall* MovieMgrGetFn)(void* host);
 typedef void(__thiscall* MovieStopAllFn)(void* movieMgr);
 bool g_newGameDone;
@@ -496,7 +500,7 @@ void __fastcall LoadDoneHook(uint8_t* pregame, void*, uint32_t* res) {
 void TryNewGame() {
   static const bool manual = GetEnvironmentVariableA("UNSEALED_MANUAL_MENU", nullptr, 0) != 0;  // test: drive the menus by clicks
   if (!g_startDone || g_newGameDone || manual) return;
-  if (++g_newGameFrames % 30) return;
+  if (++g_newGameFrames % 5) return;
   auto find = (FindMenuFn)Sym("MenuFindHandler");
   uint8_t* pregame = find(nullptr, kPreGameMenuClass);
   if (!pregame) return;

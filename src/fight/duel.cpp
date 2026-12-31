@@ -4,6 +4,7 @@
 // +0x3c current spawner Entity handle (its NPCSpawner component has the NPC), +0x52 enabled. NPCSpawner: +0x58 spawn request counter, +0x5c spawned NPC handle.
 // Handles are {obj, refcount, flags (0x10000000 = loaded), id}.
 #include "fight/duel.h"
+#include "extras/cutscene.h"
 #include "fight/clash.h"
 #include "dlc/classes.h"
 #include "dlc/dlcworld.h"
@@ -325,9 +326,13 @@ void SpeedInit() {
 }
 
 // ---- Test only: UNSEALED_TEST_TELEPORT="seconds:x,y,z[;seconds:x,y,z..]" moves the Prince there that long after he first exists ----
-// A stop written "seconds:@ENTITYID" goes to that entity's position (lifted 1 m), looked up when the stop is due.
+// A stop written "seconds:@ENTITYID" goes to that entity's position (lifted 1 m), looked up when the stop is due; "seconds:!ENTITYID" starts that
+// entity's scene instead. "+seconds" counts from the stop before it, or from the end of the last cutscene if that is later; the first one after New
+// Game waits for the opening.
 struct {
   int n, next;
+  bool after[8], scene[8];
+  ULONGLONG last;
   float t[8], pos[8][3];
   uint32_t ent[8];
   ULONGLONG t0;
@@ -338,10 +343,14 @@ void TeleportInit() {
   if (!n || n >= sizeof v) return;
   for (const char* p = v; p && g_tele.n < 8; p = strchr(p, ';') ? strchr(p, ';') + 1 : nullptr) {
     float* q = g_tele.pos[g_tele.n];
-    if (sscanf(p, "%f:@%x", &g_tele.t[g_tele.n], &g_tele.ent[g_tele.n]) == 2) {
+    g_tele.after[g_tele.n] = *p == '+';
+    char kind;
+    if (sscanf(p, "%f:%c%x", &g_tele.t[g_tele.n], &kind, &g_tele.ent[g_tele.n]) == 3 && (kind == '@' || kind == '!')) {
+      g_tele.scene[g_tele.n] = kind == '!';
       g_tele.n++;
       continue;
     }
+    g_tele.ent[g_tele.n] = 0;
     if (sscanf(p, "%f:%f,%f,%f", &g_tele.t[g_tele.n], &q[0], &q[1], &q[2]) != 4) break;
     g_tele.n++;
   }
@@ -374,7 +383,20 @@ void TeleportTick() {
     lastLog = ms;
     Log("test: %.1fs Prince at %.2f %.2f %.2f", ms / 1000.0, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
   }
-  if (g_tele.next >= g_tele.n || ms < (ULONGLONG)(g_tele.t[g_tele.next] * 1000)) return;
+  if (g_tele.next >= g_tele.n) return;
+  ULONGLONG from = g_tele.t0, now = GetTickCount64();
+  if (g_tele.after[g_tele.next]) {
+    ULONGLONG scene = CutsceneLastPlayed();
+    if (!g_tele.next && !anyArea && !scene) return;
+    from = g_tele.last > from ? g_tele.last : from;
+    from = scene > from ? scene : from;
+  }
+  if (now < from + (ULONGLONG)(g_tele.t[g_tele.next] * 1000)) return;
+  g_tele.last = now;
+  if (g_tele.scene[g_tele.next]) {
+    CutsceneTestStart(g_tele.ent[g_tele.next++]);
+    return;
+  }
   float* q = g_tele.pos[g_tele.next];
   if (uint32_t id = g_tele.ent[g_tele.next]) {
     auto* e = (uint8_t*)ObjById(id);

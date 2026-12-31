@@ -12,9 +12,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog|--ubisoft] [--src DI
   the --combo tokens.  --mashall: all the time (within the --combo seconds), e.g. tapping "0x20*0.05" for the sprint clash.
   --combo "T0-T1:tok tok ..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
   cursor move), a hex virtual key (0x45 = E), a+b = held together, a*S = hold S seconds, - = wait.
-  New Game -> King's cutscene -> duel without playing (stops must touch the ElikaPursuit triggers, or the intro never starts):
-    UNSEALED_TEST_SPEED=5 UNSEALED_TEST_DUELLOG=1 UNSEALED_TEST_TELEPORT="33:-113.5,-419.4,20;36:-113.5,-382.5,20;41:-73.3,-353.7,16.5;
-    42:-77.4,-356.8,16.5;43:-70,-350,16;44:-65.63,-344.95,15.3;52:-66,-286,15.5" python tools/pctest.py dlc 104
+  New Game -> King's cutscene -> duel without playing: tools/scenarios/king_fight.sh
     --until "AV at|DuelArenaEvent type [12]"   (winning the fight makes the game autosave into the real save folder;
     if the duel does not start, the first stop came before the end of the opening cutscene: shift all stops)
   With UNSEALED_MANUAL_MENU=1 (save loaded through the menu) UNSEALED_TEST_TELEPORT works in any area. UNSEALED_TEST_TRACKALL=1: track all
