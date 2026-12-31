@@ -399,7 +399,7 @@ take_lock()
 # Runs that use the real keyboard or mouse, or take the focus for long, wait until the user is away; the others start at once.
 if not INJECT and "--noidle" not in sys.argv and (PRESS or CLICKS or COMBO or MASH or "--keys" in sys.argv or "--click" in sys.argv or WAIT > 120): wait_idle()
 atexit.register(lambda: [os.remove(f) for f in (GO, LOCK) if os.path.exists(f)])
-added = []
+added = []; p = None
 LOGDIR = os.path.join(GAME, "unsealed", "logs")  # logs + crash dumps (moved to out/pctest/ afterwards)
 LOG = os.path.join(LOGDIR, "unsealed.log")
 assert not os.path.exists(LOGDIR), LOGDIR
@@ -519,6 +519,7 @@ try:
             print("alive at end; killing", p.pid)
             p.kill(); p.wait()
 finally:
+    if p and p.poll() is None: print("stopping the game after an error"); p.kill(); p.wait()
     if UBISOFT: close_connect()
     if os.path.exists(LOG):
         os.makedirs(os.path.join(ROOT, "out", "pctest"), exist_ok=True)
