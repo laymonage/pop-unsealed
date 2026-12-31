@@ -7,7 +7,7 @@
 * The skip is on in the main game too (`unsealed.ini [Cutscenes] HoldToSkip=1`). Tried there: the opening and two
   visions (below). The comment in `src/unsealed.ini` and `notes/config.md` call it hardly tested: change both once it is.
 * Code: `src/extras/cutscene.cpp` only (250 lines, commented). How it works and why nothing is cut: `notes/config.md`, "Skipping a cutscene". In
-  short: the game's clock runs up to 30 times faster while a cutscene (Scene +0x7a) moves the Prince; speech and videos are stopped, other sounds stay in
+  short: the game's clock runs up to 60 times faster while a cutscene (Scene +0x7a) moves the Prince; speech and videos are stopped, other sounds stay in
   real time.
 * The hooks do not ask which game runs. If the main game needs a rule of its own, find the difference in the data rather than testing for the world.
 * Decided by the user: hold Space / A for half a second, on by default, `SkipKey` adds one key, credits are never sped up.

@@ -431,10 +431,13 @@ run with a normal quit (`pctest.py --quit`, exit code 0).
 * A cutscene is a Scene (18b8c0de, nested in an entity) with +0x7a set; state +0x68: 3 playing, 4 releasing the actors, 5 ended. Fights, spawns,
   positions, autosaves and credits are clips on its timeline, and intro, fight and outro are often one scene. Both ways of the engine to cut it
   short leave clips out (0x8B4420 abort, 0x8D7AD0 jump to a checkpoint).
-* So nothing is cut: TimeMgr +0x1c (base speed, 1) is raised for the frame's clock update, up to 30 times, at most 0.5 s of game time a frame. Only
+* So nothing is cut: TimeMgr +0x1c (base speed, 1) is raised for the frame's clock update, up to 60 times, at most 0.5 s of game time a frame (30 times at 60 fps, 60 from 120 fps on). Only
   while a PlayerActor has a running ActingClip (the scene moves the Prince), or another actor has one that was started together with a CameraClip
   (a shot without him, 2026-12-26), i.e. not in the fight, and not while a PopCreditsClip runs. A gap of up
   to 0.3 s is a change of checkpoint.
+* The limit was 30 times until 2026-12-31. GOG, no frame limit: opening of the Epilogue 4.2 -> 2.0 s, end of the last fight (c4b5cf8b) 0.9 -> 0.6 s; the same clips end as before (in the opening and the King's
+  first intro also as without a skip, 49 clips; `UNSEALED_TEST_CLIPS=1`), exit code 0. 1 s a frame was tried at 60 and 30 fps: also the same clips, but an animation ends about one step early and the
+  rest of its part of the scene then runs at normal speed, so the end of the last fight took 1.6 s instead of 1.1 s. Not tested at 60 times: Steam, the main game.
 * Sounds play in real time. Speech (sounds with a subtitle) and sounds a clip waits for (SoundPlayClip without +0xc6) are stopped (0x8F20A0).
 * Subtitles have their own queue in real time (page 71665929 +0xb4, ring at +0x50). What the game does when it cuts speech off (0x7C5770) only
   shortens the waiting lines to the time for reading; they still come one after another. The entries are set to 2 = done, the widget's update

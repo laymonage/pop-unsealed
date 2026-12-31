@@ -19,10 +19,12 @@ namespace {
 
 constexpr uint32_t kPlayerActor = 0xfc17d602, kActingClip = 0xf4928ee7, kSoundPlayClip = 0xa22a1bcd, kCreditsClip = 0x1883c49f,
                    kVideoClip = 0x3811e504, kCameraClip = 0x81910168;
-constexpr int kPlaying = 3;       // Scene +0x68
-constexpr int kRunning = 2;       // Clip +0x51 & 7; from 3 on it has ended
-constexpr float kSpeed = 30;      // at most
-constexpr float kMaxStep = 0.5f;  // game seconds in one frame: 30 times at 60 fps, less at lower frame rates
+constexpr int kPlaying = 3;   // Scene +0x68
+constexpr int kRunning = 2;   // Clip +0x51 & 7; from 3 on it has ended
+constexpr float kSpeed = 60;  // at most
+// Game seconds in one frame: 60 times from 120 fps on, 30 times at 60 fps. An animation ends about one step early and the rest of its part of the
+// scene then runs at normal speed: with 1 s that rest was seen for up to 1 s and the end of the last fight took longer, not shorter.
+constexpr float kMaxStep = 0.5f;
 constexpr DWORD kHoldMs = 500, kGapMs = 300;
 
 int g_key = VK_SPACE;
