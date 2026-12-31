@@ -31,6 +31,7 @@
 #include "extras/gog.h"
 #include "extras/menuspeed.h"
 #include "extras/savenotice.h"
+#include "extras/trainer.h"
 #include "graphics/pageshape.h"
 #include "dlc/graphs.h"
 #include "ui/hints.h"
@@ -80,6 +81,7 @@ void InstallImprovements() {
   InstallPageShape();
   InstallButtonIcons();
   InstallGameTitle();
+  InstallTrainer();
 }
 
 void Init() {

@@ -202,6 +202,7 @@
   "LoadingScreen_Setup": "0x6ED7B0",
   "DuelFighter_OnDamage": "0x74C350",
   "DuelGoal_OnDamage": "0x7FF340",
+  "DuelGoal_ApplyDamage": "0x7F8CC0",
   "EnemyBar_Update": "0x7D1380",
   "Prince_PushFromWalls": "0x7E08F0",
   "DuelMgr_AttackRoom": "0x7DEF80",

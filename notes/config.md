@@ -35,6 +35,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Controller] ButtonIcons** (`buttons.cpp`; empty = off by default, 2026-12-27): PlayStation or other icons for the controller's buttons. Our own addition, see "Button icons".
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
   cutscene". Works in the main game too, **hardly tested there**.
+* **[Trainer] OneHitKill** (`trainer.cpp`; off by default, 2026-12-31): cheat, enemies die in one hit. Our own addition, see "One hit kill".
 * **[Steam] Overlay** (`steam.cpp`; off by default, 2026-12-25): Steam's app data for 19980 has `extended/disableoverlay = 1` (`appcache/appinfo/appinfo_a1.vdf`). Steam still loads
   gameoverlayrenderer.dll into the game; it hooks D3D9 and logs "Asking Steam to start the overlay ui" (`Steam/logs/gameoverlay_renderer.txt`), but the program is not started. The DLL
   starts `gameoverlayui64.exe -pid .. -steampid .. -manuallyclearframes 0 -gameid 19980` itself, 4 s after the window is there.
@@ -317,6 +318,20 @@ Ideas for later: hide the keys, or the controller's part; change the controller'
 * Its y is that of the 720 lines of the picture. The button's 675 is on a page of 960 lines, although both are on the same page: measured, reason not known.
 
 Seen on Steam in a window, 960 x 540 and 1280 x 800: between logo and "Press any key", goes away with it, exit code 0. **Not tested:** GOG, other languages, 21:9.
+
+## One hit kill (2026-12-31, `trainer.cpp`)
+`[Trainer] OneHitKill` (off by default), our own addition, in the main game too and without the Epilogue's files.
+
+* Damage to the enemy of a fight goes through 0x7F8CC0 (goal, damage, flags; seven callers, all in the goal's code). Flag 2 = a hit, 1 = multiplied in the weak state. It calls the health object's slot 8, which
+  takes the damage off and at 0 calls slot 9, the enemy's death. We raise the damage of a hit to the health that is left; everything after that is the game's.
+* **Immune enemies stay immune:** the game asks for that (0x7DF010) before it gets here. So the Warrior still has to be thrown at something, and the King of the Ballroom pushed over the ledge.
+* **Protected enemies:** behaviour +0x90 (slot 0x148), set by scripts: slot 8 does nothing then. The guard of the main game's fight tutorial has it until the last hint is done. His hits are left alone.
+* Kills without health (thrown into an abyss) do not come through here and are unchanged.
+
+Seen on GOG in a window, exit code 0. *Main game's tutorial, real clicks:* 2, 2 and 4 damage while the hints are shown, nothing lost; then 6 raised to 25 of 25, the arena ends and the cutscene 11180000 starts.
+*Epilogue, a hit of 10 sent by a test build through the game's damage handler:* the Hunter (area 8) 135 to 0, the arena ends and play goes on (without the setting 135 to 125); the King's first fight 5000 to 0, the same;
+the Warrior and the King in the Ballroom's first arena lose nothing. *Without the Epilogue's files:* only that it is switched on.
+**Not tested:** Steam (the pattern matches there), the main game's bosses, whose fights have scenes at certain health levels that are now jumped over, the Ballroom's later arenas.
 
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.

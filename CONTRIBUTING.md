@@ -19,7 +19,7 @@ cutscenes. It has two halves:
 | `src/fight/` | arenas, clash, struggle, shape-shift, enemy behaviour, difficulty |
 | `src/ui/` | Bonus content menu, credits, texts, hints, subtitle font |
 | `src/graphics/` | our own settings for the picture: window mode, frame rate, field of view, texture filter, shape of the menus, effects |
-| `src/extras/` | our other additions and fixes: cutscene skip, fast menu, button icons, launcher settings, Steam overlay, GOG fixes |
+| `src/extras/` | our other additions and fixes: cutscene skip, fast menu, button icons, launcher settings, Steam overlay, GOG fixes, cheats |
 | `src/launcher/`, `src/setup/` | separate programs: the `d3d9.dll` that skips the Ubisoft launcher, the window of `Setup.exe` |
 | `tools/` | converter, Setup, release, installer for development, tests, generators; usage in each docstring |
 | `tools/steam_overlay.py` | allows Steam's overlay for the game in Steam's local data; Setup's "Fix Steam overlay..." uses it |
