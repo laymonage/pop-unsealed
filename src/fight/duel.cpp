@@ -347,6 +347,7 @@ void TeleportInit() {
   }
   Log("test: UNSEALED_TEST_TELEPORT=%s (%d stops)", v, g_tele.n);
 }
+}  // namespace
 void* MoveEntity(void* e, const float* p) {
   typedef void(__thiscall * SetPosFn)(void*, const float*);
   void* phys = ((SlotFn)Sym("Entity_GetPhysComp"))(e);  // same two calls as SetPosClip (0x7C4370), mode 2
@@ -354,6 +355,7 @@ void* MoveEntity(void* e, const float* p) {
   ((SetPosFn)Sym("Entity_SetPosition"))(e, p);
   return phys;
 }
+namespace {
 void TeleportTick() {
   if (!g_tele.n) return;
   uint8_t* m = DuelMgr();

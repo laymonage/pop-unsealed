@@ -332,6 +332,8 @@ static const SigDef kSigs[] = {
     { "PixelShader_Create", "81 EC 80 00 00 00 53 55 56 57 8B BC 24 9C 00 00 00", 0, 0 },
     { "TextLanguage_Get", "C7 44 24 4C 12 A9 23 18 E8 ?? ?? ?? ??", 3, 8 },
     { "DuelGoal_ApplyDamage", "53 8B 5C 24 08 57 8B F9 8B 47 14", 0, 0 },
+    { "DuelFighter_HitEnter", "83 EC 60 53 55 56 8B F1", 0, 0 },
+    { "DuelFighter_LookBehind", "83 EC 34 53 56 8B 71 6C", 0, -6 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -659,3 +661,5 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // PixelShader_Create                 0x4e4a00    0x4e4900
 // TextLanguage_Get                   0x51f210    0x51ed50
 // DuelGoal_ApplyDamage               0x7f8cc0    0x7f8900
+// DuelFighter_HitEnter               0x802eb0    0x802bc0
+// DuelFighter_LookBehind             0x8222b0    0x822020

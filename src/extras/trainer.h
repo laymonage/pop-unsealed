@@ -1,2 +1,3 @@
 #pragma once
-void InstallTrainer();  // unsealed.ini [Trainer]
+void InstallTrainer();
+bool TrainerOneHitKill();  // unsealed.ini [Trainer]

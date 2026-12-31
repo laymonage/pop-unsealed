@@ -324,14 +324,21 @@ Seen on Steam in a window, 960 x 540 and 1280 x 800: between logo and "Press any
 
 * Damage to the enemy of a fight goes through 0x7F8CC0 (goal, damage, flags; seven callers, all in the goal's code). Flag 2 = a hit, 1 = multiplied in the weak state. It calls the health object's slot 8, which
   takes the damage off and at 0 calls slot 9, the enemy's death. We raise the damage of a hit to the health that is left; everything after that is the game's.
-* **Immune enemies stay immune:** the game asks for that (0x7DF010) before it gets here. So the Warrior still has to be thrown at something, and the King of the Ballroom pushed over the ledge.
+* **Immune enemies:** the game asks for that (0x7DF010) before it gets here, so no hit reaches this function. Two of them get their own treatment where the enemy's hit reaction starts (0x802EB0, sends event 0x2b):
+  * *The Warrior* of the shape-shift arenas: the change to the Hunter is asked for, as after a won ledge struggle. The Hunter turns back by the game's rules (time and distance, or Elika saved the Prince); another hit changes him again.
+  * *The King in the Ballroom:* both fighters are moved before the reaction starts, he with his back to the ledge (arenas 1 and 2) or to the wall at the throne (arena 3), the Prince 1.8 m in front. Then 0x8222B0 looks behind him again
+    (fighter's actor +0x140: squared distance, point, normal, +0x30 type: 1 wall, 2 ledge) and the reaction itself decides that he is thrown (0x7D7D00, fighter +0x458). The game counts 2 m as near enough at least: at 2.5 m and 3.8 m he was not thrown.
+    Places: arena components c31249c1, c31249e1, c31249d3. His health is never touched there, a kill would skip what ends the arena. Any hit reaction counts, also the one from Elika's attack.
+  * *Elika is down* (only arenas 2 and 3 need her): the Prince's strength would be 0 and he would lose the struggle at once. With the cheat the struggle is prepared again without her, with the actions of arena 1 (`struggle.cpp`, `g_alone`).
 * **Protected enemies:** behaviour +0x90 (slot 0x148), set by scripts: slot 8 does nothing then. The guard of the main game's fight tutorial has it until the last hint is done. His hits are left alone.
 * Kills without health (thrown into an abyss) do not come through here and are unchanged.
 
 Seen on GOG in a window, exit code 0. *Main game's tutorial, real clicks:* 2, 2 and 4 damage while the hints are shown, nothing lost; then 6 raised to 25 of 25, the arena ends and the cutscene 11180000 starts.
 *Epilogue, a hit of 10 sent by a test build through the game's damage handler:* the Hunter (area 8) 135 to 0, the arena ends and play goes on (without the setting 135 to 125); the King's first fight 5000 to 0, the same;
 the Warrior and the King in the Ballroom's first arena lose nothing. *Without the Epilogue's files:* only that it is switched on.
-**Not tested:** Steam (the pattern matches there), the main game's bosses, whose fights have scenes at certain health levels that are now jumped over, the Ballroom's later arenas.
+*Ballroom, scripted keys (sword, E, tapping), 2026-12-31:* one hit each in arenas 1, 2 and 3 led to the struggle, the Prince won all three and the scenes c593cc74 and c4b5cf8b followed; the same with Elika made unavailable by a test build.
+*Warrior, area 8, scripted keys:* each of five landed hits (sword or Elika) started the change; the Hunter that came was then killed by a real sword blow (2 raised to 135) and the arena ended.
+**Not tested:** Steam (the patterns match there), the main game's bosses, whose fights have scenes at certain health levels that are now jumped over, the Warrior in areas 3, 5 and 10.
 
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.

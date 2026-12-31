@@ -117,7 +117,7 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 | `Extras.UnlockSkins` | `0` | Unlocks all skins, also those that need a code, the finished game, or 1001 light seeds. Does not modify your save game. |
 | `Extras.UnlockArtworks` | `0` | Unlocks all artworks in the art gallery. Does not modify your save game. |
 | `Extras.GhostsFromThePast` | `0` | Shows the unused "Ghosts from the Past" texture under the logo in the title screen. |
-| `Trainer.OneHitKill` | `0` | Cheat: kills enemies in one hit, in the main game and in the Epilogue. Attacks that an enemy is immune to still do nothing, and in a tutorial he can only be killed after the hints. |
+| `Trainer.OneHitKill` | `0` | Cheat: kills enemies in one hit, in the main game and in the Epilogue. In a tutorial the enemy can only be killed after the hints. In the Epilogue, a hit turns the Warrior into the Hunter, who dies in one hit, and in the last fight a hit takes you and the King to the ledge or the throne, where you win by tapping the button. |
 | `Troubleshooting.Log` | `1` | Writes what the mod does into `unsealed\logs\unsealed.log`, which helps with bug reports. With `0`, only the version and crashes are written. |
 
 If Unsealed is updated, your settings will be kept. Setup only adds new ones that your file does not have yet.

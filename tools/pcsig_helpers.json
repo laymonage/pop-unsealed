@@ -203,6 +203,8 @@
   "DuelFighter_OnDamage": "0x74C350",
   "DuelGoal_OnDamage": "0x7FF340",
   "DuelGoal_ApplyDamage": "0x7F8CC0",
+  "DuelFighter_HitEnter": "0x802EB0",
+  "DuelFighter_LookBehind": "0x8222B0",
   "EnemyBar_Update": "0x7D1380",
   "Prince_PushFromWalls": "0x7E08F0",
   "DuelMgr_AttackRoom": "0x7DEF80",

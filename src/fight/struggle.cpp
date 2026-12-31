@@ -11,6 +11,7 @@
 #include "core/engine.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "extras/trainer.h"
 #include "fight/shapeshift.h"
 #include <windows.h>
 #include <intrin.h>
@@ -105,13 +106,15 @@ uint32_t StruggleActionId(void* pack, int list, int type, int enemySubType) {
 }
 
 bool KingFight() { return DuelEventFlag(3); }
+const uint8_t* g_alone;  // cheat: the struggle that the Prince wins without Elika, although she is needed
+bool Alone(const uint8_t* s) { return KingFight() || g_alone == s; }
 
 typedef uint8_t(__thiscall* NeedsElikaFn)(void* data, int subType);
 NeedsElikaFn g_needsElika;
 uint8_t __fastcall NeedsElikaHook(void* data, void*, int subType) {
   uint8_t r = g_needsElika(data, subType);
-  if (r && KingFight()) {
-    Log("struggle: enemy subtype %d needs Elika: skipped (EnemySpawnEvent f3)", subType);
+  if (r && (KingFight() || g_alone)) {
+    Log("struggle: enemy subtype %d needs Elika: skipped (%s)", subType, g_alone ? "cheat" : "EnemySpawnEvent f3");
     return 0;
   }
   return r;
@@ -130,7 +133,17 @@ void LogStruggle(const char* what, uint8_t* s) {
 typedef uint8_t(__thiscall* InitFn)(uint8_t* s);
 InitFn g_init;
 uint8_t __fastcall InitHook(uint8_t* s, void*) {
+  float strength = *(float*)(s + 0x60);
+  g_alone = nullptr;
   uint8_t r = g_init(s);
+  // The Prince attacks the King, but Elika is down: he would lose at once.
+  auto* enemy = (uint8_t*)ActorEntity(*(uint8_t**)(s + 0x10));
+  if (r && TrainerOneHitKill() && *(void**)(s + 0xc) == *(void**)(s + 0x14) && *(float*)(s + 0x60) == 0 && enemy &&
+      AlternateSubType(enemy) == 0xd) {
+    g_alone = s;
+    *(float*)(s + 0x60) = strength;
+    r = g_init(s);
+  }
   LogStruggle(r ? "init" : "init refused", s);
   return r;
 }
@@ -152,6 +165,7 @@ bool g_noEvents;
 bool g_testWall;  // UNSEALED_TEST_SHIFTWALL: a won wall struggle counts as well
 void __fastcall EndHook(uint8_t* s, void*, uint32_t playActions) {
   LogStruggle("end", s);
+  g_alone = nullptr;
   g_seen = false;
   // The Prince has won at a ledge: the Warrior does not fall but becomes the Hunter (TU 825F9E40, and 82635B30 without the events).
   if ((playActions & 0xff) && *(void**)(s + 0xc) == *(void**)(s + 0x14) && *(float*)(s + 0x2c) >= 1 &&
@@ -176,7 +190,7 @@ typedef void(__thiscall* PlayFn)(void* player, uint32_t actionId, uint32_t, uint
 void Play(void* player, uint32_t action, uint32_t a, uint32_t b, uint32_t c, int list) {
   uint8_t* s = g_starting;
   uint8_t* actor = s ? *(uint8_t**)(s + (list ? 0x10 : 0xc)) : nullptr;
-  if (actor && !*(void**)(s + 0x1c) && KingFight()) {
+  if (actor && !*(void**)(s + 0x1c) && Alone(s)) {
     bool prince = actor == *(uint8_t**)(s + 0x14);
     void* pack = *(void**)(actor + 0x248);
     uint32_t len;
