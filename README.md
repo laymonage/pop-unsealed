@@ -87,10 +87,22 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 
 `unsealed.ini` in the game's folder, open it with a text editor. `1` is on, `0` is off, unless noted.
 
+If Unsealed is updated, your settings will be kept. Setup only adds new ones that your file does not have yet.
+
+### Startup, menu, and cutscenes
+
 | Setting | Default | Effect |
 |---|---|---|
 | `Launcher.Skip` | `1` | Starts the game without the launcher window. |
 | `Startup.SkipLogo` | `0` | Skips the Ubisoft logo at the start. |
+| `Menu.FastTransitions` | `0` | Skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing. |
+| `Cutscenes.HoldToSkip` | `1` | Hold the jump button (<kbd>Space</kbd>, or <kbd>A</kbd> on a controller) for half a second to skip a cutscene. |
+| `Cutscenes.SkipKey` | `Space` | An additional key for skipping cutscenes (keyboard only). |
+
+### Display
+
+| Setting | Default | Effect |
+|---|---|---|
 | `Display.DisplayMode` | `borderless` | `fullscreen`, `borderless` or `windowed` |
 | `Display.ForceExactResolution` | `0` | Only for `borderless`: 1 makes the window as large as the resolution instead of stretching it to the whole screen. |
 | `Display.CenterWindow` | `1` | A window that does not cover the screen opens in the middle, with 0 in the top left corner. |
@@ -101,6 +113,12 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 | `Display.FOVScale` | `100` | Field of view (in percent) of the game's angle, `50` to `200`. Cutscenes, fights, and fixed cameras keep theirs. |
 | `Display.DrawDistance` | `100` | Draw distance (in percent) of the game's distances, `100` to `1000`. With `400`, for example, grass and smaller objects no longer appear while you come closer. |
 | `Display.ShadowResolution` | `1024` | Sharper shadows, most visible in the distance: `2048` or `4096`; `1024` = default. |
+| `Engine.*` | empty | The launcher's settings: resolution, aspect ratio, vertical sync, antialiasing and so on, explained in the file. Empty = as set in the launcher. |
+
+### Visual effects
+
+| Setting | Default | Effect |
+|---|---|---|
 | `Effects.DepthOfField` | `1` | The blurred background, for example in fights; `0` switches it off, like the next five. |
 | `Effects.Bloom` | `1` | The glow around bright things. |
 | `Effects.RadialBlur` | `1` | The smeared edges of the picture in fights. |
@@ -108,23 +126,39 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 | `Effects.Vignette` | `1` | The darker border of the picture. |
 | `Effects.Outlines` | `1` | The black outlines of the characters. Dark lines that are part of their textures stay. |
 | `Effects.AssassinFilter` | `0` | `1` switches on an unused filter that is still in the engine: less colour, more contrast, much darker. |
-| `Engine.*` | empty | The launcher's settings: resolution, aspect ratio, vertical sync, antialiasing and so on, explained in the file. Empty = as set in the launcher. |
-| `Menu.FastTransitions` | `0` | Skips the transitions of the main menu: 0 plays both, 1 skips closing, 2 skips opening and closing. |
-| `Cutscenes.HoldToSkip` | `1` | Hold the jump button (<kbd>Space</kbd>, or <kbd>A</kbd> on a controller) for half a second to skip a cutscene. |
-| `Cutscenes.SkipKey` | `Space` | An additional key for skipping cutscenes (keyboard only). |
+
+### Controller and Steam overlay
+
+| Setting | Default | Effect |
+|---|---|---|
 | `Controller.ButtonIcons` | empty | Icons of the controller's buttons: empty = Xbox, `PlayStation`, or the name of your own icon pack, see below section on custom button prompts. |
 | `Steam.Overlay` | `0` | Starts the Steam overlay (<kbd>Shift + Tab</kbd>), which Steam switches off for this game. If you use the Home/Guide button on a controller, apply the fix from Setup (see install step 4). Also set it to `1` if you add the GOG version to Steam as a non-Steam game, otherwise the controls stop working when the overlay is closed. In `fullscreen`, the colours may go wrong if Discord's overlay is on as well. |
+
+### Extras
+
+| Setting | Default | Effect |
+|---|---|---|
 | `Extras.UnlockSkins` | `0` | Unlocks all skins, also those that need a code, the finished game, or 1001 light seeds. Does not modify your save game. |
 | `Extras.UnlockArtworks` | `0` | Unlocks all artworks in the art gallery. Does not modify your save game. |
 | `Extras.GhostsFromThePast` | `0` | Shows the unused "Ghosts from the Past" texture under the logo in the title screen. |
-| `Trainer.OneHitKill` | `0` | Cheat (experimental, only briefly tested): kills enemies in one hit, in the main game and in the Epilogue. In a tutorial the enemy can only be killed after the hints. In the Epilogue, a hit turns the Warrior into the Hunter, who dies in one hit, and in the last fight a hit takes you and the King to the ledge or the throne, where you win by tapping the button. |
-| `Trainer.NoDamage` | `0` | Cheat (experimental, only briefly tested): enemies can knock the Prince around but not wound him, so Elika never has to save him in a fight. Falls are not affected. |
-| `Trainer.ElikaNeverDown` | `0` | Cheat (experimental, only briefly tested): enemies can still catch Elika and throw her, but she gets up at once instead of staying on the ground. |
-| `Trainer.NoclipKey` | empty | Cheat (experimental, only briefly tested): the key that switches flying through walls on and off, for example `F5`. Empty = off.<br>**Fly where you look:** move as usual<br>**Up:** jump (<kbd>Space</kbd> or <kbd>A</kbd>)<br>**Down:** guard (right mouse button or <kbd>RT</kbd>)<br>**Faster:** <kbd>Shift</kbd>, or talk (<kbd>T</kbd> or <kbd>LT</kbd>)<br>It waits during fights, cutscenes, and rescues. Be careful with your saves, as flying past parts of the story might cause issues with game progression. |
-| `Trainer.FreeCamKey` | empty | Cheat (experimental, only briefly tested): the key that switches a free camera on and off, for example `F6`. Empty = off.<br>It flies with the same controls as noclip. The Prince stays where he is, but enemies can still attack him. |
-| `Troubleshooting.Log` | `1` | Writes what the mod does into `unsealed\logs\unsealed.log`, which helps with bug reports. With `0`, only the version and crashes are written. |
 
-If Unsealed is updated, your settings will be kept. Setup only adds new ones that your file does not have yet.
+### Cheats
+
+These are experimental and only briefly tested.
+
+| Setting | Default | Effect |
+|---|---|---|
+| `Trainer.OneHitKill` | `0` | Kills enemies in one hit, in the main game and in the Epilogue. In a tutorial the enemy can only be killed after the hints. In the Epilogue, a hit turns the Warrior into the Hunter, who dies in one hit, and in the last fight a hit takes you and the King to the ledge or the throne, where you win by tapping the button. |
+| `Trainer.NoDamage` | `0` | Enemies can knock the Prince around but not wound him, so Elika never has to save him in a fight. Falls are not affected. |
+| `Trainer.ElikaNeverDown` | `0` | Enemies can still catch Elika and throw her, but she gets up at once instead of staying on the ground. |
+| `Trainer.NoclipKey` | empty | The key that switches flying through walls on and off, for example `F5`. Empty = off.<br>**Fly where you look:** move as usual<br>**Up:** jump (<kbd>Space</kbd> or <kbd>A</kbd>)<br>**Down:** guard (right mouse button or <kbd>RT</kbd>)<br>**Faster:** <kbd>Shift</kbd>, or talk (<kbd>T</kbd> or <kbd>LT</kbd>)<br>It waits during fights, cutscenes, and rescues. Be careful with your saves, as flying past parts of the story might cause issues with game progression. |
+| `Trainer.FreeCamKey` | empty | The key that switches a free camera on and off, for example `F6`. Empty = off.<br>It flies with the same controls as noclip. The Prince stays where he is, but enemies can still attack him. |
+
+### Troubleshooting
+
+| Setting | Default | Effect |
+|---|---|---|
+| `Troubleshooting.Log` | `1` | Writes what the mod does into `unsealed\logs\unsealed.log`, which helps with bug reports. With `0`, only the version and crashes are written. |
 
 ## Custom button prompts
 
