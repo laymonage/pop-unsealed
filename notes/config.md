@@ -307,7 +307,7 @@ The PC game shows an icon for the action (jump, sword ..) and then its keys, "[S
 Seen in the game (GOG, King's first fight, window 960 x 540): "[SPACE / (cross)]", text otherwise unchanged, exit code 0. The controller was a stand-in `xinput1_3.dll` that reports an idle one.
 Also seen with a pack of one 160 pixel icon and a broken file: icon right, the log names the broken one. **Not tested:** Steam with this version (an earlier one with fixed addresses worked), a real controller, the other nine
 icons in the game, other languages, the controls page (its picture of an Xbox controller stays).
-Ideas for later: hide the keys, or the controller's part; change the controller's buttons.
+Ideas for later: hide the keys, or the controller's part; change the controller's buttons. Groundwork: `controller.md`.
 
 ## Ghosts from the Past (2026-12-27, `gametitle.cpp`)
 `[Extras] GhostsFromThePast` (off by default), our own addition: shows an unused picture of the game on the title screen.
@@ -375,15 +375,14 @@ after the enemy let go she was back and attacked again; a wall struggle right af
   Speeds are ours: 10 m/s, three times that when fast.
 * **Direction:** active camera [0xF38298]+0x4c, +0x20 its rotation as a quaternion; local y is forward, x right.
 * **Controls:** `Input_Axis` (0x528760, device, action) gives the value of an action, for keyboard and controller: 16 and 17 = left stick or WASD (1 = right, forward). Buttons are asked with `Input_Held`, the mouse has no value there.
-  Default keys, read from the game's list ([0xF382FC]+0x10, 0x38 bytes each, action at +0x34): 0 Space, 1 left mouse button (sword), 2 E, 3 R, 8 Tab, 9 Esc, 10 and 11 T, 12 and 13 right mouse button (guard, slide down a wall).
-  Up = 0, down = 12 or 13, faster = Shift, 10 or 11. That 12/13 are RT/RB and 10/11 LT/LB on a controller is inferred from the pairs, not tried.
+  Up = 0 (Space, A), down = 12 or 13 (right mouse button, RT, RB), faster = Shift, 10 or 11 (T, LT, LB). All actions and their buttons: `controller.md`.
 * **It waits** where the game moves him: duel manager +0x34 = 0 (a fight), active camera a PathAnimationCamera (cutscene, also the rescue's shots), movement mode 0xf (Elika saves him). Then it goes on from where he is.
   The first version did not wait: it held him in place against the scene and in the fight. If something else moves him more than 3 m, his new place counts.
 * Hovering is the normal jump or fall for the game (mode 8). Staying in the air never started a rescue, but the bottom of an abyss does, also while flying (canyon, z = -39, where a fall ends too). The height he had flown at did not count when he was let go 1 m above the ground. Let go high up, he falls and is saved as usual.
 * **For a menu in the game:** `NoclipSet` and `NoclipOn` are apart from the key. `trainer.cpp` has a tick of its own on the game thread. The other cheats still put in their hooks only at the start and cannot be switched while playing.
 
 Seen on GOG in a window, exit code 0. *Main game, canyon:* flying in all directions, fast, pause menu, landing; the scene 1023081d and the fight after it with noclip left on; a rescue, after which it went on. *Without the Epilogue's files:* flying and the rescue. *Epilogue, area 10:* out of a building through wall and rock to beyond the edge of the level.
-**Not tested:** Steam (the patterns match there), a controller, goo and traps on the way, areas that are not loaded yet, what flying past triggers does to the story. After a real fight has ended it should go on as after a scene; only the start of a fight was seen.
+**Not tested:** Steam (the patterns match there), flying with a controller (that its buttons give these actions was seen), goo and traps on the way, areas that are not loaded yet, what flying past triggers does to the story. After a real fight has ended it should go on as after a scene; only the start of a fight was seen.
 
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.

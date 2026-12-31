@@ -41,6 +41,7 @@ cutscenes. It has two halves:
 | `clash.md` | fights: clash, struggle, shape-shift |
 | `epilogue_hints.md` | tutorial hints, area names, conversations and music rules |
 | `menu.md`, `config.md` | Bonus content menu and switching games; settings, launcher, window, cutscene skip |
+| `controller.md` | input: actions and their buttons, connecting a controller later, prompts; groundwork, not built |
 | `cutscene_skip_main_game.md` | open work: the skip in the main game (`main_game_cutscenes.txt`: list of scenes) |
 | `remaining_gaps.md`, `differences.md` | what is left out against the title update (summary at the top, the rest is history); where we differ on purpose |
 | `testing.md` | running tests |
