@@ -225,6 +225,8 @@
   "Engine_UpdateTime": "0x846430",
   "Input_Held": "0x5287B0",
   "Input_Axis": "0x528760",
+  "Camera_PlaceViews": "0x9F6050",
+  "Engine_FrameInput": "0x8460F0",
   "Game_WndProc": "0x4015D0",
   "SoundMgr_Stop": "0x8F20A0",
   "Graph_RemoveRuleBook": "0x9BD8A0",

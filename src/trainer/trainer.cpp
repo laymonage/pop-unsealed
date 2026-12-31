@@ -12,6 +12,7 @@ typedef int(WINAPI* PeekFn)(void* msg, void* wnd, UINT a, UINT b, UINT c);
 PeekFn g_peek;
 int WINAPI PeekHook(void* msg, void* wnd, UINT a, UINT b, UINT c) {
   NoclipTick();
+  FreeCamTick();
   return g_peek(msg, wnd, a, b, c);
 }
 
@@ -21,7 +22,8 @@ void InstallTrainer() {
   if (ConfigOn("Trainer", "NoDamage")) InstallNoDamage();
   if (ConfigOn("Trainer", "ElikaNeverDown")) InstallElikaUp();
   if (ConfigOn("Trainer", "OneHitKill")) InstallOneHitKill();
-  if (InstallNoclip()) {
+  bool noclip = InstallNoclip(), freeCam = InstallFreeCam();
+  if (noclip || freeCam) {
     g_peek = (PeekFn)HookIat("USER32.dll", "PeekMessageA", (void*)&PeekHook, nullptr);
     if (!g_peek) Log("trainer: FAILED (no PeekMessageA import)");
   }

@@ -371,7 +371,7 @@ after the enemy let go she was back and attacked again; a wall struggle right af
 ## Noclip (2026-12-31, `noclip.cpp`)
 `[Trainer] NoclipKey` (empty = off by default; an unknown key is off too, with a line in the log), our own addition, in the main game too and without the Epilogue's files.
 
-* **Moving:** every frame of the game's clock his place is set as the test teleport does it: body (0x799FF0 stores the target and a flag, the body's update 0x86F970 puts the body there) and entity, with speed 0. So the pause menu holds him too.
+* **Moving:** every frame of the game's clock his place is set as the test teleport does it: body (0x799FF0 stores the target and a flag, the body's update 0x86F970 puts the body there) and entity, with speed 0. The pause menu holds him too.
   Speeds are ours: 10 m/s, three times that when fast.
 * **Direction:** active camera [0xF38298]+0x4c, +0x20 its rotation as a quaternion; local y is forward, x right.
 * **Controls:** `Input_Axis` (0x528760, device, action) gives the value of an action, for keyboard and controller: 16 and 17 = left stick or WASD (1 = right, forward). Buttons are asked with `Input_Held`, the mouse has no value there.
@@ -382,7 +382,30 @@ after the enemy let go she was back and attacked again; a wall struggle right af
 * **For a menu in the game:** `NoclipSet` and `NoclipOn` are apart from the key. `trainer.cpp` has a tick of its own on the game thread. The other cheats still put in their hooks only at the start and cannot be switched while playing.
 
 Seen on GOG in a window, exit code 0. *Main game, canyon:* flying in all directions, fast, pause menu, landing; the scene 1023081d and the fight after it with noclip left on; a rescue, after which it went on. *Without the Epilogue's files:* flying and the rescue. *Epilogue, area 10:* out of a building through wall and rock to beyond the edge of the level.
-**Not tested:** Steam (the patterns match there), flying with a controller (that its buttons give these actions was seen), goo and traps on the way, areas that are not loaded yet, what flying past triggers does to the story. After a real fight has ended it should go on as after a scene; only the start of a fight was seen.
+On Steam only flying in the canyon was seen.
+**Not tested:** flying with a controller (that its buttons give these actions was seen), goo and traps on the way, areas that are not loaded yet, what flying past triggers does to the story. After a real fight has ended it should go on as after a scene; only the start of a fight was seen.
+
+## Free camera (2026-12-31, `freecam.cpp`)
+`[Trainer] FreeCamKey` (empty = off by default), our own addition, in the main game too and without the Epilogue's files.
+
+* **Picture:** 0x9F6050 takes position, rotation, and angle of the active camera once a frame, calls `Camera_ToView` (0x9DF5E0, camera effects), and gives the result to all views. We redirect that one call (0x9F617B) and put our place in
+  behind it. The game's cameras are not touched, so its own picture is back at once. `FOVScale` hooks the function itself, both work together.
+* **Input:** 0x5334F0 (called at 0x846229) writes the state of every player once a frame. Input manager [0xF0E804]+4: +0x24 players, +0x28 their number. Player: +0x10 and +0x20 the 16 buttons of the last and of this frame, +0x150 the values
+  of the actions, +0x190 the same as vectors, +0x5a8 the mouse, which the game's camera reads from there (0x528B20). We read it for ourselves, then clear all of it but action 9 (pause).
+* **Pause:** [0xF0E860] is the list of pauses, +0xc their number: 0 while playing, 2 in the pause menu. While there is one, nothing is cleared and the camera stands still. The game's clock (0xF33318) is no sign for it, it **runs on** in the pause
+  menu (measured, main game, `FastTransitions=2`). With the clock as the sign the menu got no keys and could not be left.
+* **Turning** as measured with the game's camera: 1 radian per unit of the mouse to the side, 2 up and down, 3.7 radians per second with the stick. The game's options to invert the camera (+0xe2, +0xe3 of [0xF30D34]) count (read, not tried).
+  Stick and mouse arrive in the same action (20, 21), so the stick is asked with XInput once more. Flying speeds are those of noclip.
+* The world goes on: enemies, scenes, falls. Nothing is frozen. The camera also stays in place during a cutscene. That areas load around the Prince and not around the camera is a guess.
+* With noclip on as well, the camera gets the keys and the Prince stays in the air.
+* It needs a Prince: it cannot be switched on in the main menu and goes off when a game is left.
+* **For a menu in the game:** `FreeCamSet` and `FreeCamOn`.
+
+Seen on GOG in a window, exit code 0. *Main game, canyon:* flying with the keys, turning with the mouse and with a stand-in controller's right stick, both at the game's speed; the game's camera is where it was afterwards, the Prince did not
+walk with W held; pause menu opened, used, and left with the camera on; the key does nothing in the main menu, and after "Quit to main menu" the camera is off. *Epilogue, area 10:* out of the building through the wall, with noclip on and
+`FOVScale=130`; afterwards the same picture as before.
+*Steam, main game, canyon:* switched on and off, flying with the keys, exit code 0; the same for noclip.
+**Not tested:** a real controller, fights and cutscenes with the camera on, the options to invert the camera, areas far from the Prince, the game without the Epilogue's files.
 
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.

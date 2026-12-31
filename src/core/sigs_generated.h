@@ -339,6 +339,11 @@ static const SigDef kSigs[] = {
     { "PrinceHealth_Kill", "56 8B F1 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B CE", 0, 0 },
     { "ElikaDuel_OnEvent", "81 EC F4 00 00 00 53 8B 5D 08 8B 43 14", 0, -6 },
     { "Input_Axis", "8B 41 08 85 C0 74 06 39 44 24 08 75 39", 0, 0 },
+    { "Camera_PlaceViews", "53 56 57 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? A1 ?? ?? ?? ?? 8B 40 4C", 0, -12 },
+    { "Engine_FrameInput", "83 EC 20 55 56 8B F1 8D 8E E4 00 00 00", 0, 0 },
+    { "Camera_ToViewCall", "E8 ?? ?? ?? ?? 8D 44 24 70 50 8D 4C 24 24", 2, 0 },
+    { "Input_UpdateCall", "6A 0A FF 15 ?? ?? ?? ?? EB 6C 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 16 },
+    { "g_GameOptionsPtr", "FF D0 8B 0D ?? ?? ?? ?? F3 0F 10 41 34", 1, 4 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -673,3 +678,8 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // PrinceHealth_Kill                  0x7df510    0x7defa0
 // ElikaDuel_OnEvent                  0x77efe0    0x77ed50
 // Input_Axis                         0x528760    0x528290
+// Camera_PlaceViews                  0x9f6050    0x9f5c70
+// Engine_FrameInput                  0x8460f0    0x845ee0
+// Camera_ToViewCall                  0x9f617b    0x9f5d9b
+// Input_UpdateCall                   0x846229    0x846019
+// g_GameOptionsPtr                   0xf30d34    0xf30d34
