@@ -118,6 +118,7 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 | `Extras.UnlockArtworks` | `0` | Unlocks all artworks in the art gallery. Does not modify your save game. |
 | `Extras.GhostsFromThePast` | `0` | Shows the unused "Ghosts from the Past" texture under the logo in the title screen. |
 | `Trainer.OneHitKill` | `0` | Cheat: kills enemies in one hit, in the main game and in the Epilogue. In a tutorial the enemy can only be killed after the hints. In the Epilogue, a hit turns the Warrior into the Hunter, who dies in one hit, and in the last fight a hit takes you and the King to the ledge or the throne, where you win by tapping the button. |
+| `Trainer.NoDamage` | `0` | Cheat: enemies can knock the Prince around but not wound him, so Elika never has to save him in a fight. Falls are not affected. |
 | `Troubleshooting.Log` | `1` | Writes what the mod does into `unsealed\logs\unsealed.log`, which helps with bug reports. With `0`, only the version and crashes are written. |
 
 If Unsealed is updated, your settings will be kept. Setup only adds new ones that your file does not have yet.

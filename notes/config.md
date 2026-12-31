@@ -36,6 +36,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
   cutscene". Works in the main game too, **hardly tested there**.
 * **[Trainer] OneHitKill** (`trainer.cpp`; off by default, 2026-12-31): cheat, enemies die in one hit. Our own addition, see "One hit kill".
+* **[Trainer] NoDamage** (`trainer.cpp`; off by default, 2026-12-31): cheat, the Prince is never wounded. Our own addition, see "No damage".
 * **[Steam] Overlay** (`steam.cpp`; off by default, 2026-12-25): Steam's app data for 19980 has `extended/disableoverlay = 1` (`appcache/appinfo/appinfo_a1.vdf`). Steam still loads
   gameoverlayrenderer.dll into the game; it hooks D3D9 and logs "Asking Steam to start the overlay ui" (`Steam/logs/gameoverlay_renderer.txt`), but the program is not started. The DLL
   starts `gameoverlayui64.exe -pid .. -steampid .. -manuallyclearframes 0 -gameid 19980` itself, 4 s after the window is there.
@@ -339,6 +340,19 @@ the Warrior and the King in the Ballroom's first arena lose nothing. *Without th
 *Ballroom, scripted keys (sword, E, tapping), 2026-12-31:* one hit each in arenas 1, 2 and 3 led to the struggle, the Prince won all three and the scenes c593cc74 and c4b5cf8b followed; the same with Elika made unavailable by a test build.
 *Warrior, area 8, scripted keys:* each of five landed hits (sword or Elika) started the change; the Hunter that came was then killed by a real sword blow (2 raised to 135) and the arena ended.
 **Not tested:** Steam (the patterns match there), the main game's bosses, whose fights have scenes at certain health levels that are now jumped over, the Warrior in areas 3, 5 and 10.
+
+## No damage (2026-12-31, `trainer.cpp`)
+`[Trainer] NoDamage` (off by default), our own addition, in the main game too and without the Epilogue's files.
+
+* The Prince has no health points. His health object (vtable 0xD6CC60) only knows "wounded" (his interface, slot 0x188 sets it, 0x18c asks): the first hit wounds him, a hit while he is wounded calls slot 9 (0x7DF510), which starts Elika's rescue (interaction 1).
+  The enemy gets his health back after a rescue.
+* We leave out slot 8 (0x7CE4C0, a hit) and slot 7 with 1 (0x7CE410, wound him; a lost struggle). Both belong to the Prince's class only. The game still plays the hurt reactions.
+* **Damage types** (event +0x18, handler 0x74C350, 0x73EE60): 2, 3, 9 and 10 call the rescue directly. 10 is deadly ground (0x7E9850), without the rescue he would stay down there, so these are left alone. 9 ends an enemy's
+  complex attack; seen only while the Prince was wounded, otherwise the same attack ended with type 4, which knocks him down. So it does not come up with the cheat. That the game chooses by "wounded" is a guess from these runs. Types 2 and 3 were not seen.
+
+Seen on GOG in a window with an idle Prince, exit code 0. *Without the cheat (area 8, Warrior):* wounded by the first blow, a rescue after 30 s. *With it:* Warrior (area 8), Hunter (area 8) and the King pushing the Prince to the ledge six times
+(Ballroom, arena 1), 40 to 60 s of fighting each: never wounded, no rescue. *Main game:* the guard of the fight tutorial hits him five times, the same.
+**Not tested:** Steam (the patterns match there), the main game's bosses, enemies' attacks on Elika.
 
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.
