@@ -54,7 +54,7 @@ cutscenes. It has two halves:
     tools\build_pc.bat                        -> out\build\pc\dinput8.dll
     python tools\convert.py                   assets\epilogue -> out\pc    (before: python tools\whispers.py fetch, else two whispers are silent)
     python tools\shaders.py build             -> out\pc\EKShadersPC_dlc.bin
-    python tools\buttons.py fetch             the PlayStation button icons, optional
+    python tools\buttons.py fetch             the PlayStation and Xbox button icons, optional
     python tools\install_pc.py install        into the Steam copy, --gog: GOG, --ubisoft: Ubisoft Connect
 
 Visual Studio with the C++ tools is needed. The games are found by `tools/games.py`; `UNSEALED_STEAM_DIR`, `UNSEALED_GOG_DIR`, and `UNSEALED_UBISOFT_DIR` override it.

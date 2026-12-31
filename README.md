@@ -131,7 +131,7 @@ If Unsealed is updated, your settings will be kept. Setup only adds new ones tha
 
 | Setting | Default | Effect |
 |---|---|---|
-| `Controller.ButtonIcons` | empty | Icons of the controller's buttons: empty = Xbox, `PlayStation`, or the name of your own icon pack, see below section on custom button prompts. |
+| `Controller.ButtonIcons` | empty | Icons of the controller's buttons. If empty, the game's built-in Xbox textures are used. Otherwise, use the name of your own icon pack in `buttons/`. The mod ships with `PlayStation` and `Xbox` textures that you can use or swap. See below section on custom button prompts. |
 | `Steam.Overlay` | `0` | Starts the Steam overlay (<kbd>Shift + Tab</kbd>), which Steam switches off for this game. If you use the Home/Guide button on a controller, apply the fix from Setup (see install step 4). Also set it to `1` if you add the GOG version to Steam as a non-Steam game, otherwise the controls stop working when the overlay is closed. In `fullscreen`, the colours may go wrong if Discord's overlay is on as well. |
 
 ### Extras
@@ -167,7 +167,9 @@ Make a folder in `unsealed\buttons` in the game's folder and write its name into
 Icons of 128x128 pixels are enough. Empty borders are cut off, and a
 missing file uses the game's own icon as fallback. The game shows these icons only while a controller is connected, next to the key.
 
-The game has no icons of its own for LB and RB and shows those of LT and RT instead.
+If you have remapped your controller's buttons, for example with Steam Input, copy icons from the `Xbox` or `PlayStation` folder into your own folder and rename them. The file name is the button that the game expects, and the picture is the button that you press. For example, if you have swapped A and B, copy `Xbox\b.png` as `a.png` and `Xbox\a.png` as `b.png`.
+
+The game's prompts use the same icon for LB as for LT, and the same for RB as for RT, so `lt.png` and `rt.png` change both. The `Xbox` folder also has `lb.png` and `rb.png`, but only for you to copy under another name. For example, if you press LB to jump, copy `Xbox\lb.png` as `a.png`.
 
 ## Known limits
 

@@ -300,6 +300,9 @@ The PC game shows an icon for the action (jump, sword ..) and then its keys, "[S
   made 2 times as large, above 64 pixels 4 times (size, mips and format are stored twice: in the TextureMap and in its compiled object at +0x1C .. +0x2C). The letters are only enlarged, not sharper.
 * **Packs**: `unsealed\buttons\NAME\` with `a b x y lt rt ls rs start back` `.png`. Empty borders are cut off, the shape is kept, a missing file leaves the game's picture.
   `PlayStation` comes from `dataps3.forge` of the PS3 version (`tools/buttons.py`), 64 x 64. The PC files have PS3 pictures too, but not all of them.
+  `Xbox` (2026-12-31) is there for players who remapped their buttons and want to copy icons into their own pack. It comes from `Data360.forge` of the 360 main game (`Xbox_*_Map`, 64 x 64 DXT5):
+  the PC files have the same pictures, compressed anew, but START and BACK only in the fonts. It also has `lb` and `rb`, which the loader does not read.
+  Seen in the game (GOG, stand-in controller): a pack whose `a.png` is a copy of `Xbox\b.png` shows "[SPACE / (B)]".
   A PS3 texture's compiled object is 0x13237FE9, the length, 80 bytes of header, then the DXT5 blocks. Until 2026-12-30 the tool skipped 128 bytes, 3 blocks too many: all icons sat 12 pixels too far
   left. L2, R2, the sticks, START and SELECT were cut off there, and the missing strip showed up at the right edge, one block higher. Now all ten have an empty border on both sides. Seen in the game (GOG):
   cross, and SELECT put in the place of A, with the old picture (broken) and the new one (whole).

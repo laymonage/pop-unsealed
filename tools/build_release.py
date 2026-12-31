@@ -128,9 +128,10 @@ def build(version):
     else:
         print("warning: no whispers.zip (tools/whispers.py), two whispers in the Ballroom will be silent")
     if os.path.isdir(buttons.DIR):
-        shutil.copytree(os.path.join(buttons.DIR, "PlayStation"), os.path.join(out, "files", setup.ICONS, "PlayStation"))
+        for d in buttons.ICONS:
+            shutil.copytree(os.path.join(buttons.DIR, d), os.path.join(out, "files", setup.ICONS, d))
     else:
-        print("warning: no button icons (tools/buttons.py), ButtonIcons=PlayStation will do nothing")
+        print("warning: no button icons (tools/buttons.py), ButtonIcons=PlayStation and Xbox will do nothing")
     copy(os.path.join(BUILD, "pc", "setup", "Setup.exe"), out, "Setup.exe")
     for f in (setup.LINUX_SETUP, setup.LINUX_FIX):
         copy(os.path.join(ROOT, "src", "setup", f), out, f)

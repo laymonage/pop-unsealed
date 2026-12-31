@@ -54,7 +54,7 @@ def uninstall():
         for f in files:
             src = os.path.join(d, f); p = os.path.join(ICONS, os.path.relpath(src, buttons.DIR))
             if os.path.exists(p) and open(p, "rb").read() == open(src, "rb").read(): os.remove(p)
-    for d in (os.path.join(ICONS, "PlayStation"), ICONS, os.path.dirname(ICONS)):
+    for d in [os.path.join(ICONS, d) for d in buttons.ICONS] + [ICONS, os.path.dirname(ICONS)]:
         if os.path.isdir(d) and not os.listdir(d): os.rmdir(d)
     if os.path.exists(BAK): os.rename(BAK, INI); print("restored scimitar.ini")
 

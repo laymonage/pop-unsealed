@@ -1,7 +1,8 @@
-"""The PlayStation button icons (unsealed.ini [Controller] ButtonIcons=PlayStation): 10 small pictures of the PS3 version, kept outside the repository.
+"""The button icons (unsealed.ini [Controller] ButtonIcons=PlayStation or Xbox): small pictures of the console versions, kept outside the repository.
 
-Usage: python tools/buttons.py pack FORGE     from USRDIR/dataps3.forge of the PS3 game (any program for PS3 packages extracts it)
-       python tools/buttons.py fetch          from URL below
+Usage: python tools/buttons.py pack PS3FORGE XBOXFORGE     from USRDIR/dataps3.forge of the PS3 game (any program for PS3 packages extracts it) and
+                                                           Data360.forge of the Xbox 360 game's disc
+       python tools/buttons.py fetch                       from URL below
 Both write out/build/buttons.zip and unpack it to out/build/unsealed/buttons, where build_release.py, setup.py and install_pc.py take the icons from.
 The zip is always the same file, byte for byte (SHA256). Without it the mod has no icons to switch to; packs of players still work.
 """
@@ -18,15 +19,18 @@ import zlib
 import datafile
 import forge
 import objindex
+import x360tex
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 BUILD = os.path.join(ROOT, "out", "build")
 ZIP, DIR = os.path.join(BUILD, "buttons.zip"), os.path.join(BUILD, "unsealed", "buttons")
 URL = "https://github.com/laymonage/pop-unsealed/releases/download/build-files/buttons.zip"  # the pre-release "build-files", as whispers.zip
-SHA256 = "1146d4f7a5fc101dc4cee7d6b138ca749f4dc9e943d7ec1331d4af474ed639ac"
-# file name (the Xbox button, see src/extras/buttons.cpp) -> texture PS3_<name>_Map
-ICONS = {"a": "button_x", "b": "button_c", "x": "button_s", "y": "button_t", "lt": "left_trigger", "rt": "right_trigger", "ls": "left_thumbstick",
-         "rs": "right_thumbstick", "start": "start", "back": "select"}
+SHA256 = "730f0dccf684d95734d79b0aa5a8276965cd48bdfe2ed9911e01fab5c465a03c"
+STICKS = {"lt": "left_trigger", "rt": "right_trigger", "ls": "left_thumbstick", "rs": "right_thumbstick", "start": "start", "back": "select"}
+# pack -> file name (the Xbox button, see src/extras/buttons.cpp) -> texture. The game does not use lb and rb: they are there to be copied into other packs.
+ICONS = {"PlayStation": {f: f"PS3_{n}_Map" for f, n in ({"a": "button_x", "b": "button_c", "x": "button_s", "y": "button_t"} | STICKS).items()},
+         "Xbox": {f: f"Xbox_{n}_Map" for f, n in
+                  ({"a": "button_a", "b": "button_b", "x": "button_x", "y": "button_y"} | STICKS | {"lb": "left_button", "rb": "right_button"}).items()}}
 TEXTURE, COMPILED, DXT5 = 0xA2B7E917, struct.pack(">I", 0x13237FE9), 5
 
 
@@ -60,7 +64,17 @@ def png(rows, w):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, len(rows), 8, 6, 0, 0, 0)) + chunk(b"IDAT", data) + chunk(b"IEND", b"")
 
 
-def pack(path):
+def blocks_ps3(blob, size):
+    return blob[80:80 + size]  # after the header
+
+
+def blocks_xbox(blob, size):
+    fetch = x360tex.Fetch.parse(struct.unpack_from(">6I", blob, 32))
+    return x360tex.to_linear(blob[84:], fetch, 1)[:size]
+
+
+def textures(path):
+    """-> {name: body} of the textures that are always loaded"""
     fg = forge.Forge.open(path)
     df = datafile.DataFile.parse(fg.read(fg.find("Game Bootstrap")))
     maps = {}
@@ -68,17 +82,23 @@ def pack(path):
         cid, name, _, start = objindex.envelope(obj, ">")
         if cid == TEXTURE:
             maps[name] = obj[start:]
+    return maps
+
+
+def pack(ps3, xbox):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:  # stored, with a fixed date
-        for f, name in ICONS.items():
-            body = maps[f"PS3_{name}_Map"]
-            w, h, _, fmt = struct.unpack_from(">4I", body, 8)
-            if fmt != DXT5:
-                sys.exit(f"PS3_{name}_Map has format {fmt}, expected {DXT5}")
-            at = body.index(COMPILED) + 8 + 80  # length, header of the PS3 texture
-            info = zipfile.ZipInfo(f"PlayStation/{f}.png")
-            info.create_system = 0
-            z.writestr(info, png(dxt5(body[at:at + w * h], w, h), w))
+        for folder, path, blocks in (("PlayStation", ps3, blocks_ps3), ("Xbox", xbox, blocks_xbox)):
+            maps = textures(path)
+            for f, name in ICONS[folder].items():
+                body = maps[name]
+                w, h, _, fmt = struct.unpack_from(">4I", body, 8)
+                if fmt != DXT5:
+                    sys.exit(f"{name} has format {fmt}, expected {DXT5}")
+                at = body.index(COMPILED) + 8  # after the length
+                info = zipfile.ZipInfo(f"{folder}/{f}.png")
+                info.create_system = 0
+                z.writestr(info, png(dxt5(blocks(body[at:], w * h), w, h), w))
     return buf.getvalue()
 
 
@@ -90,11 +110,12 @@ def fetch():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=("pack", "fetch"))
-    ap.add_argument("forge", nargs="?")
+    ap.add_argument("ps3forge", nargs="?")
+    ap.add_argument("xboxforge", nargs="?")
     a = ap.parse_args()
-    if a.command == "pack" and not a.forge:
-        ap.error("pack needs dataps3.forge")
-    data = pack(a.forge) if a.command == "pack" else fetch()
+    if a.command == "pack" and not a.xboxforge:
+        ap.error("pack needs dataps3.forge and Data360.forge")
+    data = pack(a.ps3forge, a.xboxforge) if a.command == "pack" else fetch()
     if (got := hashlib.sha256(data).hexdigest()) != SHA256:
         sys.exit(f"not the expected file: SHA-256 {got}, {len(data)} bytes")
     os.makedirs(BUILD, exist_ok=True)

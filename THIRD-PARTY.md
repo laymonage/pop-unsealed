@@ -26,6 +26,9 @@ its files nor the PC game contain them. They are not covered by this project's l
 `files/unsealed/buttons/PlayStation` has ten small pictures of controller buttons from the PlayStation 3 version of Prince of Persia, © Ubisoft Entertainment; the button symbols are trademarks of
 Sony Interactive Entertainment. They are used only with `ButtonIcons=PlayStation` and are not covered by this project's license.
 
+`files/unsealed/buttons/Xbox` has twelve small pictures of controller buttons from the Xbox 360 version of Prince of Persia, © Ubisoft Entertainment; the button symbols are trademarks of
+Microsoft. They are used only with `ButtonIcons=Xbox` or when the player copies them into another folder, and are not covered by this project's license.
+
 ## Research only, not in the release
 
 `research/recomp/` is built with the [ReXGlue SDK](https://github.com/rexglue) and `tools/native/xexdelta.c` with libmspack. Neither is part of this repository. The layout of Xbox 360
