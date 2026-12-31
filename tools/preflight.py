@@ -32,8 +32,9 @@ def problems():
         yield f"{buttons.ZIP} is not the file that tools/buttons.py expects"
     with open(setup.EXPECTED, encoding="utf-8") as fh:
         want = json.load(fh)
-    if set(want.get("files", {})) != set(setup.CONVERTED):
-        yield "data/expected.json does not list the converted files"
+    for platform, key in setup.EXPECTED_KEYS.items():
+        if set(want.get(key, {})) != set(setup.CONVERTED):
+            yield f"data/expected.json does not list the converted files of the Epilogue for {platform}"
     if want.get("converter") != setup.converter_id():
         yield (f"data/expected.json is from converter {want.get('converter')}, this is {setup.converter_id()}: install with tools/setup.py, "
                "try it in the game, then run tools/build_release.py expected GAME_DIR")

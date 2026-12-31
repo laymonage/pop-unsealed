@@ -7,7 +7,7 @@ Each statement says how it was checked: *measured* (a script compared the files)
 
 * The Europe (BLES00389) and USA (BLUS30214) packages have byte-identical `USRDIR/dlc1` files: the same nine forges as the 360 and `ekshadersps3compress_dlc.bin`.
 * Only the PKG's own encryption is on them. `dlc1key.edat` is the one file with a licence; nothing in the forges needs it.
-* The PS3 game's digital version (NPUB30424) contains a `dlc1` folder too, of the same sizes but another build (other hashes). Not supported.
+* The PS3 game's digital version (NPUB30424) contains a `dlc1` folder too, of the same sizes but another build (other hashes). Not supported: objects without a map, the conversion ends with three problems.
 
 ## Formats: what differs from the 360 (measured)
 
@@ -45,7 +45,11 @@ Each statement says how it was checked: *measured* (a script compared the files)
   `dataps3_streamedsounds.forge`. The main games of the PC and the 360 do not have them. They come from `sfx-gaps.zip` (`tools/sfx_gaps.py`); without it they are silent.
   They are the same recordings as the 360's, by comparing the waveforms; the tempo of 44147a and 441481 differs by about 0.5 %.
 * The two whispers come from the 360 as before, from the same file.
-* Open: listening, a full play-through, Setup. The release's ffmpeg needs `atrac3`: it is in `tools/ffmpeg/build.sh`, but that has not been built since.
+* **Setup** takes the packages for Europe and the USA, or their files (`tools/ps3pkg.py`; `installer.md`). Tried from the checkout with the Europe package on a copy of the GOG game: all of Setup, installing again without the
+  package, and the King's first fight with the files that it made. With the packed release only finding and listing the package. The shaders are the same file as from the 360's cache.
+* The release's ffmpeg was built again with `atrac3` (2026-12-31). The 360's result is the same with the old and the new one, byte for byte. ATRAC3 decoded with it differs from the full ffmpeg by 1 at most.
+* The three clash sounds were listened to (2026-12-31): the same as the 360's. The others were not.
+* Open: listening to the rest, a full play-through, the hashes in `data/expected.json`, Linux (the AES of Wine).
 
 ## Defects of the port found this way
 

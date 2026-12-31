@@ -17,7 +17,7 @@ A mod for Prince of Persia (2008) that brings the Epilogue DLC and quality-of-li
 
 The Epilogue campaign, which picks up the story from the main game's ending and includes new fight mechanics, enemies, power plate, music, voices, etc. It is accessible directly from the main menu under "Bonus content", just like on consoles. Available in all languages the game supports: English, French, Spanish, German, Italian, and Dutch (with English voices, like the main game).
 
-**The game and the Epilogue data are not included.** You need the PC game (Steam, GOG, or Ubisoft Connect) and your own copy of the Epilogue for Xbox 360.
+**The game and the Epilogue data are not included.** You need the PC game (Steam, GOG, or Ubisoft Connect) and your own copy of the Epilogue for Xbox 360 or PS3.
 
 ### Improvements
 
@@ -33,7 +33,9 @@ The Epilogue campaign, which picks up the story from the main game's ending and 
 ## Install
 
 1. Download and unzip the file from the [latest release](https://github.com/laymonage/pop-unsealed/releases/latest).
-2. Copy the Epilogue for Xbox 360 into the `assets` folder next to `Setup.exe`. This may be a single package (~650 MB file) or the files from it. Optional: you can install the improvements only, without the Epilogue.
+2. Copy the Epilogue for Xbox 360 or PS3 into the `assets` folder next to `Setup.exe`. This may be a single package (~650 MB file for Xbox 360, ~540 MB `.pkg` file for PS3) or the files from it. Optional: you can install the improvements only, without the Epilogue.
+
+   The Xbox 360 package:
 
    | Field | Value |
    | --- | --- |
@@ -41,12 +43,18 @@ The Epilogue campaign, which picks up the story from the main game's ending and 
    | Content ID | `CFDE1CB059F4655442FB4E8A7317144EFCAF7F9F55` |
    | SHA-1 | `A56D0A58FA47D03452003BEBB96DEC585EF71DB9` |
 
+   The PS3 package, Europe or USA (their game files are the same):
+
+   | Field | Value |
+   | --- | --- |
+   | Content ID | `EP0001-BLES00389_00-POP0DLCEPILOGUE1` or `UP0001-BLUS30214_00-POP0DLCEPILOGUE1` |
+
 3. Start `Setup.exe`, check the game's folder, choose whether to install the Epilogue or the improvements only, and choose **Install or repair**. Installing the Epilogue takes a few minutes (depending on your computer) and needs ~4 GB of free space while it works, 1.2 GB afterwards.
 4. If you would like to use the Steam overlay, exit Steam and click on the "Fix Steam overlay..." button. Setting `Steam.Overlay=1` in `unsealed.ini` alone uses a workaround by starting the overlay from the mod, but it only works with the keyboard and does not work with the Home/Guide button on a controller. The fix changes Steam's local data so it runs the overlay as normal instead.
 5. Go to the game's installation folder and edit `unsealed.ini` to your liking (e.g. `MaxFPS`, `ScreenResolutionWidth`, `ScreenResolutionHeight`).
 6. Start the game as usual. To start the Epilogue, go to **Bonus content** > **Epilogue**.
 
-If there is a new update, you can run the new Setup the same way. The Epilogue's Xbox 360 files are needed again only if they have to be converted again. Setup will tell you if this is the case.
+If there is a new update, you can run the new Setup the same way. The Epilogue's Xbox 360 or PS3 files are needed again only if they have to be converted again. Setup will tell you if this is the case.
 
 Windows may warn about `Setup.exe` because it is not signed. If the game is in a folder that needs administrator rights, run `Setup.exe` as administrator.
 

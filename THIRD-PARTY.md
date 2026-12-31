@@ -38,6 +38,10 @@ Microsoft. They are used only with `ButtonIcons=Xbox` or when the player copies 
 The layout of Ubisoft's IMA ADPCM, a sound format in the PS3's Epilogue, is known from [vgmstream](https://github.com/vgmstream/vgmstream)'s decoder. `tools/ubi_ima.py` and
 `tools/native/ubi_ima.c` are written for this project and contain no code of vgmstream.
 
+The layout of PS3 packages and the key that all of them share are public knowledge; [RPCS3](https://github.com/RPCS3/rpcs3) has both ([key](https://github.com/RPCS3/rpcs3/blob/726ef09504caf7c6f39311bfaccc845e7862b69b/rpcs3/Crypto/key_vault.h#L71-L73),
+[layout](https://github.com/RPCS3/rpcs3/blob/726ef09504caf7c6f39311bfaccc845e7862b69b/rpcs3/Crypto/unpkg.h#L103-L145)). `tools/ps3pkg.py` is written for this project and
+contains no code of RPCS3.
+
 ## Research only, not in the release
 
 `research/recomp/` is built with the [ReXGlue SDK](https://github.com/rexglue) and `tools/native/xexdelta.c` with libmspack. Neither is part of this repository. The layout of Xbox 360

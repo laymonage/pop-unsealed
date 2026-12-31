@@ -314,5 +314,17 @@
   "Data360_lod_dlc.forge": "c80cb1b3ddb046fa4192de3d309baf2237652f0cabe69d7b7b30422d52706bb6",
   "ekshadersxenoncompress_dlc.bin": "c940d5af54d9577e57b71d6da51e5652915f12b17dc07ac45a72502a568c1b97",
   "spa.bin": "e388b8bb0049ea1c409f43278478fba1b8619d42532b24e062a3a04dd1d21e43"
+ },
+ "ps3_dlc_files": {
+  "dataps3_dlcworld.forge": "d27dd948e2410751ea4c7317044aadd012af8dfbe206c3c84c73ebe16861acdb",
+  "dataps3_dlcworld_ext.forge": "0aa30a2fdb030ae182b4e2a5606fbddb64792cb03ed5eab1d1d3c63638ed1040",
+  "dataps3_lod_dlc.forge": "9226bdad99ac0b4a2ae1ea3db3ffc2c29341c1648d259dc8a28666f4f13a8dc6",
+  "dataps3_streamedsounds_dlc.forge": "326283b07a4d2ed0df1deff6495518054818e5a4f3892757ad22e6c1a01fb78f",
+  "dataps3_streamedsoundseng_dlc.forge": "c69ca502a0d10cf09572375fcf9678fefe2e6faa83bbdda086bc59f0ff9e3c8b",
+  "dataps3_streamedsoundsfre_dlc.forge": "05dba22dddf092ca94c9585ea3f4c2a61e4fa7e9a811f0ec6ada07a4374002f7",
+  "dataps3_streamedsoundsger_dlc.forge": "e19cb2a80875a6d2124952c34e45d88bdce80b430cd2a71dfe7f97f7193ebf3d",
+  "dataps3_streamedsoundsita_dlc.forge": "54b6db740aea32e9306c82012bc4b5ee93746207c546966057274cc62ca0fe7f",
+  "dataps3_streamedsoundsspa_dlc.forge": "00239e286658f5b77712446dba62e62506b401329a6dd45d5c3cd26683617c71",
+  "ekshadersps3compress_dlc.bin": "151b3919675a74f6bbf555cff5bdd0e4f07474994780f9902ed0cda50d314afb"
  }
 }
