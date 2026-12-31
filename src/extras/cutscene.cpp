@@ -11,6 +11,7 @@
 #include "core/engine.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/testinput.h"
 #include <windows.h>
 #include <cstdlib>
 #include <cstring>
@@ -250,10 +251,8 @@ void __fastcall UpdateHook(uint8_t* scene, void*) {
 
 bool KeyHeld() {
   if (g_testAfter >= 0) return g_carry || GetTickCount() - g_since >= (DWORD)g_testAfter;
-  DWORD pid = 0;
-  GetWindowThreadProcessId(GetForegroundWindow(), &pid);
-  if (pid != GetCurrentProcessId()) return false;
-  if (g_key && GetAsyncKeyState(g_key) < 0) return true;
+  if (!GameHasFocus()) return false;
+  if (g_key && KeyDown(g_key)) return true;
   for (int i = 0; i < 4; i++) {  // the game's button 0 (A); device 0 has the keyboard as well
     int32_t dev[5] = {0, 0, 0, 0, i};
     if (((uint32_t(__thiscall*)(void*, int, int))Sym("Input_Held"))(dev, 0, 0) & 0xff) return true;

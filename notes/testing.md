@@ -6,9 +6,9 @@
 | Script | What it does | Needs |
 |---|---|---|
 | `king_fight.sh` | new game up to the King's first fight, which starts after about 10 s | nothing |
-| `opening.sh` | opening of the Epilogue, `MAIN=1`: of the main game | nothing (`MAIN=1` presses keys) |
-| `from_save.sh` | loads a saved game, optionally goes somewhere or starts a scene | a folder with saved games, presses keys |
-| `switch_games.sh` | Epilogue, main game's Load page, Epilogue again, optionally with a fight in each visit; `NEW=1`: Epilogue, then a new main game | a folder with saved games, presses keys |
+| `opening.sh` | opening of the Epilogue, `MAIN=1`: of the main game | nothing |
+| `from_save.sh` | loads a saved game, optionally goes somewhere or starts a scene | a folder with saved games |
+| `switch_games.sh` | Epilogue, main game's Load page, Epilogue again, optionally with a fight in each visit; `NEW=1`: Epilogue, then a new main game | a folder with saved games |
 
 `tools/test_fights.py` puts the player before a fight to try it by hand. `tools/dumpinfo.py` reads the crash dumps from `<game>\unsealed\logs`.
 
@@ -16,9 +16,11 @@
 
 * The mod must not be installed in the game folder during a run (`tools/install_pc.py uninstall`), and no `unsealed\logs` folder may be there. Pass `--docs` (the scenarios do), or
   the game saves into your real saved games.
-* A run that presses keys needs the game in front; without key presses it may stay in the background (`pctest.py` turns `[Display] PauseInBackground`
-  off for that; full screen always stops there). One run at a time.
-  Before such a run a small window (`tools/idle_prompt.py`) asks: Enter starts it at once, 60 s without input as well, Esc or closing the window cancels it.
+* Runs stay in the background, also those that press keys, click, or take pictures: the game gets its keys, its mouse, and its focus from `pctest.py`, not from Windows
+  (`src/core/testinput.cpp`), so you can go on working. Your own keyboard and mouse do not reach the game, controllers do. One run at a time.
+* `--realinput`: the real keyboard and mouse instead, for changes of the focus, `[Display] PauseInBackground`, or the input itself. Full screen, `base`, and builds without
+  `testinput.cpp` need it too (the first two take it by themselves). The game must then be in front. Before a run that presses keys or takes over 2 minutes a small
+  window (`tools/idle_prompt.py`) asks: Enter starts it at once, 60 s without input as well, Esc or closing the window cancels it.
 * `--ubisoft` (scenarios: `GAME=--ubisoft`): exit Ubisoft Connect before. The run starts it, because the game gets the test variables only through it, and closes it afterwards.
   Its exe has Steam's code, so it is no replacement for a run on GOG.
 * End runs with `--quit` and look for exit code 0: several faults only showed when the game closed.
@@ -36,6 +38,7 @@
 | Variable | Effect |
 |---|---|
 | `UNSEALED_MANUAL_MENU=1` | the loader does not press through the menus by itself |
+| `UNSEALED_TEST_INPUT=name` | keys, mouse, and focus come from this shared memory, pictures go into it (set by `pctest.py`, not with `--realinput`) |
 | `UNSEALED_TEST_DOCS=dir` | documents folder (set by `--docs`) |
 | `UNSEALED_TEST_PROFILE=name` | the player's profile (options, unlock codes, finished game) comes from and goes to `HKCU\Software\pop-unsealed-test\name`; a new name = never played. `--docs` alone still uses the real profile. Delete the key afterwards |
 | `UNSEALED_TEST_SPEED=N`, `_SPEEDSECS=S` | game N times faster, only for the first S seconds |

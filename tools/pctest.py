@@ -10,8 +10,9 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog|--ubisoft] [--src DI
   --burst REGEX: 24 quick screenshots (out/pctest/burst_<n>.png, one per ~0.12 s) from the moment the log matches.
   --mash TOK: while a struggle runs (log: "struggle start" .. "struggle end") send TOK over and over (e.g. "L*0.05") instead of
   the --combo tokens.  --mashall: all the time (within the --combo seconds), e.g. tapping "0x20*0.05" for the sprint clash.
-  --combo "T0-T1:tok tok ..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
-  cursor move), a hex virtual key (0x45 = E), a+b = held together, a*S = hold S seconds, - = wait.
+  --combo "T0-T1:tok tok ..;T0-T1:..": between T0 and T1 seconds repeat the tokens, one per ~0.5 s loop: L/R/M = mouse button in place (no
+  cursor move), a hex virtual key (0x45 = E), a+b = held together, a*S = hold S seconds, @X,Y = move the mouse (camera),
+  - = wait.
   New Game -> King's cutscene -> duel without playing: tools/scenarios/king_fight.sh
     --until "AV at|DuelArenaEvent type [12]"   (winning the fight makes the game autosave into the real save folder;
     if the duel does not start, the first stop came before the end of the opening cutscene: shift all stops)
@@ -25,8 +26,10 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog|--ubisoft] [--src DI
   Display.PauseInBackground=1 (full screen always stops there). "base" has no loader: the game's own mode.
   --docs DIR: the game uses DIR instead of the Documents folder (put a copy of "Documents\\Prince of Persia" in it), so a run that
   autosaves does not touch the real saves.
-  A run that presses keys, clicks or lasts more than 2 minutes first opens a window: Enter there starts it, or
-  60 s without input; Esc or closing it cancels (--noidle: do not ask). Others start at once, and so does a run right after another one.
+  Keys, clicks, and pictures go through the loader (src/core/testinput.cpp), so the game may stay behind other windows and never gets your input.
+  --realinput: the real keyboard and mouse, the game must be in front ("base" and full screen always do this). Such a run, if it presses keys,
+  clicks, or lasts more than 2 minutes, first opens a window: Enter there starts it, or 60 s without input; Esc or closing it cancels
+  (--noidle: do not ask). Others start at once, and so does a run right after another one.
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  --ubisoft: the Ubisoft Connect
@@ -40,7 +43,7 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog|--ubisoft] [--src DI
   names at mgr+0xa0/+0xa4), class count, settings world/mission, and the exit code if the game dies.
   Only the PID it started is killed.  See notes/pc_engine_map.md.
 """
-import atexit, ctypes as C, ctypes.wintypes as W, os, re, shutil, struct, subprocess, sys, tempfile, time, zlib
+import atexit, ctypes as C, ctypes.wintypes as W, mmap, os, re, shutil, struct, subprocess, sys, tempfile, time, zlib
 import games
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this checkout (worktrees: own build + out/pctest)
 GOG = "--gog" in sys.argv
@@ -90,24 +93,53 @@ if "--display" in sys.argv: DISPLAY = sys.argv[sys.argv.index("--display") + 1];
 INI = ",".join(["Display.DisplayMode=" + DISPLAY] + [d for d in ("Startup.SkipLogo=1", "Display.PauseInBackground=0") if d.split("=")[0] not in INI] + [x for x in INI.split(",") if x and not x.startswith("Display.DisplayMode=")])
 MASH = None
 if "--mash" in sys.argv: MASH = sys.argv[sys.argv.index("--mash") + 1]; args.remove(MASH)
-COMBO = None  # --combo "T0-T1:tok tok"
+COMBOS = []; COMBO = None  # --combo "T0-T1:tok tok;T0-T1:tok"
 if "--combo" in sys.argv:
     v = sys.argv[sys.argv.index("--combo") + 1]; args.remove(v)
-    r, toks = v.split(":", 1); COMBO = [float(x) for x in r.split("-")] + [toks.split(), 0]
+    for x in v.split(";"):
+        r, toks = x.split(":", 1); toks = toks.split(); COMBOS.append([float(t) for t in r.split("-")] + [toks, 0])
+        for t in toks: assert re.fullmatch(r"-|@-?\d+,-?\d+|([LRM]|0x[0-9A-Fa-f]+)(\+([LRM]|0x[0-9A-Fa-f]+))*(\*[\d.]+)?", t), "--combo: " + t
+    COMBOS.sort(key=lambda c: c[0]); COMBO = COMBOS[0]
 if "--world" in sys.argv: args.remove(sys.argv[sys.argv.index("--world") + 1])
+PRESSED, CLICKED = bool(PRESS), bool(CLICKS)
 mode = args[0]  # base | dll | dlc
+INJECT = mode != "base" and DISPLAY != "fullscreen" and "--realinput" not in sys.argv
+if INJECT:  # shared with src/core/testinput.cpp: 256 keys, 8 mouse buttons, sum of the mouse's movements x, y, pictures wanted and done, 960 x 540 pixels
+    PAD = mmap.mmap(-1, 280 + 960 * 540 * 4, tagname="unsealed_input_%d" % os.getpid()); os.environ["UNSEALED_TEST_INPUT"] = "unsealed_input_%d" % os.getpid()
 WAIT = int(args[1]) if len(args) > 1 else 30
+
+
+def key(vk, down):
+    if INJECT: PAD[vk] = down; return
+    u = C.windll.user32; ex = 1 if 0x21 <= vk <= 0x2E else 0  # extended-key flag for arrows/nav keys
+    u.keybd_event(vk, u.MapVirtualKeyW(vk, 0), ex | (0 if down else 2), 0)
+
+
+def button(k, down):
+    if INJECT: PAD[256 + "LRM".index(k)] = down
+    else: C.windll.user32.mouse_event({"L": 2, "R": 8, "M": 0x20}[k] << (not down), 0, 0, 0, 0)
+
+
+def move(dx, dy):
+    """Move the mouse as for turning the camera"""
+    if not INJECT: C.windll.user32.mouse_event(1, dx, dy, 0, 0); return
+    x, y = struct.unpack_from("<ii", PAD, 264); struct.pack_into("<ii", PAD, 264, x + dx, y + dy)
+
+
+def click(fx, fy):
+    move_cursor(fx, fy); time.sleep(0.3); button("L", 1); time.sleep(0.1); button("L", 0)
 
 
 def send(tok):
     if tok == "-": return
+    if tok.startswith("@"): move(*(int(v) for v in tok[1:].split(","))); return
     tok, _, hold = tok.partition("*")
-    u = C.windll.user32; keys = tok.split("+")
-    for up in (0, 1):
+    keys = tok.split("+")
+    for down in (1, 0):
         for k in keys:
-            if k in "LRM": u.mouse_event({"L": 2, "R": 8, "M": 0x20}[k] << up, 0, 0, 0, 0)
-            else: vk = int(k, 0); u.keybd_event(vk, u.MapVirtualKeyW(vk, 0), (1 if 0x21 <= vk <= 0x2E else 0) | (2 if up else 0), 0)
-        if not up: time.sleep(float(hold or 0.12))
+            if k in "LRM": button(k, down)
+            else: key(int(k, 0), down)
+        if down: time.sleep(float(hold or 0.12))
 
 
 class Restarted:
@@ -165,8 +197,23 @@ def follow_connect(p, limit=90):
     return p
 
 
+def game_window():
+    """The game's visible window, or None"""
+    u = C.windll.user32; pid = W.DWORD(); found = []; name = C.create_unicode_buffer(32)
+    def look(hw, _):
+        u.GetWindowThreadProcessId(W.HWND(hw), C.byref(pid))
+        if pid.value == p.pid and u.IsWindowVisible(W.HWND(hw)) and u.GetClassNameW(W.HWND(hw), name, 32) and name.value == "PrinceOfPersia": found.append(hw)
+        return True
+    u.EnumWindows(C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)(look), 0)
+    return found[0] if found else None
+
+
 def in_front():
-    """The game window has the focus (else input and screenshots would hit the user's desktop)."""
+    """The game window has the focus (else input and screenshots would hit the user's desktop). With injected input it is enough that it is there."""
+    return game_window() is not None if INJECT else focused()
+
+
+def focused():
     u = C.windll.user32; pid = W.DWORD()
     u.GetForegroundWindow.restype = W.HWND
     u.GetWindowThreadProcessId(W.HWND(u.GetForegroundWindow()), C.byref(pid))
@@ -182,6 +229,9 @@ def game_rect():
 
 
 def move_cursor(fx, fy):
+    if INJECT:  # the pointer of the game's menu; 0x5553: see testinput.cpp
+        u = C.windll.user32; hw = W.HWND(game_window()); r = W.RECT(); u.GetClientRect(hw, C.byref(r))
+        u.PostMessageW(hw, 0x200, 0x5553, int(r.right * fx) | int(r.bottom * fy) << 16); return
     x, y, w, h = game_rect(); C.windll.user32.SetCursorPos(int(x + w * fx), int(y + h * fy))
 
 
@@ -195,7 +245,7 @@ def screenshot(path):
     """Save the game's picture, but only while the game is in front: anything else on it is the user's."""
     raw = grab() if in_front() else None
     if raw is None or not in_front():
-        print("no screenshot, the game is not in front:", os.path.basename(path)); return
+        print("no screenshot, the game %s:" % ("draws nothing" if INJECT else "is not in front"), os.path.basename(path)); return
     os.makedirs(os.path.dirname(path), exist_ok=True); save_png(path, raw)
 
 
@@ -216,10 +266,17 @@ def wait_idle():
 
 
 def grab(w=960, h=540):
-    """The game's picture scaled to w x h, as bottom-up BGRX bytes (GDI, a few ms)."""
+    """The game's picture scaled to w x h, as bottom-up BGRX bytes (a few ms), or None."""
+    if INJECT:  # the game copies its next frame, also while its window is covered
+        n = struct.unpack_from("<i", PAD, 272)[0] + 1; struct.pack_into("<i", PAD, 272, n); end = time.time() + 3
+        while struct.unpack_from("<i", PAD, 276)[0] != n:
+            if time.time() > end or p.poll() is not None: return None
+            time.sleep(0.005)
+        return b"".join(PAD[280 + y * 3840:280 + y * 3840 + 3840] for y in range(539, -1, -1))
     u, g = C.windll.user32, C.windll.gdi32
     for f in (u.GetDC, g.CreateCompatibleDC, g.CreateCompatibleBitmap, g.SelectObject): f.restype = C.c_void_p
-    gx, gy, gw, gh = game_rect(); dc = C.c_void_p(u.GetDC(None)); m = C.c_void_p(g.CreateCompatibleDC(dc))
+    dc = C.c_void_p(u.GetDC(None)); m = C.c_void_p(g.CreateCompatibleDC(dc))
+    gx, gy, gw, gh = game_rect()
     bmp = C.c_void_p(g.CreateCompatibleBitmap(dc, w, h)); old = C.c_void_p(g.SelectObject(m, bmp))
     g.SetStretchBltMode(m, 3)
     g.StretchBlt(m, 0, 0, w, h, dc, gx, gy, gw, gh, 0xCC0020)
@@ -339,8 +396,8 @@ def take_lock(limit=900):
 
 
 take_lock()
-# Only runs that use the keyboard or mouse, or take long, wait until the user is away; the others start at once.
-if "--noidle" not in sys.argv and (PRESS or CLICKS or COMBO or MASH or "--keys" in sys.argv or "--click" in sys.argv or WAIT > 120): wait_idle()
+# Runs that use the real keyboard or mouse, or take the focus for long, wait until the user is away; the others start at once.
+if not INJECT and "--noidle" not in sys.argv and (PRESS or CLICKS or COMBO or MASH or "--keys" in sys.argv or "--click" in sys.argv or WAIT > 120): wait_idle()
 atexit.register(lambda: [os.remove(f) for f in (GO, LOCK) if os.path.exists(f)])
 added = []
 LOGDIR = os.path.join(GAME, "unsealed", "logs")  # logs + crash dumps (moved to out/pctest/ afterwards)
@@ -378,11 +435,13 @@ try:
     print("pid", p.pid)
     if os.path.exists(GO): open(GO, "a").write(" %d" % p.pid)  # the window puts the game in front
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
-    t0 = tf = time.time(); last = None; away = 0; sent = None
+    t0 = tf = time.time(); last = None; away = 0; sent = None; front = 0
     while time.time() - t0 < WAIT:
+        if COMBO: COMBO = ([c for c in COMBOS if c[0] < time.time() - t0] or COMBOS)[-1 if time.time() - t0 > COMBOS[0][0] else 0]
         mashing = MASH and COMBO and time.time() - t0 > COMBO[0] and ("--mashall" in sys.argv or struggling())
         time.sleep(0.05 if mashing or BURST else 0.3 if COMBO else 0.5 if SHOTS or CLICKS or PRESS else 2)
         if not in_front() and tf - t0 > 12: away += time.time() - tf  # the window needs a moment to open
+        if INJECT and focused(): front += time.time() - tf
         tf = time.time()
         if COMBO and COMBO[0] < time.time() - t0 < COMBO[1]:
             if in_front():
@@ -393,7 +452,9 @@ try:
         if BURST and in_front() and os.path.exists(LOG) and re.search(BURST, open(LOG, errors="replace").read()):
             BURST = None; frames = []; tb = time.time()
             for n in range(24):
-                frames.append((time.time() - tb, grab())); time.sleep(max(0, tb + 0.12 * (n + 1) - time.time()))
+                im = grab()
+                if im: frames.append((time.time() - tb, im))
+                time.sleep(max(0, tb + 0.12 * (n + 1) - time.time()))
             for n, (dt, im) in enumerate(frames):
                 save_png(os.path.join(ROOT, "out", "pctest", "burst_%02d.png" % n), im)
             print("%.1fs burst, frames at %s" % (tb - t0, " ".join("%.2f" % f[0] for f in frames)))
@@ -407,16 +468,12 @@ try:
             print("EXITED after %.1fs code 0x%08x" % (time.time() - t0, p.returncode & 0xffffffff)); break
         while CLICKS and time.time() - t0 > CLICKS[0][0] and in_front():
             fx, fy = CLICKS.pop(0)[1]; print("%.0fs click %s,%s" % (time.time() - t0, fx, fy))
-            u = C.windll.user32; move_cursor(fx, fy); time.sleep(0.3)
-            u.mouse_event(2, 0, 0, 0, 0); time.sleep(0.1); u.mouse_event(4, 0, 0, 0, 0)
+            click(fx, fy)
         while PRESS and time.time() - t0 > PRESS[0][0] and in_front():  # never into another window
             vk = PRESS.pop(0)[1]; print("%.0fs press vk 0x%x" % (time.time() - t0, vk))
-            sc = C.windll.user32.MapVirtualKeyW(vk, 0)
-            ex = 1 if 0x21 <= vk <= 0x2E else 0  # extended-key flag for arrows/nav keys
-            C.windll.user32.keybd_event(vk, sc, ex, 0); time.sleep(0.15); C.windll.user32.keybd_event(vk, sc, ex | 2, 0)
+            key(vk, 1); time.sleep(0.15); key(vk, 0)
         if "--keys" in sys.argv and in_front() and time.time() - t0 > int(sys.argv[sys.argv.index("--keys") + 1]):
-            for vk in (0x0D, 0x20):  # Enter, Space via keybd_event (game must have focus)
-                C.windll.user32.keybd_event(vk, 0, 0, 0); time.sleep(0.1); C.windll.user32.keybd_event(vk, 0, 2, 0)
+            for vk in (0x0D, 0x20): key(vk, 1); time.sleep(0.1); key(vk, 0)  # Enter, Space
         if "--until" in sys.argv:
             try:
                 if re.search(sys.argv[sys.argv.index("--until") + 1], open(LOG, errors="replace").read()):
@@ -425,8 +482,7 @@ try:
                 pass
         if "--click" in sys.argv and in_front() and time.time() - t0 > int(sys.argv[sys.argv.index("--click") + 1]):
             fx, fy = [float(v) for v in sys.argv[sys.argv.index("--click") + 2].split(",")]
-            u = C.windll.user32; move_cursor(fx, fy)
-            u.mouse_event(2, 0, 0, 0, 0); time.sleep(0.1); u.mouse_event(4, 0, 0, 0, 0)
+            click(fx, fy)
         if STORE != "steam":
             continue
         try:
@@ -437,6 +493,9 @@ try:
             print("snap err", e)
     if not away: open(RUN_END, "w").write(str(C.windll.kernel32.GetTickCount() & 0xffffffff))
     elif os.path.exists(RUN_END): os.remove(RUN_END)
+    if INJECT and (PRESSED or CLICKED or COMBOS) and "test input: the game reads" not in (open(LOG, errors="replace").read() if os.path.exists(LOG) else ""):
+        print("FOCUS: the game did not read the runner's keys and mouse (a build without core/testinput.cpp needs --realinput)")
+    if front: print("FOCUS: the game was in front for %.0f s, although it does not need to" % front)
     if away: print("FOCUS: the game was not in front for %.0f s, presses and screenshots were left out" % away)
     if p.poll() is None:
         if "--shot" in sys.argv:

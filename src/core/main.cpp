@@ -42,6 +42,7 @@
 #include "core/engine.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/testinput.h"
 #include <windows.h>
 #include <intrin.h>
 
@@ -112,6 +113,7 @@ void Init() {
   InstallShaderHooks();
   InstallBonusMenu();
   InstallImprovements();
+  InstallTestInput();  // last: around the hooks of the window
   Log("init: done");
 }
 

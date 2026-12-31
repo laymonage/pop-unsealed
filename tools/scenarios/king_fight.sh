@@ -1,5 +1,5 @@
 #!/bin/bash
-# New game of the Epilogue up to the King's first fight. Needs no saved game and no key presses, so the game may stay in the background.
+# New game of the Epilogue up to the King's first fight. Needs no saved game and no key presses.
 # The fight stops at the sprint hint, which waits for a key. CLASH = UNSEALED_TEST_CLASH (letters: notes/clash.md), INI = ",Section.Key=1",
 # SKIP = ms after which cutscenes are skipped. Example: CLASH=eep SECS=60 bash king_fight.sh
 # The opening is skipped, the Prince is put on the slide into the arena and the scene DLC_01_SCE_MK_Fight_Intro is started: its trigger at the end

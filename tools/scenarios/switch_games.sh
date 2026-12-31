@@ -1,5 +1,5 @@
 #!/bin/bash
-# Epilogue -> main menu -> main game's Load page -> Bonus content -> Epilogue again. Presses keys: leave the computer alone. About 2 minutes.
+# Epilogue -> main menu -> main game's Load page -> Bonus content -> Epilogue again. About 2 minutes.
 # SAVES = folder with .PoPSavedGame files of the Epilogue (a main game save may be there too), TELE = "@object id" or "x,y,z" to go to after
 # each of the two loads, INI = ",Section.Key=1"; other UNSEALED_TEST_* variables pass through. SECS=72 stops on the main game's Load page.
 # NEW=1: New game of the main game instead of its Load page, ends in its opening (90 s); SHOTS=66,73,88 shows it.

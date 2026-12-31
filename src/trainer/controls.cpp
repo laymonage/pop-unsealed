@@ -2,6 +2,7 @@
 #include "core/config.h"
 #include "core/engine.h"
 #include "core/log.h"
+#include "core/testinput.h"
 #include <windows.h>
 #include <cmath>
 #include <cstdint>
@@ -14,11 +15,6 @@ enum Action { kJump = 0, kTalk = 10, kTalk2 = 11, kGuard = 12, kGuard2 = 13, kMo
 
 constexpr float kDeadZone = 0.2f;
 
-bool Focus() {
-  DWORD pid = 0;
-  GetWindowThreadProcessId(GetForegroundWindow(), &pid);
-  return pid == GetCurrentProcessId();
-}
 float Axis(int i, float dead) {
   for (int d = 0; d < 4; d++) {
     int32_t dev[5] = {0, 0, 0, 0, d};
@@ -62,11 +58,11 @@ bool GamePaused() {  // the pauses that are on: +8 list, +0xc their number
 
 Controls ReadControls() {
   Controls c = {};
-  if (!Focus()) return c;
+  if (!GameHasFocus()) return c;
   c.x = Axis(kMoveX, kDeadZone), c.y = Axis(kMoveY, kDeadZone);
   c.up = (float)(Held(kJump) - (Held(kGuard) || Held(kGuard2)));
   if (!RightStick(c.lookX, c.lookY)) c.lookX = c.lookY = 0, c.mouseX = Axis(kLookX, 0), c.mouseY = Axis(kLookY, 0);
-  c.fast = GetAsyncKeyState(VK_SHIFT) < 0 || Held(kTalk) || Held(kTalk2);
+  c.fast = KeyDown(VK_SHIFT) || Held(kTalk) || Held(kTalk2);
   return c;
 }
 
@@ -79,7 +75,7 @@ bool KeySwitch::Load(const char* setting) {
   return key_ != 0;
 }
 bool KeySwitch::Pressed() {
-  bool down = key_ && Focus() && GetAsyncKeyState(key_) < 0, press = down && !down_;
+  bool down = key_ && GameHasFocus() && KeyDown(key_), press = down && !down_;
   down_ = down;
   return press;
 }
