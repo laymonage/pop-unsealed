@@ -1,4 +1,4 @@
-// Cheat Noclip (unsealed.ini [Trainer]): the Prince flies through walls, in the direction the camera looks.
+// Cheat Noclip (unsealed.ini [Trainer] NoclipKey): the Prince flies through walls, in the direction the camera looks.
 //
 // While it is on, his place is ours: every frame he is put there with the engine's own calls (MoveEntity), which move his body without looking at
 // what is in between, and his speed is 0. Where the game moves him itself (GameMovesHim) it waits and then goes on from where he is.
@@ -142,13 +142,11 @@ void NoclipTick() {
   if (!why) Fly(e, seconds);
 }
 
-void InstallNoclip() {
+bool InstallNoclip() {
   char key[32];
   ConfigText("Trainer", "NoclipKey", key, sizeof key);
+  if (!*key) return false;
   g_key = KeyCode(key);
-  if (!g_key) {
-    if (*key) Log("trainer: NoclipKey=%s is not known, F5 is used", key);
-    g_key = VK_F5;
-  }
-  Log("trainer: noclip ready, key %02x", g_key);
+  Log(g_key ? "trainer: noclip ready, key %s" : "trainer: noclip off, NoclipKey=%s is not known", key);
+  return g_key != 0;
 }

@@ -6,7 +6,7 @@ bool TrainerOneHitKill();  // unsealed.ini [Trainer]
 void InstallOneHitKill();  // onehitkill.cpp
 void InstallNoDamage();    // fightcheats.cpp
 void InstallElikaUp();     // fightcheats.cpp
-void InstallNoclip();      // noclip.cpp
+bool InstallNoclip();      // noclip.cpp; true if it has a key
 
 // Noclip can be switched while the game runs, by its key or by calling this (game thread).
 void NoclipSet(bool on);

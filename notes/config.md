@@ -38,7 +38,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Trainer] OneHitKill** (`onehitkill.cpp`; off by default, 2026-12-31): cheat, enemies die in one hit. Our own addition, see "One hit kill".
 * **[Trainer] NoDamage** (`fightcheats.cpp`; off by default, 2026-12-31): cheat, the Prince is never wounded. Our own addition, see "No damage".
 * **[Trainer] ElikaNeverDown** (`fightcheats.cpp`; off by default, 2026-12-31): cheat, Elika does not stay on the ground. Our own addition, see "Elika never goes down".
-* **[Trainer] Noclip, NoclipKey** (`noclip.cpp`; off by default, 2026-12-31): cheat, a key lets the Prince fly through walls. Our own addition, see "Noclip".
+* **[Trainer] NoclipKey** (`noclip.cpp`; empty = off by default, 2026-12-31): cheat, a key lets the Prince fly through walls. Our own addition, see "Noclip".
 * **[Steam] Overlay** (`steam.cpp`; off by default, 2026-12-25): Steam's app data for 19980 has `extended/disableoverlay = 1` (`appcache/appinfo/appinfo_a1.vdf`). Steam still loads
   gameoverlayrenderer.dll into the game; it hooks D3D9 and logs "Asking Steam to start the overlay ui" (`Steam/logs/gameoverlay_renderer.txt`), but the program is not started. The DLL
   starts `gameoverlayui64.exe -pid .. -steampid .. -manuallyclearframes 0 -gameid 19980` itself, 4 s after the window is there.
@@ -369,7 +369,7 @@ after the enemy let go she was back and attacked again; a wall struggle right af
 **Not tested:** a throw by the King, the Hunter or a main-game enemy; Steam (the pattern matches there).
 
 ## Noclip (2026-12-31, `noclip.cpp`)
-`[Trainer] Noclip` (off by default) and `NoclipKey` (F5), our own addition, in the main game too and without the Epilogue's files.
+`[Trainer] NoclipKey` (empty = off by default; an unknown key is off too, with a line in the log), our own addition, in the main game too and without the Epilogue's files.
 
 * **Moving:** every frame of the game's clock his place is set as the test teleport does it: body (0x799FF0 stores the target and a flag, the body's update 0x86F970 puts the body there) and entity, with speed 0. So the pause menu holds him too.
   Speeds are ours: 10 m/s, three times that when fast.

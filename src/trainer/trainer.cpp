@@ -21,8 +21,7 @@ void InstallTrainer() {
   if (ConfigOn("Trainer", "NoDamage")) InstallNoDamage();
   if (ConfigOn("Trainer", "ElikaNeverDown")) InstallElikaUp();
   if (ConfigOn("Trainer", "OneHitKill")) InstallOneHitKill();
-  if (ConfigOn("Trainer", "Noclip")) {
-    InstallNoclip();
+  if (InstallNoclip()) {
     g_peek = (PeekFn)HookIat("USER32.dll", "PeekMessageA", (void*)&PeekHook, nullptr);
     if (!g_peek) Log("trainer: FAILED (no PeekMessageA import)");
   }
