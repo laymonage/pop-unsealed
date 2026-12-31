@@ -1,6 +1,6 @@
 """Install / remove the Epilogue mod in a PC game folder for manual play.
 
-Usage: python tools/install_pc.py install|uninstall [--gog] [--game DIR] [--data DIR] [--boot]
+Usage: python tools/install_pc.py install|uninstall [--gog|--ubisoft] [--game DIR] [--data DIR] [--boot]
   install: copies out/build/pc/dinput8.dll and hard-links (or copies) the converted DLC forges from out/pc (or --data). The game starts
   normally; the Epilogue is in the main menu under "Bonus content". Refuses to overwrite files that are already there.
   Also copies the button icons (out/build/unsealed/buttons, tools/buttons.py) and out/build/pc/launcher/d3d9.dll into the game's Launcher folder (skips the launcher) and writes unsealed.ini (settings,
@@ -13,7 +13,7 @@ import os, shutil, sys
 import buttons, games
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = (sys.argv[sys.argv.index("--game") + 1] if "--game" in sys.argv else
-        games.GOG if "--gog" in sys.argv else games.STEAM)
+        games.GOG if "--gog" in sys.argv else games.UBISOFT if "--ubisoft" in sys.argv else games.STEAM)
 FORGES = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge", "DataPC_StreamedSounds_dlc.forge"] + [
     "DataPC_StreamedSounds%s_dlc.forge" % l for l in ("Eng", "Fre", "Ger", "Ita", "Spa")] + ["EKShadersPC_dlc.bin"]
 INI, BAK = os.path.join(GAME, "scimitar.ini"), os.path.join(GAME, "scimitar.ini.unsealed_bak")

@@ -1,8 +1,8 @@
-# Shared by the scenarios. Settings: NAME (of the run), GAME (--gog, or empty for Steam), DATA (converted forges)
+# Shared by the scenarios. Settings: NAME (of the run), GAME (--gog, --ubisoft, or empty for Steam), DATA (converted forges)
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 export NAME=${NAME:-$(basename "$0" .sh)}; GAME=${GAME---gog}; DATA=${DATA:-out/pc}
 DOCS=out/pctest/docs_$NAME; LOG=out/pctest/$NAME.log
-[ "$GAME" = --gog ] && RAWLOG=out/pctest/gog_dlc.log || RAWLOG=out/pctest/steam_dlc.log
+STORE=${GAME#--}; RAWLOG=out/pctest/${STORE:-steam}_dlc.log
 [ -n "$SKIP" ] && export UNSEALED_TEST_SKIP=$SKIP
 
 # docs [SAVES]: a fresh documents folder for the run, with the saved games of the folder SAVES

@@ -19,6 +19,8 @@
 * A run that presses keys needs the game in front; without key presses it may stay in the background (`pctest.py` turns `[Display] PauseInBackground`
   off for that; full screen always stops there). One run at a time.
   Before such a run a small window (`tools/idle_prompt.py`) asks: Enter starts it at once, 60 s without input as well, Esc or closing the window cancels it.
+* `--ubisoft` (scenarios: `GAME=--ubisoft`): exit Ubisoft Connect before. The run starts it, because the game gets the test variables only through it, and closes it afterwards.
+  Its exe has Steam's code, so it is no replacement for a run on GOG.
 * End runs with `--quit` and look for exit code 0: several faults only showed when the game closed.
 * Test both builds. The DLL finds its addresses by pattern, and some faults exist in one exe only (`src/extras/gog.cpp`).
 * When a scene looks out of step after a teleport, suspect the teleport first: dropping the Prince from 1 m was once taken for a deadly fall, and Elika's rescue delayed the scene.

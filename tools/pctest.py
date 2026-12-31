@@ -1,6 +1,6 @@
 """Launch the PC game (optionally with DLC forges hard-linked in + a scimitar.ini) and poll live state.
 
-Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args "..."] [--quit] [--press "T:VK,.."] [--clicks "T:fx,fy;.."]
+Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog|--ubisoft] [--src DIR] [--args "..."] [--quit] [--press "T:VK,.."] [--clicks "T:fx,fy;.."]
   --press: press a virtual key once at T seconds (0x1B = Escape opens the pause menu); --clicks: left-click once at T seconds at a fraction of the game's picture
   (pause menu: "Quit to main menu" = 0.5,0.71, its confirm dialog "Quit" = 0.43,0.575).
   Load the newest save through the real menu (Prince in control at ~32 s; a click before ~10 s is lost):
@@ -31,7 +31,9 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog] [--src DIR] [--args
   60 s without input; Esc or closing it cancels (--noidle: do not ask). Others start at once, and so does a run right after another one.
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
-  --gog: use the GOG install (live-state polling is Steam-only and skipped).  The loader log
+  --gog: use the GOG install (live-state polling is Steam-only and skipped).  --ubisoft: the Ubisoft Connect
+  install; Connect ends the game that we start and starts it again itself, the run goes on with that one. The game gets the
+  test variables (--docs) from Connect, and Connect from us: so it must not run before, and is closed afterwards.  The loader log
   unsealed.log is copied to out/pctest/ and printed.  dlc: hard-links out/pc/DataPC_DLCWorld*.forge, DataPC_lod_dlc.forge and the
   DataPC_StreamedSounds*_dlc.forge into the
   game dir and writes scimitar.ini ([PC] COMMANDLINE=/world:DLCWorld + env PCTEST_EXTRA); the loader then
@@ -44,8 +46,10 @@ import atexit, ctypes as C, ctypes.wintypes as W, os, re, shutil, struct, subpro
 import games
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this checkout (worktrees: own build + out/pctest)
 GOG = "--gog" in sys.argv
-GAME = games.GOG if GOG else games.STEAM
-EXE = "Prince of Persia.exe" if GOG else "PrinceOfPersia_Launcher.exe"
+UBISOFT = "--ubisoft" in sys.argv
+STORE = "gog" if GOG else "ubisoft" if UBISOFT else "steam"
+GAME = {"gog": games.GOG, "ubisoft": games.UBISOFT, "steam": games.STEAM}[STORE]
+EXE = "PrinceOfPersia_Launcher.exe" if STORE == "steam" else "Prince of Persia.exe"
 SRC = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else os.path.join(ROOT, "out", "pc")
 DLL = os.environ.get("PCTEST_DLL") or os.path.join(ROOT, "out", "build", "pc", "dinput8.dll")  # another build, to compare
 ASI = os.environ.get("PCTEST_ASI")  # dinput8.dll of an ASI loader: ours is then installed as unsealed.asi
@@ -106,6 +110,61 @@ def send(tok):
             if k in "LRM": u.mouse_event({"L": 2, "R": 8, "M": 0x20}[k] << up, 0, 0, 0, 0)
             else: vk = int(k, 0); u.keybd_event(vk, u.MapVirtualKeyW(vk, 0), (1 if 0x21 <= vk <= 0x2E else 0) | (2 if up else 0), 0)
         if not up: time.sleep(float(hold or 0.12))
+
+
+class Restarted:
+    """The game that Ubisoft Connect started in place of ours; what this script needs of Popen"""
+    def __init__(self, pid):
+        self.pid, self.returncode = pid, None
+        self.h = k32.OpenProcess(0x1F0FFF, False, pid)
+        if not self.h: raise OSError("game %d cannot be opened: error %d" % (pid, C.get_last_error()))
+    def poll(self):
+        code = W.DWORD()
+        if self.returncode is None and k32.WaitForSingleObject(W.HANDLE(self.h), 0) == 0:
+            k32.GetExitCodeProcess(self.h, C.byref(code)); self.returncode = code.value
+        return self.returncode
+    def wait(self, timeout=None):
+        end = time.time() + (timeout or 1e9)
+        while self.poll() is None:
+            if time.time() > end: raise subprocess.TimeoutExpired(EXE, timeout)
+            time.sleep(0.1)
+        return self.returncode
+    def kill(self): k32.TerminateProcess(W.HANDLE(self.h), 1)
+
+
+def running(exe):
+    """Process ids of the program with this path (other stores have an exe of the same name)"""
+    pids = (W.DWORD * 4096)(); n = W.DWORD(); out = set()
+    C.windll.psapi.EnumProcesses(pids, C.sizeof(pids), C.byref(n))
+    for pid in pids[:n.value // 4]:
+        h = k32.OpenProcess(0x1000, False, pid)
+        if not h: continue
+        name = C.create_unicode_buffer(1024); size = W.DWORD(1024)
+        if k32.QueryFullProcessImageNameW(W.HANDLE(h), 0, name, C.byref(size)) and os.path.normcase(name.value) == os.path.normcase(exe): out.add(pid)
+        k32.CloseHandle(h)
+    return out
+
+
+def connect_exe():
+    return os.path.join(games._reg("HKEY_LOCAL_MACHINE", r"SOFTWARE\Ubisoft\Launcher", "InstallDir") or "", "upc.exe")
+
+
+def close_connect():
+    """The Connect that this run started: it would hand the test variables to the next game, which then saves into the test's folder."""
+    for pid in running(connect_exe()): subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+    print("Ubisoft Connect closed, still running:", running(connect_exe()) or "none")
+
+
+def follow_connect(p, limit=90):
+    """uplay32.dll ends a game that Connect did not start (exit before the loader runs), and Connect starts it again."""
+    old, end = p.pid, time.time() + limit
+    while time.time() < end:
+        if p.poll() is not None:
+            for pid in running(os.path.join(GAME, EXE)) - {old}: print("restarted by Ubisoft Connect"); return Restarted(pid)
+        elif os.path.exists(LOG) and "cmdline:" in open(LOG, errors="replace").read(): return p  # it runs without a restart
+        time.sleep(0.2)
+    print("Ubisoft Connect did not start the game within %d s" % limit)
+    return p
 
 
 def in_front():
@@ -289,6 +348,7 @@ added = []
 LOGDIR = os.path.join(GAME, "unsealed", "logs")  # logs + crash dumps (moved to out/pctest/ afterwards)
 LOG = os.path.join(LOGDIR, "unsealed.log")
 assert not os.path.exists(LOGDIR), LOGDIR
+if UBISOFT and running(connect_exe()): sys.exit("NOT RUN: exit Ubisoft Connect first, else the game does not get the test variables (--docs)")
 try:
     if mode in ("dll", "dlc"):
         dst = os.path.join(GAME, "dinput8.dll")
@@ -316,6 +376,7 @@ try:
     # --args "..." : start with a real command line (the Ubisoft launcher does; the game then skips scimitar.ini)
     extra = sys.argv[sys.argv.index("--args") + 1].split() if "--args" in sys.argv else []
     p = subprocess.Popen([os.path.join(GAME, EXE)] + extra, cwd=GAME, env=env)
+    if UBISOFT: p = follow_connect(p)
     print("pid", p.pid)
     if os.path.exists(GO): open(GO, "a").write(" %d" % p.pid)  # the window puts the game in front
     h = k32.OpenProcess(0x1F0FFF, False, p.pid)
@@ -368,7 +429,7 @@ try:
             fx, fy = [float(v) for v in sys.argv[sys.argv.index("--click") + 2].split(",")]
             u = C.windll.user32; move_cursor(fx, fy)
             u.mouse_event(2, 0, 0, 0, 0); time.sleep(0.1); u.mouse_event(4, 0, 0, 0, 0)
-        if GOG:
+        if STORE != "steam":
             continue
         try:
             s = snapshot(h)
@@ -381,7 +442,7 @@ try:
     if away: print("FOCUS: the game was not in front for %.0f s, presses and screenshots were left out" % away)
     if p.poll() is None:
         if "--shot" in sys.argv:
-            shot = os.path.join(ROOT, "out", "pctest", ("gog" if GOG else "steam") + "_" + mode + ".png")
+            shot = os.path.join(ROOT, "out", "pctest", STORE + "_" + mode + ".png")
             screenshot(shot)
         if "--stacks" in sys.argv:
             dump_stacks(h, p.pid)
@@ -401,9 +462,10 @@ try:
             print("alive at end; killing", p.pid)
             p.kill(); p.wait()
 finally:
+    if UBISOFT: close_connect()
     if os.path.exists(LOG):
         os.makedirs(os.path.join(ROOT, "out", "pctest"), exist_ok=True)
-        keep = os.path.join(ROOT, "out", "pctest", ("gog" if GOG else "steam") + "_" + mode + ".log")
+        keep = os.path.join(ROOT, "out", "pctest", STORE + "_" + mode + ".log")
         time.sleep(1)
         shutil.copyfile(LOG, keep)
         print("---- loader log (" + keep + ")"); print(open(keep, errors="replace").read()[-6000:])

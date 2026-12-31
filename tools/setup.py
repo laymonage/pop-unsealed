@@ -744,7 +744,7 @@ def main():
         say(f"version\t{version()}")
         if games.on_wine():
             say(f"launch option\t{LAUNCH_OPTION}")
-        for store, d in (("Steam", games.STEAM), ("GOG", games.GOG)):
+        for store, d in (("Steam", games.STEAM), ("GOG", games.GOG), ("Ubisoft", games.UBISOFT)):
             if d and os.path.exists(os.path.join(d, "DataPC.forge")):
                 say(f"{store}\t{os.path.normpath(d)}\t{installed(d, manifest(d))}")
         return

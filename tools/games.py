@@ -1,4 +1,5 @@
-"""Finds the PC game. UNSEALED_STEAM_DIR and UNSEALED_GOG_DIR override what the stores' registry entries say.
+"""Finds the PC game. UNSEALED_STEAM_DIR, UNSEALED_GOG_DIR, and UNSEALED_UBISOFT_DIR override what the stores' registry
+entries say.
 
 Usage: python tools/games.py     (prints what it finds)
 """
@@ -15,7 +16,7 @@ try:
 except ImportError:  # Linux: tools/steam_overlay_linux.py
     winreg = None
 
-STEAM_APP, GOG_GAME = "19980", "1207659109"
+STEAM_APP, GOG_GAME, UBISOFT_GAME = "19980", "1207659109", "277"
 
 
 def _reg(root, key, name):
@@ -110,11 +111,19 @@ def _gog():
     return _reg("HKEY_LOCAL_MACHINE", rf"SOFTWARE\GOG.com\Games\{GOG_GAME}", "path")
 
 
+def _ubisoft():
+    """Ubisoft Connect; it writes the folder with slashes and one at the end"""
+    folder = _reg("HKEY_LOCAL_MACHINE", rf"SOFTWARE\Ubisoft\Launcher\Installs\{UBISOFT_GAME}", "InstallDir")
+    return folder and os.path.normpath(folder)
+
+
 # "" when the game is not there, so that modules can build paths from it when they are imported
 STEAM = os.environ.get("UNSEALED_STEAM_DIR") or _steam() or ""
 GOG = os.environ.get("UNSEALED_GOG_DIR") or _gog() or _heroic() or ""
-ANY = GOG or STEAM
+UBISOFT = os.environ.get("UNSEALED_UBISOFT_DIR") or _ubisoft() or ""
+ANY = GOG or STEAM or UBISOFT
 
 if __name__ == "__main__":
-    print("Steam:", STEAM or "not found")
-    print("GOG:  ", GOG or "not found")
+    print("Steam:  ", STEAM or "not found")
+    print("GOG:    ", GOG or "not found")
+    print("Ubisoft:", UBISOFT or "not found")

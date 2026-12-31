@@ -9,7 +9,7 @@
 
 ---
 
-A mod for Prince of Persia (2008) that brings the Epilogue DLC and quality-of-life improvements to the PC (Steam/GOG) release.
+A mod for Prince of Persia (2008) that brings the Epilogue DLC and quality-of-life improvements to the PC (Steam/GOG/Ubisoft Connect) release.
 
 ## Features
 
@@ -17,7 +17,7 @@ A mod for Prince of Persia (2008) that brings the Epilogue DLC and quality-of-li
 
 The Epilogue campaign, which picks up the story from the main game's ending and includes new fight mechanics, enemies, power plate, music, voices, etc. It is accessible directly from the main menu under "Bonus content", just like on consoles. Available in all languages the game supports: English, French, Spanish, German, Italian, and Dutch (with English voices, like the main game).
 
-**The game and the Epilogue data are not included.** You need the PC game (Steam or GOG) and your own copy of the Epilogue for Xbox 360.
+**The game and the Epilogue data are not included.** You need the PC game (Steam, GOG, or Ubisoft Connect) and your own copy of the Epilogue for Xbox 360.
 
 ### Improvements
 
@@ -146,7 +146,7 @@ The game has no icons of its own for LB and RB and shows those of LT and RT inst
 
 Ensure you have the latest version, then open the Setup application and choose **Install or repair** first.
 
-If the bug is still there and you have set `Troubleshooting.Log` to `0`, set it back to `1` and let the bug happen again. Then open an issue and say where in the game it happened, whether you have the Steam or the GOG version, and add the folder
+If the bug is still there and you have set `Troubleshooting.Log` to `0`, set it back to `1` and let the bug happen again. Then open an issue and say where in the game it happened, whether you have the Steam, the GOG, or the Ubisoft Connect version, and add the folder
 `unsealed\logs` from the game's folder as a zip file. It has the logs of the last ten starts, crash reports and, if Setup failed, its log. Copy it before you uninstall
 the mod: **Uninstall** deletes it. Please do not upload game files.
 

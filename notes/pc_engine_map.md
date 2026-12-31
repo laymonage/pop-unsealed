@@ -218,12 +218,17 @@ mission of a mission slot (RequestLoad 0x516810, SetMission 0xA88F30). 0x407150 
 +0x79C {name[0x200], id, default}. Save device (vtable 0xD7D9CC): 0x8EF0A0 list, 0x8EF270 write, 0x8E3800 delete, +4/+8 list (0x21C bytes per entry, path
 at +8), +0x68 state (0 idle). See `menu.md`.
 
-## Steam and GOG builds
+## Steam, GOG, and Ubisoft Connect builds
 
 * Steam: `PrinceOfPersia_Launcher.exe`, built 2008-11-18 (time stamp 492309b0), .text encrypted by SteamStub until it runs. `tools/research/pcdump.py` starts the game for about 20 s and
   writes the decrypted image (SteamAppId=19980 in the environment avoids the restart through the Ubisoft launcher).
 * GOG: `Prince of Persia.exe`, built 2008-11-12 (491b2932), not encrypted. The `PrinceOfPersia_Launcher.exe` there is only a launcher.
-* Same section layout, but the code is at other addresses. The loader finds everything by byte patterns that match exactly once in both (`tools/pcsig.py` ->
+* Ubisoft Connect (product 277): `Prince of Persia.exe`, Steam's build without the encryption. Compared byte by byte (2026-12-31): `.text` is the same as in the decrypted Steam image, all other sections of
+  the game and all of its forges are the same as Steam's files. New is only the section `.nidata`, which imports `uplay32.dll`. So Steam's addresses hold, and the log says `build=steam`.
+  `uplay32.dll` hooks the exe's entry point and calls UPLAY_Start before the game's own start code, so before the loader does its work (read in code). A game that Connect did not start ends there, and
+  Connect starts it again, without arguments and without the Ubisoft launcher (seen in the logs).
+  Seen in the game (2026-12-31, windowed): the Epilogue's opening, twice, exit code 0. Setup's installation of the Epilogue there works (tried by the user, all files in place afterwards). **Not tested:** a fight, saving, a start without internet, Connect's overlay, Linux.
+* Steam and GOG have the same section layout, but the code is at other addresses. The loader finds everything by byte patterns that match exactly once in both (`tools/pcsig.py` ->
   `src/core/sigs_generated.h`; `--update NAME` adds one quickly). Addresses in the notes are Steam's unless marked.
 
 ## Findings behind the loader (details in the comments of the named file)

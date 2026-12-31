@@ -39,6 +39,7 @@ body:
         - Steam
         - GOG
         - GOG, added to Steam as a non-Steam game
+        - Ubisoft Connect
         - Other
     validations:
       required: true

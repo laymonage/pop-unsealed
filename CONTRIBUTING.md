@@ -1,6 +1,6 @@
 # Contributing to pop-unsealed
 
-This project brings the Epilogue DLC of Prince of Persia (2008), released only on consoles, to the PC version (Steam and GOG), with a few additions such as skipping
+This project brings the Epilogue DLC of Prince of Persia (2008), released only on consoles, to the PC version (Steam, GOG, and Ubisoft Connect), with a few additions such as skipping
 cutscenes. It has two halves:
 
 * **Converter** (`tools/convert.py`, `tools/shaders.py`): turns the Xbox 360 DLC's files into PC files, with facts about its objects from `data/`.
@@ -34,7 +34,7 @@ cutscenes. It has two halves:
 
 | Note | Topic |
 |---|---|
-| `pc_engine_map.md` | PC engine: classes, forges, start, texts, saves; Steam and GOG builds |
+| `pc_engine_map.md` | PC engine: classes, forges, start, texts, saves; Steam, GOG, and Ubisoft Connect builds |
 | `recomp.md` | 360 game: running and hooking it, how it loads objects, traces, analysis |
 | `data_formats.md`, `dlc_class_serialize.md` | formats 360 -> PC, classes that only the title update has |
 | `world.md` | shaders, goo, Energize plates, frescoes, subtitle font |
@@ -54,9 +54,9 @@ cutscenes. It has two halves:
     python tools\convert.py                   assets\epilogue -> out\pc    (before: python tools\whispers.py fetch, else two whispers are silent)
     python tools\shaders.py build             -> out\pc\EKShadersPC_dlc.bin
     python tools\buttons.py fetch             the PlayStation button icons, optional
-    python tools\install_pc.py install        into the Steam copy, --gog: into the GOG copy
+    python tools\install_pc.py install        into the Steam copy, --gog: GOG, --ubisoft: Ubisoft Connect
 
-Visual Studio with the C++ tools is needed. The games are found by `tools/games.py`; `UNSEALED_STEAM_DIR` and `UNSEALED_GOG_DIR` override it.
+Visual Studio with the C++ tools is needed. The games are found by `tools/games.py`; `UNSEALED_STEAM_DIR`, `UNSEALED_GOG_DIR`, and `UNSEALED_UBISOFT_DIR` override it.
 
 ## Before you change something
 
