@@ -437,7 +437,8 @@ run with a normal quit (`pctest.py --quit`, exit code 0).
   to 0.3 s is a change of checkpoint.
 * The limit was 30 times until 2026-12-31. GOG, no frame limit: opening of the Epilogue 4.2 -> 2.0 s, end of the last fight (c4b5cf8b) 0.9 -> 0.6 s; the same clips end as before (in the opening and the King's
   first intro also as without a skip, 49 clips; `UNSEALED_TEST_CLIPS=1`), exit code 0. 1 s a frame was tried at 60 and 30 fps: also the same clips, but an animation ends about one step early and the
-  rest of its part of the scene then runs at normal speed, so the end of the last fight took 1.6 s instead of 1.1 s. Not tested at 60 times: Steam, the main game.
+  rest of its part of the scene then runs at normal speed, so the end of the last fight took 1.6 s instead of 1.1 s. The Ballroom fight won with OneHitKill (GOG) and c4b5cf8b skipped at 60 times in 0.7 s: the throne is covered in goo afterwards as it
+  should be. Started by hand (`UNSEALED_TEST_SCENE`) without the fight, the same scene leaves it empty. Not tested at 60 times: Steam, the main game.
 * Sounds play in real time. Speech (sounds with a subtitle) and sounds a clip waits for (SoundPlayClip without +0xc6) are stopped (0x8F20A0).
 * Subtitles have their own queue in real time (page 71665929 +0xb4, ring at +0x50). What the game does when it cuts speech off (0x7C5770) only
   shortens the waiting lines to the time for reading; they still come one after another. The entries are set to 2 = done, the widget's update
