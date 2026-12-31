@@ -25,7 +25,7 @@ import shaders
 ROOT = setup.ROOT
 BUILD = os.path.join(ROOT, "out", "build")
 SCRIPTS = ["setup", "steam_overlay", "steam_overlay_linux", "setup_linux", "games", "portdata", "stfs", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
-           "lzo2a", "x360tex", "ps3"]
+           "lzo2a", "x360tex", "ps3", "ubi_ima"]
 NO_LIB = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "pydoc_data", "venv", "lib2to3", "__pycache__", "msilib",
           "sqlite3", "curses", "dbm", "unittest", "wsgiref", "_pyrepl"}
 EXTENSIONS = ["_ctypes.pyd", "libffi-8.dll", "_lzma.pyd", "_bz2.pyd", "_multiprocessing.pyd", "_queue.pyd", "_socket.pyd", "select.pyd",
@@ -110,7 +110,8 @@ def build(version):
     python(os.path.join(out, "python"))
     for s in SCRIPTS:
         copy(os.path.join(ROOT, "tools", s + ".py"), out, "tools", s + ".py")
-    copy(os.path.join(ROOT, "tools", "native", "lzo2a.dll"), out, "tools", "native", "lzo2a.dll")
+    for dll in ("lzo2a.dll", "ubi_ima.dll"):
+        copy(os.path.join(ROOT, "tools", "native", dll), out, "tools", "native", dll)
     copy(shaders.HOST_EXE, out, "out", "build", "fxhost", "fxhost.exe")
     for f in os.listdir(portdata.DIR):
         if f == "tu_functions.tsv": continue  # for developers

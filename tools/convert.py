@@ -33,7 +33,7 @@ Object conversion:
              ids and the u32 id fields the game reads through sub_8217EDD8
              (tools/research/idfields.py) are rewritten.
 
-  PS3        files of the PS3 version are turned into the form of the 360 first (ps3.py); sounds not yet (--no-audio)
+  PS3        files of the PS3 version are turned into the form of the 360 first (ps3.py)
 
   wrapping   (--wrap-absent, default on) objects whose class the PC exe lacks
              (data/tables.json) get a length prefix so the PC loader can skip
@@ -252,6 +252,8 @@ class Converter:
             out = bytearray(snd)
             if oid not in self.sounds.pc_original:
                 self.remap_prefix(out)
+            if oid in self.sounds.resources:
+                out[12:16] = struct.pack("<II", 1, self.sounds.resources[oid][0])
         elif texture:
             out = bytearray(texture[0])
             struct.pack_into("<I", out, 0, oid)
@@ -322,6 +324,14 @@ class Converter:
         if self.ps3:
             df.objects = [(self.ps3.get(oid), obj) for oid, obj in df.objects]
         objs = [(self.remap.get(oid, oid), self.object(oid, obj)) for oid, obj in df.objects]
+        if self.sounds and self.sounds.resources:
+            have, objs, old = {oid for oid, _ in objs}, [], objs
+            for (oid, _), new in zip(df.objects, old):
+                res = self.sounds.resources.get(oid)
+                if res and res[0] not in have:
+                    have.add(res[0])
+                    objs.append(res)
+                objs.append(new)
         return write_filedata(df.header, objs)
 
 

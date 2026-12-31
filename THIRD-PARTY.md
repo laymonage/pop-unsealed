@@ -29,6 +29,11 @@ Sony Interactive Entertainment. They are used only with `ButtonIcons=PlayStation
 `files/unsealed/buttons/Xbox` has twelve small pictures of controller buttons from the Xbox 360 version of Prince of Persia, © Ubisoft Entertainment; the button symbols are trademarks of
 Microsoft. They are used only with `ButtonIcons=Xbox` or when the player copies them into another folder, and are not covered by this project's license.
 
+## Knowledge from other projects
+
+The layout of Ubisoft's IMA ADPCM, a sound format in the PS3's Epilogue, is known from [vgmstream](https://github.com/vgmstream/vgmstream)'s decoder. `tools/ubi_ima.py` and
+`tools/native/ubi_ima.c` are written for this project and contain no code of vgmstream.
+
 ## Research only, not in the release
 
 `research/recomp/` is built with the [ReXGlue SDK](https://github.com/rexglue) and `tools/native/xexdelta.c` with libmspack. Neither is part of this repository. The layout of Xbox 360
