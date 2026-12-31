@@ -661,7 +661,8 @@ void LedgeTick() {
   auto *e = (uint8_t*)SlotObj(m + 0x2a0), *p = (uint8_t*)SlotObj(m + 0x40);
   if (!e || !p) return;
   if (g_ledge.x > g_ledge.x1) g_ledge.on = false;
-  if (StruggleSeen(false) || !g_ledge.on) return;
+  if (StruggleSeen(false)) g_ledge.on = false;  // else the next step moves him away in the frame in which he loses, and the arena goes on
+  if (!g_ledge.on) return;
   float ez = *(float*)(e + 0x48), pz = *(float*)(p + 0x48);
   Log("test: ledge step: enemy %.1f %.1f %.1f, Prince %.1f %.1f %.1f -> enemy x %.1f", *(float*)(e + 0x40), *(float*)(e + 0x44), ez,
       *(float*)(p + 0x40), *(float*)(p + 0x44), pz, g_ledge.x);
