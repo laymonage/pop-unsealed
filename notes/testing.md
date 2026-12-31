@@ -26,7 +26,7 @@
 * When a scene looks out of step after a teleport, suspect the teleport first: dropping the Prince from 1 m was once taken for a deadly fall, and Elika's rescue delayed the scene.
 * The intro of the King's first fight does not start by itself after a teleport to the slide: `DLC_01_SCE_ElikaPursuit02` switches on the slide's trigger, and only the pursuit through the triggers
   `ElikaPursuit_Start01` to `03` gets there. `king_fight.sh` starts the intro's scene (d38e856a) itself. Against the old way through the triggers (GOG, one run each) the log of the fight's start is the same.
-  To test the pursuit or the slide's own scene, play it or stop at the triggers.
+  `ROUTE=1` tests the real chain: it stops at the triggers and starts nothing itself. Stops 0.4 s apart are too quick for it, 0.5 to 3 s as in the script work (GOG, two runs).
 * `install_pc.py` hard-links the forges. Never write into a folder of converted forges that is installed somewhere: convert to a new one (`--out`).
 * `pctest.py` takes only the first `--press` and `--clicks`: a scenario that has its own cannot be given others.
 * A change of the converter is best checked by comparing its output with the one before, file by file.
