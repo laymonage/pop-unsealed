@@ -120,6 +120,8 @@ Choose **Uninstall** in Setup. Saved games are kept. Do not load a save of the E
 | `Trainer.OneHitKill` | `0` | Cheat: kills enemies in one hit, in the main game and in the Epilogue. In a tutorial the enemy can only be killed after the hints. In the Epilogue, a hit turns the Warrior into the Hunter, who dies in one hit, and in the last fight a hit takes you and the King to the ledge or the throne, where you win by tapping the button. |
 | `Trainer.NoDamage` | `0` | Cheat: enemies can knock the Prince around but not wound him, so Elika never has to save him in a fight. Falls are not affected. |
 | `Trainer.ElikaNeverDown` | `0` | Cheat: enemies can still catch Elika and throw her, but she gets up at once instead of staying on the ground. |
+| `Trainer.Noclip` | `0` | Cheat: with `1`, `NoclipKey` switches flying through walls on and off while you play. Move as usual to fly where the camera looks, jump goes up, guard (right mouse button, or <kbd>RT</kbd> on a controller) goes down, <kbd>Shift</kbd> or the talk button (<kbd>T</kbd> or <kbd>LT</kbd>) is faster. It waits during fights, cutscenes and rescues. Elika still saves you if you fly into the bottom of an abyss, or switch it off high up and fall. Flying past parts of the story can leave a game that cannot be finished, so use a separate saved game. |
+| `Trainer.NoclipKey` | `F5` | The key for `Noclip` (keyboard only). |
 | `Troubleshooting.Log` | `1` | Writes what the mod does into `unsealed\logs\unsealed.log`, which helps with bug reports. With `0`, only the version and crashes are written. |
 
 If Unsealed is updated, your settings will be kept. Setup only adds new ones that your file does not have yet.

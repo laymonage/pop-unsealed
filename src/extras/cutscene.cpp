@@ -316,22 +316,6 @@ void __fastcall ClockHook(uint8_t* time, void*) {
   speed = normal;
 }
 
-int KeyCode(const char* name) {  // 0 = unknown
-  static const struct {
-    const char* name;
-    int vk;
-  } kNames[] = {{"Space", VK_SPACE}, {"Enter", VK_RETURN}, {"Tab", VK_TAB},       {"Backspace", VK_BACK},
-                {"Shift", VK_SHIFT}, {"Ctrl", VK_CONTROL}, {"Delete", VK_DELETE}, {"End", VK_END}};
-  for (auto& k : kNames)
-    if (!_stricmp(name, k.name)) return k.vk;
-  if (name[0] && !name[1]) {
-    int c = name[0] >= 'a' && name[0] <= 'z' ? name[0] - 32 : name[0];
-    return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ? c : 0;
-  }
-  int f = (name[0] == 'F' || name[0] == 'f') ? atoi(name + 1) : 0;
-  return f >= 1 && f <= 12 ? VK_F1 + f - 1 : 0;
-}
-
 }  // namespace
 
 // The Ubisoft logo is a movie the game plays before anything else and waits for (0x93D490). If its file is missing, the game goes on at once: so

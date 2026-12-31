@@ -38,6 +38,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Trainer] OneHitKill** (`onehitkill.cpp`; off by default, 2026-12-31): cheat, enemies die in one hit. Our own addition, see "One hit kill".
 * **[Trainer] NoDamage** (`fightcheats.cpp`; off by default, 2026-12-31): cheat, the Prince is never wounded. Our own addition, see "No damage".
 * **[Trainer] ElikaNeverDown** (`fightcheats.cpp`; off by default, 2026-12-31): cheat, Elika does not stay on the ground. Our own addition, see "Elika never goes down".
+* **[Trainer] Noclip, NoclipKey** (`noclip.cpp`; off by default, 2026-12-31): cheat, a key lets the Prince fly through walls. Our own addition, see "Noclip".
 * **[Steam] Overlay** (`steam.cpp`; off by default, 2026-12-25): Steam's app data for 19980 has `extended/disableoverlay = 1` (`appcache/appinfo/appinfo_a1.vdf`). Steam still loads
   gameoverlayrenderer.dll into the game; it hooks D3D9 and logs "Asking Steam to start the overlay ui" (`Steam/logs/gameoverlay_renderer.txt`), but the program is not started. The DLL
   starts `gameoverlayui64.exe -pid .. -steampid .. -manuallyclearframes 0 -gameid 19980` itself, 4 s after the window is there.
@@ -366,6 +367,23 @@ Seen on GOG in a window with an idle Prince, exit code 0. *Without the cheat (ar
 Seen on GOG in a window, area 8, Warrior, Elika's attack pressed all the time, exit code 0. *Without the cheat:* thrown once, state 22, and she took no further part until the run ended 36 s later. *With it:* thrown three times, about 2 s
 after the enemy let go she was back and attacked again; a wall struggle right after a throw worked with her. All three stages of the King and the main game's fight tutorial were played with it on, but nobody threw her down there.
 **Not tested:** a throw by the King, the Hunter or a main-game enemy; Steam (the pattern matches there).
+
+## Noclip (2026-12-31, `noclip.cpp`)
+`[Trainer] Noclip` (off by default) and `NoclipKey` (F5), our own addition, in the main game too and without the Epilogue's files.
+
+* **Moving:** every frame of the game's clock his place is set as the test teleport does it: body (0x799FF0 stores the target and a flag, the body's update 0x86F970 puts the body there) and entity, with speed 0. So the pause menu holds him too.
+  Speeds are ours: 10 m/s, three times that when fast.
+* **Direction:** active camera [0xF38298]+0x4c, +0x20 its rotation as a quaternion; local y is forward, x right.
+* **Controls:** `Input_Axis` (0x528760, device, action) gives the value of an action, for keyboard and controller: 16 and 17 = left stick or WASD (1 = right, forward). Buttons are asked with `Input_Held`, the mouse has no value there.
+  Default keys, read from the game's list ([0xF382FC]+0x10, 0x38 bytes each, action at +0x34): 0 Space, 1 left mouse button (sword), 2 E, 3 R, 8 Tab, 9 Esc, 10 and 11 T, 12 and 13 right mouse button (guard, slide down a wall).
+  Up = 0, down = 12 or 13, faster = Shift, 10 or 11. That 12/13 are RT/RB and 10/11 LT/LB on a controller is inferred from the pairs, not tried.
+* **It waits** where the game moves him: duel manager +0x34 = 0 (a fight), active camera a PathAnimationCamera (cutscene, also the rescue's shots), movement mode 0xf (Elika saves him). Then it goes on from where he is.
+  The first version did not wait: it held him in place against the scene and in the fight. If something else moves him more than 3 m, his new place counts.
+* Hovering is the normal jump or fall for the game (mode 8). Staying in the air never started a rescue, but the bottom of an abyss does, also while flying (canyon, z = -39, where a fall ends too). The height he had flown at did not count when he was let go 1 m above the ground. Let go high up, he falls and is saved as usual.
+* **For a menu in the game:** `NoclipSet` and `NoclipOn` are apart from the key. `trainer.cpp` has a tick of its own on the game thread. The other cheats still put in their hooks only at the start and cannot be switched while playing.
+
+Seen on GOG in a window, exit code 0. *Main game, canyon:* flying in all directions, fast, pause menu, landing; the scene 1023081d and the fight after it with noclip left on; a rescue, after which it went on. *Without the Epilogue's files:* flying and the rescue. *Epilogue, area 10:* out of a building through wall and rock to beyond the edge of the level.
+**Not tested:** Steam (the patterns match there), a controller, goo and traps on the way, areas that are not loaded yet, what flying past triggers does to the story. After a real fight has ended it should go on as after a scene; only the start of a fight was seen.
 
 ## Hidden settings
 They work in any `unsealed.ini`, but are left out of the template and the README on purpose. Add the section and the key by hand, or pass `--ini "Section.Key=1"` to `pctest.py`.

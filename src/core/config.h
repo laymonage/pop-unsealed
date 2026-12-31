@@ -3,3 +3,4 @@
 // passes missing = true.
 bool ConfigOn(const char* section, const char* key, bool missing = false);
 void ConfigText(const char* section, const char* key, char* out, unsigned size);  // "" = not set
+int KeyCode(const char* name);                                                    // virtual key of "Space", "F5", "A" ..., 0 = unknown
