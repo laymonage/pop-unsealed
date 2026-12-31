@@ -1,9 +1,6 @@
-// Cheats (unsealed.ini [Trainer], all off by default). Our own addition, in the main game and in the Epilogue.
+// Cheat OneHitKill (unsealed.ini [Trainer]).
 //
-// NoDamage: see PrinceHitHook.
-// ElikaNeverDown: see ElikaEventHook.
-//
-// OneHitKill: whatever hurts the enemy of a fight goes through 0x7F8CC0 (enemy's goal, damage, flags): blows, breakable objects, damage over time.
+// Whatever hurts the enemy of a fight goes through 0x7F8CC0 (enemy's goal, damage, flags): blows, breakable objects, damage over time.
 // Flag 2 = a hit, 1 = the weak state multiplies it (goal +0x75c). It takes the damage from his health, and at 0 the health object lets him die (its
 // slot 9). Here a hit gets as much damage as he has health left, the rest is up to the game. Blows that he is immune to never get here.
 // Scripts can protect him (behaviour +0x90, slot 0x148): then he loses no health at all, and hits stay as they are.
@@ -13,8 +10,7 @@
 // - The Warrior of the shape-shift fights becomes the Hunter, as after a lost ledge struggle.
 // - The King in the ballroom (three arenas): both fighters are put next to the ledge, in the last arena next to the throne, right before the game
 //   looks behind him. So the blow throws him at it and the game's own struggle starts.
-#include "extras/trainer.h"
-#include "core/config.h"
+#include "trainer/trainer.h"
 #include "core/engine.h"
 #include "core/log.h"
 #include "core/patch.h"
@@ -95,50 +91,11 @@ void __fastcall ApplyDamageHook(uint8_t* goal, void*, int damage, int flags) {
   g_applyDamage(goal, damage, flags);
 }
 
-// The Prince's health object (0xD6CC60): he has no points, a hit makes him wounded, and one while he is wounded lets Elika save him.
-typedef void(__thiscall* HealthFn)(void* health, int v);
-HealthFn g_princeHit, g_setWounded;
-void __fastcall PrinceHitHook(void*, void*, int) { Log("trainer: the Prince is not wounded"); }
-void __fastcall SetWoundedHook(void* health, void*, int on) {
-  if (!(on & 0xff)) return g_setWounded(health, on);
-  Log("trainer: the Prince is not wounded");
-}
-
-void InstallNoDamage() {
-  static const uint8_t kHitProlog[] = {0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x47, 0x04};  // push esi; push edi; mov edi, ecx; mov eax, [edi+4]
-  static const uint8_t kSetProlog[] = {0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x04};        // push esi; mov esi, ecx; mov eax, [esi+4]
-  uintptr_t hit = Sym("PrinceHealth_Hit"), set = Sym("PrinceHealth_SetWounded");
-  if (hit) g_princeHit = (HealthFn)Detour(hit, (void*)&PrinceHitHook, sizeof kHitProlog, kHitProlog);
-  if (set) g_setWounded = (HealthFn)Detour(set, (void*)&SetWoundedHook, sizeof kSetProlog, kSetProlog);
-  Log("trainer: no damage %s", g_princeHit && g_setWounded ? "on" : "FAILED");
-}
-
-// Duel events of Elika's behaviour. 0x1e: the enemy who caught her lets go of her, with int 1 he throws her down: then +0x124 = 1 asks for the
-// knocked-down state, in which she cannot help until she gets up. Event 0x30 asks for the same: a fight whose scene leaves her on the ground.
-typedef void(__thiscall* ElikaEventFn)(uint8_t* self, uint8_t* ev);
-ElikaEventFn g_elikaEvent;
-void __fastcall ElikaEventHook(uint8_t* self, void*, uint8_t* ev) {
-  auto& down = *(int*)(self + 0x124);
-  int before = down;
-  g_elikaEvent(self, ev);
-  if (*(int*)(ev + 0x14) != 0x1e || down != 1 || before) return;
-  down = 0;
-  Log("trainer: Elika stays on her feet");
-}
-void InstallElikaUp() {
-  static const uint8_t kProlog[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};  // push ebp; mov ebp, esp; and esp, -16
-  if (uintptr_t f = Sym("ElikaDuel_OnEvent")) g_elikaEvent = (ElikaEventFn)Detour(f, (void*)&ElikaEventHook, sizeof kProlog, kProlog);
-  Log("trainer: Elika never goes down %s", g_elikaEvent ? "on" : "FAILED");
-}
-
 }  // namespace
 
 bool TrainerOneHitKill() { return g_applyDamage != nullptr; }
 
-void InstallTrainer() {
-  if (ConfigOn("Trainer", "NoDamage")) InstallNoDamage();
-  if (ConfigOn("Trainer", "ElikaNeverDown")) InstallElikaUp();
-  if (!ConfigOn("Trainer", "OneHitKill")) return;
+void InstallOneHitKill() {
   static const uint8_t kProlog[] = {0x53, 0x8B, 0x5C, 0x24, 0x08};  // push ebx; mov ebx, [esp+8]
   if (uintptr_t f = Sym("DuelGoal_ApplyDamage")) g_applyDamage = (ApplyDamageFn)Detour(f, (void*)&ApplyDamageHook, sizeof kProlog, kProlog);
   static const uint8_t kHitProlog[] = {0x83, 0xEC, 0x60, 0x53,

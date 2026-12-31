@@ -31,7 +31,7 @@
 #include "extras/gog.h"
 #include "extras/menuspeed.h"
 #include "extras/savenotice.h"
-#include "extras/trainer.h"
+#include "trainer/trainer.h"
 #include "graphics/pageshape.h"
 #include "dlc/graphs.h"
 #include "ui/hints.h"

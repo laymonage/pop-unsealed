@@ -35,9 +35,9 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Controller] ButtonIcons** (`buttons.cpp`; empty = off by default, 2026-12-27): PlayStation or other icons for the controller's buttons. Our own addition, see "Button icons".
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
   cutscene". Works in the main game too, **hardly tested there**.
-* **[Trainer] OneHitKill** (`trainer.cpp`; off by default, 2026-12-31): cheat, enemies die in one hit. Our own addition, see "One hit kill".
-* **[Trainer] NoDamage** (`trainer.cpp`; off by default, 2026-12-31): cheat, the Prince is never wounded. Our own addition, see "No damage".
-* **[Trainer] ElikaNeverDown** (`trainer.cpp`; off by default, 2026-12-31): cheat, Elika does not stay on the ground. Our own addition, see "Elika never goes down".
+* **[Trainer] OneHitKill** (`onehitkill.cpp`; off by default, 2026-12-31): cheat, enemies die in one hit. Our own addition, see "One hit kill".
+* **[Trainer] NoDamage** (`fightcheats.cpp`; off by default, 2026-12-31): cheat, the Prince is never wounded. Our own addition, see "No damage".
+* **[Trainer] ElikaNeverDown** (`fightcheats.cpp`; off by default, 2026-12-31): cheat, Elika does not stay on the ground. Our own addition, see "Elika never goes down".
 * **[Steam] Overlay** (`steam.cpp`; off by default, 2026-12-25): Steam's app data for 19980 has `extended/disableoverlay = 1` (`appcache/appinfo/appinfo_a1.vdf`). Steam still loads
   gameoverlayrenderer.dll into the game; it hooks D3D9 and logs "Asking Steam to start the overlay ui" (`Steam/logs/gameoverlay_renderer.txt`), but the program is not started. The DLL
   starts `gameoverlayui64.exe -pid .. -steampid .. -manuallyclearframes 0 -gameid 19980` itself, 4 s after the window is there.
@@ -321,7 +321,7 @@ Ideas for later: hide the keys, or the controller's part; change the controller'
 
 Seen on Steam in a window, 960 x 540 and 1280 x 800: between logo and "Press any key", goes away with it, exit code 0. **Not tested:** GOG, other languages, 21:9.
 
-## One hit kill (2026-12-31, `trainer.cpp`)
+## One hit kill (2026-12-31, `onehitkill.cpp`)
 `[Trainer] OneHitKill` (off by default), our own addition, in the main game too and without the Epilogue's files.
 
 * Damage to the enemy of a fight goes through 0x7F8CC0 (goal, damage, flags; seven callers, all in the goal's code). Flag 2 = a hit, 1 = multiplied in the weak state. It calls the health object's slot 8, which
@@ -342,7 +342,7 @@ the Warrior and the King in the Ballroom's first arena lose nothing. *Without th
 *Warrior, area 8, scripted keys:* each of five landed hits (sword or Elika) started the change; the Hunter that came was then killed by a real sword blow (2 raised to 135) and the arena ended.
 **Not tested:** Steam (the patterns match there), the main game's bosses, whose fights have scenes at certain health levels that are now jumped over, the Warrior in areas 3, 5 and 10.
 
-## No damage (2026-12-31, `trainer.cpp`)
+## No damage (2026-12-31, `fightcheats.cpp`)
 `[Trainer] NoDamage` (off by default), our own addition, in the main game too and without the Epilogue's files.
 
 * The Prince has no health points. His health object (vtable 0xD6CC60) only knows "wounded" (his interface, slot 0x188 sets it, 0x18c asks): the first hit wounds him, a hit while he is wounded calls slot 9 (0x7DF510), which starts Elika's rescue (interaction 1).
@@ -355,7 +355,7 @@ Seen on GOG in a window with an idle Prince, exit code 0. *Without the cheat (ar
 (Ballroom, arena 1), 40 to 60 s of fighting each: never wounded, no rescue. *Main game:* the guard of the fight tutorial hits him five times, the same.
 **Not tested:** Steam (the patterns match there), the main game's bosses, enemies' attacks on Elika.
 
-## Elika never goes down (2026-12-31, `trainer.cpp`)
+## Elika never goes down (2026-12-31, `fightcheats.cpp`)
 `[Trainer] ElikaNeverDown` (off by default), our own addition, in the main game too and without the Epilogue's files.
 
 * **How she goes down** (read in the code): an enemy who catches her attack holds her and ends it with event 0x1e to her. Int 1 = he throws her down, 0 = he only lets go. Her handler (0x77EFE0) then sets +0x124 = 1, and her update (0x75D500)

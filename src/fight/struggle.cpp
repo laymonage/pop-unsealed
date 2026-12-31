@@ -11,8 +11,8 @@
 #include "core/engine.h"
 #include "core/log.h"
 #include "core/patch.h"
-#include "extras/trainer.h"
 #include "fight/shapeshift.h"
+#include "trainer/trainer.h"
 #include <windows.h>
 #include <intrin.h>
 #include <cstring>
