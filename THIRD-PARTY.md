@@ -23,8 +23,8 @@ its files nor the PC game contain them. They are not covered by this project's l
 
 ## Button icons of the game
 
-`files/unsealed/buttons/PlayStation` has ten small pictures of controller buttons from the PlayStation 3 version of Prince of Persia, © Ubisoft Entertainment; the button symbols are trademarks of
-Sony Interactive Entertainment. They are used only with `ButtonIcons=PlayStation` and are not covered by this project's license.
+`files/unsealed/buttons/PlayStation` has twelve small pictures of controller buttons from the PlayStation 3 version of Prince of Persia, © Ubisoft Entertainment; the button symbols are trademarks of
+Sony Interactive Entertainment. They are used only with `ButtonIcons=PlayStation` or when the player copies them into another folder, and are not covered by this project's license.
 
 `files/unsealed/buttons/Xbox` has twelve small pictures of controller buttons from the Xbox 360 version of Prince of Persia, © Ubisoft Entertainment; the button symbols are trademarks of
 Microsoft. They are used only with `ButtonIcons=Xbox` or when the player copies them into another folder, and are not covered by this project's license.

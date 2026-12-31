@@ -169,7 +169,7 @@ missing file uses the game's own icon as fallback. The game shows these icons on
 
 If you have remapped your controller's buttons, for example with Steam Input, copy icons from the `Xbox` or `PlayStation` folder into your own folder and rename them. The file name is the button that the game expects, and the picture is the button that you press. For example, if you have swapped A and B, copy `Xbox\b.png` as `a.png` and `Xbox\a.png` as `b.png`.
 
-The game's prompts use the same icon for LB as for LT, and the same for RB as for RT, so `lt.png` and `rt.png` change both. The `Xbox` folder also has `lb.png` and `rb.png`, but only for you to copy under another name. For example, if you press LB to jump, copy `Xbox\lb.png` as `a.png`.
+The game's prompts use the same icon for LB as for LT, and the same for RB as for RT, so `lt.png` and `rt.png` change both. The `Xbox` and `PlayStation` folders also have `lb.png` and `rb.png` (L1 and R1), but only for you to copy under another name. For example, if you press LB to jump, copy `Xbox\lb.png` as `a.png`.
 
 ## Known limits
 
