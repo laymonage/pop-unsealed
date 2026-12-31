@@ -40,9 +40,11 @@ Each statement says how it was checked: *measured* (a script compared the files)
   In 121 stream files (110 voices, all common ones, the music's layers) the start is within 6 ms, the level within 0.2 dB, and the length within 30 ms.
 * Seen in the game (GOG, one run each, next to a run with the 360's files): the King's first fight and the Garden with its grass look the same with the PS3's objects and the 360's sounds.
   With the PS3's files alone: the opening and the King's first fight, which starts at the same time and opens the same stream files. **Nobody has listened to it yet.**
-* **Three sounds are silent:** 44147a, 44147b, and 441481, the variants of one sound of the animation `hu_att_complex_clash_lose` (0.9 to 1.1 s), which
-  only `Hunter_Addon` names: by its name the Hunter losing a clash. The PS3 plays them from its main game and the PC does not have them.
-* The two whispers come from the 360 as before (`tools/whispers.py`).
+* **Three sounds are not in the PS3's DLC:** 44147a, 44147b, and 441481 (streams 44146b, 44146c, and 441472), the variants of one sound of the animation `hu_att_complex_clash_lose`
+  (0.9 to 1.1 s), which only `Hunter_Addon` names: by its name the Hunter losing a clash. The 360's DLC contains them; on the PS3 they are only in the main game's
+  `dataps3_streamedsounds.forge`. The main games of the PC and the 360 do not have them. They come from `sfx-gaps.zip` (`tools/sfx_gaps.py`); without it they are silent.
+  They are the same recordings as the 360's, by comparing the waveforms; the tempo of 44147a and 441481 differs by about 0.5 %.
+* The two whispers come from the 360 as before, from the same file.
 * Open: listening, a full play-through, Setup. The release's ffmpeg needs `atrac3`: it is in `tools/ffmpeg/build.sh`, but that has not been built since.
 
 ## Defects of the port found this way

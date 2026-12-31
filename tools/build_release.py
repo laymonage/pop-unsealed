@@ -4,7 +4,7 @@ Usage: python tools/build_release.py [--version V]              -> out/release/p
        python tools/build_release.py expected GAME_DIR
            writes data/expected.json: SHA-256 of the converted files in a game folder, installed by this setup.py and tried in the game
 
-Before: tools\\build_pc.bat, tools/ffmpeg/build.sh (-> out/build/ffmpeg), tools/whispers.py, tools/buttons.py and once python tools/shaders.py (builds fxhost.exe).
+Before: tools\\build_pc.bat, tools/ffmpeg/build.sh (-> out/build/ffmpeg), tools/sfx_gaps.py, tools/buttons.py and once python tools/shaders.py (builds fxhost.exe).
 Python itself is copied from the installation that runs this script; only the parts that the converter needs.
 """
 import argparse
@@ -124,10 +124,10 @@ def build(version):
     with open(os.path.join(BUILD, "pc", "dinput8.dll"), "rb") as fh:
         if f"pop-unsealed {version} log".encode() not in fh.read():
             print(f"warning: dinput8.dll was not built as {version} (set UNSEALED_VERSION before tools\\build_pc.bat), unsealed.log will show another version")
-    if os.path.exists(portdata.WHISPERS):
-        copy(portdata.WHISPERS, out, "data", "whispers.zip")
+    if os.path.exists(portdata.SFX_GAPS):
+        copy(portdata.SFX_GAPS, out, "data", "sfx-gaps.zip")
     else:
-        print("warning: no whispers.zip (tools/whispers.py), two whispers in the Ballroom will be silent")
+        print("warning: no sfx-gaps.zip (tools/sfx_gaps.py), two whispers in the Ballroom (and three clash sounds from PS3 files) will be silent")
     if os.path.isdir(buttons.DIR):
         for d in buttons.ICONS:
             shutil.copytree(os.path.join(buttons.DIR, d), os.path.join(out, "files", setup.ICONS, d))
@@ -157,8 +157,8 @@ def expected(game):
     m = setup.manifest(game)
     if m.get("converter") != setup.converter_id():
         sys.exit(f"installed by converter {m.get('converter')}, this is {setup.converter_id()}: run tools/setup.py install first")
-    if not os.path.exists(portdata.WHISPERS) or not os.path.exists(setup.FFMPEG):
-        sys.exit("whispers.zip or our ffmpeg is missing, the result would not be that of a release")
+    if not os.path.exists(portdata.SFX_GAPS) or not os.path.exists(setup.FFMPEG):
+        sys.exit("sfx-gaps.zip or our ffmpeg is missing, the result would not be that of a release")
     if not setup.intact(game, m, setup.CONVERTED):
         sys.exit("the converted files in this folder are not those that Setup installed")
     data = {"converter": m["converter"], "files": {f: m["files"][f]["sha256"] for f in setup.CONVERTED}}

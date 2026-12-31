@@ -253,10 +253,10 @@ def get_dlc(source, out):
 def converter_id():
     """Changes with everything that can change the converted files."""
     h = hashlib.sha256()
-    names = ["convert", "convert_handlers", "audio", "shaders", "objindex", "portdata", "datafile", "forge", "x360tex"]
+    names = ["convert", "convert_handlers", "audio", "shaders", "objindex", "portdata", "datafile", "forge", "x360tex", "ps3", "ubi_ima"]
     files = [os.path.join(TOOLS, n + ".py") for n in names] + [os.path.join(portdata.DIR, n) for n in sorted(os.listdir(portdata.DIR))
-                                                                           if n not in ("expected.json", "tu_functions.tsv", "whispers.zip")]  # whispers.zip: below
-    for p in files + [f for f in (FFMPEG, portdata.WHISPERS) if os.path.exists(f)]:
+                                                                           if n not in ("expected.json", "tu_functions.tsv", "sfx-gaps.zip")]  # sfx-gaps.zip: below
+    for p in files + [f for f in (FFMPEG, portdata.SFX_GAPS) if os.path.exists(f)]:
         with open(p, "rb") as fh:
             h.update(fh.read().replace(b"\r\n", b"\n"))
     return h.hexdigest()[:16]

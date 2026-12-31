@@ -45,7 +45,7 @@ Object conversion:
 
 Inputs: the DLC's files (--dlc-dir), the PC game (--pc-dir; indexed on the first run, tools/objindex.py) and data/, where
 tools/gen_port_data.py keeps the results of tracemap.py, idfields.py and nestmap.py.  Two whispers in the
-Ballroom come from out/build/whispers.zip (tools/whispers.py); without it they are silent.
+Ballroom, and from PS3 files three clash sounds, come from out/build/sfx-gaps.zip (tools/sfx_gaps.py); without it they are silent.
 
 Usage: python tools/convert.py [--dlc-dir DIR] [--pc-dir DIR] [--out out/pc] [--forge NAME ...]
 """

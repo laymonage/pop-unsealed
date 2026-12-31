@@ -152,11 +152,6 @@ LEVEL_RAISE = {**dict.fromkeys((0x45EEB6, 0x4779AE, 0x477A01, 0x477A04, 0x477A07
                                 0x477A76), 3), 0x47E190: 0}
 
 
-# Data that the PS3 streams from its main game's files and that the PC game does not have: resource BAO id -> object id that the 360 gives
-# it. The three variants of the sound of hu_att_complex_clash_lose (the Hunter loses a clash), about 1 s each. They are silent.
-PS3_MAIN_GAME = {0x44146B: 0x1750F263, 0x44146C: 0x1750F264, 0x441472: 0x1750F26A}
-
-
 def pc_level_raise(h: bytes, lang: int) -> int:
     """dB that the PC version adds to the level (+0x3c, 16.16 dB) of a 360 sound header.
 
@@ -572,11 +567,10 @@ class Sounds:
         self.from_pc = set()        # overrides whose BAOs come from the PC game
         self.pc_original = set()    # overrides that are the whole PC object (already PC ids)
         self.stream_override = {}   # (forge file, entry name) -> raw PC entry
-        self.silent = set()         # (BAO id, language prefix) of streams that would need whispers.zip
+        self.silent = set()         # (BAO id, language prefix) of streams that would need sfx-gaps.zip
         self.added = {}             # DLC stream forge file -> [forge.Entry] it gets from the base game
         self.ps3 = conv.ps3 is not None
         self.forges = {}            # name of the 360's forge -> name of the one that is read
-        self.missing = {}           # resource BAO id -> PC body, of the sounds that are silent
         self.resources = {}         # object id -> (id, object) of the resource that its sounds need and the files do not have
 
     # -- input
@@ -821,10 +815,9 @@ class Sounds:
         names = {f"BAO_0x{rid:08x}" for rid in need.values()}
         found = {}
         rows = [r for r in objindex.load(self.index_dir, "pc", self.tag) if r.get("c") == SOUNDBAO and r["name"] in names]
-        bodies = [(r["name"], body) for r, body in objindex.sound_bodies(self.index_dir, self.tag, rows)]
-        for full, body in bodies + [(f"BAO_0x{rid:08x}", body) for rid, body in self.missing.items()]:
-            name = full.encode()
-            found.setdefault(full, (le32(body, 0), struct.pack("<III", SOUNDBAO, len(body), len(name)) + name + b"\0" + body))
+        for r, body in objindex.sound_bodies(self.index_dir, self.tag, rows):
+            name = r["name"].encode()
+            found.setdefault(r["name"], (le32(body, 0), struct.pack("<III", SOUNDBAO, len(body), len(name)) + name + b"\0" + body))
         for oid, rid in need.items():
             if (res := found.get(f"BAO_0x{rid:08x}")) is None:
                 self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: resource {rid:#x} is neither in the DLC nor in the PC game")
@@ -833,13 +826,13 @@ class Sounds:
         self.conv.stats["soundbao_resource_added"] = len(self.resources)
 
     def _base_streams(self):
-        """Stream files that neither the DLC nor the PC game has, only the 360 main game: taken from whispers.zip (tools/whispers.py),
-        into the DLC's forge of the same language.  Without that file the sound is silence of the same length."""
+        """Stream files that neither the DLC nor the PC game has, only a main game on a console: taken from sfx-gaps.zip
+        (tools/sfx_gaps.py), into the DLC's forge of the same language.  Without that file the sound is silence of the same length."""
         pack = {}
-        if os.path.exists(portdata.WHISPERS):
-            with zipfile.ZipFile(portdata.WHISPERS) as z:
+        if os.path.exists(portdata.SFX_GAPS):
+            with zipfile.ZipFile(portdata.SFX_GAPS) as z:
                 pack = {n: z.read(n) for n in z.namelist()}
-        for t in self.tables["streams"]:
+        for t in self.tables["streams"] + (self.tables["ps3_streams"] if self.ps3 else []):
             pre, _, rid = t["name"].partition("_BAO_0x")
             raw = pack.get(t["name"])
             if raw is None:
@@ -894,18 +887,6 @@ class Sounds:
         hdr = bytearray(raw[:0x1B8])
         struct.pack_into("<I", hdr, 0x18B, len(sb))
         self.stream_override[fname, ename] = bytes(hdr) + sb
-        return bytes(out)
-
-    def _silence(self, h: bytes, rid: int) -> bytes:
-        """Header for a sound of PS3_MAIN_GAME: PCM in memory; link_resources makes the resource from self.missing"""
-        ch, samples = be32(h, 0x6C), be32(h, 0x7C)
-        size = 2 * ch * samples
-        out = bytearray(bao_head_to_pc(h[:40]) + swap32(h[40:0xA0]) + struct.pack("<II", 1, 0xFFFFFFFF))
-        for o, v in ((0x30, size), (0x50, 0), (0x54, 0), (0x58, 0), (0x78, 2 * ch * be32(h, 0x74)), (0x80, size), (0x8C, 1), (0x9C, 0)):
-            struct.pack_into("<I", out, o, v)
-        bao = bao_head_to_pc(h[:0x20] + struct.pack(">II", 0x30000000, 0)) + bytes(size)
-        self.missing[rid] = struct.pack("<IIIIBBII", PS3_MAIN_GAME[rid], SOUNDBAO, rid, 0, 0, 0, 0, len(bao)) + bao
-        self.conv.stats["soundbao_sound_silent"] += 1
         return bytes(out)
 
     def _uses_base_data(self, rid: int, lang: int) -> bool:
@@ -985,8 +966,6 @@ class Sounds:
             pc = self.pc_headers.get((rid, lang))
             if pc is None:
                 pc = self._header_from_pc_stream(h, rid, lang)
-            if pc is None and self.ps3 and rid in PS3_MAIN_GAME:
-                return self._silence(h, rid), None, None
             if pc is None:
                 raise ValueError(f"data {rid:#x} is neither in the DLC nor in the PC game")
             # the data is the base game's: take the PC header's audio fields

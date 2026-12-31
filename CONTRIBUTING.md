@@ -54,7 +54,7 @@ cutscenes. It has two halves:
     pip install capstone pefile               (analysis tools only; the converter needs Python and ffmpeg in the PATH)
     tools\native\build.bat                    helpers of the tools
     tools\build_pc.bat                        -> out\build\pc\dinput8.dll
-    python tools\convert.py                   assets\epilogue -> out\pc    (before: python tools\whispers.py fetch, else two whispers are silent)
+    python tools\convert.py                   assets\epilogue -> out\pc    (before: python tools\sfx_gaps.py fetch, else a few sounds are silent)
     python tools\shaders.py build             -> out\pc\EKShadersPC_dlc.bin
     python tools\buttons.py fetch             the PlayStation and Xbox button icons, optional
     python tools\install_pc.py install        into the Steam copy, --gog: GOG, --ubisoft: Ubisoft Connect

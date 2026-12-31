@@ -24,7 +24,7 @@ import x360tex
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 BUILD = os.path.join(ROOT, "out", "build")
 ZIP, DIR = os.path.join(BUILD, "buttons.zip"), os.path.join(BUILD, "unsealed", "buttons")
-URL = "https://github.com/laymonage/pop-unsealed/releases/download/build-files/buttons.zip"  # the pre-release "build-files", as whispers.zip
+URL = "https://github.com/laymonage/pop-unsealed/releases/download/build-files/buttons.zip"  # the pre-release "build-files", as sfx-gaps.zip
 SHA256 = "00c89a186d441a3ddf56bd578d01fc6ae4eb155f1d5a412576a40e8e4c698082"
 COMMON = {"lt": "left_trigger", "rt": "right_trigger", "ls": "left_thumbstick", "rs": "right_thumbstick", "start": "start", "back": "select",
           "lb": "left_button", "rb": "right_button"}
