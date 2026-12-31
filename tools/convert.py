@@ -337,6 +337,9 @@ class Converter:
 
 # ---------------------------------------------------------------- forge writer
 
+META_MAIN = 0x25B  # in GlobalMetaFile, from the start of its header
+
+
 def pc_name(name: str) -> str:
     if ps3.is_ps3(name):
         name = ps3.x360_name(name)
@@ -375,6 +378,13 @@ def convert_forge(conv: Converter, src: str, dst: str):
             except Exception as ex:
                 conv.problem(f"{os.path.basename(src)} {e.name}: {ex!r}; copied")
                 data = raw
+            if conv.ps3 and data[:8] == b"FILEDATA":  # the entry has the id of its main object, by which the game and the loader find it
+                data = bytearray(data)
+                struct.pack_into("<I", data, 0x187, conv.ps3.get(e.id))
+                if e.name == "GlobalMetaFile":  # names the entry that the game loads first
+                    main, = struct.unpack_from("<I", data, META_MAIN)
+                    if main in {x.id for x in fg.entries}:
+                        struct.pack_into("<I", data, META_MAIN, conv.ps3.get(main))
             pad = (-pos) % ALIGN
             out.write(b"\0" * pad)
             pos += pad
@@ -387,7 +397,7 @@ def convert_forge(conv: Converter, src: str, dst: str):
         for i in range(count):
             off, eid, _ = struct.unpack_from("<QII", prefix, idx_off + 16 * i)
             npos, size = new[eid, off]
-            struct.pack_into("<QII", prefix, idx_off + 16 * i, npos, eid, size)
+            struct.pack_into("<QII", prefix, idx_off + 16 * i, npos, conv.ps3.get(eid) if conv.ps3 else eid, size)
             struct.pack_into("<I", prefix, name_off + 188 * i, size)
         extra = conv.sounds.added.get(os.path.basename(src), []) if conv.sounds else []
         if extra:

@@ -51,6 +51,13 @@ Each statement says how it was checked: *measured* (a script compared the files)
 * The three clash sounds were listened to (2026-12-31): the same as the 360's. The others were not.
 * Open: listening to the rest, a full play-through, the hashes in `data/expected.json`, Linux (the AES of Wine).
 
+* **Entry ids:** 11 entries of the forges (the nine `LocalizationPackage_*` and the unnamed one in `DLCWorld` and `lod_dlc`) have a generated id, which differs from the 360's like those of the objects. It is in
+  the forge's index, in the entry's header (0x187), and, for the unnamed ones, in `GlobalMetaFile` (0x25B), from where the game loads that entry first. All three are translated (`convert_forge`). With only the objects
+  translated the loader found no text, so there were no subtitles; with the index but not `GlobalMetaFile` the game waited forever while loading (both seen in the game). Subtitles seen in the opening (GOG).
+* **Subtitles that differ:** the table from sounds to texts (e5298007) has 871 entries in both, but for 12 lines that were recorded more than once it names another recording. Among the sounds that the DLC contains, 47d9a6 ("I've got
+  you.") and 47d934 ("In the hands of Ormazd.") have a subtitle only with the 360's files, 47dde9 ("Give me a hand here.") only with the PS3's. Left as each console has it. The English texts are the same;
+  Italian differs in 15 lines, Spanish in 7, Japanese in 6, French in 2, German and Dutch in 1.
+
 ## Defects of the port found this way
 
 * **13 new sounds had a wrong level** (measured, not listened to). The PC game's levels are partly 3 dB above the 360's, and `pc_level_raise` in `tools/audio.py` infers which.

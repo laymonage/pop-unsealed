@@ -142,7 +142,10 @@ def main(argv):
     tasks = []
     for n in FORGES:
         a, b = os.path.join(argv[0], n), os.path.join(argv[1], n)
-        tasks += [(a, b, i) for i in range(len(forge.Forge.open(a).entries))]
+        ea, eb = forge.Forge.open(a), forge.Forge.open(b)
+        tasks += [(a, b, i) for i in range(len(ea.entries))]
+        if wrong := [(x.name, f"{x.id:#x}", f"{y.id:#x}") for x, y in zip(ea.entries, eb.entries) if (x.name, x.id) != (y.name, y.id)]:
+            print(f"{n}: {len(wrong)} entries have another id:", wrong[:12])
     res, ex, miss = Counter(), defaultdict(list), []
     with cf.ProcessPoolExecutor(8) as pool:
         meshes, sets, found = {}, defaultdict(list), []
