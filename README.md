@@ -35,7 +35,10 @@ The Epilogue campaign, which picks up the story from the main game's ending and 
 1. Download and unzip the file from the [latest release](https://github.com/laymonage/pop-unsealed/releases/latest).
 2. Copy the Epilogue for Xbox 360 or PS3 into the `assets` folder next to `Setup.exe`. This may be a single package (~650 MB file for Xbox 360, ~540 MB `.pkg` file for PS3) or the files from it. Optional: you can install the improvements only, without the Epilogue.
 
-   The Xbox 360 package:
+   Compatible packages:
+
+   <details>
+   <summary>Xbox 360</summary>
 
    | Field | Value |
    | --- | --- |
@@ -43,11 +46,29 @@ The Epilogue campaign, which picks up the story from the main game's ending and 
    | Content ID | `CFDE1CB059F4655442FB4E8A7317144EFCAF7F9F55` |
    | SHA-1 | `A56D0A58FA47D03452003BEBB96DEC585EF71DB9` |
 
-   The PS3 package, Europe or USA (their game files are the same):
+   </details>
+
+   <details>
+   <summary>PS3 (Europe)</summary>
 
    | Field | Value |
    | --- | --- |
-   | Content ID | `EP0001-BLES00389_00-POP0DLCEPILOGUE1` or `UP0001-BLUS30214_00-POP0DLCEPILOGUE1` |
+   | Title ID | `BLES00389` |
+   | Content ID | `EP0001-BLES00389_00-POP0DLCEPILOGUE1` |
+   | SHA-1 | `77A4529BE0B15B11BD43344C35DA7B28352FC4F2` |
+
+   </details>
+
+   <details>
+   <summary>PS3 (USA)</summary>
+
+   | Field | Value |
+   | --- | --- |
+   | Title ID | `BLUS30214` |
+   | Content ID | `UP0001-BLUS30214_00-POP0DLCEPILOGUE1` |
+   | SHA-1 | `EE3A1E1C9C6C9001DE1347E8725417C82AF42FA5` |
+
+   </details>
 
 3. Start `Setup.exe`, check the game's folder, choose whether to install the Epilogue or the improvements only, and choose **Install or repair**. Installing the Epilogue takes a few minutes (depending on your computer) and needs ~4 GB of free space while it works, 1.2 GB afterwards.
 4. If you would like to use the Steam overlay, exit Steam and click on the "Fix Steam overlay..." button. Setting `Steam.Overlay=1` in `unsealed.ini` alone uses a workaround by starting the overlay from the mod, but it only works with the keyboard and does not work with the Home/Guide button on a controller. The fix changes Steam's local data so it runs the overlay as normal instead.
