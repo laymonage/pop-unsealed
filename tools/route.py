@@ -4,15 +4,21 @@
                                                       stay there for the next session. --docs: another folder.
   python tools/route.py show SESSION..                sum up sessions (folders GAME_DIR/unsealed/route/<date time>), or all of a GAME_DIR
   python tools/route.py parts SESSION                 the parts between two saved games, for `test`
-  python tools/route.py test SESSION PART,.. [DATA]   load the saved game that the part starts with, fly along the recorded way (src/core/routeplay.cpp), and
+  python tools/route.py test ROUTES PART,.. [DATA]    load the saved game that the part starts with, fly along the recorded way (src/core/routeplay.cpp), and
                                                       compare cutscenes, fights, and autosaves with the recording. DATA: converted forges (out/pc)
+                                                      ROUTES: "epilogue" = tools/routes/epilogue, or a SESSION. PART: numbers, or "all".
                                                       --speed N: the game runs N times faster, except in fights and cutscenes
+  python tools/route.py export SESSION NAME           write tools/routes/NAME and out/build/NAME-saves.zip from a session
+The saved games of tools/routes are not in the repository: the first test downloads them from URL below.
 In the game: F8 = mark a place where something looks wrong, with a picture.
 """
-import collections, glob, json, math, os, re, shutil, subprocess, sys
+import collections, glob, hashlib, io, json, math, os, re, shutil, subprocess, sys, urllib.request, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPEED = 1  # --speed N
+ROUTES = os.path.join(ROOT, "tools", "routes")
+URL = "https://github.com/laymonage/pop-unsealed/releases/download/build-files/%s-saves.zip"  # the pre-release "build-files"
+SHA256 = {"epilogue": "120fd4fcb6f4a01d438e3a138fab2776263f286eca587648f0fe2a9a2ee3c2d9"}
 
 
 def start(game, docs):
@@ -212,6 +218,7 @@ def way(rows, caught=()):
     def stop(p=None):
         """He waits here for a fight or a cutscene. The last place is still in front of its trigger: go on to where he was when it had started, or, if the
         scene has moved him by then, a bit farther the same way."""
+        nonlocal floor
         if p and last:
             if dist(p, last) > 4:
                 on = [b + 2 * (b - a) for a, b in zip(before or last, last)]
@@ -223,6 +230,7 @@ def way(rows, caught=()):
         if out and out[-1][3] >= 5: out.append(out[-1][:3] + (3,))
         if out and out[-1][3] == 3: out.append(out[-1][:3] + (1,))  # land first
         if out: out[-1] = out[-1] if out[-1][3] == 1 else out[-1][:3] + (1,)
+        if out: floor = out[-1][:3]  # he stands there: not back to a platform from before it
 
     rows = without_detours(rows)
     bars = {tuple(map(float, r[3:6])) for r in rows if r[2] == "pos" and r[6] == "13"} | set(map(tuple, caught))
@@ -345,18 +353,76 @@ def started(rows):
     return run - back
 
 
-def test(folder, part, data="out/pc"):
+def recorded(folder, part):
+    """What a test needs of a part of a session: (name, saved game, places, what must happen, small scenes, energize plates)"""
     all_parts = parts(folder)
-    name, a, b, save = all_parts[int(part) - 1]
+    name, a, b, save = all_parts[part - 1]
     start = since_checkpoint(folder, save, a)
     rows = [r for r in read(folder) if start <= int(r[0]) <= b and not (r[2] == "save" and a - 2000 < int(r[0]) <= a)]  # without this save itself
-    places, want = way(rows, bars(folder)), events(rows)
+    # What comes after the checkpoint from which the next part starts belongs to that one: here he can stop too early for it.
+    end = since_checkpoint(folder, all_parts[part][3], all_parts[part][1]) if part < len(all_parts) else b
+    used = {i for i, (_, p) in hands(rows).items() if p[3] == 7}  # energize plates: those that the replay uses must launch him
+    plates = {next(r[3] for r in rows[i:] if r[2] == "plate") for i in used}
+    return name, os.path.join(folder, "saves", save), way(rows, bars(folder)), events(rows), started([r for r in rows if int(r[0]) <= end]), plates
+
+
+def exported(folder, part):
+    """The same from tools/routes: the first line is a comment for routeplay.cpp, the others are its places."""
+    f = glob.glob(os.path.join(glob.escape(folder), "%02d *.txt" % part))[0]
+    first, *lines = open(f, encoding="utf-8").read().splitlines()
+    head = json.loads(first[1:])
+    places = [(float(x), float(y), float(z), int(kind), *more) for x, y, z, kind, *more in map(str.split, lines)]
+    want = {k: head[k] for k in ("cutscenes", "fights", "autosaves")}
+    return os.path.basename(f)[:-4], os.path.join(saves_of(os.path.basename(folder)), head["save"]), places, want, set(head["scenes"]), set(head["plates"])
+
+
+def lines_of(places):
+    return "".join("%.2f %.2f %.2f %d" % p[:4] + "".join(" " + (v if isinstance(v, str) else "%.3f" % v) for v in p[4:]) + "\n" for p in places)
+
+
+def saves_of(name):
+    """The folder with the saved games of tools/routes/NAME, downloaded if they are not there (or not the ones of this version)."""
+    path = os.path.join(ROOT, "out", "build", name + "-saves.zip")
+    data = open(path, "rb").read() if os.path.exists(path) else b""
+    if hashlib.sha256(data).hexdigest() != SHA256[name]:
+        with urllib.request.urlopen(URL % name, timeout=60) as r: data = r.read()
+        if (got := hashlib.sha256(data).hexdigest()) != SHA256[name]: sys.exit("not the expected file: SHA-256 %s, %d bytes" % (got, len(data)))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "wb").write(data)
+    folder = path[:-4]
+    shutil.rmtree(folder, ignore_errors=True)
+    zipfile.ZipFile(io.BytesIO(data)).extractall(folder)
+    return folder
+
+
+def export(folder, name):
+    to, buf = os.path.join(ROUTES, name), io.BytesIO()
+    shutil.rmtree(to, ignore_errors=True)
+    os.makedirs(to)
+    with zipfile.ZipFile(buf, "w") as z:  # stored, with a fixed date: the same bytes everywhere
+        for part in range(1, len(parts(folder)) + 1):
+            title, save, places, want, scenes, plates = recorded(folder, part)
+            file = os.path.basename(save).split(" ", 1)[1]
+            head = dict(want, save=file, scenes=sorted(scenes), plates=sorted(plates))
+            open(os.path.join(to, title + ".txt"), "w", encoding="utf-8", newline="\n").write("# " + json.dumps(head) + "\n" + lines_of(places))
+            info = zipfile.ZipInfo(file)
+            info.create_system = 0
+            z.writestr(info, open(save, "rb").read())
+    path = os.path.join(ROOT, "out", "build", name + "-saves.zip")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "wb").write(buf.getvalue())
+    print("%s: %d bytes, SHA-256 %s" % (path, len(buf.getvalue()), hashlib.sha256(buf.getvalue()).hexdigest()))
+
+
+def test(folder, part, data="out/pc"):
+    session = os.path.exists(os.path.join(folder, "route.tsv"))
+    name, save, places, want, scenes, plates = (recorded if session else exported)(folder, int(part))
     tag = "route_%02d" % int(part)
     work = os.path.join(ROOT, "out", "pctest", tag)
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(os.path.join(work, "save"))
-    shutil.copyfile(os.path.join(folder, "saves", save), os.path.join(work, "save", save.split(" ", 1)[1]))
-    open(os.path.join(work, "way.txt"), "w").write("".join("%.2f %.2f %.2f %d" % p[:4] + "".join(" " + (v if isinstance(v, str) else "%.3f" % v) for v in p[4:]) + "\n" for p in places))
+    shutil.copyfile(save, os.path.join(work, "save", os.path.basename(save).split(" ", 1)[1] if session else os.path.basename(save)))
+    open(os.path.join(work, "way.txt"), "w").write(lines_of(places))
     length = sum(dist(p, q) for p, q in zip(places, places[1:]) if q[3] < 2 or q[3] == 4)
     hop = sum(p[3] in (2, 3) for p in places)
     secs = int(90 + length / 5 + 2 * hop + 12 * sum(p[3] == 1 for p in places) + 90 * want["fights"] + 25 * len(want["cutscenes"]) + 25 * sum(p[3] >= 5 for p in places))
@@ -375,20 +441,18 @@ def test(folder, part, data="out/pc"):
         said = open(os.path.join(ROOT, "out", "pctest", tag + ".txt"), encoding="utf-8", errors="replace").read()
         sys.exit("NOT RUN: " + said[-600:])
     log = open(os.path.join(ROOT, "out", "pctest", tag + ".log"), encoding="utf-8", errors="replace").read()
-    if m := re.search(r"replay: starts at (\S+) (\S+) (\S+)", log):
-        place = [float(x) for x in m.groups()]
+    if session and (m := re.search(r"replay: starts at (\S+) (\S+) (\S+)", log)):
+        save, place = os.path.basename(save), [float(x) for x in m.groups()]
         if dist(place, checkpoints(folder).get(save) or (1e9, 0, 0)) > 3: print("checkpoint learned: %s; run this part again if it fails" % place)
         checkpoints(folder, save, place)
-    if (m := re.search(r"replay: STUCK on a bar at (\S+) (\S+) (\S+),", log)) and bars(folder, [float(x) for x in m.groups()]):
+    if session and (m := re.search(r"replay: STUCK on a bar at (\S+) (\S+) (\S+),", log)) and bars(folder, [float(x) for x in m.groups()]):
         print("he caught a bar at %s %s %s: learned, once more" % m.groups(), flush=True)
         return test(folder, part, data)
     shutil.move(new[-1], os.path.join(work, "session"))
     got = events(read(os.path.join(work, "session")))
-    # What comes after the checkpoint from which the next part starts belongs to that one: here he can stop too early for it.
-    end = since_checkpoint(folder, all_parts[int(part)][3], all_parts[int(part)][1]) if int(part) < len(all_parts) else b
-    missing = started([r for r in rows if int(r[0]) <= end]) - {r[3] for r in read(os.path.join(work, "session")) if r[2] == "scene" and r[5] == "3"}
-    used = {i for i, (_, p) in hands(rows).items() if p[3] == 7}  # energize plates: those that the replay uses must launch him
-    lost = {next(r[3] for r in rows[i:] if r[2] == "plate") for i in used} - {r[3] for r in read(os.path.join(work, "session")) if r[2] == "plate"}
+    rows = read(os.path.join(work, "session"))
+    missing = scenes - {r[3] for r in rows if r[2] == "scene" and r[5] == "3"}
+    lost = plates - {r[3] for r in rows if r[2] == "plate"}
     if lost: print("plates that did not launch him:", *sorted(lost))
     ok = got == want and not missing and not lost and "replay: done" in log and "AV at" not in log and "code 0x00000000" in out
     print("got", got, "- scenes missing: %s - rescues on the way:" % (" ".join(sorted(missing)) or "none"), log.count("put behind the goo"))
@@ -437,6 +501,9 @@ if __name__ == "__main__":
         rows = read(a[1])
         for name, t0, t1, _ in parts(a[1]): print("%-14s %s - %s  %s" % (name, clock(t0), clock(t1), events([r for r in rows if t0 < int(r[0]) <= t1])))
     elif len(a) >= 3 and a[0] == "test":
-        ok = [test(a[1], n, *a[3:4]) for n in a[2].split(",")]
+        folder = a[1] if os.path.exists(a[1]) else os.path.join(ROUTES, a[1])
+        count = len(parts(folder)) if os.path.exists(os.path.join(folder, "route.tsv")) else len(glob.glob(os.path.join(glob.escape(folder), "*.txt")))
+        ok = [test(folder, n, *a[3:4]) for n in (range(1, count + 1) if a[2] == "all" else a[2].split(","))]
         sys.exit(not all(ok))
+    elif len(a) == 3 and a[0] == "export": export(a[1], a[2])
     else: sys.exit(__doc__)

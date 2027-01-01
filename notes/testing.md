@@ -46,14 +46,17 @@ and a copy of every saved game. F8 marks a place where something looks wrong, wi
 
 ## Playing a recording back
 
-`python tools/route.py parts SESSION` lists the parts between two saved games, `python tools/route.py test SESSION 1,2,.. DATA` plays them back, one after the other (`src/core/routeplay.cpp`, the kinds of places
+`python tools/route.py test epilogue all DATA` plays the whole Epilogue back in 20 parts, one after the other; `1,2,..` instead of `all` only some. The routes are in `tools/routes/epilogue`, text files with the places and what must
+happen. Their saved games are downloaded from the pre-release `build-files` at the first test (`URL` and `SHA256` in `route.py`). A recording of your own works the same way: `test SESSION 1,2,.. DATA`, and `parts SESSION` lists its parts (`src/core/routeplay.cpp`, the kinds of places
 are explained there). Each part loads its saved game, goes the recorded way with OneHitKill and NoDamage on, and must have the same cutscenes, number of started fights, and autosaves as the recording, and all its small
-scenes. The recordings contain saved games: they stay in `out/` and are not committed.
+scenes. `export SESSION NAME` makes the routes and the zip of saved games from a recording. The recordings themselves stay in `out/`: they contain saved games, which are not committed.
 
 What the replay does itself, with the buttons of the game (`src/core/routehands.cpp`): rings, cranks, and the energize plates that he took from solid ground. Not tested by it: running, jumping, and climbing between the platforms, the
 green plates, and the energize plates that he reached from a wall run or while sliding.
 
 `--speed 3` runs the game three times as fast between the fights. Fights, the arrival of an enemy, and cutscenes stay at normal speed. All cutscenes are skipped, so the tests also test the skip.
+
+A part that passes had everything happen that it should. That the way there made sense is not checked: watch it once after a change of the routes or of the replay.
 
 What made parts fail although the game was fine:
 

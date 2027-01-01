@@ -177,6 +177,9 @@ Achievements: 12 PopAchievement* conditions, graph addon e6128005, counters in D
   OperatorBillboardViewPlane (GOG 0x9855B0) reads the camera singleton [0xF454A0] on a worker thread after it has been destroyed. The Steam exe
   has a null check there (0x985AE8, then no rotation); the DLL adds the same one to the GOG exe. The code pattern does not occur in the Steam exe.
   Quit at 22 s: crash with an older build, exit code 0 with the fix; also 0 at 18 s and 30 s.
+* **Open: a crash on closing the game, seen once (2027-01-01, GOG, in the Ballroom, with the PS3's files):** 0xC0000005 when `pctest.py` closed the window at the end of part 19, before the forges were closed. The choice of the
+  level of detail (GOG 0x91DDD8, Steam 0x91D820) calls the first object of the list [0xF0E854], and that object's table of functions was no longer valid (it jumped to 0). Five more runs of the same part closed without it. *Guess:* the object
+  was already freed. Whether it is the game's own fault or ours was not looked for.
 
 ## Checked, no gap found
 

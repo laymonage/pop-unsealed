@@ -45,6 +45,7 @@ volatile ULONGLONG g_loading;                 // when the game asked for a part 
 constexpr ULONGLONG kLoading = 5000;          // ms to load it. A guess, long enough in the runs so far
 constexpr float kLoaded = 5;                  // m: the saved game has put him somewhere else
 constexpr ULONGLONG kHop = 500, kLand = 700;  // ms; 0.4 s was too quick for some triggers (notes/testing.md)
+constexpr float kMovedBy = 5;                 // m, by a scene
 constexpr ULONGLONG kMissed = 4000;           // ms without anything in a scene that runs
 constexpr ULONGLONG kStuck = 20000;           // ms without reaching a place
 constexpr ULONGLONG kHangs = 25000;           // ms on a swing bar
@@ -155,6 +156,16 @@ void ReplayTick() {
   LetGo(e, hands ? !why && !HandsBusy() : !why || !strcmp(why, "a cutscene"));
   if (why != waits)
     Log("replay: %s %s, place %u of %u", why ? "waits for" : "goes on after", why ? why : waits, (unsigned)g_next, (unsigned)g_way.size());
+  // A scene has put him somewhere else, and the way leads there later: on from there, not back to where the fight was.
+  static float from[3];  // where he began to wait
+  if (why && !waits) memcpy(from, p, sizeof from);
+  if (!why && waits && strcmp(waits, "a rescue") && Distance(from, Place{p[0], p[1], p[2]}) > kMovedBy)
+    for (size_t i = g_next; i < g_way.size() && g_way[i].kind < 5; i++)
+      if (Distance(p, g_way[i]) < 3) {
+        if (i > g_next) Log("replay: a scene has put him at place %u", (unsigned)i);
+        held = g_next = i;
+        break;
+      }
   waits = why;
   // Our own place: ledges, bars, and beams hold him and pull him back in each frame. (Noclip goes on from where he is if that is over 3 m away; at a
   // swing bar that never ends.)
