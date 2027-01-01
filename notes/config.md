@@ -332,6 +332,14 @@ Addresses: Steam; read in code unless noted. The same instructions and numbers a
 * **Cost**, 1024 to 4096 (RTX 4070 Ti SUPER, same run): 500 MB more graphics memory, load 41 to 43 %, address space the same. 2048: about 100 MB, calculated.
 * **Not tested:** GOG, slow computers and Steam Deck, a card with little memory, the frame rate without a limit.
 
+## DXVK on Windows (2027-01-01)
+DXVK 3.2.1, its 32-bit `d3d9.dll` next to the game's exe; ours in `Launcher` is another file and stays. No setting for it: the picture is the same and no gain was seen.
+* **Seen on Steam's exe** (RTX 4070 Ti SUPER, ShadowResolution=4096, exit code 0 each time): a main game save in the desert and the Epilogue's opening, windowed at 1920 x 1080, each compared with a run without DXVK;
+  the Epilogue's opening borderless at 2560 x 1440, with Alt+Tab away and back twice. Pictures alike except for the moment of the animations.
+* **Graphics memory** of the whole computer rose by 1100 to 1130 MB with DXVK, 740 to 750 MB without (windowed runs).
+* **Speed: open.** With DXVK mostly 164 fps, also with its own limit (240 for this game) and its vertical sync off; the cause was not found. In the Epilogue's opening about 280 at the end of the run, 245 without DXVK.
+* **Not tested:** fights, full screen, Steam overlay, GOG, Ubisoft Connect, other cards, stutter while shaders compile.
+
 ## Fast menu (2026-12-26, `menuspeed.cpp`)
 * Every page of the main menu has a film: opening, a part that repeats, ending. PreGameMenuHandler: films at +0xAC, "playing" flags at +0xF4, 18 of each. A press handler calls
   0x416710 (all films: leave the repeating part), and the page's state goes on only when its flag is 0. The film's event clears it (0x6C5770, kinds 3 to 6).

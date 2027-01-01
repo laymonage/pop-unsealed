@@ -201,14 +201,18 @@ If you have remapped your controller's buttons, for example with Steam Input, co
 
 The game's prompts use the same icon for LB as for LT, and the same for RB as for RT, so `lt.png` and `rt.png` change both. The `Xbox` and `PlayStation` folders also have `lb.png` and `rb.png` (L1 and R1), but only for you to copy under another name. For example, if you press LB to jump, copy `Xbox\lb.png` as `a.png`.
 
+## Compatibility with other mods
+
+* Mods with an ASI loader: if another mod's `dinput8.dll` is an ASI loader, Setup installs this mod as `unsealed.asi` beside it (by hand: rename Unsealed's `dinput8.dll` to `unsealed.asi`). Tested with Ultimate ASI Loader.
+* Other `dinput8.dll` mods: incompatible without an ASI loader.
+* [DXVK](https://github.com/doitsujin/dxvk) (Vulkan instead of Direct3D 9): works on Windows, but is not needed, because the game looks the same. To try it, copy `d3d9.dll` from the `x32` folder of its release next to the game's exe, not into the `Launcher` folder. Delete it to go back. Briefly tested with the Steam version.
+
 ## Known limits
 
 * Achievements are left out.
 * Not all cutscenes in the main game have been allowed to skip.
 * The Epilogue has been fully tested in English on Windows 11. It has voices in English, French, German, Italian and Spanish. Other languages were briefly tested. Reports about other languages, Windows 10, or
   Linux are welcome.
-* Another mod's `dinput8.dll`: if it is an ASI loader, Setup installs this mod as `unsealed.asi` beside it (by hand: rename Unsealed's `dinput8.dll` to `unsealed.asi`). Tested with Ultimate ASI
-  Loader. Other `dinput8.dll` mods without an ASI loader are incompatible.
 
 ## Bug reports
 
