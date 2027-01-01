@@ -228,6 +228,8 @@ at +8), +0x68 state (0 idle). See `menu.md`.
   `uplay32.dll` hooks the exe's entry point and calls UPLAY_Start before the game's own start code, so before the loader does its work (read in code). A game that Connect did not start ends there, and
   Connect starts it again, without arguments and without the Ubisoft launcher (seen in the logs).
   Seen in the game (2026-12-31, windowed): the Epilogue's opening, twice, exit code 0. Setup's installation of the Epilogue there works (tried by the user, all files in place afterwards). **Not tested:** a fight, saving, a start without internet, Connect's overlay, Linux.
+* Retail (one copy, exes sent by a player, 2027-01-01): `Prince of Persia.exe` (valid signature of Ubisoft) and `PrinceOfPersia_Launcher.exe` are the same files as GOG's, so the log says `build=gog`. Setup does not
+  find its folder by itself. **Not checked:** the mod in a retail installation, its forges, other retail versions.
 * Steam and GOG have the same section layout, but the code is at other addresses. The loader finds everything by byte patterns that match exactly once in both (`tools/pcsig.py` ->
   `src/core/sigs_generated.h`; `--update NAME` adds one quickly). Addresses in the notes are Steam's unless marked.
 
