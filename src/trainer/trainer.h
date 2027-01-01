@@ -2,6 +2,8 @@
 #include <cstdint>
 
 void InstallTrainer();
+bool TrainerBeatImmune(
+    uint8_t* duelMgr);     // tests (UNSEALED_TEST_HIT): what a hit does with OneHitKill to an enemy who is immune; false = he is not
 bool TrainerOneHitKill();  // unsealed.ini [Trainer]
 
 // The cheats, called by InstallTrainer if they are on.

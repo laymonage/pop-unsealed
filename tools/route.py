@@ -8,6 +8,8 @@
                                                       compare cutscenes, fights, and autosaves with the recording. DATA: converted forges (out/pc)
                                                       ROUTES: "epilogue" = tools/routes/epilogue, or a SESSION. PART: numbers, or "all".
                                                       --speed N: the game runs N times faster, except in fights and cutscenes
+                                                      --fastfights: the enemies are hit at once, without the Prince's blows. For quick checks of the way;
+                                                      not before a release, the fights are hardly tested then
   python tools/route.py export SESSION NAME           write tools/routes/NAME and out/build/NAME-saves.zip from a session
 The saved games of tools/routes are not in the repository: the first test downloads them from URL below.
 In the game: F8 = mark a place where something looks wrong, with a picture.
@@ -16,6 +18,7 @@ import collections, glob, hashlib, io, json, math, os, re, shutil, subprocess, s
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPEED = 1  # --speed N
+FAST = False  # --fastfights
 ROUTES = os.path.join(ROOT, "tools", "routes")
 URL = "https://github.com/laymonage/pop-unsealed/releases/download/build-files/%s-saves.zip"  # the pre-release "build-files"
 SHA256 = {"epilogue": "120fd4fcb6f4a01d438e3a138fab2776263f286eca587648f0fe2a9a2ee3c2d9"}
@@ -441,6 +444,7 @@ def test(folder, part, data="out/pc"):
                UNSEALED_TEST_ROUTE="1", UNSEALED_TEST_REPLAY=os.path.join(work, "way.txt"), UNTIL="replay: (done|STUCK)|AV at",
                INI=",Menu.FastTransitions=2,Trainer.OneHitKill=1,Trainer.NoDamage=1")
     if SPEED > 1: env["UNSEALED_TEST_SPEED"] = str(SPEED)
+    if FAST: env["UNSEALED_TEST_HIT"] = "500"
     bash = os.environ.get("BASH_EXE") or r"C:\Program Files\Git\bin\bash.exe"
     out = subprocess.run([bash, "tools/scenarios/from_save.sh", "--comboafter", "replay: starts", "--mash", "L*0.05", "--combowhile", "replay:~waits for a (fight|message)", "--combo", "0-%d:L*0.1 L*0.1 0x45*0.1 L*0.1 0x20*0.1" % secs], cwd=ROOT, env=env, capture_output=True, text=True).stdout
     new = sorted(set(glob.glob(os.path.join(routes, "2*"))) - before)
@@ -499,6 +503,7 @@ def show(folder):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if "--fastfights" in a: FAST = True; a.remove("--fastfights")
     if "--speed" in a: SPEED = int(a[a.index("--speed") + 1]); del a[a.index("--speed"):a.index("--speed") + 2]
     if len(a) >= 2 and a[0] == "start": start(a[1], a[a.index("--docs") + 1] if "--docs" in a else None)
     elif len(a) >= 2 and a[0] == "show":

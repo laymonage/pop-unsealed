@@ -10,6 +10,7 @@
 #include "dlc/dlcworld.h"
 #include "core/engine.h"
 #include "fight/fighters.h"
+#include "trainer/trainer.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include "fight/settings.h"
@@ -745,8 +746,36 @@ void DuelNextEnemy() {
 
 void DuelTestTick() { TeleportTick(); }
 
+// Test only: UNSEALED_TEST_HIT=ms hits the enemy that often during a fight, from wherever the Prince is, for 10, also while blows do not hurt him:
+// with OneHitKill he dies of it. The two that are immune do at once what they do after a real hit with OneHitKill.
+int g_testHit;
+void TestHitTick() {
+  static ULONGLONG next;
+  uint8_t* m = DuelMgr();
+  if (!g_testHit || !m) return;
+  ULONGLONG now = GetTickCount64();
+  if (*(int*)(m + 0x34) != 0 || fighters::Busy(m) || !fighters::Usable(fighters::Prince(m)) || !fighters::Usable(fighters::Foe(m))) {
+    next = now + g_testHit;
+    return;
+  }
+  if (now < next) return;
+  next = now + g_testHit;
+  if (TrainerBeatImmune(m)) return;
+  uint8_t* foe = fighters::Entity(fighters::Foe(m));
+  void* health = *(void**)(fighters::Foe(m) + 0x254);
+  if (!health || HpGet(health, 2) <= 0) return;  // dead already
+  void* behavior = ((SlotFn)Sym("Entity_GetBehavior"))(foe);
+  void* part = behavior ? ((void*(__thiscall*)(void*, int))Sym("Behavior_GetPart"))(behavior, 8) : nullptr;
+  void* goal = part ? ((SlotFn)(*(void***)part)[0x44 / 4])(part) : nullptr;
+  if (!goal) return;
+  Log("test: the enemy %08x is hit, %.1f m away", DuelObjId(foe), fighters::Dist(m));
+  ((void(__thiscall*)(void*, int, int))Sym("DuelGoal_ApplyDamage"))(
+      goal, 10, 3);  // what the damage handler (DuelGoal_OnDamage) ends with, if he can be hurt
+}
+
 void DuelTick() {
   SettingsTick();
+  TestHitTick();
   TeleportTick();
   GotoElikaTick();
   LedgeTick();
@@ -794,6 +823,7 @@ void InstallDuelHooks() {
     g_setAttitude = (SetAttitudeFn)Detour(Sym("DuelGoal_SetAttitude"), (void*)&SetAttitudeHook, 6, nullptr);
   }
   if (GetEnvironmentVariableA("UNSEALED_TEST_DAMAGE", dmg, sizeof dmg)) g_testDamage = atoi(dmg);
+  if (GetEnvironmentVariableA("UNSEALED_TEST_HIT", dmg, sizeof dmg)) g_testHit = atoi(dmg);
   SpeedInit();
   TeleportInit();
   g_arenaEvent = (ArenaEventFn)Detour(Sym("DuelMgr_ArenaEvent"), (void*)&ArenaEventHook, 6, nullptr);

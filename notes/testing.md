@@ -56,6 +56,13 @@ green plates, and the energize plates that he reached from a wall run or while s
 
 `--speed 3` runs the game three times as fast between the fights. Fights, the arrival of an enemy, and cutscenes stay at normal speed. All cutscenes are skipped, so the tests also test the skip.
 
+`--fastfights` is for quick checks of the way, the loading, and the story, not before a release, because the fights are hardly tested with it: half a second after a fight has started the enemy dies, wherever the Prince is (`UNSEALED_TEST_HIT`).
+The arrival of an enemy, the shape-shift, and the struggles with the King still take their time. The two immune enemies get what a real hit does to them with OneHitKill: the Warrior changes, and the King of the Ballroom is put in front of the
+ledge or the throne and the struggle starts. Two things this needed (GOG addresses):
+
+* `DuelGoal_OnDamage` (0x7FEFC0) ignores hits while the enemy is in some states, 131 in a row in the Alleyway. `DuelGoal_ApplyDamage` behind it does not ask.
+* The struggle (`Struggle_Init`) takes what is behind the King from his interface (slot 0x1ec, type at +0x30). Only the state in which he is thrown (0x8260A0) copies it there from the actor's +0x140; without the copy it is refused.
+
 A part that passes had everything happen that it should. That the way there made sense is not checked: watch it once after a change of the routes or of the replay.
 
 What made parts fail although the game was fine:
@@ -85,6 +92,7 @@ What made parts fail although the game was fine:
 | `UNSEALED_TEST_SKIP=ms` | as if the skip key was held from that long after a cutscene's start; 0 = at once |
 | `UNSEALED_TEST_CLIPS=1`, `UNSEALED_TEST_DUELLOG=1` | more log: clips of cutscenes, fights |
 | `UNSEALED_TEST_DAMAGE=N` | damage to enemies times N |
+| `UNSEALED_TEST_HIT=ms` | hits the enemy of a fight that often, without the Prince; meant for `Trainer.OneHitKill=1`, without it 10 damage each |
 | `UNSEALED_TEST_ELIKAUP=1`, `UNSEALED_TEST_GOTOELIKA=dist` | Elika does not start a fight knocked down; go to her |
 | `UNSEALED_TEST_CLASH=letters`, `_CLASHMAX=dist` | forces charges, one letter each (`notes/clash.md`, `src/fight/clash.cpp`) |
 | `UNSEALED_TEST_LEDGE=...`, `UNSEALED_TEST_SHIFTWALL=1` | start of a ledge struggle; a won wall struggle counts as well |
