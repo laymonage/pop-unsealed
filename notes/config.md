@@ -197,8 +197,10 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
 | 632142 | camera, closes 33 % of the way per frame | everywhere |
 | 5B4A9A | camera, 20 % | Epilogue, parts 3, 6, 7, and 15 |
 | 6232EA | camera, least step | Epilogue, part 1 and the slide to the King |
-| 5E501B (75 %), 61FC16 (20 %), 5E4E82* (20 %), 5E7E8B* (7.5 %), 5E7EE8* (20 %) | cameras | no, only read in code |
-| 743D6D, 742E2F, 7A4BEB | turning, least step | no, only read in code; that they turn something is LuisText's description |
+| 5E501B (75 %), 61FC16 (20 %), 5E4E82* (20 %) | cameras, always the three together | Steam: from the first launch from an Energize plate on, later too |
+| 5E7E8B* (7.5 %), 5E7EE8* (20 %) | cameras | Steam: for about a minute in the Ballroom |
+| 743D6D, 742E2F | turning, least step; that they turn something is LuisText's description | Steam: once, for a moment, in the Ballroom |
+| 7A4BEB | the same | no, only read in code |
 | A81FEF | PendulumBoneModifier (hair, loose cloth, straps): part of the swing lost per frame | everywhere |
 | A81FA7* | the same: its speed is an angle per frame, added without the frame's time | everywhere |
 
@@ -225,7 +227,8 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
   * 9D4B09 (AntiGravityAction): a force on a physics object that holds it up, meant to bob. Not used: only the engine's creation of a class by its id makes one (read in code), and the id (966DCA55) is in no object of any
     forge. It never ran in a test either.
   * 860250 picks one of two animations and closes 80 % per call, too quick to matter.
-* Not tested: Steam (the patterns match there), slow motion, the places that did not run.
+* **Steam:** played by the user for about 17 minutes, full screen without a limit, 400 fps in the median, with the power plates of the Ballroom, the Garden and Tunnel, and the Hammam. Counted with `UNSEALED_TEST_STEPS=1`, not measured.
+* Not tested: slow motion, 7A4BEB, the yellow plates of the main game.
 
 ## Post effects (2026-12-28, `posteffects.cpp`)
 * **Where they are** (read in code, Steam addresses). A frame's post effects come from one settings object. Each effect is a block of it (class, then the switch at +4, then its values). They are drawn in a fixed order by one
