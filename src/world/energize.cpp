@@ -16,6 +16,7 @@
 #include "dlc/classes.h"
 #include "core/engine.h"
 #include "core/log.h"
+#include "core/routelog.h"
 #include "core/patch.h"
 #include <cmath>
 #include <cstdio>
@@ -348,6 +349,7 @@ void __fastcall LaunchHook(uint8_t* self, void*) {
   auto* pm = *(uint8_t**)Sym("g_PrincePtr");
   bool prince = who && pm && HObj(*(void**)(pm + 0x10)) == who;
   Log("energize: launch from plate %08x by %s", id, prince ? "the Prince" : "someone else");
+  if (prince) RouteEvent("plate", "%08x", id), HandsLaunched();
   if (prince) Queue(g_launches, g_launchCount, 8, id);
 }
 

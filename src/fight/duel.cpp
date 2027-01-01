@@ -10,6 +10,7 @@
 #include "dlc/dlcworld.h"
 #include "core/engine.h"
 #include "fight/fighters.h"
+#include "trainer/trainer.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include "fight/settings.h"
@@ -292,7 +293,7 @@ void __fastcall NpcSpawnedHook(uint8_t* mgr, void*, void* ev) {
   LogMgr("after");
 }
 
-// ---- Test only: UNSEALED_TEST_SPEED=N runs the game clock N times faster from the Prince's first frame to the duel start ----
+// ---- Test only: UNSEALED_TEST_SPEED=N runs the game clock N times faster while there is no fight and no cutscene ----
 typedef BOOL(WINAPI* QpcFn)(LARGE_INTEGER*);
 QpcFn g_qpc;
 int g_speedMax, g_speed = 1, g_speedSecs;  // UNSEALED_TEST_SPEEDSECS=N: only for the first N seconds
@@ -324,6 +325,15 @@ void SpeedInit() {
   Log("test: UNSEALED_TEST_SPEED=%d %s", g_speedMax,
       HookIat("KERNEL32.dll", "QueryPerformanceCounter", (void*)&QpcHook, nullptr) ? "ok" : "FAILED");
 }
+}  // namespace
+unsigned long long TestClock() {
+  if (!g_speedMax) return GetTickCount64();
+  LARGE_INTEGER t, f;
+  QpcHook(&t);
+  QueryPerformanceFrequency(&f);
+  return t.QuadPart * 1000 / f.QuadPart;
+}
+namespace {
 
 // ---- Test only: UNSEALED_TEST_TELEPORT="seconds:x,y,z[;seconds:x,y,z..]" moves the Prince there that long after he first exists ----
 // A stop written "seconds:@ENTITYID" goes to that entity's position (lifted 1 m), looked up when the stop is due; "seconds:!ENTITYID" starts that
@@ -366,7 +376,7 @@ void* MoveEntity(void* e, const float* p) {
 }
 namespace {
 void TeleportTick() {
-  if (!g_tele.n) return;
+  if (!g_tele.n && !g_speedMax) return;
   uint8_t* m = DuelMgr();
   auto* prince = m ? (uint8_t*)SlotObj(m + 0x40) : nullptr;
   // New Game: only once the King's arena is there. With a save loaded through the menu any area will do.
@@ -377,7 +387,11 @@ void TeleportTick() {
     Log("test: Prince %p at %.2f %.2f %.2f", prince, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
   }
   ULONGLONG ms = GetTickCount64() - g_tele.t0;
-  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 || (g_speedSecs && ms > g_speedSecs * 1000ull) ? 1 : g_speedMax;
+  if (g_speedMax) {  // fights, the enemy's arrival, and scenes are tested at normal speed
+    int state = *(int*)(m + 0x34);
+    bool calm = (state == 1 || state == 2) && GetTickCount64() - CutsceneLastPlayed() > 500;
+    g_speed = calm && !(g_speedSecs && ms > g_speedSecs * 1000ull) ? g_speedMax : 1;
+  }
   static ULONGLONG lastLog;
   if (ms - lastLog > 1000) {
     lastLog = ms;
@@ -732,8 +746,36 @@ void DuelNextEnemy() {
 
 void DuelTestTick() { TeleportTick(); }
 
+// Test only: UNSEALED_TEST_HIT=ms hits the enemy that often during a fight, from wherever the Prince is, for 10, also while blows do not hurt him:
+// with OneHitKill he dies of it. The two that are immune do at once what they do after a real hit with OneHitKill.
+int g_testHit;
+void TestHitTick() {
+  static ULONGLONG next;
+  uint8_t* m = DuelMgr();
+  if (!g_testHit || !m) return;
+  ULONGLONG now = GetTickCount64();
+  if (*(int*)(m + 0x34) != 0 || fighters::Busy(m) || !fighters::Usable(fighters::Prince(m)) || !fighters::Usable(fighters::Foe(m))) {
+    next = now + g_testHit;
+    return;
+  }
+  if (now < next) return;
+  next = now + g_testHit;
+  if (TrainerBeatImmune(m)) return;
+  uint8_t* foe = fighters::Entity(fighters::Foe(m));
+  void* health = *(void**)(fighters::Foe(m) + 0x254);
+  if (!health || HpGet(health, 2) <= 0) return;  // dead already
+  void* behavior = ((SlotFn)Sym("Entity_GetBehavior"))(foe);
+  void* part = behavior ? ((void*(__thiscall*)(void*, int))Sym("Behavior_GetPart"))(behavior, 8) : nullptr;
+  void* goal = part ? ((SlotFn)(*(void***)part)[0x44 / 4])(part) : nullptr;
+  if (!goal) return;
+  Log("test: the enemy %08x is hit, %.1f m away", DuelObjId(foe), fighters::Dist(m));
+  ((void(__thiscall*)(void*, int, int))Sym("DuelGoal_ApplyDamage"))(
+      goal, 10, 3);  // what the damage handler (DuelGoal_OnDamage) ends with, if he can be hurt
+}
+
 void DuelTick() {
   SettingsTick();
+  TestHitTick();
   TeleportTick();
   GotoElikaTick();
   LedgeTick();
@@ -781,6 +823,7 @@ void InstallDuelHooks() {
     g_setAttitude = (SetAttitudeFn)Detour(Sym("DuelGoal_SetAttitude"), (void*)&SetAttitudeHook, 6, nullptr);
   }
   if (GetEnvironmentVariableA("UNSEALED_TEST_DAMAGE", dmg, sizeof dmg)) g_testDamage = atoi(dmg);
+  if (GetEnvironmentVariableA("UNSEALED_TEST_HIT", dmg, sizeof dmg)) g_testHit = atoi(dmg);
   SpeedInit();
   TeleportInit();
   g_arenaEvent = (ArenaEventFn)Detour(Sym("DuelMgr_ArenaEvent"), (void*)&ArenaEventHook, 6, nullptr);

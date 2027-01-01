@@ -43,6 +43,7 @@
 #include "core/log.h"
 #include "core/patch.h"
 #include "core/testinput.h"
+#include "core/routelog.h"
 #include <windows.h>
 #include <intrin.h>
 
@@ -68,6 +69,7 @@ uint32_t __fastcall ValidateHook(uintptr_t mgr, void*) {
 void InstallImprovements() {
   InstallSkins();
   InstallArtworks();
+  InstallRouteLog();  // before the cutscenes, which report to it
   InstallCutsceneSkip();
   InstallFrameLimit();
   InstallMenuClock();
@@ -83,6 +85,7 @@ void InstallImprovements() {
   InstallButtonIcons();
   InstallGameTitle();
   InstallTrainer();
+  InstallRoutePlay();
 }
 
 void Init() {

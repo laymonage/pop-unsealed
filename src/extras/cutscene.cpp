@@ -11,6 +11,7 @@
 #include "core/engine.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/routelog.h"
 #include "core/testinput.h"
 #include <windows.h>
 #include <cstdlib>
@@ -31,7 +32,8 @@ constexpr DWORD kHoldMs = 500, kGapMs = 300;
 int g_key = VK_SPACE;
 int g_testAfter = -1;  // UNSEALED_TEST_SKIP=ms: as if the key was held from that long after a cutscene's start
 uint32_t g_testScene;
-ULONGLONG g_lastPlayed;              // tick count of the last frame with a cutscene, for UNSEALED_TEST_TELEPORT
+ULONGLONG g_lastPlayed;  // tick count of the last frame with a cutscene, for UNSEALED_TEST_TELEPORT
+ULONGLONG g_lastActs;
 DWORD g_testSceneAt, g_firstUpdate;  // UNSEALED_TEST_SCENE=seconds:entity: start that entity's scene
 
 bool g_testClips;  // UNSEALED_TEST_CLIPS=1: log the clips of the cutscenes as they start and end
@@ -242,6 +244,10 @@ void __fastcall UpdateHook(uint8_t* scene, void*) {
     ((void(__cdecl*)(float))Sym("Engine_SetFrameTime"))(g_realStep);
     g_realStep = 0;
   }
+  if (now != before && RouteOn()) {
+    ReplayScene(DuelObjId(*(void**)(scene + 8)), now);
+    RouteEvent("scene", "%08x\t%d\t%d\t%s", DuelObjId(*(void**)(scene + 8)), before, now, scene[0x7a] ? "cutscene" : "-");
+  }
   if (!scene[0x7a]) return;
   if (now != before && (now >= kPlaying || before == kPlaying))
     Log("cutscene %08x: state %d -> %d", DuelObjId(*(void**)(scene + 8)), before, now);
@@ -252,7 +258,7 @@ void __fastcall UpdateHook(uint8_t* scene, void*) {
   }
   g_playing = true;
   g_lastPlayed = GetTickCount64();
-  if (Video(scene, g_skipping) || IsActing(scene)) g_acting = true;
+  if (Video(scene, g_skipping) || IsActing(scene)) g_acting = true, g_lastActs = g_lastPlayed;
   if (g_skipping) NoteWaiting(scene);
 }
 
@@ -330,6 +336,7 @@ void __fastcall ClockHook(uint8_t* time, void*) {
 
 }  // namespace
 
+ULONGLONG CutsceneLastActed() { return g_lastActs; }
 ULONGLONG CutsceneLastPlayed() { return g_lastPlayed; }
 void CutsceneTestStart(uint32_t entity) {
   g_testScene = entity;
@@ -369,7 +376,7 @@ void InstallCutsceneSkip() {
   uint32_t n = GetEnvironmentVariableA("UNSEALED_TEST_TELEPORT", stops, sizeof stops);
   bool testStops = n && n < sizeof stops && strpbrk(stops, "+!");  // they need to know about scenes
   bool on = ConfigOn("Cutscenes", "HoldToSkip");
-  if (!on && g_testAfter < 0 && !g_testScene && !g_testClips && !testStops) return;
+  if (!on && g_testAfter < 0 && !g_testScene && !g_testClips && !testStops && !RouteOn()) return;
   ConfigText("Cutscenes", "SkipKey", v, sizeof v);
   if (v[0] && !(g_key = KeyCode(v))) {
     g_key = VK_SPACE;

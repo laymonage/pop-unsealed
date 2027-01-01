@@ -14,6 +14,7 @@
 #include "dlc/forgeread.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/routelog.h"
 #include "fight/settings.h"
 #include "dlc/streams.h"
 #include "fight/walls.h"
@@ -122,6 +123,7 @@ typedef const char*(__thiscall* RegionNameFn)(void* wm, uint32_t id);
 int __cdecl RegionMountHook(uint32_t id) {
   void* wm = *(void**)Sym("g_WorldManagerPtr");
   Log("RegionMount(id %08x) name=%s", id, wm ? ((RegionNameFn)Sym("RegionName"))(wm, id) : "?");
+  RouteEvent("region", "%08x", id);
   return g_regionMount(id);
 }
 
@@ -211,6 +213,7 @@ typedef void(__cdecl* LoadEntryFn)(uint32_t a, uint32_t b, uint32_t c, uint32_t 
 LoadEntryFn g_loadEntry;
 int g_entryLog;
 void __cdecl LoadEntryHook(uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
+  if (!b && d == 0xffffffff) ReplayLoading();
   if (++g_entryLog <= 300) Log("LoadEntry #%d: %08x %08x %08x %08x", g_entryLog, a, b, c, d);
   if (c == 6) LogAddressSpace("  before the DLC entry");  // an area of the Epilogue
   if (g_entryLog > 20 && g_entryLog <= 30) {

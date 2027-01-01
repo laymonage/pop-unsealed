@@ -306,4 +306,10 @@ bool GameHasFocus() {
   GetWindowThreadProcessId(GetForegroundWindow(), &pid);
   return pid == GetCurrentProcessId();
 }
+void TestKey(int vk, bool down) {
+  if (g_in) g_in->keys[vk] = down;
+}
+void TestButton(int button, bool down) {
+  if (g_in) g_in->buttons[button] = down;
+}
 bool KeyDown(int vk) { return g_in ? vk > 0 && vk < 256 && g_in->keys[vk] : GetAsyncKeyState(vk) < 0; }

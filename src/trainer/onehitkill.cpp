@@ -19,6 +19,7 @@
 #include "fight/fighters.h"
 #include "fight/shapeshift.h"
 #include <cstdint>
+#include <cstring>
 
 using namespace fighters;
 
@@ -92,6 +93,26 @@ void __fastcall ApplyDamageHook(uint8_t* goal, void*, int damage, int flags) {
 }
 
 }  // namespace
+
+bool TrainerBeatImmune(uint8_t* m) {
+  constexpr int kStruggle = 2;  // interaction type
+  if (!g_hitEnter || Protected(Entity(Foe(m)))) return false;
+  if (const Place* p = PlaceOf(m)) {
+    float z = *(float*)(Entity(Prince(m)) + 0x48) + 0.1f;
+    Put(Entity(Foe(m)), p->x, p->y, z, -1);
+    Put(Entity(Prince(m)), p->x - kApart, p->y, z, 1);
+    ((FighterFn)Sym("DuelFighter_LookBehind"))(*(uint8_t**)(Foe(m) + 0x244) - 0x68);  // the fighter that the interface belongs to
+    // The struggle asks the interface what is behind him. Only the state in which he is thrown copies it there: distance, point, normal, type.
+    memcpy((void*)(uintptr_t)Call(Foe(m), 0x1ec), Foe(m) + 0x140, 0x34);
+    bool ok = ((uint32_t(__thiscall*)(uint8_t*, int))Sym("DuelMgr_StartInteraction"))(m, kStruggle) & 0xff;
+    Log("test: struggle with the King, type %d behind him: %s", *(int*)(Foe(m) + 0x170), ok ? "started" : "refused");
+    return true;
+  }
+  if (!ShapeShiftAfterLedge()) return false;
+  Log("test: the Warrior changes");
+  ShapeShiftRequest(false);
+  return true;
+}
 
 bool TrainerOneHitKill() { return g_applyDamage != nullptr; }
 
