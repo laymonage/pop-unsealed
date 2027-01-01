@@ -40,6 +40,7 @@ bool g_acting;   // set by the scenes' updates of this frame, taken by the clock
 bool g_playing;  // the same for a cutscene in state 3, acting or not
 bool g_carry;    // the key is still held from the skip of an earlier part of the scene: go on without a new hold
 bool g_skipping;
+float g_realStep;                          // seconds of this frame without the skip, 0 = it runs at normal speed
 DWORD g_since, g_lastActing, g_heldSince;  // 0 = not
 bool g_released;                           // the key was up since the cutscene began: a jump into it does not count as holding
 
@@ -233,9 +234,15 @@ void __fastcall UpdateHook(uint8_t* scene, void*) {
     }
   }
   int before = *(int*)(scene + 0x68);
+  bool moved = g_realStep > 0 && scene[0x7a] && before == kPlaying && IsActing(scene);
   g_update(scene);
-  if (!scene[0x7a]) return;
   int now = *(int*)(scene + 0x68);
+  // The scene lets go of the Prince: the rest of this frame, his fall too, takes normal time. In one step of 0.5 s he fell through the floor.
+  if (moved && !(now == kPlaying && IsActing(scene))) {
+    ((void(__cdecl*)(float))Sym("Engine_SetFrameTime"))(g_realStep);
+    g_realStep = 0;
+  }
+  if (!scene[0x7a]) return;
   if (now != before && (now >= kPlaying || before == kPlaying))
     Log("cutscene %08x: state %d -> %d", DuelObjId(*(void**)(scene + 8)), before, now);
   if (g_testClips) LogClips(scene);
@@ -311,9 +318,11 @@ void __fastcall ClockHook(uint8_t* time, void*) {
   g_waits = 0;
   auto& speed = *(float*)(time + 0x1c);
   float normal = speed;
+  g_realStep = 0;
   if (g_skipping && acting && real > 0) {
     float s = kMaxStep / real;
     speed = normal * (s > kSpeed ? kSpeed : s < 1 ? 1 : s);
+    g_realStep = normal * (real < 1 / 15.f ? real : 1 / 15.f);  // the clock counts no more than 1/15 s either
   }
   g_clock(time);
   speed = normal;

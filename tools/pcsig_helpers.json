@@ -223,6 +223,7 @@
   "Scene_Update": "0x8E3F40",
   "Scene_SetState": "0x8AA440",
   "Engine_UpdateTime": "0x846430",
+  "Engine_SetFrameTime": "0x4E9F20",
   "Input_Held": "0x5287B0",
   "Input_Axis": "0x528760",
   "Camera_PlaceViews": "0x9F6050",
