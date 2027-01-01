@@ -35,6 +35,9 @@ uint8_t* Camera() {
   auto* mgr = *(uint8_t**)Sym("g_CameraMgrPtr");
   return mgr ? Object(*(uint8_t**)(mgr + 0x4c)) : nullptr;
 }
+
+}  // namespace
+
 bool CameraAxes(float (&right)[3], float (&forward)[3]) {
   uint8_t* c = Camera();
   if (!c) return false;
@@ -59,6 +62,7 @@ const char* GameMovesHim(uint8_t* e) {
   return nullptr;
 }
 
+namespace {
 void Fly(uint8_t* e, float seconds) {
   auto* p = (float*)(e + 0x40);
   float d[3] = {p[0] - g_pos[0], p[1] - g_pos[1], p[2] - g_pos[2]};

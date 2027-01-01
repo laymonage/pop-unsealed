@@ -292,7 +292,7 @@ void __fastcall NpcSpawnedHook(uint8_t* mgr, void*, void* ev) {
   LogMgr("after");
 }
 
-// ---- Test only: UNSEALED_TEST_SPEED=N runs the game clock N times faster from the Prince's first frame to the duel start ----
+// ---- Test only: UNSEALED_TEST_SPEED=N runs the game clock N times faster while there is no fight and no cutscene ----
 typedef BOOL(WINAPI* QpcFn)(LARGE_INTEGER*);
 QpcFn g_qpc;
 int g_speedMax, g_speed = 1, g_speedSecs;  // UNSEALED_TEST_SPEEDSECS=N: only for the first N seconds
@@ -324,6 +324,15 @@ void SpeedInit() {
   Log("test: UNSEALED_TEST_SPEED=%d %s", g_speedMax,
       HookIat("KERNEL32.dll", "QueryPerformanceCounter", (void*)&QpcHook, nullptr) ? "ok" : "FAILED");
 }
+}  // namespace
+unsigned long long TestClock() {
+  if (!g_speedMax) return GetTickCount64();
+  LARGE_INTEGER t, f;
+  QpcHook(&t);
+  QueryPerformanceFrequency(&f);
+  return t.QuadPart * 1000 / f.QuadPart;
+}
+namespace {
 
 // ---- Test only: UNSEALED_TEST_TELEPORT="seconds:x,y,z[;seconds:x,y,z..]" moves the Prince there that long after he first exists ----
 // A stop written "seconds:@ENTITYID" goes to that entity's position (lifted 1 m), looked up when the stop is due; "seconds:!ENTITYID" starts that
@@ -366,7 +375,7 @@ void* MoveEntity(void* e, const float* p) {
 }
 namespace {
 void TeleportTick() {
-  if (!g_tele.n) return;
+  if (!g_tele.n && !g_speedMax) return;
   uint8_t* m = DuelMgr();
   auto* prince = m ? (uint8_t*)SlotObj(m + 0x40) : nullptr;
   // New Game: only once the King's arena is there. With a save loaded through the menu any area will do.
@@ -377,7 +386,11 @@ void TeleportTick() {
     Log("test: Prince %p at %.2f %.2f %.2f", prince, *(float*)(prince + 0x40), *(float*)(prince + 0x44), *(float*)(prince + 0x48));
   }
   ULONGLONG ms = GetTickCount64() - g_tele.t0;
-  if (g_speedMax) g_speed = *(int*)(m + 0x34) == 0 || (g_speedSecs && ms > g_speedSecs * 1000ull) ? 1 : g_speedMax;
+  if (g_speedMax) {  // fights, the enemy's arrival, and scenes are tested at normal speed
+    int state = *(int*)(m + 0x34);
+    bool calm = (state == 1 || state == 2) && GetTickCount64() - CutsceneLastPlayed() > 500;
+    g_speed = calm && !(g_speedSecs && ms > g_speedSecs * 1000ull) ? g_speedMax : 1;
+  }
   static ULONGLONG lastLog;
   if (ms - lastLog > 1000) {
     lastLog = ms;

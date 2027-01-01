@@ -30,6 +30,8 @@ Usage: python tools/pctest.py base|dll|dlc [SECONDS] [--gog|--ubisoft] [--src DI
   --realinput: the real keyboard and mouse, the game must be in front ("base" and full screen always do this). Such a run, if it presses keys,
   clicks, or lasts more than 2 minutes, first opens a window: Enter there starts it, or 60 s without input; Esc or closing it cancels
   (--noidle: do not ask). Others start at once, and so does a run right after another one.
+  --loadsave: with --ini "Menu.EpilogueSaves=1", load the newest save as soon as the list is there.  --comboafter REGEX: the times of
+  --combo count from the moment the log matches.  --combowhile "TEXT~REGEX": press --combo only while the last log line with TEXT matches REGEX.
   --until REGEX: stop as soon as the loader log matches (give success and failure patterns: "loaded|AV at").
   base: plain launch.  dll: launch with the loader (out/build/pc/dinput8.dll) copied in.
   --gog: use the GOG install (live-state polling is Steam-only and skipped).  --ubisoft: the Ubisoft Connect
@@ -91,6 +93,11 @@ if "--ini" in sys.argv: INI = sys.argv[sys.argv.index("--ini") + 1]; args.remove
 DISPLAY = "windowed"
 if "--display" in sys.argv: DISPLAY = sys.argv[sys.argv.index("--display") + 1]; args.remove(DISPLAY)
 INI = ",".join(["Display.DisplayMode=" + DISPLAY] + [d for d in ("Startup.SkipLogo=1", "Display.PauseInBackground=0") if d.split("=")[0] not in INI] + [x for x in INI.split(",") if x and not x.startswith("Display.DisplayMode=")])
+LOAD = "--loadsave" in sys.argv; LOADAT = 0
+COMBOAFTER = None
+if "--comboafter" in sys.argv: COMBOAFTER = sys.argv[sys.argv.index("--comboafter") + 1]; args.remove(COMBOAFTER)
+COMBOWHILE = None
+if "--combowhile" in sys.argv: COMBOWHILE = sys.argv[sys.argv.index("--combowhile") + 1].split("~"); args.remove("~".join(COMBOWHILE))
 MASH = None
 if "--mash" in sys.argv: MASH = sys.argv[sys.argv.index("--mash") + 1]; args.remove(MASH)
 COMBOS = []; COMBO = None  # --combo "T0-T1:tok tok;T0-T1:tok"
@@ -397,7 +404,7 @@ def take_lock(limit=900):
 
 take_lock()
 # Runs that use the real keyboard or mouse, or take the focus for long, wait until the user is away; the others start at once.
-if not INJECT and "--noidle" not in sys.argv and (PRESS or CLICKS or COMBO or MASH or "--keys" in sys.argv or "--click" in sys.argv or WAIT > 120): wait_idle()
+if not INJECT and "--noidle" not in sys.argv and (PRESS or LOAD or CLICKS or COMBO or MASH or "--keys" in sys.argv or "--click" in sys.argv or WAIT > 120): wait_idle()
 atexit.register(lambda: [os.remove(f) for f in (GO, LOCK) if os.path.exists(f)])
 added = []; p = None
 LOGDIR = os.path.join(GAME, "unsealed", "logs")  # logs + crash dumps (moved to out/pctest/ afterwards)
@@ -443,8 +450,16 @@ try:
         if not in_front() and tf - t0 > 12: away += time.time() - tf  # the window needs a moment to open
         if INJECT and focused(): front += time.time() - tf
         tf = time.time()
-        if COMBO and COMBO[0] < time.time() - t0 < COMBO[1]:
-            if in_front():
+        if (LOAD or COMBOAFTER) and in_front() and os.path.exists(LOG):
+            text = open(LOG, errors="replace").read()
+            if LOAD and "loading screen:" in text: LOAD = False
+            elif LOAD and "shortcut to the Epilogue's saves" in text and time.time() - LOADAT > 1.5:
+                LOADAT = time.time(); print("%.1fs press Enter to load" % (time.time() - t0)); key(0x0D, 1); time.sleep(0.15); key(0x0D, 0)
+            if COMBOAFTER and re.search(COMBOAFTER, text):
+                COMBOAFTER = None
+                for c in COMBOS: c[0] += time.time() - t0; c[1] += time.time() - t0
+        if COMBO and not COMBOAFTER and COMBO[0] < time.time() - t0 < COMBO[1]:
+            if in_front() and (not COMBOWHILE or re.search(COMBOWHILE[1], ([l for l in open(LOG, errors="replace") if COMBOWHILE[0] in l] or [""])[-1])):
                 tok = MASH if mashing else COMBO[2][COMBO[3] % len(COMBO[2])]
                 if tok != sent: print("combo %s from [%d]" % (tok, k32.GetTickCount() & 0xffffffff)); sent = tok  # the log's clock
                 send(tok)

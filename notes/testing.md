@@ -33,6 +33,39 @@
 * `pctest.py` takes only the first `--press` and `--clicks`: a scenario that has its own cannot be given others.
 * A change of the converter is best checked by comparing its output with the one before, file by file.
 
+## Recording a play-through
+
+`python tools/route.py start GAME_DIR` starts a game folder with the mod in it and records the session (`src/core/routelog.cpp`), as material for automatic play-throughs:
+the Prince's place and movement mode up to five times a second, noclip and free camera, the state changes of every scene (with entity id), fights with the enemy's id,
+and a copy of every saved game. F8 marks a place where something looks wrong, with a picture. Everything is in `GAME_DIR/unsealed/route/<date time>`; the saved games are kept in
+`route/docs`, apart from the real ones. `python tools/route.py show GAME_DIR` sums the sessions up.
+
+* Seen on GOG (2026-12-31): a loaded save with noclip, a fight, the opening, copied saves, marks, and a play-through of the whole Epilogue with the PS3's files.
+* What was flown with noclip is marked `n`: it gives places to teleport to, but the scenes that a trigger on the way starts may be missing.
+* `region` only names what the loader mounts at the start, not the area the Prince is in.
+
+## Playing a recording back
+
+`python tools/route.py parts SESSION` lists the parts between two saved games, `python tools/route.py test SESSION 1,2,.. DATA` plays them back, one after the other (`src/core/routeplay.cpp`, the kinds of places
+are explained there). Each part loads its saved game, goes the recorded way with OneHitKill and NoDamage on, and must have the same cutscenes, number of started fights, and autosaves as the recording, and all its small
+scenes. The recordings contain saved games: they stay in `out/` and are not committed.
+
+What the replay does itself, with the buttons of the game (`src/core/routehands.cpp`): rings, cranks, and the energize plates that he took from solid ground. Not tested by it: running, jumping, and climbing between the platforms, the
+green plates, and the energize plates that he reached from a wall run or while sliding.
+
+`--speed 3` runs the game three times as fast between the fights. Fights, the arrival of an enemy, and cutscenes stay at normal speed. All cutscenes are skipped, so the tests also test the skip.
+
+What made parts fail although the game was fine:
+
+* A loaded game goes on from the last checkpoint and not from where it was saved. `route.py` learns the place (`checkpoints.json` next to the recording).
+* A trigger that he only touched at its edge does not count each time (Alleyway, third enemy: the box of `b36bdca5` ends 0.3 m beside the recorded way). Where an enemy was called he goes 1.5 m to each side as well.
+* Put next to a swing bar he grabs it, and no key gets him off. After 25 s the test ends ("STUCK on a bar"), the place is learned (`bars.json`) and left out, and the part starts once more.
+* Put on a platform far below out of the air he counts as fallen. He goes back to the last platform first (see Noclip in `config.md`).
+* On an energize plate E has to be pressed while it holds him, about a second, and again on each plate that the flight leads to.
+* Do not kill `pctest.py`: it takes its files out of the game folder at the end, and the next test does not start with them in it. Stop `route.py`, then the game.
+
+`pctest.py` got `--loadsave`, `--comboafter`, and `--combowhile` for this, explained in its head.
+
 ## Environment variables of the loader (tests only)
 
 | Variable | Effect |
@@ -57,5 +90,6 @@
 | `UNSEALED_TEST_CREDITS=1`, `UNSEALED_TEST_CREDITSFROM=N` | the Epilogue's credits in the main menu; the list starts at its entry N |
 | `UNSEALED_TEST_TRACKALL=1`, `UNSEALED_LOC_SELFTEST=ms`, `UNSEALED_OBJTRACE=file`, `UNSEALED_TEST_CRASH=ms` | tracks all spawners; checks the texts; extents of read objects (`tools/research/pcobjcmp.py`); a crash on purpose |
 | `UNSEALED_TRACE_MOVERS=1` | logs the wall blobs: position every 2 s, every start (`mover`, `blob` lines; the recompiled 360 game writes the same) |
+| `UNSEALED_TEST_ROUTE=1` | records the session, see above |
 | `UNSEALED_TEST_OVERLAY=file` | loads Steam's `GameOverlayRenderer.dll`, which Steam does only when it starts the game; also needs `[Steam] Overlay=1` |
 | `UNSEALED_TEST_LOADSAVE` | does not work; use `from_save.sh` |
