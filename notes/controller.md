@@ -44,9 +44,13 @@ Our own fix, always on. Without it a controller that appears after the start is 
 * **Seen** (GOG, stand-in controller): plugged in during the game, jump, sword, Elika, talk, guard, and d-pad arrive; unplugged with A and the stick held, both let go; plugged in again, works. Plugged in at the title
   in slot 2 and nothing else pressed: gets from "Press any key" into a loading game. There from the start: nothing assigned twice.
   A second one that joins a late first one works too, also after the first is unplugged.
-* **Steam, tried by the user in the main menu (2027-01-01):** an Xbox controller or a Steam Controller connected later works, both connected before the start work. **Open:** with the Steam Controller connected later, an Xbox
-  controller connected after it did nothing. The game never listed a second controller (no line in our log, neither "assigned" nor "NOT assigned"). `Steam/logs/controller.txt` has "Steam Controller reserving XInput slot 0",
-  and slot 1 when the Xbox controller came. Guess: Steam's hook of XInput does not show the game the change. The lines "controller slot N: connected / first button / gone" in `unsealed.log` were added to find out.
+* **Steam, tried by the user in the main menu (2027-01-01):** an Xbox controller or a Steam Controller connected later works, both connected before the start work.
+* **Known limit, Steam hides the second controller (2027-01-01, three runs by the user):** with the Steam Controller connected later, an Xbox controller connected after it does nothing, also after the Steam Controller is off.
+  Measured with a diagnostic build that asked three times a second: Steam redirects XInputGetState in `xinput1_3.dll` and `xinput1_4.dll` (jump at the start of the function). Both said "not connected" for the Xbox controller all
+  the time, while an own copy of `xinput1_4.dll` under another name, which Steam leaves alone, had it in slot 0 with its buttons. Steam's `controller.txt` moves the Steam Controller from slot 0 to 1 at that moment;
+  in the game it stayed in slot 0. Guess: the redirected functions keep slot 0 for it. Not tried: the Xbox controller first, Steam Input off for the game.
+  Not worked around: reading the own copy as well would show a controller twice whenever Steam gives the game a virtual one for it. Way out for players: start the game with both connected.
+* `unsealed.log` has "controller slot N: connected / first button / gone", which is what the game was told.
 * Reported empty slots of Steam's virtual controllers: see "Controller not recognised" in `config.md`.
 
 ## Prompts
