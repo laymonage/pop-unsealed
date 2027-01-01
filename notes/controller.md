@@ -1,6 +1,6 @@
 # Controller and input
 
-Connecting a controller while the game runs is done (2027-01-01, `src/input/hotplug.cpp`). Still wanted: prompts for the controller only, controller buttons in place of the action icons (issue #5), prompts
+Connecting a controller while the game runs is done (2027-01-01, `src/input/hotplug.cpp`). Still wanted: prompts for the controller only, prompts
 that follow the device used last, other buttons for the actions. Addresses are Steam's; "seen" means in the game (GOG), everything else was read in code.
 
 ## Actions and default buttons
@@ -58,8 +58,7 @@ Our own fix, always on. Without it a controller that appears after the start is 
 ## Prompts
 * **Action icons (jump, sword ..):** pictures `PC_button_a_Map` and so on in Game Bootstrap of `DataPC.forge`, 64 x 64 DXT1: a jump, b gauntlet, x sword, y Elika, and the shoulder buttons, triggers, sticks, start and
   select. The page layouts `MagmaHUD_MGB` (the prompts of the quick-time events) and `MagmaCommon_MGB` refer to them; the exe knows neither their names nor ids, so they do not depend on the controller.
-  The same file has `Xbox_button_a_Map` .. (A, B, X, Y, LB, RB, LT, RT, LS, RS; 64 x 64 DXT5) and seven `PS3_*`. Idea for issue #5, not tried: give the `PC_*` textures the pictures of the Xbox ones, or of a `ButtonIcons` pack, when they
-  are loaded. Which of them the combo list uses was not looked at.
+  The same file has `Xbox_button_a_Map` .. (A, B, X, Y, LB, RB, LT, RT, LS, RS; 64 x 64 DXT5) and seven `PS3_*`. `ButtonPrompts` puts the buttons in place of the `PC_*` pictures ("Button icons" in `config.md`); the combo list uses them too.
 * 0x879670 writes the text of an action: it goes through the current list and then, if 0x528F00 finds a controller among the player's devices, through the controller's table, and joins the names with " / " in
   "[SPACE / (A)]". The table 0xD74BD8 (12 bytes: character in the text, action, flag) says which icon character is which action.
 * **Only the controller:** leave out the entries that are not of type 2 while 0x528F00 is true. That is the one place where both halves are put together.

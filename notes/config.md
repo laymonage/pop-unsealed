@@ -35,6 +35,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Menu] FastTransitions** (`menuspeed.cpp`; off by default): 1 = the pages of the main menu close at once, 2 = they open at once too. Our own addition, see "Fast menu".
 * **Controllers connected after the start** (`hotplug.cpp`; always on, 2027-01-01): they get their buttons as if they had been there from the start. Our own fix, see `controller.md`.
 * **[Controller] ButtonIcons** (`buttons.cpp`; empty = off by default, 2026-12-27): PlayStation or other icons for the controller's buttons. Our own addition, see "Button icons".
+* **[Controller] ButtonPrompts** (`buttons.cpp`; off by default, 2027-01-01): the controller's buttons in place of the PC's icons for the actions, as on the 360. See "Button icons".
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
   cutscene". Works in the main game too, **hardly tested there**.
 * **[Trainer] OneHitKill** (`onehitkill.cpp`; off by default, 2026-12-31): cheat, enemies die in one hit. Our own addition, see "One hit kill".
@@ -369,7 +370,7 @@ DXVK 3.2.1, its 32-bit `d3d9.dll` next to the game's exe; ours in `Launcher` is 
 
 ## Button icons (2026-12-27, `buttons.cpp`)
 The PC game shows an icon for the action (jump, sword ..) and then its keys, "[SPACE]", and with a controller connected "[SPACE / (A)]" (0x879670 writes the text). Only the last part is changed by
-`ButtonIcons`; the action icons and the keys stay.
+`ButtonIcons`; the action icons and the keys stay. `ButtonPrompts` changes the action icons.
 
 * **Where "(A)" comes from** (read in code): 0x402C30 gives the name of a key; for a controller (device type 2) it is one character from the table 0xD29F6C, by button:
   4 Start U+2248, 5 Back 2260, 6 left stick 0111, 7 right stick 0110, 8 LB 2265, 9 RB 2264, 10 A 0101, 11 B 0102, 12 X 0103, 13 Y 0100, 14 LT 2265, 15 RT 2264, 16 to 19 the sticks again; 0 to 3
@@ -381,7 +382,7 @@ The PC game shows an icon for the action (jump, sword ..) and then its keys, "[S
 * **Packs**: `unsealed\buttons\NAME\` with `a b x y lt rt ls rs start back` `.png`. Empty borders are cut off, the shape is kept, a missing file leaves the game's picture.
   `PlayStation` comes from `dataps3.forge` of the PS3 version (`tools/buttons.py`), 64 x 64. The PC files have PS3 pictures too, but not all of them.
   `Xbox` (2026-12-31) is there for players who remapped their buttons and want to copy icons into their own pack. It comes from `Data360.forge` of the 360 main game (`Xbox_*_Map`, 64 x 64 DXT5):
-  the PC files have the same pictures, compressed anew, but START and BACK only in the fonts. Both packs also have `lb` and `rb` (L1, R1), which the loader does not read.
+  the PC files have the same pictures, compressed anew, but START and BACK only in the fonts. Both packs also have `lb` and `rb` (L1, R1), which the loader uses only for the action icons.
   Seen in the game (GOG, stand-in controller): a pack whose `a.png` is a copy of `Xbox\b.png` shows "[SPACE / (B)]".
   A PS3 texture's compiled object is 0x13237FE9, the length, 80 bytes of header, then the DXT5 blocks. Until 2026-12-30 the tool skipped 128 bytes, 3 blocks too many: all icons sat 12 pixels too far
   left. L2, R2, the sticks, START and SELECT were cut off there, and the missing strip showed up at the right edge, one block higher. Now all ten have an empty border on both sides. Seen in the game (GOG):
@@ -391,6 +392,17 @@ Seen in the game (GOG, King's first fight, window 960 x 540): "[SPACE / (cross)]
 Also seen with a pack of one 160 pixel icon and a broken file: icon right, the log names the broken one. **Not tested:** Steam with this version (an earlier one with fixed addresses worked), a real controller, the other nine
 icons in the game, other languages, the controls page (its picture of an Xbox controller stays).
 Ideas for later: hide the keys, or the controller's part; change the controller's buttons. Groundwork: `controller.md`.
+
+**Action icons (2027-01-01, `ButtonPrompts`, asked for in issue #5):**
+
+* **In texts** they are the characters U+0116 Back, 0117 Start, 0118 LB, 0119 RB, 011A LT, 011B RT, 011E and 011F the sticks, 0122 Y, 0123 X, 012A B, 012B A. The 360's font ("Eng XBOX 32") has the buttons there, "Eng PC 32" the
+  actions: so the PC only got other pictures. "Eng Input 28" has letters in these places and is left alone.
+* **On pages** (prompts of the quick-time events, combo list, "Select" and "Back") they are the textures `PC_button_a_Map` and so on, see `controller.md`. 64 x 64 DXT1 with 7 mips, the picture a circle of 50 pixels; they become DXT3
+  without mips, 2 or 4 times as large for larger icons.
+* Without `ButtonIcons` the pictures come from the folder `Xbox`, not from the game's own `Xbox_button_*_Map`. The pictures are changed when they are loaded, so they do not follow the controller.
+* **Seen** (GOG): sprint hint "Tap (A) [SPACE / (A)]" and the prompt (B) in the King's first fight; main menu and Options with PlayStation icons; combo list with Xbox icons, and as before with 0; the same with a pack of three 128 pixel icons: sharp, the missing ones stay as they are. **Not tested:** Steam, Ubisoft Connect,
+  the deflect prompt, the tree view of the combos, other languages.
+* **Open:** the same button twice in "(A) [SPACE / (A)]". Leaving out the part in brackets, or the keys in it, is the next step (`controller.md`).
 
 ## Ghosts from the Past (2026-12-27, `gametitle.cpp`)
 `[Extras] GhostsFromThePast` (off by default), our own addition: shows an unused picture of the game on the title screen.

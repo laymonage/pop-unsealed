@@ -31,7 +31,7 @@ They are not covered by this project's license. Without the file Setup still wor
 Sony Interactive Entertainment. They are used only with `ButtonIcons=PlayStation` or when the player copies them into another folder, and are not covered by this project's license.
 
 `files/unsealed/buttons/Xbox` has twelve small pictures of controller buttons from the Xbox 360 version of Prince of Persia, © Ubisoft Entertainment; the button symbols are trademarks of
-Microsoft. They are used only with `ButtonIcons=Xbox` or when the player copies them into another folder, and are not covered by this project's license.
+Microsoft. They are used only with `ButtonIcons=Xbox`, with `ButtonPrompts=1`, or when the player copies them into another folder, and are not covered by this project's license.
 
 ## Knowledge from other projects
 

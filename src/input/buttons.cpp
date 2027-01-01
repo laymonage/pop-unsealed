@@ -1,5 +1,6 @@
-// Icons of the controller's buttons (unsealed.ini [Controller] ButtonIcons = name of a folder in unsealed\buttons; empty = as in the game). Our own addition.
+// Pictures of the controller's buttons. Our own additions.
 //
+// [Controller] ButtonIcons = name of a folder in unsealed\buttons; empty = as in the game.
 // The PC game writes the key of an action after its icon, for example "Tap (jump) [SPACE / (A)]"; the button is only there with a controller connected
 // (0x879670). The button is one character, from a table with the 20 buttons and axes of the controller (0xD29F6C, read at 0x402C79): U+0100..0103, 0110,
 // 0111, 2248, 2260, 2264, 2265. Two fonts have pictures of Xbox buttons there: "Eng PC 32" (texts) and "Eng Input 28". LB has the picture of LT and RB that
@@ -7,7 +8,12 @@
 // So we draw the icons of the pack over these pictures when the two font textures are loaded. The pack has a PNG file per button, any size; what is missing
 // stays as it is. Letters have their size in the font's table, apart from the texture, so with larger icons the whole texture is made 2 or 4 times
 // as large. No game file is changed.
-#include "extras/buttons.h"
+//
+// [Controller] ButtonPrompts = 1: buttons instead of the PC's icons for the actions (jump, sword ..), as on the Xbox 360.
+// There the characters U+0116..011B, 011E, 011F, 0122, 0123, 012A, and 012B are buttons (font "Eng XBOX 32"), in "Eng PC 32" they are the actions; and the
+// pages (prompts of the quick-time events, combo list) have the textures PC_button_a_Map and so on in the same places. Both get the pictures of the pack, or of
+// the folder Xbox if there is none.
+#include "input/buttons.h"
 #include "core/config.h"
 #include "core/engine.h"
 #include "core/log.h"
@@ -36,18 +42,36 @@ struct Image {
   const Pixel& Clamped(int x, int y) const { return px[std::clamp(y, 0, h - 1) * w + std::clamp(x, 0, w - 1)]; }
 };
 
-constexpr int kTexW = 128, kTexH = 1024, kCell = 32, kIconH = 31, kButtons = 10;
-constexpr uint32_t kDxt3 = 4;  // the engine's number of the format
-const wchar_t* const kFiles[kButtons] = {L"a", L"b", L"x", L"y", L"lt", L"rt", L"ls", L"rs", L"start", L"back"};
-const int kIconW[kButtons] = {31, 32, 32, 31, 32, 31, 31, 31, 31, 32};
-struct Font {
-  uint32_t texture;  // object id
-  int v[kButtons];   // of the picture's top; the texture is upside down. All are at the left edge.
-};
-const Font kFonts[] = {{0x67edc007, {373, 53, 85, 341, 309, 789, 437, 405, 757, 277}},  // Eng PC 32
-                       {0x74b84007, {178, 18, 50, 146, 114, 306, 242, 210, 274, 82}}};  // Eng Input 28
+constexpr int kTexW = 128, kTexH = 1024, kCell = 32, kIconH = 31;
+constexpr uint32_t kDxt1 = 3, kDxt3 = 4;  // the engine's numbers of the formats
+enum Button { kA, kB, kX, kY, kLt, kRt, kLs, kRs, kStart, kBack, kLb, kRb, kButtons };
+const wchar_t* const kFiles[kButtons] = {L"a", L"b", L"x", L"y", L"lt", L"rt", L"ls", L"rs", L"start", L"back", L"lb", L"rb"};
 
-wchar_t g_dir[MAX_PATH + 64];
+// Pictures in the font textures. All are at the left edge; the texture is upside down.
+struct Glyph {
+  Button button;
+  int v, w;  // top, width
+};
+const Glyph kInput28[] = {{kA, 178, 31},  {kB, 18, 32},   {kX, 50, 32},   {kY, 146, 31},     {kLt, 114, 32},
+                          {kRt, 306, 31}, {kLs, 242, 31}, {kRs, 210, 31}, {kStart, 274, 31}, {kBack, 82, 32}};
+const Glyph kPc32[] = {{kA, 373, 31},  {kB, 53, 32},   {kX, 85, 32},   {kY, 341, 31},     {kLt, 309, 32},
+                       {kRt, 789, 31}, {kLs, 437, 31}, {kRs, 405, 31}, {kStart, 757, 31}, {kBack, 277, 32}};
+const Glyph kPc32Actions[] = {{kA, 725, 31},  {kB, 245, 32},  {kX, 693, 31},  {kY, 213, 32},  {kLt, 149, 32},    {kRt, 629, 31},
+                              {kLs, 661, 31}, {kRs, 181, 32}, {kLb, 565, 31}, {kRb, 597, 31}, {kStart, 533, 31}, {kBack, 501, 31}};
+constexpr uint32_t kInput28Map = 0x74b84007, kPc32Map = 0x67edc007;  // object ids
+
+// The textures PC_*_Map: 64 x 64, the picture is a circle of 50 in the middle.
+constexpr int kActionSize = 64, kActionCircle = 50;
+struct Action {
+  uint32_t texture;
+  Button button;
+};
+const Action kActions[] = {{0x0c8bc016, kA},  {0x0c8bc025, kB},  {0x0c8bc034, kX},     {0x0c8bc043, kY},
+                           {0x0c8bc070, kLt}, {0x0c8bc09d, kRt}, {0x0c8bc061, kLs},    {0x0c8bc08e, kRs},
+                           {0x0c8bc052, kLb}, {0x0c8bc07f, kRb}, {0x0c8bc007, kStart}, {0x0c8bc0ac, kBack}};
+
+typedef wchar_t Folder[MAX_PATH + 64];
+Folder g_dir, g_actionDir;  // empty: these pictures stay as they are
 
 // ---- pictures
 
@@ -157,11 +181,22 @@ void EncodeBlock(const Image& img, int bx, int by, uint8_t* s) {
 
 // ---- the font texture
 
-// dxt: the texture. Draws the icons into it; -> how many times larger it is now (1, 2 or 4), 0 = nothing changed
-int DrawIcons(const Font& font, const Image (&icons)[kButtons], std::vector<uint8_t>& dxt) {
+struct Placed {
+  const Image* icon;
+  int v, w;
+};
+
+// The icon as large as it fits into w x h, in the middle of it, seen at (x, y)
+Pixel Fitted(const Image& icon, float x, float y, int w, int h) {
+  const float step = std::max((float)icon.w / w, (float)icon.h / h);  // icon pixels per texel
+  float ix = icon.w / 2.f + (x - w / 2.f) * step, iy = icon.h / 2.f + (y - h / 2.f) * step;
+  return ix >= 0 && iy >= 0 && ix < icon.w && iy < icon.h ? Sample(icon, ix, iy, step) : Pixel{};
+}
+
+// dxt: the texture. Draws the icons into it; -> how many times larger it is now (1, 2 or 4)
+int DrawIcons(const std::vector<Placed>& icons, std::vector<uint8_t>& dxt) {
   int largest = 0;
-  for (const Image& i : icons) largest = std::max({largest, i.w, i.h});
-  if (!largest) return 0;
+  for (const Placed& p : icons) largest = std::max({largest, p.icon->w, p.icon->h});
   const int scale = largest <= kCell ? 1 : largest <= 2 * kCell ? 2 : 4;
   Image old, img;
   old.w = kTexW, old.h = kTexH;
@@ -176,17 +211,12 @@ int DrawIcons(const Font& font, const Image (&icons)[kButtons], std::vector<uint
       for (int x = 0; x < img.w; x++) img.At(x, y) = Sample(old, (x + 0.5f) / scale, (y + 0.5f) / scale, 0);
   }
   std::vector<bool> changed(img.w / 4 * (img.h / 4), scale > 1);  // blocks; the others keep their bytes
-  for (int b = 0; b < kButtons; b++) {
-    const Image& icon = icons[b];
-    if (!icon.w) continue;
-    const int cell = kCell * scale, w = kIconW[b] * scale, h = kIconH * scale;
-    const float step = std::max((float)icon.w / w, (float)icon.h / h);  // icon pixels per texel
+  for (const Placed& p : icons) {
+    const int cell = kCell * scale;
     for (int y = 0; y < cell; y++)
       for (int x = 0; x < cell; x++) {
-        float ix = icon.w / 2.f + (x + 0.5f - w / 2.f) * step, iy = icon.h / 2.f + (y + 0.5f - h / 2.f) * step;
-        bool inside = ix >= 0 && iy >= 0 && ix < icon.w && iy < icon.h;
-        int ty = img.h - 1 - (font.v[b] * scale + y);
-        img.At(x, ty) = inside ? Sample(icon, ix, iy, step) : Pixel{};
+        int ty = img.h - 1 - (p.v * scale + y);
+        img.At(x, ty) = Fitted(*p.icon, x + 0.5f, y + 0.5f, p.w * scale, kIconH * scale);
         changed[ty / 4 * (img.w / 4) + x / 4] = true;
       }
   }
@@ -216,52 +246,112 @@ typedef void(__thiscall* ReserveFn)(void* array, uint32_t count, int elementSize
 typedef void(__cdecl* UploadFn)(TextureMap* map, void* out);  // hands the texture to the render thread, which gives it to Direct3D
 UploadFn g_upload;
 
-void Replace(TextureMap* map, const Font& font) {
-  CompiledTexture* c = map->compiled;
-  if (map->format != kDxt3 || map->mips != 1 || c->size != kTexW * kTexH) {
-    Log("button icons: font texture %08x is not the one of the game, left as it is", font.texture);
-    return;
-  }
+// The pictures of a folder, read once
+struct Pack {
+  Image icons[kButtons];
+  int found = 0;
+};
+const Pack& LoadPack(const Folder& dir) {
+  static Pack packs[2];
+  static bool read[2];
+  const int n = &dir == &g_actionDir;
+  Pack& p = packs[n];
+  if (read[n]) return p;
+  read[n] = true;
   Gdiplus::GdiplusStartupInput input;
   ULONG_PTR token;
   if (Gdiplus::GdiplusStartup(&token, &input, nullptr) != Gdiplus::Ok) {
     Log("button icons: GDI+ does not start, icons NOT changed");
-    return;
+    return p;
   }
-  Image icons[kButtons];
-  int found = 0;
   for (int b = 0; b < kButtons; b++) {
     wchar_t path[MAX_PATH + 80];
-    swprintf_s(path, L"%s\\%s.png", g_dir, kFiles[b]);
+    swprintf_s(path, L"%s\\%s.png", dir, kFiles[b]);
     Image png;
-    if (LoadPng(path, png)) icons[b] = Trim(png);
+    if (LoadPng(path, png)) p.icons[b] = Trim(png);
     else if (GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES)
       Log("button icons: %ls.png cannot be read or is larger than 2048 pixels", kFiles[b]);
-    found += icons[b].w > 0;
+    p.found += p.icons[b].w > 0;
   }
   Gdiplus::GdiplusShutdown(token);
-  std::vector<uint8_t> dxt(c->data, c->data + c->size);
-  int scale = DrawIcons(font, icons, dxt);
-  if (!scale) {
-    Log("button icons: NO icons in %ls", g_dir);
-    return;
-  }
+  Log("button icons: %d of %d in %ls", p.found, kButtons, dir);
+  return p;
+}
+
+void SetTexture(TextureMap* map, const std::vector<uint8_t>& dxt, int w, int h) {  // DXT3, one size only
+  CompiledTexture* c = map->compiled;
   uint32_t size = (uint32_t)dxt.size();
   if (size > (c->capacity & 0x1fffffff)) ((ReserveFn)Sym("Array_Reserve"))(&c->data, size, 1, *(void**)Sym("g_ObjHeap"), 0);
   memcpy(c->data, dxt.data(), size);
   c->size = size;
-  map->width = c->width = kTexW * scale;
-  map->height = c->height = kTexH * scale;
-  Log("button icons: %d of %d drawn into font texture %08x, now %u x %u", found, kButtons, font.texture, map->width, map->height);
+  map->width = c->width = w, map->height = c->height = h;
+  map->format = c->format = kDxt3, map->mips = c->mips = 1;
+}
+
+void ReplaceGlyphs(TextureMap* map, uint32_t id) {
+  CompiledTexture* c = map->compiled;
+  if (map->format != kDxt3 || map->mips != 1 || c->size != kTexW * kTexH) {
+    Log("button icons: font texture %08x is not the one of the game, left as it is", id);
+    return;
+  }
+  std::vector<Placed> icons;
+  auto add = [&icons](const Folder& dir, auto& glyphs) {
+    if (!*dir) return;
+    const Pack& p = LoadPack(dir);
+    for (const Glyph& g : glyphs)
+      if (p.icons[g.button].w) icons.push_back({&p.icons[g.button], g.v, g.w});
+  };
+  if (id == kInput28Map) add(g_dir, kInput28);
+  else add(g_dir, kPc32), add(g_actionDir, kPc32Actions);
+  if (icons.empty()) return;
+  std::vector<uint8_t> dxt(c->data, c->data + c->size);
+  int scale = DrawIcons(icons, dxt);
+  SetTexture(map, dxt, kTexW * scale, kTexH * scale);
+  Log("button icons: %d drawn into font texture %08x, now %u x %u", (int)icons.size(), id, map->width, map->height);
+}
+
+void ReplaceAction(TextureMap* map, const Action& action) {
+  const Image& icon = LoadPack(g_actionDir).icons[action.button];
+  if (!icon.w) return;
+  const int largest = std::max(icon.w, icon.h), scale = largest <= kActionCircle ? 1 : largest <= 2 * kActionCircle ? 2 : 4;
+  const int size = kActionSize * scale, circle = kActionCircle * scale, border = (size - circle) / 2;
+  Image img;
+  img.w = img.h = size;
+  img.px.resize(size * size);
+  for (int y = 0; y < size; y++)
+    for (int x = 0; x < size; x++) img.At(x, size - 1 - y) = Fitted(icon, x - border + 0.5f, y - border + 0.5f, circle, circle);
+  std::vector<uint8_t> dxt(size * size);
+  for (int i = 0; i < size * size / 16; i++) EncodeBlock(img, i % (size / 4), i / (size / 4), &dxt[i * 16]);
+  SetTexture(map, dxt, size, size);
+  Log("button icons: action picture %08x is %ls now, %d x %d", action.texture, kFiles[action.button], size, size);
 }
 
 void __cdecl UploadHook(TextureMap* map, void* out) {
-  if (map->compiled && map->width == kTexW && map->height == kTexH) {
+  bool font = map->width == kTexW && map->height == kTexH;
+  bool action = *g_actionDir && map->width == kActionSize && map->height == kActionSize && map->format == kDxt1;
+  if (map->compiled && (font || action)) {
     uint32_t id = ((IdOfFn)Sym("ObjectManager_IdOf"))(*(void**)E.ObjMgrPtr, map, 1, 0);
-    for (const Font& f : kFonts)
-      if (f.texture == id) Replace(map, f);
+    if (font && (id == kPc32Map || id == kInput28Map)) ReplaceGlyphs(map, id);
+    for (const Action& a : kActions)
+      if (action && a.texture == id) ReplaceAction(map, a);
   }
   g_upload(map, out);
+}
+
+// -> whether there is such a folder in unsealed\buttons
+bool FindPack(const char* name, Folder& dir) {
+  if (strpbrk(name, "\\/:*?\"<>|") || *name == '.') {
+    Log("button icons: ButtonIcons=%s is not the name of a folder in unsealed\\buttons", name);
+    return false;
+  }
+  DWORD n = GetModuleFileNameW(nullptr, dir, MAX_PATH);
+  wchar_t* slash = n && n < MAX_PATH ? wcsrchr(dir, L'\\') : nullptr;
+  if (slash) swprintf_s(slash + 1, dir + _countof(dir) - slash - 1, L"unsealed\\buttons\\%hs", name);
+  DWORD attributes = slash ? GetFileAttributesW(dir) : INVALID_FILE_ATTRIBUTES;
+  if (attributes != INVALID_FILE_ATTRIBUTES && attributes & FILE_ATTRIBUTE_DIRECTORY) return true;
+  Log("button icons: there is NO folder %ls", dir);
+  *dir = 0;
+  return false;
 }
 
 }  // namespace
@@ -269,20 +359,10 @@ void __cdecl UploadHook(TextureMap* map, void* out) {
 void InstallButtonIcons() {
   char name[64];
   ConfigText("Controller", "ButtonIcons", name, sizeof name);
-  if (!*name) return;
-  if (strpbrk(name, "\\/:*?\"<>|") || *name == '.') {
-    Log("button icons: ButtonIcons=%s is not the name of a folder in unsealed\\buttons", name);
-    return;
-  }
-  DWORD n = GetModuleFileNameW(nullptr, g_dir, MAX_PATH);
-  wchar_t* slash = n && n < MAX_PATH ? wcsrchr(g_dir, L'\\') : nullptr;
-  if (!slash) return;
-  swprintf_s(slash + 1, g_dir + _countof(g_dir) - slash - 1, L"unsealed\\buttons\\%hs", name);
-  DWORD attributes = GetFileAttributesW(g_dir);
-  if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
-    Log("button icons: there is NO folder %ls", g_dir);
-    return;
-  }
+  bool actions = ConfigOn("Controller", "ButtonPrompts");
+  if (*name) FindPack(name, g_dir);
+  if (actions) FindPack(*g_dir ? name : "Xbox", g_actionDir);
+  if (!*g_dir && !*g_actionDir) return;
   // push esi; push edi; mov ecx, lock
   static const uint8_t kProlog[] = {0x56, 0x57, 0xB9};
   uintptr_t f = Sym("Texture_Upload");
@@ -291,5 +371,6 @@ void InstallButtonIcons() {
     memcpy(expect, (void*)f, sizeof expect);  // the lock's address differs between the builds
     g_upload = (UploadFn)Detour(f, (void*)&UploadHook, sizeof expect, expect);
   }
-  Log("button icons: %s%s", name, g_upload ? "" : ", hook FAILED, icons NOT changed");
+  Log("button icons: %s%s%s", *g_dir ? name : "the game's", *g_actionDir ? ", also for the actions" : "",
+      g_upload ? "" : ", hook FAILED, icons NOT changed");
 }
