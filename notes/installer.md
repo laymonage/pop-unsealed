@@ -114,6 +114,9 @@ times. The window counts the seconds while a step reports nothing.
 
 * Same files from the Steam and the GOG game, and in repeated runs from nothing. Two threads could once collide in the sound cache and lose a sound: fixed, and any
   problem ends the conversion now.
+* The object index has the forges in the order in which its processes finish, and for seven sounds in memory that the PS3's conversion takes from the PC game the forges have copies that differ in one
+  byte (19 in DE, 18 in HC, 15 in LR, ...: probably the area, a guess). So the PS3's result was not always the same. `objindex.load` sorts by forge since 2027-01-01: two installations, from the European and the American
+  package, are equal, and the 360's result stayed the same. The 360's own files have 15 or 20 there; what the byte does is not known.
 * `data/expected.json` has the SHA-256 of the result and the id of the converter that made it (`converter_id` in `setup.py`: scripts, `data/`, ffmpeg, `sfx-gaps.zip`). Setup only prints a note when the
   files differ. There are two sets, `files` (from the Xbox 360's Epilogue) and `ps3_files`; `files.json` in the game folder says which one was installed (`epilogue`). **Renew it when the converter changes:** `python tools/setup.py install --game DIR --files assets/packages`, try it in the game, then
   `python tools/build_release.py expected DIR`; the same again with the PS3's package as `--files`. It refuses an installation from another converter.

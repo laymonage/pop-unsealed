@@ -132,8 +132,10 @@ def index_path(out_dir: str, side: str, tag: str | None = None) -> str:
 
 
 def load(out_dir: str, side: str, tag: str | None = None):
+    """The rows, sorted by forge: the file has the forges in the order in which the processes finished, and the converter takes the first
+    object of a name."""
     with gzip.open(index_path(out_dir, side, tag), "rt") as fh:
-        return [json.loads(line) for line in fh]
+        return sorted(map(json.loads, fh), key=lambda r: r["forge"])
 
 
 def sounds_dir(out_dir: str, tag: str) -> str:
