@@ -50,6 +50,8 @@ Our own fix, always on. Without it a controller that appears after the start is 
   the time, while an own copy of `xinput1_4.dll` under another name, which Steam leaves alone, had it in slot 0 with its buttons. Steam's `controller.txt` moves the Steam Controller from slot 0 to 1 at that moment;
   in the game it stayed in slot 0. Guess: the redirected functions keep slot 0 for it. Not tried: the Xbox controller first, Steam Input off for the game.
   Not worked around: reading the own copy as well would show a controller twice whenever Steam gives the game a virtual one for it. Way out for players: start the game with both connected.
+* **GOG, started without Steam, tried by the user (2027-01-01):** an Xbox controller connected after the Steam Controller works, and again after it was off and on (slot 0 in both logs). The Steam Controller never
+  shows up as an XInput controller there; its buttons worked, its sticks with Steam open but probably not with Steam closed, and "Xbox 360 Controller" in the Controls options is greyed out. Windows lists it as a keyboard and a mouse, so it very likely arrives as keys and mouse, with Steam open through Steam's desktop layout.
 * `unsealed.log` has "controller slot N: connected / first button / gone", which is what the game was told.
 * Reported empty slots of Steam's virtual controllers: see "Controller not recognised" in `config.md`.
 
