@@ -54,7 +54,8 @@ Each statement says how it was checked: *measured* (a script compared the files)
 * The release's ffmpeg was built again with `atrac3` (2026-12-31). The 360's result is the same with the old and the new one, byte for byte. ATRAC3 decoded with it differs from the full ffmpeg by 1 at most.
 * The three clash sounds were listened to (2026-12-31): the same as the 360's. The others were not.
 * Played through to the credits on GOG (2026-12-31), with noclip and the cheats in places. The last stretch in the Ballroom, after the final fight, was only flown through and not played.
-* Open: listening to the rest, the hashes in `data/expected.json`, Linux (the AES of Wine).
+* `data/expected.json` has the hashes of both consoles' results (2027-01-01). The 360's were installed anew: only `DataPC_DLCWorld.forge` differs from before (the 13 levels); opening and the King's first fight run with them (GOG).
+* Open: listening to the rest, Linux (the AES of Wine).
 
 * **Checked after that (2026-12-31):** a saved game in each of areas 1 to 11 loaded with both consoles' files (GOG, 36 s each): same enemies, classes, and messages in the log, same picture, no crash. In the files: no object is
   missing, all DLC objects that the loader names exist, every streamed sound finds its file, and all 3,220 converted voices of the five languages have the 360's length (within 44 ms) and level (within 0.3 dB). Not covered:

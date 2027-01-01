@@ -1,7 +1,7 @@
 {
- "converter": "8626e3fe824b78f8",
+ "converter": "4661df30c601c013",
  "files": {
-  "DataPC_DLCWorld.forge": "6bd020be6cc74f1c48d88efd13e32b0a27b8f1b0396e563df0041e5a1ed6c760",
+  "DataPC_DLCWorld.forge": "3cf7fb259b295c5188e8f4d2e5ab2de821cd764b3fa87150e7fe63bd813184db",
   "DataPC_DLCWorld_Ext.forge": "f92c373a63f9a34b6f9bc418ca48cff42994579637f7fef8d8519fd03e4ece54",
   "DataPC_lod_dlc.forge": "53267001f6d23d8e29ec638072fb444d265dccf04c654cb8810adf19c3150183",
   "DataPC_StreamedSounds_dlc.forge": "c6b839905983cb9e7e09df5b210e9caf8342726310b04ac9326a2703f1a52ffb",
@@ -10,6 +10,18 @@
   "DataPC_StreamedSoundsGer_dlc.forge": "0fefb67c1cb9c1c99a156dda59c68d32a78c6a6333745d2a6f4e95f8dbe31751",
   "DataPC_StreamedSoundsIta_dlc.forge": "8f440bf38fb95cbe7dfb783e828634a5edb30faab81ae47ddf181fb0961a5926",
   "DataPC_StreamedSoundsSpa_dlc.forge": "f0a4ee8fe6fd0c46d8943214b519d4d8d4cc58528304fd7b0c48194f8cc4c23e",
+  "EKShadersPC_dlc.bin": "07a364ec8964d9c8b0f048839b8170d11f786ad7dcaa3d3dc5165abac99a39b5"
+ },
+ "ps3_files": {
+  "DataPC_DLCWorld.forge": "4930ae539c45b48e899d39fc9e50cb2709ac17b488833d8627c8e482e0d02f85",
+  "DataPC_DLCWorld_Ext.forge": "939f67e444570f64754daa22003b09018059020a9ec1ea05847f476f7cfdd91a",
+  "DataPC_lod_dlc.forge": "6ac95f70a07251b627780a27597368b2dec98b83506c6b9a44eb8e51ffceadd1",
+  "DataPC_StreamedSounds_dlc.forge": "adde19314a7e406ac3006e30e9404de9cda752a9d80af399765d4297b7fd5498",
+  "DataPC_StreamedSoundsEng_dlc.forge": "b1d53b3a5117f4078b1c96cbc12b148443a0afa1f0c5209681a0adb868c93f42",
+  "DataPC_StreamedSoundsFre_dlc.forge": "28c2bb67b2dda9dfdeefc206ba1d62e3da87e2e96c2fafea5226ddc841c5d793",
+  "DataPC_StreamedSoundsGer_dlc.forge": "22da0e7e811b4ffaea042635c355464b6f7c7aea3f974f7b718a89df4ee296e4",
+  "DataPC_StreamedSoundsIta_dlc.forge": "812044e421357fc28d642b1136f47600eefe86c82e78eaff6ed5a4c9a60ac6c4",
+  "DataPC_StreamedSoundsSpa_dlc.forge": "2ce1958c2db7b6fa487d0baa38029ca73c3276dff7f67b6e409821fe12731f49",
   "EKShadersPC_dlc.bin": "07a364ec8964d9c8b0f048839b8170d11f786ad7dcaa3d3dc5165abac99a39b5"
  }
 }
