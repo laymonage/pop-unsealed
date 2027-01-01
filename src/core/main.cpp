@@ -10,6 +10,7 @@
 #include "dlc/classes.h"
 #include "ui/credits.h"
 #include "extras/buttons.h"
+#include "extras/framesteps.h"
 #include "extras/gametitle.h"
 #include "extras/cutscene.h"
 #include "graphics/display.h"
@@ -72,6 +73,7 @@ void InstallImprovements() {
   InstallRouteLog();  // before the cutscenes, which report to it
   InstallCutsceneSkip();
   InstallFrameLimit();
+  InstallFrameSteps();
   InstallMenuClock();
   InstallSaveNotice();
   InstallTextureFilter();

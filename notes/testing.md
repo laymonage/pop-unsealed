@@ -46,7 +46,7 @@ and a copy of every saved game. F8 marks a place where something looks wrong, wi
 
 ## Playing a recording back
 
-`python tools/route.py test epilogue all DATA` plays the whole Epilogue back in 20 parts, one after the other; `1,2,..` instead of `all` only some. The routes are in `tools/routes/epilogue`, text files with the places and what must
+`INI=",Display.MaxFPS=164,Engine.VerticalSync=0"` in front of it adds settings (without the second the frame rate stays at the screen's). `python tools/route.py test epilogue all DATA` plays the whole Epilogue back in 20 parts, one after the other; `1,2,..` instead of `all` only some. The routes are in `tools/routes/epilogue`, text files with the places and what must
 happen. Their saved games are downloaded from the pre-release `build-files` at the first test (`URL` and `SHA256` in `route.py`). A recording of your own works the same way: `test SESSION 1,2,.. DATA`, and `parts SESSION` lists its parts (`src/core/routeplay.cpp`, the kinds of places
 are explained there). Each part loads its saved game, goes the recorded way with OneHitKill and NoDamage on, and must have the same cutscenes, number of started fights, and autosaves as the recording, and all its small
 scenes. `export SESSION NAME` makes the routes and the zip of saved games from a recording. The recordings themselves stay in `out/`: they contain saved games, which are not committed.
@@ -87,6 +87,7 @@ What made parts fail although the game was fine:
 | `UNSEALED_TEST_DOCS=dir` | documents folder (set by `--docs`) |
 | `UNSEALED_TEST_PROFILE=name` | the player's profile (options, unlock codes, finished game) comes from and goes to `HKCU\Software\pop-unsealed-test\name`; a new name = never played. `--docs` alone still uses the real profile. Delete the key afterwards |
 | `UNSEALED_TEST_SPEED=N`, `_SPEEDSECS=S` | game N times faster, only for the first S seconds; fights, the arrival of an enemy, and cutscenes stay at normal speed |
+| `UNSEALED_TEST_STEPS=1` | logs every 2 s how often each place of `Display.FixHighFPS` ran and its last value, also with the setting off |
 | `UNSEALED_TEST_TELEPORT="s:x,y,z;s:@entity;s:!entity"` | moves the Prince s seconds after he exists; `!`: starts the scene of that entity instead. `+s`: s seconds after the stop before it or the end of the last cutscene, whichever is later (the first one after New game waits for the opening); better than fixed times. In the main game too, with `UNSEALED_MANUAL_MENU=1`; the area around the target loads by itself, but he falls until it is there: repeat the stop |
 | `UNSEALED_TEST_SCENE=s:entity` | starts the scene of an entity |
 | `UNSEALED_TEST_SKIP=ms` | as if the skip key was held from that long after a cutscene's start; 0 = at once |

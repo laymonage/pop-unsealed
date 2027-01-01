@@ -442,7 +442,7 @@ def test(folder, part, data="out/pc"):
     before = set(glob.glob(os.path.join(routes, "2*")))
     env = dict(os.environ, NAME=tag, DATA=data, SAVES=os.path.relpath(os.path.join(work, "save"), ROOT).replace("\\", "/"), SECS=str(secs), SKIP="500", FAST="1",
                UNSEALED_TEST_ROUTE="1", UNSEALED_TEST_REPLAY=os.path.join(work, "way.txt"), UNTIL="replay: (done|STUCK)|AV at",
-               INI=",Menu.FastTransitions=2,Trainer.OneHitKill=1,Trainer.NoDamage=1")
+               INI=",Menu.FastTransitions=2,Trainer.OneHitKill=1,Trainer.NoDamage=1" + os.environ.get("INI", ""))
     if SPEED > 1: env["UNSEALED_TEST_SPEED"] = str(SPEED)
     if FAST: env["UNSEALED_TEST_HIT"] = "500"
     bash = os.environ.get("BASH_EXE") or r"C:\Program Files\Git\bin\bash.exe"

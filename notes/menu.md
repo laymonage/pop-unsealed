@@ -24,7 +24,8 @@ first; arrow keys and R do nothing. For Load game click its line (`0.458,0.644`)
 ## Page, loading screen, input
 
 - Page film: the Bonus content page uses the Load page's film (pregame+0xCC, playing flag +0x114) as on the Xbox. The Load page must not queue the same
-  film in the frames after it ended (black background): 30 frames wait.
+  film right after it ended: its background stays black then. The playing flag is cleared first, and the movie's end mark (film +4, +0x2A) is set a picture of the film later, about 30 ms (logged on GOG).
+  Until 2027-01-01 the mod waited 30 frames, which at the 1,700 fps of a full-screen menu without a limit are 18 ms (black page seen on Steam by the user). Now it waits for the mark, half a second at most. Seen by the user on Steam, full screen: the background is there, no black between the pages.
 - No loading screen of our own any more: the switch (about 20 ms and 6 frames) runs while the pop-up closes. New game shows "Loading / Epilogue"
   (key baef29d8 7985954b "Into The Storm" is answered with the word for Epilogue while the Epilogue is selected).
 - Pop-up: see "Pop-up as on the Xbox" below.

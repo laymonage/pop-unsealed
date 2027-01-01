@@ -17,6 +17,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   second, sound goes on; borderless now: as full screen, both go on afterwards. Not tested: Steam (same code), windowed, a loading screen.
 * **[Display] KeepUIShape** (`pageshape.cpp`; on by default): menus, HUD and subtitles are not stretched, see "Aspect ratio".
 * **[Display] MaxFPS** (`framelimit.cpp`; off by default, 2026-12-27): highest frame rate, 20 to 1000. Our own addition, see "Frame rate".
+* **[Display] FixHighFPS** (`framesteps.cpp`; on by default, 2027-01-01): movements that count frames run as at 30 fps. Our own addition, see "Movements that count frames".
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default, 2026-12-27): 2, 4, 8 or 16. Our own addition, see "Frame rate and texture filter".
 * **[Effects] DepthOfField, Bloom, RadialBlur, EdgeLines, Vignette, Outlines, AssassinFilter** (`posteffects.cpp`; all as in the game by default, 2026-12-28): effects of the picture off, and an unused one on.
   Our own addition, see "Post effects".
@@ -171,7 +172,7 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
   The game sets 3 (0x402F60; 3 read from the running game). Only 0 and 1 reach the engine's own limiter, a busy loop at 0x8464A4, so the game has no limit. A frame counts as 1/15 s at most (+0x2C).
 * **MaxFPS** waits at the call 0x84643E, before the clock is read. GOG, windowed, opening of the Epilogue: 90 gives 90.0; 5 is refused.
 * **Same movement at 60 and 164 fps** (GOG, Epilogue save of area 3, same key presses, three times each, position of every frame): run 6.39 and 6.41 to 6.42 m/s; running jump 1.23 m high,
-  0.717 s in the air, 6.96 and 6.91 to 6.95 m far; fall to 8 m below 1.278 and 1.274 to 1.278 s. Key to take-off 0.127 and 0.101 to 0.106 s. Not tested: fights, wall runs, climbing, the main game.
+  0.717 s in the air, 6.96 and 6.91 to 6.95 m far; fall to 8 m below 1.278 and 1.274 to 1.278 s. Key to take-off 0.127 and 0.101 to 0.106 s. Not tested: fights, wall runs, climbing, the main game. What does differ: "Movements that count frames".
 * **A cap that is not the game's:** windowed on GOG it stays at 164 fps, with VerticalSync 0 and 1, at 1600 x 900 and 640 x 360. Steam, borderless at 2560 x 1440: 163. The main thread waits in NVIDIA's `nvd3dum.dll` then (sampled). A small
   Direct3D 9 window of our own made 8,160 fps on the same computer (61 with vsync, desktop at 60 Hz). So it is probably a driver setting for this game (guess).
 * **Menus above 1000 fps** (`menuclock.cpp`; always on, a fault of the game): the menu manager's update (0xABA8B0) gives the pages the frame's time in whole milliseconds and drops the rest (0xABA9D2).
@@ -182,6 +183,68 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
   world's graphics settings ([0xF30D34]+0x30), set for all samplers by 0x48C950 when a world is set up (0x490860), and kept in 0xF30744 for a reset of the device (0x487120).
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default): changes the number in both places, and gives samplers with that word the anisotropic filter too (the distortion effect's map has
   the same word). GOG: with 16 all samplers stay at 16 (read from the running game; changing only 0x487120 was undone half a second later).
+
+## Movements that count frames (2027-01-01, `framesteps.cpp`, `cloth.cpp`, `pendulum.cpp`)
+Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/issues/2, who allowed the use of his patches there. The code is our own, and the places marked * are our own finds.
+
+* **The fault.** The game multiplies nearly everything by the frame's time (0xE44EAC), but some places take a whole step of 1/30 s as the least, or lose a fixed part per frame. The 360 runs at 30 fps, so it does not show there.
+* **The rule.** s = 30 x the frame's seconds, at most 1, and from 0.98 on 1: then the original values stay, so nothing changes at 30 fps and below. A part k per frame becomes 1 - (1 - k)^s, an amount per frame is multiplied by s.
+  The seconds are real ones (average of 15 frames, as the clock has it): in slow motion the 360 counts whole frames too. If the game's time of a frame is longer, as while a cutscene is skipped, that one counts.
+* **Places** (GOG addresses; symbols `Step_*` in `tools/pcsig.py`):
+
+| Place | What it is | Ran in a test |
+|---|---|---|
+| 632142 | camera, closes 33 % of the way per frame | everywhere |
+| 5B4A9A | camera, 20 % | Epilogue, parts 3, 6, 7, and 15 |
+| 6232EA | camera, least step | Epilogue, part 1 and the slide to the King |
+| 5E501B (75 %), 61FC16 (20 %), 5E4E82* (20 %) | cameras, always the three together | Steam: from the first launch from an Energize plate on, later too |
+| 5E7E8B* (7.5 %), 5E7EE8* (20 %) | cameras | Steam: for about a minute in the Ballroom |
+| 743D6D, 742E2F | turning, least step; that they turn something is LuisText's description | Steam: once, for a moment, in the Ballroom |
+| 7A4BEB | the same | no, only read in code |
+| 8FE900* | SkinnedSoftBody, loose cloth (Elika's belt and sleeve, parts of the Prince and the Corrupted King): one step of 1/30 s in every frame, whatever its time is | everywhere |
+| A81AB0* | PendulumBoneModifier (hair, straps, other loose cloth): counts frames in several places, one of them found by LuisText (A81FEF) | everywhere |
+
+* **Cloth and pendulums run in steps of 1/30 s**, and the frames in between show a pose between the last two steps (`cloth.cpp`, `pendulum.cpp`). At 30 fps and below the original code runs as it is.
+  * The cloth (8FE900) ignores the time it is given and uses the constant 0.033333: 5.5 times too fast at 164 fps, 13 times at 400. Seen in the final cutscene: after the cut before "Go where you will." Elika's belt takes 0.7 s to rise
+    at 30 fps, with the pendulum alone it was up in under 0.15 s at 164 and 400 fps and hardly moved afterwards. In the frames between two steps
+    it is carried along with the character's matrix, its sewn-on edge (flag 1 at +0x94) is put onto the body's present pose, and the rest follows the edge along the links (+0x130).
+    The first version kept each vertex's distance from the body's skinned mesh instead. That threw the Prince's scarf and coat up for about 1/30 s after the cut behind "You can't do this alone!" (seen by the user on Steam
+    and in pictures every 33 ms at 164 fps on GOG; also with the cloth's fix alone, not with the pendulums' fix alone, and not at 30 fps).
+    Corrected: no flick in the pictures at 60, 164, and 800 fps, and the belt after the other cut still moves as at 30 fps (164 and 400 fps). All 20 parts of the route passed at 164 fps, and the final
+    cutscene without a limit ran to its end, exit code 0 (all on GOG).
+    The flag +0x1F8 is not a restart of the cloth: it is set in most frames and only enters the cloth's place in the world again.
+  * The pendulum (A81AB0) has a speed that is an angle per frame (A81FA7), a part of it lost per frame (A81FEF), and leaves out turns of less than 0.0005 radians in a frame (A8200F). Correcting these three one by one was tried first:
+    the mean speed was right, but some bones nearly stood still (17 degrees per second instead of 44, 9 instead of 25, in the final cutscene at 400 fps). With whole steps they have 43 and 26.
+
+* **Measured** (GOG, windowed, VerticalSync 0, save of the main game in the canyon, running).
+  * Camera 632142, part of the way closed per frame (median of 250 to 1,300 frames): 0.330 at 30, 60, and 164 fps without the fix; with it 0.181 at 60 and 0.071 at 164, which is 0.33 per 1/30 s again.
+  * Pendulum bones, turning speed in degrees per second, quantiles over the bones:
+
+| | 25 % | 50 % | 75 % | 90 % | 100 % |
+|---|---|---|---|---|---|
+| 30 fps | 9 | 31 | 103 | 165 | 282 |
+| 60 fps, without | 12 | 44 | 105 | 250 | 421 |
+| 60 fps, with | 12 | 33 | 103 | 200 | 309 |
+| 164 fps, without | 14 | 37 | 118 | 267 | 471 |
+| 164 fps, with | 12 | 34 | 104 | 201 | 311 |
+
+  * The table is from the first version, which corrected A81FEF and A81FA7 one by one.
+  * Cost: none seen. Final cutscene without a limit, GOG, last minute: 476 fps in the median with the fix, 461 without.
+  * The whole Epilogue (`route.py test epilogue all`, three times as fast, cutscenes skipped) at 164 fps with the fix: all 20 parts passed with the first version. With `cloth.cpp` and `pendulum.cpp` all 20 came to their end without a crash;
+    parts 1, 16, 17, 18, 19, and 20 are known to have passed, the result of the others was not kept.
+  * Final cutscene (d9d6ca85, GOG): pictures every 0.12 s from the cut on. The belt hangs, rises, and swings alike at 27, 29, and 30 fps and with the fix at 164 and 400. The user watched it too: looks a lot better.
+* **Left alone on purpose:**
+  * 6BC53B and 6BC56C are the meter of the struggles (button mashing, `src/fight/struggle.cpp`). Part 18 of the Epilogue needs the same number of steps of the meter at 30 and at 164 fps (47 and 45 for three won struggles), so it does not depend
+    on the frame rate there. With the step scaled by s the Prince lost every attack at 164 fps.
+  * 8B19DA, 8B1A43, and 8B1BB7 lose a part per frame, but belong to RopeComponent, and no forge of the main game or the Epilogue has one. The same goes for RotationConstraintModifier (8C85EF). Of HingeBoneModifier (97A46B, 97A59B, 97A6B2) there is one,
+    in Jade's skin; it never ran with Jade on the screen.
+  * 9D4B09 (AntiGravityAction): a force on a physics object that holds it up, meant to bob. Not used: only the engine's creation of a class by its id makes one (read in code), and the id (966DCA55) is in no object of any
+    forge. It never ran in a test either.
+  * 860250 picks one of two animations and closes 80 % per call, too quick to matter.
+* **Steam:** played by the user for about 17 minutes, full screen without a limit, 400 fps in the median, with the power plates of the Ballroom, the Garden and Tunnel, and the Hammam. Counted with `UNSEALED_TEST_STEPS=1`, not measured.
+  That was before `cloth.cpp` and `pendulum.cpp`.
+* The cloth and the pendulums on Steam: the final cutscene was watched there by the user with the first version of the cloth (good apart from the flick above).
+* Not tested: slow motion, 7A4BEB, the yellow plates of the main game, and the corrected cloth on Steam.
 
 ## Post effects (2026-12-28, `posteffects.cpp`)
 * **Where they are** (read in code, Steam addresses). A frame's post effects come from one settings object. Each effect is a block of it (class, then the switch at +4, then its values). They are drawn in a fixed order by one
