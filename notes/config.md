@@ -206,7 +206,12 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
 
 * **Cloth and pendulums run in steps of 1/30 s**, and the frames in between show a pose between the last two steps (`cloth.cpp`, `pendulum.cpp`). At 30 fps and below the original code runs as it is.
   * The cloth (8FE900) ignores the time it is given and uses the constant 0.033333: 5.5 times too fast at 164 fps, 13 times at 400. Seen in the final cutscene: after the cut before "Go where you will." Elika's belt takes 0.7 s to rise
-    at 30 fps, with the pendulum alone it was up in under 0.15 s at 164 and 400 fps and hardly moved afterwards. Each frame it is put onto the body's present pose, or the sewn-on edge would stay behind by a step.
+    at 30 fps, with the pendulum alone it was up in under 0.15 s at 164 and 400 fps and hardly moved afterwards. In the frames between two steps
+    it is carried along with the character's matrix, its sewn-on edge (flag 1 at +0x94) is put onto the body's present pose, and the rest follows the edge along the links (+0x130).
+    The first version kept each vertex's distance from the body's skinned mesh instead. That threw the Prince's scarf and coat up for about 1/30 s after the cut behind "You can't do this alone!" (seen by the user on Steam
+    and in pictures every 33 ms at 164 fps on GOG; also with the cloth's fix alone, not with the pendulums' fix alone, and not at 30 fps).
+    Corrected: no flick in the pictures at 60, 164, and 800 fps, and the belt after the other cut still moves as at 30 fps (164 and 400 fps). All 20 parts of the route passed at 164 fps, and the final
+    cutscene without a limit ran to its end, exit code 0 (all on GOG).
     The flag +0x1F8 is not a restart of the cloth: it is set in most frames and only enters the cloth's place in the world again.
   * The pendulum (A81AB0) has a speed that is an angle per frame (A81FA7), a part of it lost per frame (A81FEF), and leaves out turns of less than 0.0005 radians in a frame (A8200F). Correcting these three one by one was tried first:
     the mean speed was right, but some bones nearly stood still (17 degrees per second instead of 44, 9 instead of 25, in the final cutscene at 400 fps). With whole steps they have 43 and 26.
@@ -238,7 +243,8 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
   * 860250 picks one of two animations and closes 80 % per call, too quick to matter.
 * **Steam:** played by the user for about 17 minutes, full screen without a limit, 400 fps in the median, with the power plates of the Ballroom, the Garden and Tunnel, and the Hammam. Counted with `UNSEALED_TEST_STEPS=1`, not measured.
   That was before `cloth.cpp` and `pendulum.cpp`.
-* Not tested: slow motion, 7A4BEB, the yellow plates of the main game, and the cloth and the pendulums on Steam.
+* The cloth and the pendulums on Steam: the final cutscene was watched there by the user with the first version of the cloth (good apart from the flick above).
+* Not tested: slow motion, 7A4BEB, the yellow plates of the main game, and the corrected cloth on Steam.
 
 ## Post effects (2026-12-28, `posteffects.cpp`)
 * **Where they are** (read in code, Steam addresses). A frame's post effects come from one settings object. Each effect is a block of it (class, then the switch at +4, then its values). They are drawn in a fixed order by one
