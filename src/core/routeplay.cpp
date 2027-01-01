@@ -167,8 +167,7 @@ void ReplayTick() {
         break;
       }
   waits = why;
-  // Our own place: ledges, bars, and beams hold him and pull him back in each frame. (Noclip goes on from where he is if that is over 3 m away; at a
-  // swing bar that never ends.)
+  // Our own place: ledges, bars, and beams hold him and pull him back in each frame. (Noclip has his state machine stand still instead. Here it has to run.)
   static float at[3];
   static bool have;
   static size_t reached;
