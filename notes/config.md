@@ -313,8 +313,13 @@ Not covered by the setting:
 ## Shadows (2026-12-30, `shadows.cpp`)
 Addresses: Steam; read in code unless noted. The same instructions and numbers are in the GOG exe (compared in the file).
 * **How the game does it.** The sun's shadows are four square maps around the Prince, set up by 0x4A4250. Their radii come from the light's data (getters 0x910B50 to 0x910C70), without it 4, 16 and 64 m and the
-  view's shadow distance (+0x88); the values in the data were not looked at. Each has 1024 x 1024 pixels, side by side in one R32F texture of 4096 x 1024. The pixel shader takes the smallest map that contains the
+  view's shadow distance (+0x88); the data's values are below. Each has 1024 x 1024 pixels, side by side in one R32F texture of 4096 x 1024. The pixel shader takes the smallest map that contains the
   point (`g_ShadowCascadeRangesMin/Max`), without blending: that is the border that moves over the temple's pillar.
+* **Distances in the data** (2027-01-01, read from the files and in code, not tried in the game). The EnvArea (60c983d6) that the Prince is in replaces the light's radii if its switch is on: 0x6C2870 copies them
+  from +0x44 to +0x50 into the light (+0x48, +0x78 to +0x80); 0x6C2700 and following blends two areas. All of the Epilogue's areas and the main game's `DE_EnvArea_Healed` have 8, 64, 128 and 500 m. The other main
+  game areas have 4 and 16 m, then mostly 64 and 200 to 500 m; `OB_EnvArea_Healed` has 8, 32, 64 and 256 m. A pixel is 2 * radius / size wide, so with 1024 it is 12.5 cm from 8 m on in the Epilogue.
+* **LuisText's shadow distances** (issue #2, `reparto.c`) are another thing than ShadowResolution: same pixels, other radii. Where the second is more than 5 times the first, 8, 64, 128 becomes 8, 24, 90. Calculated
+  with 1024: 8 to 24 m 4.7 instead of 12.5 cm, 24 to 64 m 17.6 instead of 12.5, 64 to 90 m 17.6 instead of 25, 90 to 128 m 98 instead of 25. ShadowResolution=4096 alone has 3.1 cm up to 64 m. Not built.
 * **ShadowResolution** makes the maps larger. The borders stay where they are. The size is in the code of 0xAF14F0 (texture, viewport), 0x4901B0 (whole-pixel steps), 0x4984E0 and 0x498AD0 (scissor), 0x4A4250 (bias:
   the diagonal of a pixel), and in the pixel shaders: 4096, 1024, 1/4096 and 1/1024 are constants in 2588 of the game's and 1969 of the Epilogue's, all that read the maps, and in no other (counted). They are replaced
   when a shader is created (0x4E4A00).
