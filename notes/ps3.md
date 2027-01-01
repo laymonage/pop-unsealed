@@ -8,6 +8,10 @@ Each statement says how it was checked: *measured* (a script compared the files)
 * The Europe (BLES00389) and USA (BLUS30214) packages have byte-identical `USRDIR/dlc1` files: the same nine forges as the 360 and `ekshadersps3compress_dlc.bin`.
 * Only the PKG's own encryption is on them. `dlc1key.edat` is the one file with a licence; nothing in the forges needs it.
 * The PS3 game's digital version (NPUB30424) contains a `dlc1` folder too, of the same sizes but another build (other hashes). Not supported: objects without a map, the conversion ends with three problems.
+* **The main game's updates (1.01 for BLES00389, BLUS30214, BLJM60107, and BLKS20100) are of no use for the port's data:** they have no forge, shader, sound, or text of the Epilogue. They contain the
+  executable (`game.self`, 21.8 MB, with a small `EBOOT.BIN`), on the European and American ones `LinkApp.ppu.self`, the trophies, `scimitar_ps3.ini` (ordinary start options), and system messages. All but the executables
+  are the same in the four. By the digests in the headers the game's program is the same for Europe and the USA, another for Japan and Korea, and another in NPUB30424.
+  The executables are encrypted and were not decrypted. They probably contain the PS3's counterpart of the TU's code (guess: the disc version needs them for the DLC), which would only be a second source for it.
 
 ## Formats: what differs from the 360 (measured)
 
@@ -49,7 +53,8 @@ Each statement says how it was checked: *measured* (a script compared the files)
   package, and the King's first fight with the files that it made. With the packed release only finding and listing the package. The shaders are the same file as from the 360's cache.
 * The release's ffmpeg was built again with `atrac3` (2026-12-31). The 360's result is the same with the old and the new one, byte for byte. ATRAC3 decoded with it differs from the full ffmpeg by 1 at most.
 * The three clash sounds were listened to (2026-12-31): the same as the 360's. The others were not.
-* Open: listening to the rest, a full play-through, the hashes in `data/expected.json`, Linux (the AES of Wine).
+* Played through to the credits on GOG (2026-12-31), with noclip and the cheats in places. The last stretch in the Ballroom, after the final fight, was only flown through and not played.
+* Open: listening to the rest, the hashes in `data/expected.json`, Linux (the AES of Wine).
 
 * **Checked after that (2026-12-31):** a saved game in each of areas 1 to 11 loaded with both consoles' files (GOG, 36 s each): same enemies, classes, and messages in the log, same picture, no crash. In the files: no object is
   missing, all DLC objects that the loader names exist, every streamed sound finds its file, and all 3,220 converted voices of the five languages have the 360's length (within 44 ms) and level (within 0.3 dB). Not covered:
