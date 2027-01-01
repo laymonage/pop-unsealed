@@ -117,10 +117,13 @@ def check_game(game):
 
 
 def check_not_running(game):
+    """Windows does not open a running program or a loaded DLL for writing. It refuses read-only files as well, even to an administrator, and
+    those of the retail version may be read-only: they say nothing. The mod's DLL is never read-only and shows a running game too."""
     for name in os.listdir(game):
-        if name.lower().endswith(".exe") and name.lower().startswith("prince"):
+        path = os.path.join(game, name)
+        if (name.lower().endswith(".exe") and name.lower().startswith("prince") or name.lower() in (LOADER, ASI)) and os.access(path, os.W_OK):
             try:
-                with open(os.path.join(game, name), "r+b"):
+                with open(path, "r+b"):
                     pass
             except PermissionError:
                 raise Problem("The game folder cannot be changed. Close the game if it is running; otherwise start Setup as administrator.")
