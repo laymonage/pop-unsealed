@@ -33,6 +33,17 @@ first; arrow keys and R do nothing. For Load game click its line (`0.458,0.644`)
   and only of the button remembered in MenuMgr+0x94.
 - Tested: GOG New (Space), Load (R, a key of the first pop-up; it no longer works), cancel (Esc) and reopen, Back; Steam Load, quit, base New game ("Into The Storm", opening plays), Extras, click on Load.
 
+## Back on the Load page (2027-01-01)
+
+- The front end is a state machine: each page is a state, its update posts an event, and a table says which state follows. There is no history of pages: "Back" is a fixed event of each page. 7 is the main menu,
+  8 Load game, 3 Options, 10 Extras (read, PC and 360).
+- The Load page's Back posts 7 on PC (0x6CC98E in 0x6CC910) and on the 360's disc. The TU (0x8264C548) posts 0x14, the Bonus content page, if a DLC is selected (game manager +0x378). Ported in `LoadPagePost`
+  (`bonus.cpp`): with the Epilogue selected Back goes through the main menu's state, without its page, to Bonus content. With the main game selected it is the main menu as before.
+- Both pages play the same film, so Back needs the same wait for its end as Load game in the pop-up (`FilmForgotten`, see "Page film" above).
+- Seen on GOG in a window: Back from the Epilogue's saves, twice in a row with Load game in the pop-up in between, without a limit of the frame rate; Back from the main game's Load page. `switch_games.sh` with `[Menu] FastTransitions=2` ran to its end. Not tested: Steam, controller.
+- The save's picture flashes for one frame in the white burst while the Load page opens, and fades in half a second later. That is the game's own: seen with a main game save in a build without this change (GOG).
+  Likely cause (read): when the save list is filled, some frames after opening, 0x6F07B0 makes the picture visible without regard to the page's fade-in. Left as it is.
+
 ## Pop-up as on the Xbox (2026-12-22)
 
 The user's Xbox screenshots and the title update (0x826BBD88, condition 0x82647B60) agree on three versions, now also on PC:
