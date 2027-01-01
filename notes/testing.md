@@ -79,7 +79,7 @@ What made parts fail although the game was fine:
 | `UNSEALED_TEST_INPUT=name` | keys, mouse, and focus come from this shared memory, pictures go into it (set by `pctest.py`, not with `--realinput`) |
 | `UNSEALED_TEST_DOCS=dir` | documents folder (set by `--docs`) |
 | `UNSEALED_TEST_PROFILE=name` | the player's profile (options, unlock codes, finished game) comes from and goes to `HKCU\Software\pop-unsealed-test\name`; a new name = never played. `--docs` alone still uses the real profile. Delete the key afterwards |
-| `UNSEALED_TEST_SPEED=N`, `_SPEEDSECS=S` | game N times faster, only for the first S seconds |
+| `UNSEALED_TEST_SPEED=N`, `_SPEEDSECS=S` | game N times faster, only for the first S seconds; fights, the arrival of an enemy, and cutscenes stay at normal speed |
 | `UNSEALED_TEST_TELEPORT="s:x,y,z;s:@entity;s:!entity"` | moves the Prince s seconds after he exists; `!`: starts the scene of that entity instead. `+s`: s seconds after the stop before it or the end of the last cutscene, whichever is later (the first one after New game waits for the opening); better than fixed times. In the main game too, with `UNSEALED_MANUAL_MENU=1`; the area around the target loads by itself, but he falls until it is there: repeat the stop |
 | `UNSEALED_TEST_SCENE=s:entity` | starts the scene of an entity |
 | `UNSEALED_TEST_SKIP=ms` | as if the skip key was held from that long after a cutscene's start; 0 = at once |
@@ -96,5 +96,6 @@ What made parts fail although the game was fine:
 | `UNSEALED_TEST_TRACKALL=1`, `UNSEALED_LOC_SELFTEST=ms`, `UNSEALED_OBJTRACE=file`, `UNSEALED_TEST_CRASH=ms` | tracks all spawners; checks the texts; extents of read objects (`tools/research/pcobjcmp.py`); a crash on purpose |
 | `UNSEALED_TRACE_MOVERS=1` | logs the wall blobs: position every 2 s, every start (`mover`, `blob` lines; the recompiled 360 game writes the same) |
 | `UNSEALED_TEST_ROUTE=1` | records the session, see above |
+| `UNSEALED_TEST_REPLAY=file`, `UNSEALED_TEST_REPLAYSPEED=N` | plays a way back, one place per line (`src/core/routeplay.cpp`; `route.py test` writes the file); N m/s on solid ground, 10 without it |
 | `UNSEALED_TEST_OVERLAY=file` | loads Steam's `GameOverlayRenderer.dll`, which Steam does only when it starts the game; also needs `[Steam] Overlay=1` |
 | `UNSEALED_TEST_LOADSAVE` | does not work; use `from_save.sh` |
