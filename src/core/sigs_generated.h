@@ -366,6 +366,14 @@ static const SigDef kSigs[] = {
     { "MenuElement_Advance", "56 8B F1 F6 46 20 01 74 37", 0, 0 },
     { "Menu_MousePress", "8B 4A 0C 89 7C 24 34 E8 ?? ?? ?? ??", 3, 7 },
     { "Menu_MouseRelease", "E8 ?? ?? ?? ?? 33 C0 EB 03 8B 7D 08", 3, 0 },
+    { "Input_AssignDevice", "83 EC 34 53 8B 5C 24 48", 0, 0 },
+    { "Input_FindMap", "56 57 8B 7C 24 0C 83 FF FF 74 23", 0, 0 },
+    { "Input_HasController", "8B 41 04 85 C0 53 56 57", 0, 0 },
+    { "Devices_Count", "51 56 57 33 F6 8B F9 66 39 B7 BC 00 00 00", 0, 0 },
+    { "Devices_Id", "51 53 55 56 57 33 FF 8B F1 66 39 BE BC 00 00 00", 0, 0 },
+    { "g_InputDevicesPtr", "74 43 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04", 1, 3 },
+    { "g_ButtonTables", "68 ?? ?? ?? ?? 57 8B 7C 24 24 8B CF", 1, 1 },
+    { "Controllers_Update", "A1 ?? ?? ?? ?? 83 EC 0C 80 B8 C1 00 00 00 00", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -727,3 +735,11 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // MenuElement_Advance                0xc391a0    0xc393f0
 // Menu_MousePress                    0xc3ad90    0xc3b010
 // Menu_MouseRelease                  0xc3af80    0xc3b200
+// Input_AssignDevice                 0x840030    0x83fd30
+// Input_FindMap                      0x5255f0    0x525150
+// Input_HasController                0x528f00    0x528a30
+// Devices_Count                      0x4ec930    0x4ec7b0
+// Devices_Id                         0x4ec980    0x4ec800
+// g_InputDevicesPtr                  0xf0e804    0xf0e804
+// g_ButtonTables                     0xe8fb20    0xe8fb20
+// Controllers_Update                 0x4fae90    0x4faf00
