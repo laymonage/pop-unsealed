@@ -1,0 +1,118 @@
+// Controllers that are connected after the start. Our own fix, always on.
+//
+// The game looks for new controllers all the time (0x4FAE90) and lists them with its other input devices, but gives the devices their buttons only once,
+// at the start (0x879260): for each device it goes through ten tables (0xE8FB20) and hands the ones for this kind of device to 0x840030, which writes them
+// into one of two maps, button -> action, and adds the device to the map and to the players who use it. A later controller is in no map, so none of its
+// buttons does anything, and the texts do not show them either. Here the same is done for every controller that is missing in a map. A map keeps its
+// devices when they are unplugged, so a controller that comes back to its old place needs nothing.
+#include "input/hotplug.h"
+#include "core/engine.h"
+#include "core/log.h"
+#include "core/patch.h"
+#include <windows.h>
+#include <cstddef>
+#include <initializer_list>
+
+namespace {
+
+constexpr uint32_t kController = 2;  // kind of device
+
+struct Table {
+  uint32_t map;    // 0 or 1
+  uint32_t codes;  // of the devices it is for: bits 0-3, 4-11, 12-15
+};
+struct Devices {  // input manager: [+4] = players, maps ..; [[+4]] = this
+  uint8_t pad[0x14];
+  void* groups[(0xBC - 0x14) / 4];
+  uint16_t groupCount;
+};
+struct Map {  // what Input_FindMap returns
+  uint32_t* devices;
+  uint32_t count;  // & 0x3fff
+};
+static_assert(offsetof(Devices, groupCount) == 0xBC);
+
+typedef void(__thiscall* InputFn)(uint8_t* manager);
+typedef uint16_t(__thiscall* CountFn)(Devices*);
+typedef uint32_t(__thiscall* IdFn)(Devices*, int index);
+typedef uint32_t(__thiscall* CodeFn)(void* group, uint32_t device);
+typedef Map*(__thiscall* FindMapFn)(void* input, uint32_t map);
+typedef void(__thiscall* AssignFn)(void*, uint32_t device, uint32_t map, const Table*, uint8_t* manager);
+typedef uint8_t(__thiscall* HasControllerFn)(uint8_t* manager);
+InputFn g_input;
+uint32_t g_tried[2][8];  // devices a map did not take: not again every frame
+bool g_testLog;
+
+uint32_t Code(Devices* d, uint32_t device, int slot) {
+  uint32_t group = device >> 16;
+  if (group >= d->groupCount) return 0;
+  void* g = d->groups[group];
+  return (*(CodeFn**)g)[slot](g, device);
+}
+
+bool Has(const Map* m, uint32_t device) {
+  for (uint32_t i = 0; i < (m->count & 0x3fff); i++)
+    if (m->devices[i] == device) return true;
+  return false;
+}
+
+void Assign(uint8_t* manager, void* input, Devices* d, uint32_t device) {
+  uint32_t codes = (Code(d, device, 4) & 0xf) | (Code(d, device, 5) & 0xff) << 4 | kController << 12;
+  for (auto** t = (const Table**)Sym("g_ButtonTables"); *t; t++) {
+    if (((*t)->codes & 0xffff) != codes || (*t)->map > 1) continue;
+    uint32_t id = ((uint32_t*)((uint8_t*)input + 0xCC))[(*t)->map];
+    Map* map = id == 0xffffffff ? nullptr : ((FindMapFn)Sym("Input_FindMap"))(input, id);
+    if (!map || Has(map, device)) continue;
+    uint32_t& tried = g_tried[(*t)->map][(device & 0xffff) % 8];
+    if (tried == device) continue;
+    ((AssignFn)Sym("Input_AssignDevice"))(nullptr, device, id, *t, manager);
+    map = ((FindMapFn)Sym("Input_FindMap"))(input, id);
+    bool ok = map && Has(map, device);
+    if (!ok) tried = device;
+    Log("controller %x: buttons of map %u %s", device, (*t)->map, ok ? "assigned" : "NOT assigned");
+  }
+}
+
+// UNSEALED_TEST_ACTIONS=1: log the game's actions and whether it sees a controller
+void LogActions(uint8_t* manager) {
+  static uint32_t held;
+  static int seen = -1;
+  int now = ((HasControllerFn)Sym("Input_HasController"))(manager);
+  if (now != seen) Log("test: the game %s a controller", (seen = now) ? "sees" : "does not see");
+  int32_t player[5] = {};
+  for (int a = 0; a < 18; a++) {
+    bool on;
+    if (a < 16) on = ((uint32_t(__thiscall*)(void*, int, int))Sym("Input_Held"))(player, a, 0) & 0xff;
+    else {
+      float v = ((float(__thiscall*)(void*, int, int))Sym("Input_Axis"))(player, a, 0);
+      on = v > 0.5f || v < -0.5f;
+    }
+    if (on == !!(held & 1u << a)) continue;
+    held ^= 1u << a;
+    Log("test: action %d %s", a, on ? "on" : "off");
+  }
+}
+
+void __fastcall InputHook(uint8_t* manager, void*) {
+  g_input(manager);
+  auto* input = manager ? *(uint8_t**)(manager + 4) : nullptr;
+  auto* devices = input ? *(Devices**)input : nullptr;
+  if (!devices) return;
+  int n = ((CountFn)Sym("Devices_Count"))(devices);
+  for (int i = 0; i < n; i++) {
+    uint32_t device = ((IdFn)Sym("Devices_Id"))(devices, i);
+    if (device && Code(devices, device, 6) == kController) Assign(manager, input, devices, device);
+  }
+  if (g_testLog) LogActions(manager);
+}
+
+}  // namespace
+
+void InstallControllerHotplug() {
+  g_testLog = GetEnvironmentVariableA("UNSEALED_TEST_ACTIONS", nullptr, 0) != 0;
+  uintptr_t update = Sym("Input_UpdateCall");
+  for (const char* s : {"Input_AssignDevice", "Input_FindMap", "Input_HasController", "Devices_Count", "Devices_Id", "g_ButtonTables"})
+    if (!Sym(s)) update = 0;
+  if (update) g_input = (InputFn)RedirectCall(update, (void*)&InputHook);
+  Log(g_input ? "controller hot-plug: ok" : "controller hot-plug: FAILED");
+}

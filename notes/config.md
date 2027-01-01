@@ -33,6 +33,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
   game goes on at once, so the name (0x928FA0, call 0x93D558) is changed to one that does not exist.
 * **[Menu] FastTransitions** (`menuspeed.cpp`; off by default): 1 = the pages of the main menu close at once, 2 = they open at once too. Our own addition, see "Fast menu".
+* **Controllers connected after the start** (`hotplug.cpp`; always on, 2027-01-01): they get their buttons as if they had been there from the start. Our own fix, see `controller.md`.
 * **[Controller] ButtonIcons** (`buttons.cpp`; empty = off by default, 2026-12-27): PlayStation or other icons for the controller's buttons. Our own addition, see "Button icons".
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
   cutscene". Works in the main game too, **hardly tested there**.

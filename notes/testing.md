@@ -84,6 +84,7 @@ What made parts fail although the game was fine:
 |---|---|
 | `UNSEALED_MANUAL_MENU=1` | the loader does not press through the menus by itself |
 | `UNSEALED_TEST_INPUT=name` | keys, mouse, and focus come from this shared memory, pictures go into it (set by `pctest.py`, not with `--realinput`) |
+| `UNSEALED_TEST_ACTIONS=1` | logs the game's actions (`controller.md`) as they go on and off, and whether the game sees a controller |
 | `UNSEALED_TEST_DOCS=dir` | documents folder (set by `--docs`) |
 | `UNSEALED_TEST_PROFILE=name` | the player's profile (options, unlock codes, finished game) comes from and goes to `HKCU\Software\pop-unsealed-test\name`; a new name = never played. `--docs` alone still uses the real profile. Delete the key afterwards |
 | `UNSEALED_TEST_SPEED=N`, `_SPEEDSECS=S` | game N times faster, only for the first S seconds; fights, the arrival of an enemy, and cutscenes stay at normal speed |

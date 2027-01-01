@@ -19,6 +19,7 @@ cutscenes. It has two halves:
 | `src/fight/` | arenas, clash, struggle, shape-shift, enemy behaviour, difficulty |
 | `src/ui/` | Bonus content menu, credits, texts, hints, subtitle font |
 | `src/graphics/` | our own settings for the picture: window mode, frame rate, field of view, texture filter, shape of the menus, effects |
+| `src/input/` | controllers: connecting one while the game runs |
 | `src/extras/` | our other additions and fixes: cutscene skip, fast menu, button icons, launcher settings, Steam overlay, GOG fixes |
 | `src/trainer/` | cheats: one file per cheat or group of small ones, `trainer.cpp` reads the settings |
 | `src/launcher/`, `src/setup/` | separate programs: the `d3d9.dll` that skips the Ubisoft launcher, the window of `Setup.exe` |
@@ -43,7 +44,7 @@ cutscenes. It has two halves:
 | `clash.md` | fights: clash, struggle, shape-shift |
 | `epilogue_hints.md` | tutorial hints, area names, conversations and music rules |
 | `menu.md`, `config.md` | Bonus content menu and switching games; settings, launcher, window, cutscene skip |
-| `controller.md` | input: actions and their buttons, connecting a controller later, prompts; groundwork, not built |
+| `controller.md` | input: actions and their buttons, connecting a controller later, prompts (open) |
 | `cutscene_skip_main_game.md` | open work: the skip in the main game (`main_game_cutscenes.txt`: list of scenes) |
 | `remaining_gaps.md`, `differences.md` | what is left out against the title update (summary at the top, the rest is history); where we differ on purpose |
 | `testing.md` | running tests |

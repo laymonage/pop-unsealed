@@ -16,6 +16,7 @@
 #include "graphics/display.h"
 #include "extras/enginecfg.h"
 #include "graphics/framelimit.h"
+#include "input/hotplug.h"
 #include "extras/menuclock.h"
 #include "graphics/texfilter.h"
 #include "graphics/posteffects.h"
@@ -74,6 +75,7 @@ void InstallImprovements() {
   InstallCutsceneSkip();
   InstallFrameLimit();
   InstallFrameSteps();
+  InstallControllerHotplug();
   InstallMenuClock();
   InstallSaveNotice();
   InstallTextureFilter();
