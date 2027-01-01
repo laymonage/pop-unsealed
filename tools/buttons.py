@@ -28,7 +28,7 @@ URL = "https://github.com/laymonage/pop-unsealed/releases/download/build-files/b
 SHA256 = "00c89a186d441a3ddf56bd578d01fc6ae4eb155f1d5a412576a40e8e4c698082"
 COMMON = {"lt": "left_trigger", "rt": "right_trigger", "ls": "left_thumbstick", "rs": "right_thumbstick", "start": "start", "back": "select",
           "lb": "left_button", "rb": "right_button"}
-# pack -> file name (the Xbox button, see src/extras/buttons.cpp) -> texture. The game does not use lb and rb: they are there to be copied into other packs.
+# pack -> file name (the Xbox button, see src/input/buttons.cpp) -> texture. lb and rb are used only with ButtonPrompts, otherwise they are there to be copied into other packs.
 ICONS = {"PlayStation": {f: f"PS3_{n}_Map" for f, n in ({"a": "button_x", "b": "button_c", "x": "button_s", "y": "button_t"} | COMMON).items()},
          "Xbox": {f: f"Xbox_{n}_Map" for f, n in ({"a": "button_a", "b": "button_b", "x": "button_x", "y": "button_y"} | COMMON).items()}}
 TEXTURE, COMPILED, DXT5 = 0xA2B7E917, struct.pack(">I", 0x13237FE9), 5

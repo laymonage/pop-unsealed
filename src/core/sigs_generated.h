@@ -374,6 +374,11 @@ static const SigDef kSigs[] = {
     { "g_InputDevicesPtr", "74 43 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04", 1, 3 },
     { "g_ButtonTables", "68 ?? ?? ?? ?? 57 8B 7C 24 24 8B CF", 1, 1 },
     { "Controllers_Update", "A1 ?? ?? ?? ?? 83 EC 0C 80 B8 C1 00 00 00 00", 0, 0 },
+    { "Text_AddKeys", "55 8B EC 83 E4 F8 B8 44 30 00 00", 0, 0 },
+    { "Input_KeyName", "53 8B 5C 24 08 85 DB 0F 84 ?? ?? ?? ??", 0, 0 },
+    { "ControlsPage_Open", "55 8B EC 83 E4 F8 83 EC 6C 53 56 8B F1", 0, 0 },
+    { "ControlsPage_RowText", "B8 18 10 00 00 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ??", 0, 0 },
+    { "Input_AddController", "55 8B EC 83 E4 F8 81 EC 5C 07 00 00 8B 0D ?? ?? ?? ??", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -743,3 +748,8 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_InputDevicesPtr                  0xf0e804    0xf0e804
 // g_ButtonTables                     0xe8fb20    0xe8fb20
 // Controllers_Update                 0x4fae90    0x4faf00
+// Text_AddKeys                       0x879670    0x8796f0
+// Input_KeyName                      0x402c30    0x402c00
+// ControlsPage_Open                  0x5ed5a0    0x5ecfc0
+// ControlsPage_RowText               0x5ce000    0x5cdb90
+// Input_AddController                0x85da60    0x85dbc0

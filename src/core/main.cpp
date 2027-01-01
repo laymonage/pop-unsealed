@@ -9,7 +9,7 @@
 #include "ui/bonus.h"
 #include "dlc/classes.h"
 #include "ui/credits.h"
-#include "extras/buttons.h"
+#include "input/buttons.h"
 #include "extras/framesteps.h"
 #include "extras/gametitle.h"
 #include "extras/cutscene.h"

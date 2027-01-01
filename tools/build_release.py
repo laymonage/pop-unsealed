@@ -133,7 +133,7 @@ def build(version):
         for d in buttons.ICONS:
             shutil.copytree(os.path.join(buttons.DIR, d), os.path.join(out, "files", setup.ICONS, d))
     else:
-        print("warning: no button icons (tools/buttons.py), ButtonIcons=PlayStation and Xbox will do nothing")
+        print("warning: no button icons (tools/buttons.py), ButtonIcons=PlayStation and Xbox, and ButtonPrompts will do nothing")
     copy(os.path.join(BUILD, "pc", "setup", "Setup.exe"), out, "Setup.exe")
     for f in (setup.LINUX_SETUP, setup.LINUX_FIX):
         copy(os.path.join(ROOT, "src", "setup", f), out, f)
