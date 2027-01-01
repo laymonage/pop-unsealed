@@ -87,6 +87,7 @@ What made parts fail although the game was fine:
 | `UNSEALED_TEST_DOCS=dir` | documents folder (set by `--docs`) |
 | `UNSEALED_TEST_PROFILE=name` | the player's profile (options, unlock codes, finished game) comes from and goes to `HKCU\Software\pop-unsealed-test\name`; a new name = never played. `--docs` alone still uses the real profile. Delete the key afterwards |
 | `UNSEALED_TEST_SPEED=N`, `_SPEEDSECS=S` | game N times faster, only for the first S seconds; fights, the arrival of an enemy, and cutscenes stay at normal speed |
+| `UNSEALED_TEST_STEPS=1` | logs every 2 s how often each place of `Display.FixHighFPS` ran and its last value, also with the setting off |
 | `UNSEALED_TEST_TELEPORT="s:x,y,z;s:@entity;s:!entity"` | moves the Prince s seconds after he exists; `!`: starts the scene of that entity instead. `+s`: s seconds after the stop before it or the end of the last cutscene, whichever is later (the first one after New game waits for the opening); better than fixed times. In the main game too, with `UNSEALED_MANUAL_MENU=1`; the area around the target loads by itself, but he falls until it is there: repeat the stop |
 | `UNSEALED_TEST_SCENE=s:entity` | starts the scene of an entity |
 | `UNSEALED_TEST_SKIP=ms` | as if the skip key was held from that long after a cutscene's start; 0 = at once |

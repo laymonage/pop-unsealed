@@ -347,6 +347,21 @@ static const SigDef kSigs[] = {
     { "Engine_SetFrameTime", "83 EC 0C D9 44 24 10 F3 0F 10 0D ?? ?? ?? ??", 0, 0 },
     { "PrinceMove_Reset", "8B F1 8B 06 8B 50 64 FF D2 8B C8", 0, -1 },
     { "Prince_OnSaveMe", "83 E4 F0 81 EC ?? ?? ?? ?? 53 56 8B 71 04", 0, -3 },
+    { "Step_Camera1", "F3 0F 10 0D ?? ?? ?? ?? 0F 2F C8 73 0D F3 0F 10 0D ?? ?? ?? ?? 0F 2F C8", 2, 0 },
+    { "Step_Camera2", "F3 0F 10 15 ?? ?? ?? ?? 0F 29 4C 24 20", 2, 0 },
+    { "Step_Camera3", "0F 2F E1 F3 0F 10 39 F3 0F 10 00", 2, 0 },
+    { "Step_Camera4", "0F 28 44 24 10 F3 0F 10 15 ?? ?? ?? ??", 2, 5 },
+    { "Step_Camera5", "0F C6 D8 00 F3 0F 10 05 ?? ?? ?? ??", 2, 4 },
+    { "Step_Camera6", "0F 59 DA F3 0F 10 15 ?? ?? ?? ?? 0F 5C C3", 2, 3 },
+    { "Step_Camera7", "F3 0F 11 54 24 20 0F 28 44 24 20 EB 25 F3 0F 10 05 ?? ?? ?? ??", 2, 13 },
+    { "Step_CameraMax", "D9 1C 24 E8 ?? ?? ?? ?? D9 5C 24 14 83 C4 08", 2, 3 },
+    { "Step_Turn1", "F3 0F 10 05 ?? ?? ?? ?? 0F 2F C2 72 03", 2, 0 },
+    { "Step_Turn2", "F3 0F 59 0D ?? ?? ?? ?? F3 0F 10 05 ?? ?? ?? ?? 0F 2F C1 72 03", 2, 8 },
+    { "Step_Turn3", "F3 0F 10 05 ?? ?? ?? ?? 0F 2F C1 73 13", 2, 0 },
+    { "Step_Pendulum", "F3 0F 10 4F 3C 0F 28 D1", 2, 0 },
+    { "g_FrameSeconds", "D9 05 ?? ?? ?? ?? 8B 4D 14 8B 0C B9", 1, 2 },
+    { "g_ClockPtr", "A1 ?? ?? ?? ?? 8A 80 E0 00 00 00 D0 E8", 1, 1 },
+    { "Step_PendulumPush", "F3 0F 10 54 24 2C F3 0F 59 E8", 2, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -689,3 +704,18 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Engine_SetFrameTime                0x4e9f20    0x4e9de0
 // PrinceMove_Reset                   0x72ec90    0x72e970
 // Prince_OnSaveMe                    0x69cf70    0x69c950
+// Step_Camera1                       0x5b4f0a    0x5b4a9a
+// Step_Camera2                       0x6326c2    0x632142
+// Step_Camera3                       0x5e55fb    0x5e501b
+// Step_Camera4                       0x62386a    0x6232ea
+// Step_Camera5                       0x5e5462    0x5e4e82
+// Step_Camera6                       0x5e846b    0x5e7e8b
+// Step_Camera7                       0x5e84c8    0x5e7ee8
+// Step_CameraMax                     0x620196    0x61fc16
+// Step_Turn1                         0x7441ed    0x743d6d
+// Step_Turn2                         0x7432af    0x742e2f
+// Step_Turn3                         0x7a4f3b    0x7a4beb
+// Step_Pendulum                      0xa81f2f    0xa81fef
+// g_FrameSeconds                     0xe44eac    0xe44eac
+// g_ClockPtr                         0xf38694    0xf38694
+// Step_PendulumPush                  0xa81ee7    0xa81fa7

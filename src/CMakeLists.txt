@@ -15,7 +15,7 @@ add_library(dinput8 SHARED
   fight/duel.cpp fight/struggle.cpp fight/clash.cpp fight/shapeshift.cpp fight/duelevents.cpp fight/walls.cpp fight/settings.cpp fight/actions.cpp
   ui/loc.cpp ui/font.cpp ui/credits.cpp ui/hints.cpp ui/bonus.cpp
   graphics/display.cpp graphics/framelimit.cpp graphics/texfilter.cpp graphics/posteffects.cpp graphics/fov.cpp graphics/drawdistance.cpp graphics/shadows.cpp graphics/pageshape.cpp
-  extras/enginecfg.cpp extras/menuclock.cpp extras/savenotice.cpp extras/cutscene.cpp extras/gog.cpp extras/steam.cpp extras/steamlinux.cpp extras/menuspeed.cpp extras/buttons.cpp extras/gametitle.cpp
+  extras/enginecfg.cpp extras/menuclock.cpp extras/savenotice.cpp extras/cutscene.cpp extras/gog.cpp extras/steam.cpp extras/steamlinux.cpp extras/menuspeed.cpp extras/buttons.cpp extras/gametitle.cpp extras/framesteps.cpp
   trainer/trainer.cpp trainer/onehitkill.cpp trainer/fightcheats.cpp trainer/noclip.cpp trainer/freecam.cpp trainer/controls.cpp
   core/dinput8.def)
 target_include_directories(dinput8 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})  # includes name the folder: "core/log.h"
