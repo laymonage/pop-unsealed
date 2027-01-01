@@ -3,6 +3,9 @@
 // While it is on, his place is ours: every frame he is put there with the engine's own calls (MoveEntity), which move his body without looking at
 // what is in between, and his speed is 0. Where the game moves him itself (GameMovesHim) it waits and then goes on from where he is.
 //
+// What he does (stand, fall, hang on a ledge or a bar, be saved by Elika) is a state machine of the game, which knows nothing of this: it caught
+// every ledge on the way and kept him in that state. So it stands still while he flies, in its first state (on the ground), and goes on from there.
+//
 // The switch (NoclipSet) and the key are apart: a menu can use the same switch.
 #include "trainer/trainer.h"
 #include "trainer/controls.h"
@@ -18,10 +21,10 @@
 namespace {
 
 constexpr uint32_t kPathAnimationCamera = 0x1be0c83e;
-constexpr int kSaved = 0xf;
-constexpr float kSpeed = 10, kFast = 3;  // m/s, factor with Shift or the talk button
-constexpr float kMoved = 3;              // m: the game itself has put him somewhere else
-constexpr uint64_t kSecond = 30000;      // game clock
+constexpr int kGround = 4, kSaved = 0xf;  // ContextID of the game
+constexpr float kSpeed = 10, kFast = 3;   // m/s, factor with Shift or the talk button
+constexpr float kMoved = 3;               // m: the game itself has put him somewhere else
+constexpr uint64_t kSecond = 30000;       // game clock
 
 bool g_on;
 const char* g_waits;  // on, but the game moves him: why
@@ -34,6 +37,20 @@ uint8_t* Object(uint8_t* handle) { return handle && *(uint32_t*)(handle + 8) & 0
 uint8_t* Camera() {
   auto* mgr = *(uint8_t**)Sym("g_CameraMgrPtr");
   return mgr ? Object(*(uint8_t**)(mgr + 0x4c)) : nullptr;
+}
+
+uint8_t* MoveMachine(uint8_t* e) {
+  void* actor = ((void*(__thiscall*)(void*))Sym("Entity_GetActor"))(e);
+  return actor ? ((uint8_t*(__thiscall*)(void*))(*(void***)actor)[64])(actor) : nullptr;
+}
+int MoveMode(uint8_t* machine) { return machine ? ((int(__thiscall*)(void*, int))Sym("Actor_MoveMode"))(machine, 1) : -1; }
+
+// The state machine has six layers of 0xb8 bytes from +0x44 on, 1 is his movement. Its byte +0xa8 says that the state has changed since the last
+// update, and the next update (0x9DC8E0) then leaves the layer out and clears it.
+void HoldMachine(uint8_t* machine) { machine[0x44 + 0xb8 + 0xa8] = 1; }
+// Back to the first state, as when he appears in the world. The game leaves the old one as usual, so he lets go of what he holds.
+void ResetMachine(uint8_t* machine) {
+  if (uintptr_t f = Sym("PrinceMove_Reset")) ((void(__thiscall*)(void*))f)(machine);
 }
 
 }  // namespace
@@ -56,10 +73,7 @@ const char* GameMovesHim(uint8_t* e) {
     auto* cls = ((ClassDesc * (__thiscall*)(void*))(*(void***)c)[5])(c);
     if (cls && cls->id == kPathAnimationCamera) return "a scene";
   }
-  void* actor = ((void*(__thiscall*)(void*))Sym("Entity_GetActor"))(e);
-  void* mc = actor ? ((void*(__thiscall*)(void*))(*(void***)actor)[64])(actor) : nullptr;
-  if (mc && ((int(__thiscall*)(void*, int))Sym("Actor_MoveMode"))(mc, 1) == kSaved) return "a rescue";
-  return nullptr;
+  return MoveMode(MoveMachine(e)) == kSaved ? "a rescue" : nullptr;
 }
 
 namespace {
@@ -81,6 +95,13 @@ void Fly(uint8_t* e, float seconds) {
   memset(body + 0x590, 0, 16);
   body[0x5d0] = 1;
   MoveEntity(e, to);
+  if (uint8_t* machine = MoveMachine(e)) {
+    if (int mode = MoveMode(machine); mode != kGround) {
+      Log("noclip: ends his movement mode %d", mode);
+      ResetMachine(machine);
+    }
+    HoldMachine(machine);
+  }
 }
 
 }  // namespace

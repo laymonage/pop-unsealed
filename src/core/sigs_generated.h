@@ -345,6 +345,7 @@ static const SigDef kSigs[] = {
     { "Input_UpdateCall", "6A 0A FF 15 ?? ?? ?? ?? EB 6C 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 16 },
     { "g_GameOptionsPtr", "FF D0 8B 0D ?? ?? ?? ?? F3 0F 10 41 34", 1, 4 },
     { "Engine_SetFrameTime", "83 EC 0C D9 44 24 10 F3 0F 10 0D ?? ?? ?? ??", 0, 0 },
+    { "PrinceMove_Reset", "8B F1 8B 06 8B 50 64 FF D2 8B C8", 0, -1 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -685,3 +686,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Input_UpdateCall                   0x846229    0x846019
 // g_GameOptionsPtr                   0xf30d34    0xf30d34
 // Engine_SetFrameTime                0x4e9f20    0x4e9de0
+// PrinceMove_Reset                   0x72ec90    0x72e970
