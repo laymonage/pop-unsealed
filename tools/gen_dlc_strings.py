@@ -62,5 +62,5 @@ for (lang, var, idx), s in sorted(out.items()):
     if idx in WANT and s:
         lit = "".join(c if 32 <= ord(c) < 127 and c not in '"\\?' else "\\u%04x" % ord(c) for c in s)
         lines.append('{%d, %d, L"%s"},' % (lang, idx, lit))
-open(os.path.join(ROOT, "src", "ui", "dlcstrings.inc"), "w", encoding="ascii").write("\n".join(lines) + "\n")
+open(os.path.join(ROOT, "src", "ui", "dlcstrings.inc"), "w", encoding="ascii", newline="\n").write("\n".join(lines) + "\n")
 print(len(lines) - 2, "strings")
