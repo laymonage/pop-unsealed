@@ -439,6 +439,10 @@ run with a normal quit (`pctest.py --quit`, exit code 0).
   first intro also as without a skip, 49 clips; `UNSEALED_TEST_CLIPS=1`), exit code 0. 1 s a frame was tried at 60 and 30 fps: also the same clips, but an animation ends about one step early and the
   rest of its part of the scene then runs at normal speed, so the end of the last fight took 1.6 s instead of 1.1 s. The Ballroom fight won with OneHitKill (GOG) and c4b5cf8b skipped at 60 times in 0.7 s: the throne is covered in goo afterwards as it
   should be. Started by hand (`UNSEALED_TEST_SCENE`) without the fight, the same scene leaves it empty. Not tested at 60 times: Steam, the main game.
+* **The Prince fell through the floor after a skip** (found 2027-01-01; the skip worked the same way in v1.0.0-rc1 to rc4): in the frame in which the scene let go of him he fell for the whole step of up to 0.5 s
+  at once. The King's second fight (c8cf4004, arena c31249d0) starts 0.24 m above the floor: 2.5 and 2.0 m down in one frame, then on to 10 m below, and the King charged past him and off the map. Seen frame by
+  frame in two runs at about 60 fps; other runs went well, presumably depending on where the last step ends. Now that frame's time is set back to what it is without the skip (0x4E9F20, seconds of the frame) as
+  soon as the scene no longer moves him. GOG, Epilogue from the PS3's files: he stays at his height in three runs out of three, and the fight is won in a fourth. Not tested: Steam, the main game.
 * Sounds play in real time. Speech (sounds with a subtitle) and sounds a clip waits for (SoundPlayClip without +0xc6) are stopped (0x8F20A0).
 * Subtitles have their own queue in real time (page 71665929 +0xb4, ring at +0x50). What the game does when it cuts speech off (0x7C5770) only
   shortens the waiting lines to the time for reading; they still come one after another. The entries are set to 2 = done, the widget's update

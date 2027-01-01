@@ -344,6 +344,7 @@ static const SigDef kSigs[] = {
     { "Camera_ToViewCall", "E8 ?? ?? ?? ?? 8D 44 24 70 50 8D 4C 24 24", 2, 0 },
     { "Input_UpdateCall", "6A 0A FF 15 ?? ?? ?? ?? EB 6C 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 16 },
     { "g_GameOptionsPtr", "FF D0 8B 0D ?? ?? ?? ?? F3 0F 10 41 34", 1, 4 },
+    { "Engine_SetFrameTime", "83 EC 0C D9 44 24 10 F3 0F 10 0D ?? ?? ?? ??", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -683,3 +684,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Camera_ToViewCall                  0x9f617b    0x9f5d9b
 // Input_UpdateCall                   0x846229    0x846019
 // g_GameOptionsPtr                   0xf30d34    0xf30d34
+// Engine_SetFrameTime                0x4e9f20    0x4e9de0
