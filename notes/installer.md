@@ -44,6 +44,14 @@ Without the file Setup works too: the sounds are silent, and as the file is part
 * `unsealed.ini` is replaced or removed only if the player never changed it. Otherwise Setup adds the settings it lacks, with their comments and the template's value, and
   says which ones; the rest stays byte for byte. A line that the player deleted comes back that way.
 
+## Read-only files, brackets in the folder's name (2027-01-01)
+
+* The retail version's files can be read-only. Setup took such an exe for a running game and refused, also as administrator. It now leaves read-only exes out of that check and looks at the mod's own DLL too.
+  If the exes are read-only and the mod is not installed yet, a running game is not noticed.
+* `glob` takes `[2008]` in a folder's name for a wildcard, and the converter found no files of the game. Setup starts it in the game's folder with relative paths, so the converter and its id stay the same.
+* Checked with `tools/setup.py` on a copy of the GOG game in `Prince of Persia [2008]`, all files and the folder read-only: Epilogue installed with the hashes of `expected.json`, installed again, uninstalled,
+  the game's files untouched. **Not checked:** the packed release, Linux, the result in the game.
+
 ## Linux and Steam Deck (2026-12-27)
 
 * Checked in Debian's Wine (a container, Steam's folders imitated), packed release, Steam version's files: Setup finds the game through drive Z: (`games.py`), its window opens, and installing the Epilogue gives
