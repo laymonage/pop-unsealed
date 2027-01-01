@@ -239,7 +239,11 @@ def way(rows, caught=()):
     for r in rows:
         if r[2] == "scene" and r[5] == "1": ready[r[3]] = [int(r[0]), False]
         if r[2] == "scene" and r[5] == "2" and r[3] in ready and int(r[0]) - ready[r[3]][0] > 1000: ready[r[3]][1] = True
+    chained = []  # scenes that started by themselves as soon as they were ready, when another one was over
+    over = next((i for i, r in enumerate(rows) if r[2] == "pos" and max(abs(float(v)) for v in r[3:6]) < 1), 0)  # the credits put him there
+    ending = max((i for i, r in enumerate(rows[:over]) if r[2] == "scene" and r[5] == "3" and r[6] == "cutscene"), default=len(rows))
     for i, r in enumerate(rows):
+        if r[2] == "scene" and r[5] == "2" and r[6] != "cutscene" and r[3] in ready and 0 <= int(r[0]) - ready[r[3]][0] < 100 and r[3] not in chained: chained.append(r[3])
         if i in used:
             until, place = used[i]
             if not out or place[3] == 9 or dist(place, out[-1]) > 4: out.extend(hops())
@@ -272,7 +276,10 @@ def way(rows, caught=()):
             if last and not ground and not scene and state != "0": gap.append(last); musts.add(last); inside = 2
         if r[2] != "pos": continue
         p, mode, flags = tuple(map(float, r[3:6])), r[6], r[8]
-        if "c" in flags and not scene and fresh and state != "0": stop(p); ground = False
+        if "c" in flags and not scene and fresh and state != "0":
+            if out and i > ending: out.extend(out[-1][:3] + (8, s) for s in chained)  # after this cutscene they cannot start any more, and he is quicker than in the recording
+            stop(p)
+            ground = False
         scene = "c" in flags
         fresh = fresh and not scene
         before, last = last, p
@@ -451,7 +458,7 @@ def test(folder, part, data="out/pc"):
     shutil.move(new[-1], os.path.join(work, "session"))
     got = events(read(os.path.join(work, "session")))
     rows = read(os.path.join(work, "session"))
-    missing = scenes - {r[3] for r in rows if r[2] == "scene" and r[5] == "3"}
+    missing = scenes - {r[3] for r in rows if r[2] == "scene" and r[5] in "23"}  # a short one can go from 2 to 4 within a frame
     lost = plates - {r[3] for r in rows if r[2] == "plate"}
     if lost: print("plates that did not launch him:", *sorted(lost))
     ok = got == want and not missing and not lost and "replay: done" in log and "AV at" not in log and "code 0x00000000" in out

@@ -65,6 +65,8 @@ What made parts fail although the game was fine:
 * Put next to a swing bar he grabs it, and no key gets him off. After 25 s the test ends ("STUCK on a bar"), the place is learned (`bars.json`) and left out, and the part starts once more.
 * Put on a platform far below out of the air he counts as fallen. He goes back to the last platform first (see Noclip in `config.md`).
 * On an energize plate E has to be pressed while it holds him, about a second, and again on each plate that the flight leads to.
+* The replay is quicker than the recording, and the credits end the game: in the Ballroom a scene that starts when another one is over (`ea7bc6a9`) did not always get its turn. Before the last cutscene he waits until it is ready.
+* A short scene can go from state 2 to 4 within a frame, without 3: it counts as started from 2 on.
 * Do not kill `pctest.py`: it takes its files out of the game folder at the end, and the next test does not start with them in it. Stop `route.py`, then the game.
 
 `pctest.py` got `--loadsave`, `--comboafter`, and `--combowhile` for this, explained in its head.
