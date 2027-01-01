@@ -46,7 +46,7 @@ and a copy of every saved game. F8 marks a place where something looks wrong, wi
 
 ## Playing a recording back
 
-`python tools/route.py test epilogue all DATA` plays the whole Epilogue back in 20 parts, one after the other; `1,2,..` instead of `all` only some. The routes are in `tools/routes/epilogue`, text files with the places and what must
+`INI=",Display.MaxFPS=164,Engine.VerticalSync=0"` in front of it adds settings (without the second the frame rate stays at the screen's). `python tools/route.py test epilogue all DATA` plays the whole Epilogue back in 20 parts, one after the other; `1,2,..` instead of `all` only some. The routes are in `tools/routes/epilogue`, text files with the places and what must
 happen. Their saved games are downloaded from the pre-release `build-files` at the first test (`URL` and `SHA256` in `route.py`). A recording of your own works the same way: `test SESSION 1,2,.. DATA`, and `parts SESSION` lists its parts (`src/core/routeplay.cpp`, the kinds of places
 are explained there). Each part loads its saved game, goes the recorded way with OneHitKill and NoDamage on, and must have the same cutscenes, number of started fights, and autosaves as the recording, and all its small
 scenes. `export SESSION NAME` makes the routes and the zip of saved games from a recording. The recordings themselves stay in `out/`: they contain saved games, which are not committed.
