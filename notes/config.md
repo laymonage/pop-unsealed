@@ -36,6 +36,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **Controllers connected after the start** (`hotplug.cpp`; always on, 2027-01-01): they get their buttons as if they had been there from the start. Our own fix, see `controller.md`.
 * **[Controller] ButtonIcons** (`buttons.cpp`; empty = off by default, 2026-12-27): PlayStation or other icons for the controller's buttons. Our own addition, see "Button icons".
 * **[Controller] ButtonPrompts** (`buttons.cpp`; off by default, 2027-01-01): the controller's buttons in place of the PC's icons for the actions, as on the 360. See "Button icons".
+* **[Controller] ControllerView** (`controllerview.cpp`; off by default, 2027-01-01): a picture of the controller instead of the list in Controls > Xbox 360 Controller, as on the consoles. Our own addition, see `controller.md`.
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
   cutscene". Works in the main game too, **hardly tested there**.
 * **[Trainer] OneHitKill** (`onehitkill.cpp`; off by default, 2026-12-31): cheat, enemies die in one hit. Our own addition, see "One hit kill".
@@ -382,7 +383,8 @@ The PC game shows an icon for the action (jump, sword ..) and then its keys, "[S
 * **Packs**: `unsealed\buttons\NAME\` with `a b x y lt rt ls rs start back` `.png`. Empty borders are cut off, the shape is kept, a missing file leaves the game's picture.
   `PlayStation` comes from `dataps3.forge` of the PS3 version (`tools/buttons.py`), 64 x 64. The PC files have PS3 pictures too, but not all of them.
   `Xbox` (2026-12-31) is there for players who remapped their buttons and want to copy icons into their own pack. It comes from `Data360.forge` of the 360 main game (`Xbox_*_Map`, 64 x 64 DXT5):
-  the PC files have the same pictures, compressed anew, but START and BACK only in the fonts. Both packs also have `lb` and `rb` (L1, R1), which the loader uses only for the action icons.
+  the PC files have the same pictures, compressed anew, but START and BACK only in the fonts. Both packs also have `lb` and `rb` (L1, R1), which the loader uses only for the action icons,
+  and a picture of the controller for `ControllerView` (`controller_ps.png`, `controller.png`; 512 x 256 DXT3), which is not trimmed.
   Seen in the game (GOG, stand-in controller): a pack whose `a.png` is a copy of `Xbox\b.png` shows "[SPACE / (B)]".
   A PS3 texture's compiled object is 0x13237FE9, the length, 80 bytes of header, then the DXT5 blocks. Until 2026-12-30 the tool skipped 128 bytes, 3 blocks too many: all icons sat 12 pixels too far
   left. L2, R2, the sticks, START and SELECT were cut off there, and the missing strip showed up at the right edge, one block higher. Now all ten have an empty border on both sides. Seen in the game (GOG):
@@ -390,7 +392,7 @@ The PC game shows an icon for the action (jump, sword ..) and then its keys, "[S
 
 Seen in the game (GOG, King's first fight, window 960 x 540): "[SPACE / (cross)]", text otherwise unchanged, exit code 0. The controller was a stand-in `xinput1_3.dll` that reports an idle one.
 Also seen with a pack of one 160 pixel icon and a broken file: icon right, the log names the broken one. **Not tested:** Steam with this version (an earlier one with fixed addresses worked), a real controller, the other nine
-icons in the game, other languages, the controls page (its picture of an Xbox controller stays).
+icons in the game, other languages.
 Ideas for later: hide the keys, or the controller's part; change the controller's buttons. Groundwork: `controller.md`.
 
 **Action icons (2027-01-01, `ButtonPrompts`, asked for in issue #5):**

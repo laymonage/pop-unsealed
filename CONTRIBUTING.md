@@ -19,7 +19,7 @@ cutscenes. It has two halves:
 | `src/fight/` | arenas, clash, struggle, shape-shift, enemy behaviour, difficulty |
 | `src/ui/` | Bonus content menu, credits, texts, hints, subtitle font |
 | `src/graphics/` | our own settings for the picture: window mode, frame rate, field of view, texture filter, shape of the menus, effects |
-| `src/input/` | controllers: connecting one while the game runs, pictures of the buttons |
+| `src/input/` | controllers: connecting one while the game runs, pictures of the buttons and the controller |
 | `src/extras/` | our other additions and fixes: cutscene skip, fast menu, launcher settings, Steam overlay, GOG fixes |
 | `src/trainer/` | cheats: one file per cheat or group of small ones, `trainer.cpp` reads the settings |
 | `src/launcher/`, `src/setup/` | separate programs: the `d3d9.dll` that skips the Ubisoft launcher, the window of `Setup.exe` |

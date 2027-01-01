@@ -9,6 +9,7 @@
 // The page Controls > Xbox 360 Controller lists the controller's buttons, but the game fills it only when the menu is loaded, so for a later controller
 // its column is empty. Here it is filled again whenever the page is opened.
 #include "input/hotplug.h"
+#include "input/controllerview.h"
 #include "core/engine.h"
 #include "core/log.h"
 #include "core/patch.h"
@@ -168,6 +169,7 @@ void __fastcall PageOpenHook(ControlsPage* page, void*, void* arg) {
     page->buttons.count &= ~0x3fffu;  // the game adds them again
   }
   g_pageOpen(page, arg);
+  ShowControllerView(page);
 }
 
 }  // namespace

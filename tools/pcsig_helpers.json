@@ -239,6 +239,8 @@
   "Text_AddKeys": "0x879670",
   "ControlsPage_Open": "0x5ED5A0",
   "ControlsPage_RowText": "0x5CE000",
+  "ControlsPage_Close": "0x5EB2F0",
+  "MagmaArea_SetText": "0xC3CAC0",
   "Input_AddController": "0x85DA60",
   "Controllers_Update": "0x4FAE90",
   "Camera_PlaceViews": "0x9F6050",

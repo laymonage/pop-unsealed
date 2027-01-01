@@ -60,6 +60,10 @@ const Glyph kPc32Actions[] = {{kA, 725, 31},  {kB, 245, 32},  {kX, 693, 31},  {k
                               {kLs, 661, 31}, {kRs, 181, 32}, {kLb, 565, 31}, {kRb, 597, 31}, {kStart, 533, 31}, {kBack, 501, 31}};
 constexpr uint32_t kInput28Map = 0x74b84007, kPc32Map = 0x67edc007;  // object ids
 
+// The picture of the whole controller, see controllerview.cpp
+constexpr uint32_t kControllerMap = 0x9adfc020;
+constexpr int kControllerW = 512, kControllerH = 256;
+
 // The textures PC_*_Map: 64 x 64, the picture is a circle of 50 in the middle.
 constexpr int kActionSize = 64, kActionCircle = 50;
 struct Action {
@@ -326,12 +330,42 @@ void ReplaceAction(TextureMap* map, const Action& action) {
   Log("button icons: action picture %08x is %ls now, %d x %d", action.texture, kFiles[action.button], size, size);
 }
 
+const wchar_t* ControllerFile() { return PackController() == ControllerPicture::kPlayStation ? L"controller_ps" : L"controller"; }
+
+// controller.png or controller_ps.png of the pack. Not trimmed: the lines to the labels have to stay where they are.
+void ReplaceController(TextureMap* map) {
+  wchar_t path[MAX_PATH + 80];
+  if (PackController() == ControllerPicture::kNone) return;
+  swprintf_s(path, L"%s\\%s.png", g_dir, ControllerFile());
+  Gdiplus::GdiplusStartupInput input;
+  ULONG_PTR token;
+  if (Gdiplus::GdiplusStartup(&token, &input, nullptr) != Gdiplus::Ok) return;
+  Image png, img;
+  bool ok = LoadPng(path, png);
+  Gdiplus::GdiplusShutdown(token);
+  if (!ok) {
+    Log("button icons: %ls.png cannot be read or is larger than 2048 pixels", ControllerFile());
+    return;
+  }
+  const int scale = png.w <= kControllerW && png.h <= kControllerH ? 1 : png.w <= 2 * kControllerW && png.h <= 2 * kControllerH ? 2 : 4;
+  img.w = kControllerW * scale, img.h = kControllerH * scale;
+  img.px.resize(img.w * img.h);
+  for (int y = 0; y < img.h; y++)
+    for (int x = 0; x < img.w; x++) img.At(x, img.h - 1 - y) = Fitted(png, x + 0.5f, y + 0.5f, img.w, img.h);
+  std::vector<uint8_t> dxt(img.w * img.h);
+  for (int i = 0; i < img.w * img.h / 16; i++) EncodeBlock(img, i % (img.w / 4), i / (img.w / 4), &dxt[i * 16]);
+  SetTexture(map, dxt, img.w, img.h);
+  Log("button icons: %ls.png is the picture of the controller now, %d x %d", ControllerFile(), img.w, img.h);
+}
+
 void __cdecl UploadHook(TextureMap* map, void* out) {
   bool font = map->width == kTexW && map->height == kTexH;
   bool action = *g_actionDir && map->width == kActionSize && map->height == kActionSize && map->format == kDxt1;
-  if (map->compiled && (font || action)) {
+  bool controller = *g_dir && ConfigOn("Controller", "ControllerView") && map->width == kControllerW && map->height == kControllerH;
+  if (map->compiled && (font || action || controller)) {
     uint32_t id = ((IdOfFn)Sym("ObjectManager_IdOf"))(*(void**)E.ObjMgrPtr, map, 1, 0);
     if (font && (id == kPc32Map || id == kInput28Map)) ReplaceGlyphs(map, id);
+    if (controller && id == kControllerMap) ReplaceController(map);
     for (const Action& a : kActions)
       if (action && a.texture == id) ReplaceAction(map, a);
   }
@@ -374,6 +408,15 @@ bool FindPack(const char* name, Folder& dir) {
 }
 
 }  // namespace
+
+ControllerPicture PackController() {
+  if (!*g_dir) return ControllerPicture::kNone;
+  wchar_t path[MAX_PATH + 80];
+  swprintf_s(path, L"%s\\controller.png", g_dir);
+  if (GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES) return ControllerPicture::kXbox;
+  swprintf_s(path, L"%s\\controller_ps.png", g_dir);
+  return GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES ? ControllerPicture::kPlayStation : ControllerPicture::kNone;
+}
 
 void InstallButtonIcons() {
   char name[64];

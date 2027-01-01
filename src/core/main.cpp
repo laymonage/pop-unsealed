@@ -16,6 +16,7 @@
 #include "graphics/display.h"
 #include "extras/enginecfg.h"
 #include "graphics/framelimit.h"
+#include "input/controllerview.h"
 #include "input/hotplug.h"
 #include "extras/menuclock.h"
 #include "graphics/texfilter.h"
@@ -88,6 +89,7 @@ void InstallImprovements() {
   InstallPageShape();
   InstallButtonIcons();
   InstallGameTitle();
+  InstallControllerView();  // after the two before it: uses the pack of the icons and the same hook as the title
   InstallTrainer();
   InstallRoutePlay();
 }
