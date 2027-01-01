@@ -12,7 +12,7 @@
 // [Controller] ButtonPrompts = 1: buttons instead of the PC's icons for the actions (jump, sword ..), as on the Xbox 360.
 // There the characters U+0116..011B, 011E, 011F, 0122, 0123, 012A, and 012B are buttons (font "Eng XBOX 32"), in "Eng PC 32" they are the actions; and the
 // pages (prompts of the quick-time events, combo list) have the textures PC_button_a_Map and so on in the same places. Both get the pictures of the pack, or of
-// the folder Xbox if there is none.
+// the folder Xbox if there is none. Then "Tap (A) [SPACE / (A)]" says the same twice, so while a controller is connected the keys are left out of the texts.
 #include "input/buttons.h"
 #include "core/config.h"
 #include "core/engine.h"
@@ -338,6 +338,25 @@ void __cdecl UploadHook(TextureMap* map, void* out) {
   g_upload(map, out);
 }
 
+// Writes the keys behind the icons of a text, "[SPACE / (A)]". It gives back the text itself if the game has no input devices.
+typedef const wchar_t*(__thiscall* AddKeysFn)(void* settings, const wchar_t* text);
+AddKeysFn g_addKeys;
+const wchar_t* __fastcall AddKeysHook(void* settings, void*, const wchar_t* text) {
+  static const struct {
+    wchar_t icon;
+    Button button;
+  } kIcons[] = {{0x116, kBack}, {0x117, kStart}, {0x118, kLb}, {0x119, kRb}, {0x11a, kLt}, {0x11b, kRt},
+                {0x11e, kLs},   {0x11f, kRs},    {0x122, kY},  {0x123, kX},  {0x12a, kB},  {0x12b, kA}};
+  auto* manager = *(void**)Sym("g_InputDevicesPtr");
+  if (!manager || !(((uint8_t(__thiscall*)(void*))Sym("Input_HasController"))(manager))) return g_addKeys(settings, text);
+  const Pack& p = LoadPack(g_actionDir);
+  for (const wchar_t* c = text; *c; c++)
+    for (auto& i : kIcons)
+      if (*c == i.icon && !p.icons[i.button].w)
+        return g_addKeys(settings, text);  // still the icon of the action: its button has to be named
+  return text;
+}
+
 // -> whether there is such a folder in unsealed\buttons
 bool FindPack(const char* name, Folder& dir) {
   if (strpbrk(name, "\\/:*?\"<>|") || *name == '.') {
@@ -370,6 +389,14 @@ void InstallButtonIcons() {
   if (f && Sym("ObjectManager_IdOf") && Sym("Array_Reserve") && Sym("g_ObjHeap") && !memcmp((void*)f, kProlog, sizeof kProlog)) {
     memcpy(expect, (void*)f, sizeof expect);  // the lock's address differs between the builds
     g_upload = (UploadFn)Detour(f, (void*)&UploadHook, sizeof expect, expect);
+  }
+  if (g_upload && *g_actionDir) {
+    // push ebp; mov ebp, esp; and esp, -8
+    static const uint8_t kAddKeys[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
+    uintptr_t keys = Sym("Text_AddKeys");
+    if (keys && Sym("g_InputDevicesPtr") && Sym("Input_HasController"))
+      g_addKeys = (AddKeysFn)Detour(keys, (void*)&AddKeysHook, sizeof kAddKeys, kAddKeys);
+    if (!g_addKeys) Log("button icons: hook of the texts FAILED, the keys stay in them");
   }
   Log("button icons: %s%s%s", *g_dir ? name : "the game's", *g_actionDir ? ", also for the actions" : "",
       g_upload ? "" : ", hook FAILED, icons NOT changed");

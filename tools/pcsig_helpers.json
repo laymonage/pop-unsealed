@@ -236,6 +236,7 @@
   "Input_HasController": "0x528F00",
   "Devices_Count": "0x4EC930",
   "Devices_Id": "0x4EC980",
+  "Text_AddKeys": "0x879670",
   "Controllers_Update": "0x4FAE90",
   "Camera_PlaceViews": "0x9F6050",
   "Engine_FrameInput": "0x8460F0",

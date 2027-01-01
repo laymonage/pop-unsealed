@@ -1,6 +1,6 @@
 # Controller and input
 
-Connecting a controller while the game runs is done (2027-01-01, `src/input/hotplug.cpp`). Still wanted: prompts for the controller only, prompts
+Connecting a controller while the game runs is done (2027-01-01, `src/input/hotplug.cpp`). Still wanted: prompts
 that follow the device used last, other buttons for the actions. Addresses are Steam's; "seen" means in the game (GOG), everything else was read in code.
 
 ## Actions and default buttons
@@ -61,8 +61,8 @@ Our own fix, always on. Without it a controller that appears after the start is 
   The same file has `Xbox_button_a_Map` .. (A, B, X, Y, LB, RB, LT, RT, LS, RS; 64 x 64 DXT5) and seven `PS3_*`. `ButtonPrompts` puts the buttons in place of the `PC_*` pictures ("Button icons" in `config.md`); the combo list uses them too.
 * 0x879670 writes the text of an action: it goes through the current list and then, if 0x528F00 finds a controller among the player's devices, through the controller's table, and joins the names with " / " in
   "[SPACE / (A)]". The table 0xD74BD8 (12 bytes: character in the text, action, flag) says which icon character is which action.
-* **Only the controller:** leave out the entries that are not of type 2 while 0x528F00 is true. That is the one place where both halves are put together.
-* **By last device:** the text is made when a prompt is written. Whether one that is already on the screen is written again is not known; that decides how hard this is. The device used last has to be noted by us.
+* **Only the controller:** done with `ButtonPrompts` ("Button icons" in `config.md`): the text goes without the keys while 0x528F00 is true.
+* **By last device:** the text is made when a prompt is written. One that is already on the screen is not written again (seen), so only the next one could follow, or we would have to write it again. The device used last has to be noted by us.
 * 0x602372 (in 0x6021A0) asks 0x528F00 as well, not looked at: it may be the page with the controls.
 * The menus read input by themselves (`Menu_ReadInput` 0xAB8E40).
 

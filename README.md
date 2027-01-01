@@ -162,7 +162,7 @@ If Unsealed is updated, your settings will be kept. Setup only adds new ones tha
 | Setting | Default | Effect |
 |---|---|---|
 | `Controller.ButtonIcons` | empty | Icons of the controller's buttons. If empty, the game's built-in Xbox textures are used. Otherwise, use the name of your own icon pack in `buttons/`. The mod ships with `PlayStation` and `Xbox` textures that you can use or swap. See below section on custom button prompts. |
-| `Controller.ButtonPrompts` | `0` | Shows the controller's buttons instead of the icons for the actions (jump, sword, gauntlet, Elika, and so on), as on the consoles: in the prompts of fights, hints, the combo list, and menus. They are also shown when you play with the keyboard. Uses the icons of `Controller.ButtonIcons`, or the `Xbox` ones if that is empty. |
+| `Controller.ButtonPrompts` | `0` | Shows the controller's buttons instead of the icons for the actions (jump, sword, gauntlet, Elika, and so on), as on the consoles: in the prompts of fights, hints, the combo list, and menus. They are also shown when you play with the keyboard; hints then name the key as well, which they leave out while a controller is connected. Uses the icons of `Controller.ButtonIcons`, or the `Xbox` ones if that is empty. |
 | `Steam.Overlay` | `0` | Starts the Steam overlay (<kbd>Shift + Tab</kbd>), which Steam switches off for this game. If you use the Home/Guide button on a controller, apply the fix from Setup (see install step 4). Also set it to `1` if you add the GOG version to Steam as a non-Steam game, otherwise the controls stop working when the overlay is closed. In `fullscreen`, the colours may go wrong if Discord's overlay is on as well. |
 
 ### Extras

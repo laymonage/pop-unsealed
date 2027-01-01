@@ -402,7 +402,9 @@ Ideas for later: hide the keys, or the controller's part; change the controller'
 * Without `ButtonIcons` the pictures come from the folder `Xbox`, not from the game's own `Xbox_button_*_Map`. The pictures are changed when they are loaded, so they do not follow the controller.
 * **Seen** (GOG): sprint hint "Tap (A) [SPACE / (A)]" and the prompt (B) in the King's first fight; main menu and Options with PlayStation icons; combo list with Xbox icons, and as before with 0; the same with a pack of three 128 pixel icons: sharp, the missing ones stay as they are. **Not tested:** Steam, Ubisoft Connect,
   the deflect prompt, the tree view of the combos, other languages.
-* **Open:** the same button twice in "(A) [SPACE / (A)]". Leaving out the part in brackets, or the keys in it, is the next step (`controller.md`).
+* **Keys in the texts:** "(A) [SPACE / (A)]" says the same twice, so while the game sees a controller (0x528F00) the text stays without the part in brackets (hook of 0x879670). Without a controller it is "(A) [SPACE]". If the pack lacks
+  a button that the text needs, the brackets stay. Seen on GOG: "Tap (A) Repeatedly" with the stand-in controller, "Tap (A) [Space] Repeatedly" without one. A hint on the screen is not written again when a controller is connected (seen), the next one
+  is right.
 
 ## Ghosts from the Past (2026-12-27, `gametitle.cpp`)
 `[Extras] GhostsFromThePast` (off by default), our own addition: shows an unused picture of the game on the title screen.
