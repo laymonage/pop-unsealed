@@ -502,7 +502,7 @@ They work in any `unsealed.ini`, but are left out of the template and the README
 
 | Setting | When missing | Effect |
 |---|---|---|
-| `[Menu] EpilogueSaves` | 0 | for development (`bonus.cpp`, g_shortcut): opens the Epilogue's list of saves at once, at the start and after "Quit to main menu" in the Epilogue. It presses the start screen and Load game with the Epilogue selected. "Back" leads to the main menu. Makes tests much shorter: Enter at 13 s and 19 s loads the newest save. Was in the template until 2026-12-26, so an older `unsealed.ini` can still have it on |
+| `[Menu] EpilogueSaves` | 0 | for development (`bonus.cpp`, g_shortcut): opens the Epilogue's list of saves at once, at the start and after "Quit to main menu" in the Epilogue. It presses the start screen and Load game with the Epilogue selected. "Back" leads to the Bonus content page, "Back" there to the main menu. Makes tests much shorter: Enter at 13 s and 19 s loads the newest save. Was in the template until 2026-12-26, so an older `unsealed.ini` can still have it on |
 | `[Credits] PCPort` | 1 | our entry in the Epilogue's credits (`credits.cpp`); 0 leaves it out |
 
 Switches that are only for tests are environment variables, see `notes/testing.md`.

@@ -12,7 +12,8 @@
 //    state knows (0 New, 1 Load, 2 Options, 3 Extras; the list row "Quit" is number 4 in the press handler);
 //  * reuse the Extras state for the page: the state gets its page by class id, so the two ids in its enter and exit functions
 //    are switched, and its update is ours while the page is open;
-//  * go through the main menu state for New / Load, which knows both transitions, without showing the menu (g_pending).
+//  * go through the main menu state for New / Load, which knows both transitions, without showing the menu (g_pending);
+//  * do the same for Back on the Load page with the Epilogue's saves, which leads to the Bonus content page (TU 0x8264C548).
 // unsealed.ini [Menu] EpilogueSaves=1 presses the buttons for the player: start screen, then the main menu's Load game with the Epilogue
 // selected (g_shortcut).
 //
@@ -48,7 +49,7 @@ const Key kBonus = {kDomain, kTextBonusContent}, kChoose = {kDomain, kTextNewOrL
 const Key kSpoilers = {kDomain, kTextSpoilers}, kCancel = {kDomain, 0x35bc82a2};
 
 enum { kEventExtras = 10, kEventMain = 7, kEventStartScreen = 2, kEventLoadPage = 8, kEventLoading = 11 };
-enum Choice { kNone, kNewGame, kLoadGame };
+enum Choice { kNone, kNewGame, kLoadGame, kBonusPage };
 constexpr int kBonusItem = 5;
 
 // ---- engine calls ----
@@ -92,7 +93,7 @@ void SetPlaying(uint8_t* menu, bool on) { ((void(__thiscall*)(void*, int, int))(
 constexpr uint32_t kHoldFrame = 45;
 
 // ---- state ----
-Choice g_pending;    // New / Load chosen in the pop-up, carried out by the main menu state
+Choice g_pending;    // New / Load chosen in the pop-up, or Back to the page: carried out by the main menu state
 bool g_mainSkipped;  // main menu state entered without its page
 bool g_popup;        // the pop-up is open
 int g_choice = -1;   // result of the pop-up
@@ -549,10 +550,23 @@ bool EpilogueSaveExists() {
 // Picture of a save on the Load page, by area code. The title update shows PreviewGeneric for codes that start with X (0x8265F404).
 typedef void*(__thiscall* PictureFn)(uint8_t* model, const char** code);
 PictureFn g_picture;
+
+// The picture flashed for one frame while the page opened, in both games, by a fault of the game: a page's animation leaves out what is hidden, and the
+// game shows the picture (0x6F07B0) after the animation's step, so it was drawn once without its fade-in. Here it gets that step when it is shown.
+void ShowPicture(uint8_t* model) {
+  auto* element = *(uint8_t**)(model + 0x7c);
+  auto* menu = *(uint8_t**)(model + 0x14);
+  if (!element || !menu || (element[0x20] & 1)) return;
+  element[0x20] |= 1;
+  ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, int))Sym("MenuElement_Advance"))(element, *(uint32_t*)(menu + 0x34), 0,
+                                                                                            *(uint16_t*)(menu + 0x10), 1);
+}
+
 void* __fastcall PictureHook(uint8_t* model, void*, const char** code) {
   void* spec = g_picture(model, code);
-  if (spec || !code || !*code || !EpilogueCode(*code)) return spec;  // "<hash>.X05"
-  return FindMapSpec(*(void**)(model + 0x10), "PreviewGeneric_MapSpec");
+  if (!spec && code && *code && EpilogueCode(*code)) spec = FindMapSpec(*(void**)(model + 0x10), "PreviewGeneric_MapSpec");  // "<hash>.X05"
+  if (spec) ShowPicture(model);
+  return spec;
 }
 
 // Loading screen (TU 826775F8, 8265F710): with the Epilogue selected the title is the content's name and the picture PreviewGeneric, for a new game and
@@ -642,6 +656,7 @@ void __fastcall MainExitHook(uint8_t* state, void*) {
   g_shortcutPress = false;
   if (!g_mainSkipped) return g_mainExit(state);
   g_mainSkipped = false;
+  g_pending = kNone;
 }
 
 // As if the player had chosen the item; its page's film would first play to the end.
@@ -650,6 +665,13 @@ void PressItem(uint8_t* page, int item) {
     if (void* movies = ((void*(__thiscall*)(void*))Sym("MovieMgr_Get"))(host)) ((void(__thiscall*)(void*))Sym("MovieMgr_StopAll"))(movies);
   *(int32_t*)(page + 0x9c) = item;
   page[0x9a] = 1;
+}
+
+void OpenPage(uint8_t* state) {
+  SetExtrasPage(kDlcPageClass);
+  g_popup = false;
+  Log("bonus: opening the page");
+  Post(state, kEventExtras);
 }
 
 void __fastcall MainUpdateHook(uint8_t* state, void*) {
@@ -662,6 +684,7 @@ void __fastcall MainUpdateHook(uint8_t* state, void*) {
       g_mainSkipped = false;
       return g_mainEnter(state);
     }
+    if (what == kBonusPage) return OpenPage(state);
     if (what == kNewGame) {
       ((void(__thiscall*)(void*))Sym("PreGame_NewGame"))(pregame);
       Post(state, kEventLoading);
@@ -684,12 +707,7 @@ void __fastcall MainUpdateHook(uint8_t* state, void*) {
   }
   if (!g_shortcutPress && page && page == Page(kMainMenuClass) && page[0x9a] && !*(uint32_t*)(pregame + 0x110) && !pregame[0x1cc]) {
     int item = *(int32_t*)(page + 0x9c);
-    if (item == kBonusItem) {
-      SetExtrasPage(kDlcPageClass);
-      g_popup = false;
-      Log("bonus: opening the page");
-      return Post(state, kEventExtras);
-    }
+    if (item == kBonusItem) return OpenPage(state);
     if (item == 0 || item == 1) {
       Select(false);
       if (!SwitchDone(pregame) || !ListReady()) return;
@@ -721,6 +739,41 @@ bool FilmClosed(uint8_t* pregame) {
   return !movie || movie[0x2a];
 }
 
+// Asked every frame once the playing flag is cleared, before a page with the same film opens: let the player close the film, and two frames to forget
+// it. Half a second at most.
+bool FilmForgotten(uint8_t* pregame) {
+  static bool waiting;
+  static int closed;
+  static DWORD since;
+  if (!waiting) {
+    waiting = true;
+    closed = 0;
+    since = GetTickCount();
+  }
+  if (GetTickCount() - since < 500 && (!FilmClosed(pregame) || ++closed < 3)) return false;
+  waiting = false;
+  return true;
+}
+
+// The Load page's state posts its event here, every frame until the state changes. Its Back always leads to the main menu on PC; in the title update
+// (0x8264C548) it leads to the Bonus content page if a DLC is selected.
+void __fastcall LoadPagePost(void* machine, void*, int ev) {
+  if (ev == kEventMain && EpilogueActive()) {
+    uint8_t* pregame = Page(kPreGameClass);
+    if (pregame && !FilmForgotten(pregame)) return;  // asked again in the next frame
+    Log("bonus: back from the Load page");
+    g_pending = kBonusPage;
+  }
+  ((void(__thiscall*)(void*, int))Sym("StateMachine_PostEvent"))(machine, ev);
+}
+
+bool HookLoadPageBack() {
+  uintptr_t update = Sym("PreGame_LoadPageUpdate");
+  static const uint8_t kPost[] = {0x6A, 0x07, 0x8B, 0x4F, 0x04, 0xE8};  // push 7; mov ecx, [edi+4]; call StateMachine_PostEvent
+  if (!update || memcmp((void*)(update + 0x79), kPost, sizeof kPost)) return false;
+  return RedirectCall(update + 0x7e, (void*)&LoadPagePost) != 0;
+}
+
 void __fastcall ExtrasUpdateHook(uint8_t* state, void*) {
   uint8_t* pregame = PreGame(state);
   uint8_t* page = ActivePage(pregame);
@@ -736,8 +789,8 @@ void __fastcall ExtrasUpdateHook(uint8_t* state, void*) {
   if (g_choice == kNewGame || g_choice == kLoadGame) {
     // Switch to the Epilogue (some 20 ms and a few frames) while the pop-up closes, then close the page. The next page must not queue its film before
     // this one has ended.
-    static int frames, closed;  // since the switch was done, since the film was closed
-    static DWORD start, flagAt;
+    static int frames;  // since the switch was done
+    static DWORD start;
     if (!g_wait) {
       Select(true);
       g_wait = 1;
@@ -754,13 +807,8 @@ void __fastcall ExtrasUpdateHook(uint8_t* state, void*) {
       if (menu) LeavePage(page, menu);
       return;
     }
-    if (FilmPlaying(pregame)) {
-      closed = 0;
-      flagAt = GetTickCount();
-      return;
-    }
-    // The next page plays the same film: let the player close it, and two frames to forget it. Half a second at most.
-    if (g_choice == kLoadGame && GetTickCount() - flagAt < 500 && (!FilmClosed(pregame) || ++closed < 3)) return;
+    if (FilmPlaying(pregame)) return;
+    if (g_choice == kLoadGame && !FilmForgotten(pregame)) return;  // the next page plays the same film
     g_pending = (Choice)g_choice;
     g_choice = -1;
     return Post(state, kEventMain);
@@ -843,6 +891,7 @@ void InstallBonusMenu() {
     return;
   }
   HookMenuInput();
+  if (!HookLoadPageBack()) Log("bonus: Load page NOT recognised, its Back leads to the main menu");
   static const uint8_t kPicture[] = {0x83, 0xEC, 0x3C, 0x83, 0x79, 0x74, 0x00};  // sub esp, 3Ch; cmp dword ptr [ecx+74h], 0
   static const uint8_t kLoading[] = {0x83, 0xEC, 0x08, 0x53,
                                      0x56, 0x57, 0x8B, 0xF1};  // sub esp, 8; push ebx; push esi; push edi; mov esi, ecx
