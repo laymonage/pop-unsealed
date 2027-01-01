@@ -373,6 +373,7 @@ static const SigDef kSigs[] = {
     { "Devices_Id", "51 53 55 56 57 33 FF 8B F1 66 39 BE BC 00 00 00", 0, 0 },
     { "g_InputDevicesPtr", "74 43 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04", 1, 3 },
     { "g_ButtonTables", "68 ?? ?? ?? ?? 57 8B 7C 24 24 8B CF", 1, 1 },
+    { "Controllers_Update", "A1 ?? ?? ?? ?? 83 EC 0C 80 B8 C1 00 00 00 00", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -741,3 +742,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Devices_Id                         0x4ec980    0x4ec800
 // g_InputDevicesPtr                  0xf0e804    0xf0e804
 // g_ButtonTables                     0xe8fb20    0xe8fb20
+// Controllers_Update                 0x4fae90    0x4faf00

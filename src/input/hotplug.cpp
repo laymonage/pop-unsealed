@@ -73,6 +73,37 @@ void Assign(uint8_t* manager, void* input, Devices* d, uint32_t device) {
   }
 }
 
+// The state of the four slots as the game has it. For the log: with Steam Input it is Steam that decides which controller is in which slot.
+struct Slot {  // group +4 + 0xE0 * slot
+  uint8_t pad[0xA0];
+  struct {
+    uint32_t packet;
+    uint16_t buttons;
+    uint8_t triggers[2];
+    int16_t sticks[4];
+  } state[2];
+  uint32_t pad2[5], current;  // index in state
+  uint32_t idle;
+  uint8_t connected, pad3[3];
+};
+static_assert(sizeof(Slot) == 0xE0 && offsetof(Slot, current) == 0xD4 && offsetof(Slot, connected) == 0xDC);
+
+void LogSlots(void* group) {
+  static bool was[4], used[4];
+  auto* slots = (const Slot*)((uint8_t*)group + 4);
+  for (int i = 0; i < 4; i++) {
+    bool on = slots[i].connected != 0;
+    if (on != was[i]) Log("controller slot %d: %s", i, on ? "connected" : "gone");
+    if (on != was[i]) used[i] = false;
+    was[i] = on;
+    const auto& s = slots[i].state[slots[i].current & 1];
+    if (on && !used[i] && (s.buttons || s.triggers[0] > 100 || s.triggers[1] > 100)) {
+      used[i] = true;
+      Log("controller slot %d: first button (%04x)", i, s.buttons);
+    }
+  }
+}
+
 // UNSEALED_TEST_ACTIONS=1: log the game's actions and whether it sees a controller
 void LogActions(uint8_t* manager) {
   static uint32_t held;
@@ -103,6 +134,10 @@ void __fastcall InputHook(uint8_t* manager, void*) {
     uint32_t device = ((IdFn)Sym("Devices_Id"))(devices, i);
     if (device && Code(devices, device, 6) == kController) Assign(manager, input, devices, device);
   }
+  static int group = -1;  // the one whose update is 0x4FAE90
+  for (int i = 0; group < 0 && i < devices->groupCount; i++)
+    if ((*(uintptr_t**)devices->groups[i])[1] == Sym("Controllers_Update")) group = i;
+  if (group >= 0) LogSlots(devices->groups[group]);
   if (g_testLog) LogActions(manager);
 }
 
@@ -111,7 +146,8 @@ void __fastcall InputHook(uint8_t* manager, void*) {
 void InstallControllerHotplug() {
   g_testLog = GetEnvironmentVariableA("UNSEALED_TEST_ACTIONS", nullptr, 0) != 0;
   uintptr_t update = Sym("Input_UpdateCall");
-  for (const char* s : {"Input_AssignDevice", "Input_FindMap", "Input_HasController", "Devices_Count", "Devices_Id", "g_ButtonTables"})
+  for (const char* s : {"Input_AssignDevice", "Input_FindMap", "Input_HasController", "Devices_Count", "Devices_Id", "Controllers_Update",
+                        "g_ButtonTables"})
     if (!Sym(s)) update = 0;
   if (update) g_input = (InputFn)RedirectCall(update, (void*)&InputHook);
   Log(g_input ? "controller hot-plug: ok" : "controller hot-plug: FAILED");

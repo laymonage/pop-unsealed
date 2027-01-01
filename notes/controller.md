@@ -42,7 +42,11 @@ Our own fix, always on. Without it a controller that appears after the start is 
 * A map keeps a device that is unplugged, so a controller that comes back to the same slot needs nothing. Its held buttons are let go at once, and 0x528F00 (for the prompts) says no until it is back.
 * Saving the controls page makes map 1 anew with the devices connected at that moment (0x878EE0, 0x8738B0). One that comes back later is then missing in map 1 only, which the fix covers. Read in code, not tried.
 * **Seen** (GOG, stand-in controller): plugged in during the game, jump, sword, Elika, talk, guard, and d-pad arrive; unplugged with A and the stick held, both let go; plugged in again, works. Plugged in at the title
-  in slot 2 and nothing else pressed: gets from "Press any key" into a loading game. There from the start: nothing assigned twice. **Not tested:** a real controller, Steam and its virtual controllers, more than one.
+  in slot 2 and nothing else pressed: gets from "Press any key" into a loading game. There from the start: nothing assigned twice.
+  A second one that joins a late first one works too, also after the first is unplugged.
+* **Steam, tried by the user in the main menu (2027-01-01):** an Xbox controller or a Steam Controller connected later works, both connected before the start work. **Open:** with the Steam Controller connected later, an Xbox
+  controller connected after it did nothing. The game never listed a second controller (no line in our log, neither "assigned" nor "NOT assigned"). `Steam/logs/controller.txt` has "Steam Controller reserving XInput slot 0",
+  and slot 1 when the Xbox controller came. Guess: Steam's hook of XInput does not show the game the change. The lines "controller slot N: connected / first button / gone" in `unsealed.log` were added to find out.
 * Reported empty slots of Steam's virtual controllers: see "Controller not recognised" in `config.md`.
 
 ## Prompts
