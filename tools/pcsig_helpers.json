@@ -86,6 +86,7 @@
  "Entity_GetActor": "0x86A820",
  "Actor_MoveMode": "0x9D3770",
  "PrinceMove_Reset": "0x72EC90",
+ "Prince_OnSaveMe": "0x69CF70",
  "PopGamePlayMgr_Get": "0x6C83E0",
  "PowersMgr_Get": "0x6CAE20",
  "Power_SetEnabled": "0x68E1B0",

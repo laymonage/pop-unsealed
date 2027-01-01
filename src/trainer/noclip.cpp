@@ -5,12 +5,14 @@
 //
 // What he does (stand, fall, hang on a ledge or a bar, be saved by Elika) is a state machine of the game, which knows nothing of this: it caught
 // every ledge on the way and kept him in that state. So it stands still while he flies, in its first state (on the ground), and goes on from there.
+// Triggers in the level start a rescue past it, with an event (SaveMeEvent): that one is left out while he flies.
 //
 // The switch (NoclipSet) and the key are apart: a menu can use the same switch.
 #include "trainer/trainer.h"
 #include "trainer/controls.h"
 #include "core/engine.h"
 #include "core/log.h"
+#include "core/patch.h"
 #include "fight/duel.h"
 #include "fight/fighters.h"
 #include <windows.h>
@@ -111,6 +113,24 @@ uint8_t* PrinceEntity() {
   return m ? Object(*(uint8_t**)(m + 0x10)) : nullptr;
 }
 
+namespace {
+
+// What happens to the actor +4 (its entity: +8) on a SaveMeEvent: +0x50 what to do, 1 = rescue him now, +0x54 why (SaveMeType; 4 = Tremor, in
+// the shafts of the Water Tank). The game itself ignores it in some states, such as sliding down a wall, but not on the ground and in the air.
+void*(__fastcall* g_onSaveMe)(uint8_t* self, void*, uint8_t* event);
+void* __fastcall OnSaveMe(uint8_t* self, void* edx, uint8_t* event) {
+  if (g_on && !g_waits && *(int*)(event + 0x50) == 1) {
+    auto* actor = *(uint8_t**)(self + 4);
+    if (actor && *(uint8_t**)(actor + 8) == PrinceEntity()) {
+      Log("noclip: no rescue (type %d)", *(int*)(event + 0x54));
+      return nullptr;
+    }
+  }
+  return g_onSaveMe(self, edx, event);
+}
+
+}  // namespace
+
 bool NoclipOn() { return g_on; }
 
 void NoclipSet(bool on) {
@@ -141,4 +161,10 @@ void NoclipTick() {
   if (!why) Fly(e, seconds);
 }
 
-bool InstallNoclip() { return g_key.Load("NoclipKey"); }
+bool InstallNoclip() {
+  if (!g_key.Load("NoclipKey")) return false;
+  static const uint8_t kStart[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};
+  if (uintptr_t f = Sym("Prince_OnSaveMe")) g_onSaveMe = (decltype(g_onSaveMe))Detour(f, (void*)&OnSaveMe, sizeof kStart, kStart);
+  if (!g_onSaveMe) Log("noclip: FAILED to keep the rescues off");
+  return true;
+}
