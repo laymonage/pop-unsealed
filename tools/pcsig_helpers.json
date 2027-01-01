@@ -134,6 +134,7 @@
  "Movies_Draw": "0x4E7840",
  "Menu_Advance": "0xC36AD0",
  "Menu_SetTime": "0xC36A40",
+ "MenuElement_Advance": "0xC391A0",
   "World_RequestReset": "0x8462E0",
   "SaveDevice_Write": "0x8EF270",
   "SaveDevice_Delete": "0x8E3800",

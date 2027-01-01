@@ -41,8 +41,10 @@ first; arrow keys and R do nothing. For Load game click its line (`0.458,0.644`)
   (`bonus.cpp`): with the Epilogue selected Back goes through the main menu's state, without its page, to Bonus content. With the main game selected it is the main menu as before.
 - Both pages play the same film, so Back needs the same wait for its end as Load game in the pop-up (`FilmForgotten`, see "Page film" above).
 - Seen on GOG in a window: Back from the Epilogue's saves, twice in a row with Load game in the pop-up in between, without a limit of the frame rate; Back from the main game's Load page. `switch_games.sh` with `[Menu] FastTransitions=2` ran to its end. Not tested: Steam, controller.
-- The save's picture flashes for one frame in the white burst while the Load page opens, and fades in half a second later. That is the game's own: seen with a main game save in a build without this change (GOG).
-  Likely cause (read): when the save list is filled, some frames after opening, 0x6F07B0 makes the picture visible without regard to the page's fade-in. Left as it is.
+- **Picture flash, fixed in both games** (`ShowPicture`, always on). The save's picture flashed for one frame in the white burst while the Load page opened, and faded in half a second later. The game's own fault: seen with a
+  main game save in a build without this change. A menu's animation leaves out hidden elements (0xC391A0), and the game shows the picture after that frame's step (0x6F07B0), some frames after opening, when the save list
+  is filled: drawn once without its fade-in. Now the picture gets the step when it is shown. Recorded on GOG, about 30 pictures a second: no flash with a save of each game, and with `FastTransitions=2` (main game).
+  Not tested: Steam, several saves in the list.
 
 ## Pop-up as on the Xbox (2026-12-22)
 

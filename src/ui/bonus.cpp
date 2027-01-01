@@ -550,10 +550,23 @@ bool EpilogueSaveExists() {
 // Picture of a save on the Load page, by area code. The title update shows PreviewGeneric for codes that start with X (0x8265F404).
 typedef void*(__thiscall* PictureFn)(uint8_t* model, const char** code);
 PictureFn g_picture;
+
+// The picture flashed for one frame while the page opened, in both games, by a fault of the game: a page's animation leaves out what is hidden, and the
+// game shows the picture (0x6F07B0) after the animation's step, so it was drawn once without its fade-in. Here it gets that step when it is shown.
+void ShowPicture(uint8_t* model) {
+  auto* element = *(uint8_t**)(model + 0x7c);
+  auto* menu = *(uint8_t**)(model + 0x14);
+  if (!element || !menu || (element[0x20] & 1)) return;
+  element[0x20] |= 1;
+  ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, int))Sym("MenuElement_Advance"))(element, *(uint32_t*)(menu + 0x34), 0,
+                                                                                            *(uint16_t*)(menu + 0x10), 1);
+}
+
 void* __fastcall PictureHook(uint8_t* model, void*, const char** code) {
   void* spec = g_picture(model, code);
-  if (spec || !code || !*code || !EpilogueCode(*code)) return spec;  // "<hash>.X05"
-  return FindMapSpec(*(void**)(model + 0x10), "PreviewGeneric_MapSpec");
+  if (!spec && code && *code && EpilogueCode(*code)) spec = FindMapSpec(*(void**)(model + 0x10), "PreviewGeneric_MapSpec");  // "<hash>.X05"
+  if (spec) ShowPicture(model);
+  return spec;
 }
 
 // Loading screen (TU 826775F8, 8265F710): with the Epilogue selected the title is the content's name and the picture PreviewGeneric, for a new game and

@@ -363,6 +363,7 @@ static const SigDef kSigs[] = {
     { "g_ClockPtr", "A1 ?? ?? ?? ?? 8A 80 E0 00 00 00 D0 E8", 1, 1 },
     { "PendulumBone_Update", "81 EC ?? ?? ?? ?? 53 56 57 8B F9 0F 28 87 ?? ?? ?? ??", 0, -6 },
     { "SkinnedSoftBody_Step", "53 56 8B F1 80 BE F8 01 00 00 00", 0, -12 },
+    { "MenuElement_Advance", "56 8B F1 F6 46 20 01 74 37", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -721,3 +722,4 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_ClockPtr                         0xf38694    0xf38694
 // PendulumBone_Update                0xa819f0    0xa81ab0
 // SkinnedSoftBody_Step               0x8fe260    0x8fe900
+// MenuElement_Advance                0xc391a0    0xc393f0
