@@ -362,6 +362,9 @@ DXVK 3.2.1, its 32-bit `d3d9.dll` next to the game's exe; ours in `Launcher` is 
   Extras, Credits (they move on), New game. The other pages of Options and Extras: before the flash fix. Not tested: Steam, controller, the film that starts when nobody touches the menu.
 * **Press and release.** The start screen acts when a button goes down, the main menu when it comes up: with pages this quick the Enter of the start screen also chose New game. The menu manager
   remembers the button that is down (+0x94, 0xAB8E40) and passes on only its release; a page that opens sets it to -1.
+  The mouse has a way of its own (press 0xC3AD90, release 0xC3AF80) without such a check: one click on "Press any key" also chose the line of the main menu under the pointer. Now the release of a
+  mouse button that was down when the page opened is left out. Seen on Steam with one click of 0.1 s on "Options", exit code 0: Options opened
+  before, the main menu stays now, and a second click opens Options. A and Start of a real controller open nothing (the user). Not tested: GOG (the patterns match there).
 
 ## Button icons (2026-12-27, `buttons.cpp`)
 The PC game shows an icon for the action (jump, sword ..) and then its keys, "[SPACE]", and with a controller connected "[SPACE / (A)]" (0x879670 writes the text). Only the last part is changed by

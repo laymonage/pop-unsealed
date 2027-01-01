@@ -139,6 +139,8 @@
   "SaveDevice_Write": "0x8EF270",
   "SaveDevice_Delete": "0x8E3800",
   "Menu_ReadInput": "0xAB8E40",
+  "Menu_MousePress": "0xC3AD90",
+  "Menu_MouseRelease": "0xC3AF80",
   "Magma_FindMapSpec": "0xC2D340",
   "Game_IsCompleted": "0x6C9BF0",
   "LoadPage_Picture": "0x6E6D30",
