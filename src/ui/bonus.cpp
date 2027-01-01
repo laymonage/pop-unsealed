@@ -713,6 +713,14 @@ void __fastcall ExtrasEnterHook(uint8_t* state, void*) {
   *(uint32_t*)(PreGame(state) + 0x128) = 0;
 }
 
+// The playing flag is cleared with the film's last picture, the movie's end mark (+0x2A, set by its update 0x4E8760) follows a picture later, about 30 ms.
+// The same film queued in between shows nothing: a black page.
+bool FilmClosed(uint8_t* pregame) {
+  auto* film = *(uint8_t**)(pregame + 0xcc);
+  auto* movie = film ? *(uint8_t**)(film + 4) : nullptr;
+  return !movie || movie[0x2a];
+}
+
 void __fastcall ExtrasUpdateHook(uint8_t* state, void*) {
   uint8_t* pregame = PreGame(state);
   uint8_t* page = ActivePage(pregame);
@@ -728,19 +736,31 @@ void __fastcall ExtrasUpdateHook(uint8_t* state, void*) {
   if (g_choice == kNewGame || g_choice == kLoadGame) {
     // Switch to the Epilogue (some 20 ms and a few frames) while the pop-up closes, then close the page. The next page must not queue its film before
     // this one has ended.
-    if (!g_wait) Select(true);
-    if (!SwitchDone(pregame) || !ListReady()) {
+    static int frames, closed;  // since the switch was done, since the film was closed
+    static DWORD start, flagAt;
+    if (!g_wait) {
+      Select(true);
       g_wait = 1;
+      frames = 0;
+    }
+    if (!SwitchDone(pregame) || !ListReady()) {
+      frames = 0;
       return;
     }
-    if (++g_wait == 30 && menu) LeavePage(page, menu);
-    if (g_wait <= 30) return;
-    static int ended;
+    if (g_wait < 2) {
+      if (!frames++) start = GetTickCount();
+      if (frames < 30 || GetTickCount() - start < 500) return;  // as long as 30 frames take at 60 fps
+      g_wait = 2;
+      if (menu) LeavePage(page, menu);
+      return;
+    }
     if (FilmPlaying(pregame)) {
-      ended = 0;
+      closed = 0;
+      flagAt = GetTickCount();
       return;
     }
-    if (g_choice == kLoadGame && ++ended < 30) return;  // the next page plays the same film: let the player close it
+    // The next page plays the same film: let the player close it, and two frames to forget it. Half a second at most.
+    if (g_choice == kLoadGame && GetTickCount() - flagAt < 500 && (!FilmClosed(pregame) || ++closed < 3)) return;
     g_pending = (Choice)g_choice;
     g_choice = -1;
     return Post(state, kEventMain);
