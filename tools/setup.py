@@ -178,7 +178,7 @@ def remove_empty(game):
 
 def our_icons():
     """[path in the game folder] of the icons that come with this version"""
-    return [os.path.join(ICONS, os.path.relpath(p, ICONS_FROM)) for p in sorted(glob.glob(os.path.join(ICONS_FROM, "*", "*.png")))]
+    return [os.path.join(ICONS, os.path.relpath(p, ICONS_FROM)) for p in sorted(glob.glob(os.path.join(glob.escape(ICONS_FROM), "*", "*.png")))]
 
 
 def installed(game, m):
@@ -339,14 +339,14 @@ def find_compiler(game, source, tmp):
     if not right():
         raise Problem("The Epilogue's shaders cannot be built without d3dx9_39.dll of DirectX 9, and it could not be downloaded from Microsoft. Connect to the "
                       f"internet and try again, or download this file and put it into the folder {source}\n\n{D3DX_URL}{D3DX_CAB}")
-    os.environ["UNSEALED_D3DX"] = dll
+    os.environ["UNSEALED_D3DX"] = os.path.abspath(dll)
 
 
-def run(script, args, log, on_line, before_retry=lambda: None):
+def run(script, args, log, on_line, cwd, before_retry=lambda: None):
     """Under Wine the converter crashed once in a while (page fault inside Wine, cause not known): then it is started again. Errors that it reports
     itself, with exit code 1, are not tried again."""
     for left in (2, 1, 0):
-        code = run_once(script, args, log, on_line)
+        code = run_once(script, args, log, on_line, cwd)
         if not code:
             return
         log.write(f"{script}: exit code {code:#x}\n")
@@ -357,11 +357,11 @@ def run(script, args, log, on_line, before_retry=lambda: None):
         before_retry()
 
 
-def run_once(script, args, log, on_line):
+def run_once(script, args, log, on_line, cwd):
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
     if os.path.exists(FFMPEG):
         env["UNSEALED_FFMPEG"] = FFMPEG
-    p = subprocess.Popen([sys.executable, os.path.join(TOOLS, script), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+    p = subprocess.Popen([sys.executable, os.path.join(TOOLS, script), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, cwd=cwd,
                          encoding="utf-8", errors="replace", creationflags=subprocess.CREATE_NO_WINDOW)
     for line in p.stdout:
         log.write(line)
@@ -421,16 +421,19 @@ def convert(game, dlc, tmp, log):
             if before >> 23 != written >> 23:
                 step("write", written, size, f"Writing the Epilogue's files, {written >> 20:,} of {size >> 20:,} MB")
 
-    run("convert.py", ["--dlc-dir", dlc, "--pc-dir", game, "--pc-tag", "game", "--out", out, "--cache", cache,
-                       "--index", os.path.join(tmp, "index")], log, on_convert, before_retry)
+    # Started in the game's folder with paths relative to it: the converter looks for files with glob, which takes [ and ] in a folder's name
+    # ("Prince of Persia [2008]") for a wildcard and finds nothing. Changing it there would make every player convert again (converter_id).
+    dlc_dir, out_dir, cache_dir, index_dir = (os.path.relpath(p, game) for p in (dlc, out, cache, os.path.join(tmp, "index")))
+    run("convert.py", ["--dlc-dir", dlc_dir, "--pc-dir", ".", "--pc-tag", "game", "--out", out_dir, "--cache", cache_dir, "--index", index_dir],
+        log, on_convert, game, before_retry)
     step("shaders", 0, 1, "Building shaders")
 
     def on_shaders(line):
         if m := re.match(r"  (\d+) / (\d+)$", line):
             step("shaders", int(m[1]), int(m[2]), f"Building shaders, {int(m[1]):,} of {int(m[2]):,}")
 
-    run("shaders.py", ["build", "--dlc-dir", dlc, "--pc-dir", game, "--out", os.path.join(out, SHADERS), "--jobs", str(max(1, (os.cpu_count() or 2) - 1))],
-        log, on_shaders)
+    run("shaders.py", ["build", "--dlc-dir", dlc_dir, "--pc-dir", ".", "--out", os.path.join(out_dir, SHADERS), "--jobs", str(max(1, (os.cpu_count() or 2) - 1))],
+        log, on_shaders, game)
     if not os.path.isdir(RELEASE):  # for developers
         say("Time: " + times())
     return out
@@ -736,7 +739,7 @@ def uninstall(game, restore_overlay=False):
     for f in sorted(ours, key=lambda f: f not in (LOADER, ASI)):  # the loader first: without it the rest does nothing
         os.remove(os.path.join(game, f))
     icons = os.path.join(game, ICONS)
-    for d in sorted(glob.glob(os.path.join(icons, "*", ""))) + [icons]:
+    for d in sorted(glob.glob(os.path.join(glob.escape(icons), "*", ""))) + [icons]:
         if os.path.isdir(d) and not os.listdir(d):
             os.rmdir(d)
     if os.path.isdir(icons):
