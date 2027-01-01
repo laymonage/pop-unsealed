@@ -184,7 +184,7 @@ strips (1280 x 1024: 128 pixels each without the setting, 152 with it, seen); on
 * **[Display] AnisotropicFiltering** (`texfilter.cpp`; off by default): changes the number in both places, and gives samplers with that word the anisotropic filter too (the distortion effect's map has
   the same word). GOG: with 16 all samplers stay at 16 (read from the running game; changing only 0x487120 was undone half a second later).
 
-## Movements that count frames (2027-01-01, `framesteps.cpp`)
+## Movements that count frames (2027-01-01, `framesteps.cpp`, `cloth.cpp`, `pendulum.cpp`)
 Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/issues/2, who allowed the use of his patches there. The code is our own, and the places marked * are our own finds.
 
 * **The fault.** The game multiplies nearly everything by the frame's time (0xE44EAC), but some places take a whole step of 1/30 s as the least, or lose a fixed part per frame. The 360 runs at 30 fps, so it does not show there.
@@ -201,8 +201,15 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
 | 5E7E8B* (7.5 %), 5E7EE8* (20 %) | cameras | Steam: for about a minute in the Ballroom |
 | 743D6D, 742E2F | turning, least step; that they turn something is LuisText's description | Steam: once, for a moment, in the Ballroom |
 | 7A4BEB | the same | no, only read in code |
-| A81FEF | PendulumBoneModifier (hair, loose cloth, straps): part of the swing lost per frame | everywhere |
-| A81FA7* | the same: its speed is an angle per frame, added without the frame's time | everywhere |
+| 8FE900* | SkinnedSoftBody, loose cloth (Elika's belt and sleeve, parts of the Prince and the Corrupted King): one step of 1/30 s in every frame, whatever its time is | everywhere |
+| A81AB0* | PendulumBoneModifier (hair, straps, other loose cloth): counts frames in several places, one of them found by LuisText (A81FEF) | everywhere |
+
+* **Cloth and pendulums run in steps of 1/30 s**, and the frames in between show a pose between the last two steps (`cloth.cpp`, `pendulum.cpp`). At 30 fps and below the original code runs as it is.
+  * The cloth (8FE900) ignores the time it is given and uses the constant 0.033333: 5.5 times too fast at 164 fps, 13 times at 400. Seen in the final cutscene: after the cut before "Go where you will." Elika's belt takes 0.7 s to rise
+    at 30 fps, with the pendulum alone it was up in under 0.15 s at 164 and 400 fps and hardly moved afterwards. Each frame it is put onto the body's present pose, or the sewn-on edge would stay behind by a step.
+    The flag +0x1F8 is not a restart of the cloth: it is set in most frames and only enters the cloth's place in the world again.
+  * The pendulum (A81AB0) has a speed that is an angle per frame (A81FA7), a part of it lost per frame (A81FEF), and leaves out turns of less than 0.0005 radians in a frame (A8200F). Correcting these three one by one was tried first:
+    the mean speed was right, but some bones nearly stood still (17 degrees per second instead of 44, 9 instead of 25, in the final cutscene at 400 fps). With whole steps they have 43 and 26.
 
 * **Measured** (GOG, windowed, VerticalSync 0, save of the main game in the canyon, running).
   * Camera 632142, part of the way closed per frame (median of 250 to 1,300 frames): 0.330 at 30, 60, and 164 fps without the fix; with it 0.181 at 60 and 0.071 at 164, which is 0.33 per 1/30 s again.
@@ -216,9 +223,11 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
 | 164 fps, without | 14 | 37 | 118 | 267 | 471 |
 | 164 fps, with | 12 | 34 | 104 | 201 | 311 |
 
-  * With only the loss (A81FEF) changed the bones swing too far: A81FA7 is needed as well.
-  * Cost: none seen, about 620 fps without a limit with and without the fix.
-  * The whole Epilogue (`route.py test epilogue all`, three times as fast, cutscenes skipped) at 164 fps with the fix: all 20 parts pass.
+  * The table is from the first version, which corrected A81FEF and A81FA7 one by one.
+  * Cost: none seen. Final cutscene without a limit, GOG, last minute: 476 fps in the median with the fix, 461 without.
+  * The whole Epilogue (`route.py test epilogue all`, three times as fast, cutscenes skipped) at 164 fps with the fix: all 20 parts passed with the first version. With `cloth.cpp` and `pendulum.cpp` all 20 came to their end without a crash;
+    parts 1, 16, 17, 18, 19, and 20 are known to have passed, the result of the others was not kept.
+  * Final cutscene (d9d6ca85, GOG): pictures every 0.12 s from the cut on. The belt hangs, rises, and swings alike at 27, 29, and 30 fps and with the fix at 164 and 400. The user watched it too: looks a lot better.
 * **Left alone on purpose:**
   * 6BC53B and 6BC56C are the meter of the struggles (button mashing, `src/fight/struggle.cpp`). Part 18 of the Epilogue needs the same number of steps of the meter at 30 and at 164 fps (47 and 45 for three won struggles), so it does not depend
     on the frame rate there. With the step scaled by s the Prince lost every attack at 164 fps.
@@ -228,7 +237,8 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
     forge. It never ran in a test either.
   * 860250 picks one of two animations and closes 80 % per call, too quick to matter.
 * **Steam:** played by the user for about 17 minutes, full screen without a limit, 400 fps in the median, with the power plates of the Ballroom, the Garden and Tunnel, and the Hammam. Counted with `UNSEALED_TEST_STEPS=1`, not measured.
-* Not tested: slow motion, 7A4BEB, the yellow plates of the main game.
+  That was before `cloth.cpp` and `pendulum.cpp`.
+* Not tested: slow motion, 7A4BEB, the yellow plates of the main game, and the cloth and the pendulums on Steam.
 
 ## Post effects (2026-12-28, `posteffects.cpp`)
 * **Where they are** (read in code, Steam addresses). A frame's post effects come from one settings object. Each effect is a block of it (class, then the switch at +4, then its values). They are drawn in a fixed order by one

@@ -24,7 +24,7 @@ enum Kind {
   kFloor,  // the register holds the least step in frames: a whole one, or a part. k = the part of the way that is then made in one step, 0: none
   kFloorMax,  // the same where the register with the step is used instead (5E501B)
   kLoss,      // the register holds the part that is lost, or made up, in one frame
-  kAdd,       // ... what is added in one frame
+  kHold,      // ... one of two angles per frame, the other is at edi + 0x1A0: both 0 while PendulumHolds
 };
 
 struct Place {
@@ -51,8 +51,7 @@ Place g_places[] = {
     {"Step_Turn1", "turn 743D6D", kFloor, 0, 0, 8, {0xF3, 0x0F, 0x10, 0x05}, 4},
     {"Step_Turn2", "turn 742E2F", kFloor, 0, 0.2f, 8, {0xF3, 0x0F, 0x10, 0x05}, 4},
     {"Step_Turn3", "turn 7A4BEB", kFloor, 0, 0, 8, {0xF3, 0x0F, 0x10, 0x05}, 4},
-    {"Step_Pendulum", "pendulum A81FEF", kLoss, 1, 0, 5, {0xF3, 0x0F, 0x10, 0x4F, 0x3C}, 5},
-    {"Step_PendulumPush", "pendulum push A81FA7", kAdd, 2, 0, 6, {0xF3, 0x0F, 0x10, 0x54, 0x24, 0x2C}, 6},
+    {"Step_Pendulum", "pendulum A81FEF", kHold, 0, 0, 5, {0xF3, 0x0F, 0x10, 0x4F, 0x3C}, 5},
 };
 
 float* g_gameSeconds;  // of this frame
@@ -65,10 +64,17 @@ struct Frame {
   uint32_t edi, esi, ebp, esp, ebx, edx, ecx, eax, flags;
 };
 
+}  // namespace
+
 float FrameStep() {
   float s = 30 * (*g_gameSeconds > g_realSeconds ? *g_gameSeconds : g_realSeconds);
   return s > 0 && s < 0.98f ? s : 1;  // 30 fps with its small variations counts as 1
 }
+
+static unsigned g_frame = 1;
+unsigned FrameCount() { return g_frame; }
+
+namespace {
 
 // keep^s, for keep from 0 to 1. Not powf: the game may have values on the FPU's stack here.
 float Power(float keep, float s) { return keep > 0 && keep < 1 ? _mm_cvtss_f32(_mm_pow_ps(_mm_set1_ps(keep), _mm_set1_ps(s))) : keep; }
@@ -78,6 +84,10 @@ void __cdecl Adjust(Place* p, Frame* f) {
   p->hits++;
   p->last = x;
   if (!g_on) return;
+  if (p->kind == kHold) {
+    if (PendulumHolds()) x = *(float*)(f->edi + 0x1a0) = 0;
+    return;
+  }
   float s = FrameStep();
   if (s >= 1) return;
   switch (p->kind) {
@@ -91,7 +101,6 @@ void __cdecl Adjust(Place* p, Frame* f) {
       break;
     }
     case kLoss: x = 1 - Power(1 - x, s); break;
-    case kAdd: x *= s; break;
   }
 }
 
@@ -145,6 +154,9 @@ void __fastcall ClockHook(void* speeds, void*) {
   if (*(int*)time == 3)
     for (int i = 0; i < 15; i++) seconds += ((float*)(time + 0x5c))[i] / 15;
   g_realSeconds = seconds;
+  if (!++g_frame) g_frame = 1;
+  PendulumForget();
+  ClothForget();
   if (!g_test) return;
   static DWORD next;
   static unsigned frames;
@@ -180,5 +192,7 @@ void InstallFrameSteps() {
   if (!g_clock) return;
   int ok = RedirectCall(max, (void*)&MaxHook) != 0;
   for (auto& p : g_places) ok += Install(p, code);
+  if (g_on && !InstallPendulum()) Log("frame steps: pendulum FAILED");
+  if (g_on && !InstallCloth()) Log("frame steps: cloth FAILED");
   Log("frame steps: %d of %d places%s", ok, (int)(sizeof g_places / sizeof *g_places) + 1, g_on ? "" : ", only counted");
 }
