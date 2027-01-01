@@ -400,8 +400,8 @@ Ideas for later: hide the keys, or the controller's part; change the controller'
 * **On pages** (prompts of the quick-time events, combo list, "Select" and "Back") they are the textures `PC_button_a_Map` and so on, see `controller.md`. 64 x 64 DXT1 with 7 mips, the picture a circle of 50 pixels; they become DXT3
   without mips, 2 or 4 times as large for larger icons.
 * Without `ButtonIcons` the pictures come from the folder `Xbox`, not from the game's own `Xbox_button_*_Map`. The pictures are changed when they are loaded, so they do not follow the controller.
-* **Seen** (GOG): sprint hint "Tap (A) [SPACE / (A)]" and the prompt (B) in the King's first fight; main menu and Options with PlayStation icons; combo list with Xbox icons, and as before with 0; the same with a pack of three 128 pixel icons: sharp, the missing ones stay as they are. **Not tested:** Steam, Ubisoft Connect,
-  the deflect prompt, the tree view of the combos, other languages.
+* **Seen** (GOG): sprint hint "Tap (A) [SPACE / (A)]" and the prompt (B) in the King's first fight; main menu and Options with PlayStation icons; combo list with Xbox icons, and as before with 0; the same with a pack of three 128 pixel icons: sharp, the missing ones stay as they are. Steam, by the user with PlayStation icons and a controller: main menu, combo list, hints without keys, R2 as the deflect prompt. **Not tested:** Ubisoft Connect,
+  the tree view of the combos, other languages.
 * **Keys in the texts:** "(A) [SPACE / (A)]" says the same twice, so while the game sees a controller (0x528F00) the text stays without the part in brackets (hook of 0x879670). Without a controller it is "(A) [SPACE]". If the pack lacks
   a button that the text needs, the brackets stay. Seen on GOG: "Tap (A) Repeatedly" with the stand-in controller, "Tap (A) [Space] Repeatedly" without one. A hint on the screen is not written again when a controller is connected (seen), the next one
   is right.

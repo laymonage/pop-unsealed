@@ -39,6 +39,9 @@ Our own fix, always on. Without it a controller that appears after the start is 
 * **Missing was the step after that:** 0x879260 runs once, at the start. For each device it goes through the ten tables at 0xE8FB20 ({map 0 or 1, codes of the device, 24 buttons}; 0xD721A8 and 0xD728B0 are the ones of
   the controller, with the same assignments) and calls 0x840030(device, map, table, input manager) for those that fit. That writes the buttons into the map and adds the device to it and to the players who use it.
 * **The fix** does the same after each update of the input for every connected controller that is not in the device list of a map (0x5255F0 finds the map). One that was there from the start is in it already.
+* **The page Controls > Xbox 360 Controller** had an empty column for a late controller (seen): the game copies the controller's buttons into the page (0x613AB0, list at +0x54) and writes the texts of the rows
+  (0x5CE000) only when the menu is loaded. We do both again when the page is opened (0x5ED5A0). Seen on GOG: the same list with a controller connected at the title as with one from the start.
+  The page is a list in the PC game anyway, also without our settings (seen); the keyboard's page is the same class, +0x48 = 1.
 * A map keeps a device that is unplugged, so a controller that comes back to the same slot needs nothing. Its held buttons are let go at once, and 0x528F00 (for the prompts) says no until it is back.
 * Saving the controls page makes map 1 anew with the devices connected at that moment (0x878EE0, 0x8738B0). One that comes back later is then missing in map 1 only, which the fix covers. Read in code, not tried.
 * **Seen** (GOG, stand-in controller): plugged in during the game, jump, sword, Elika, talk, guard, and d-pad arrive; unplugged with A and the stick held, both let go; plugged in again, works. Plugged in at the title
@@ -63,7 +66,9 @@ Our own fix, always on. Without it a controller that appears after the start is 
   "[SPACE / (A)]". The table 0xD74BD8 (12 bytes: character in the text, action, flag) says which icon character is which action.
 * **Only the controller:** done with `ButtonPrompts` ("Button icons" in `config.md`): the text goes without the keys while 0x528F00 is true.
 * **By last device:** the text is made when a prompt is written. One that is already on the screen is not written again (seen), so only the next one could follow, or we would have to write it again. The device used last has to be noted by us.
-* 0x602372 (in 0x6021A0) asks 0x528F00 as well, not looked at: it may be the page with the controls.
+* 0x602372 (in 0x6021A0) asks 0x528F00 as well: very likely what greys out "Xbox 360 Controller" in the Controls options (code only).
+* That page says "LT / LT" for Talk and "RT / RT" for Block: LB and RB have the characters of LT and RT (table 0xD29F6C). Its font "Eng Input 28" has no other pictures for them: U+0118 and 0119, the shoulder buttons in
+  "Eng PC 32", are letters there (tried, seen), and its texture has no free place. It would need a new layout of the texture, so it stays as in the game.
 * The menus read input by themselves (`Menu_ReadInput` 0xAB8E40).
 
 ## Testing without a controller

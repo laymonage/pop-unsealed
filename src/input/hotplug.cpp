@@ -5,6 +5,9 @@
 // into one of two maps, button -> action, and adds the device to the map and to the players who use it. A later controller is in no map, so none of its
 // buttons does anything, and the texts do not show them either. Here the same is done for every controller that is missing in a map. A map keeps its
 // devices when they are unplugged, so a controller that comes back to its old place needs nothing.
+//
+// The page Controls > Xbox 360 Controller lists the controller's buttons, but the game fills it only when the menu is loaded, so for a later controller
+// its column is empty. Here it is filled again whenever the page is opened.
 #include "input/hotplug.h"
 #include "core/engine.h"
 #include "core/log.h"
@@ -141,6 +144,32 @@ void __fastcall InputHook(uint8_t* manager, void*) {
   if (g_testLog) LogActions(manager);
 }
 
+struct Array {
+  uint8_t* data;
+  uint32_t count;  // & 0x3fff
+};
+struct ControlsPage {  // the same class for the keyboard and the controller
+  uint8_t pad[0x48];
+  uint8_t keyboard, pad2[0x54 - 0x49];
+  Array buttons;  // copied from the table in the exe
+  Array* rows;    // one per action, 0x220 bytes, with the text of its buttons
+};
+static_assert(offsetof(ControlsPage, buttons) == 0x54 && offsetof(ControlsPage, rows) == 0x5C);
+typedef void(__thiscall* PageOpenFn)(ControlsPage*, void*);
+PageOpenFn g_pageOpen;
+
+void __fastcall PageOpenHook(ControlsPage* page, void*, void* arg) {
+  auto* manager = *(uint8_t**)Sym("g_InputDevicesPtr");
+  if (!page->keyboard && page->rows && manager && ((HasControllerFn)Sym("Input_HasController"))(manager)) {
+    page->buttons.count &= ~0x3fffu;
+    ((void(__thiscall*)(void*, Array*))Sym("Input_AddController"))(nullptr, &page->buttons);
+    for (uint32_t i = 0; i < (page->rows->count & 0x3fff); i++)
+      ((void(__thiscall*)(void*, void* row, Array*))Sym("ControlsPage_RowText"))(page, page->rows->data + i * 0x220, &page->buttons);
+    page->buttons.count &= ~0x3fffu;  // the game adds them again
+  }
+  g_pageOpen(page, arg);
+}
+
 }  // namespace
 
 void InstallControllerHotplug() {
@@ -150,5 +179,12 @@ void InstallControllerHotplug() {
                         "g_ButtonTables"})
     if (!Sym(s)) update = 0;
   if (update) g_input = (InputFn)RedirectCall(update, (void*)&InputHook);
+  // push ebp; mov ebp, esp; and esp, -8
+  static const uint8_t kOpen[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
+  uintptr_t open = Sym("ControlsPage_Open");
+  for (const char* s : {"ControlsPage_RowText", "Input_AddController", "Input_HasController", "g_InputDevicesPtr"})
+    if (!Sym(s)) open = 0;
+  if (open) g_pageOpen = (PageOpenFn)Detour(open, (void*)&PageOpenHook, sizeof kOpen, kOpen);
+  if (!g_pageOpen) Log("controller hot-plug: hook of the controls page FAILED, its list can be empty");
   Log(g_input ? "controller hot-plug: ok" : "controller hot-plug: FAILED");
 }
