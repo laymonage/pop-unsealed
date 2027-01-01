@@ -42,6 +42,10 @@ u32 n, u32 0, n u32, u32), then 2048-byte packets.
 DLC SoundBaos whose name (BAO id) exists in the PC game differ from their
 base 360 copies only in BAO version and GUIDs: the PC object is reused.  The
 rest is converted here; XMA is decoded and re-encoded with ffmpeg.
+
+PS3 (notes/ps3.md): the same layout, but codec 7 = ATRAC3 (frames of 1024 samples) or 3 = Ubi IMA (ubi_ima.py), both without a format in
+the data, +0x58 = 0 for ATRAC3, and +0x3c is the PC's level already.  Most sounds that the 360 has in memory are streamed there, so
+the DLC lacks their resource objects: those that the PC's headers need come from the PC game (link_resources).
 """
 from __future__ import annotations
 
@@ -63,6 +67,8 @@ import datafile
 import forge
 import objindex
 import portdata
+import ps3
+import ubi_ima
 
 SOUNDBAO = objindex.SOUNDBAO
 BAO_SIG = b"\x02\x1f\x00"
@@ -71,6 +77,9 @@ XMA_PACKET = 2048
 FFMPEG = os.environ.get("UNSEALED_FFMPEG", "ffmpeg")
 OGG_BITRATE = {1: 72000, 2: 112000}
 GROUP_SOUNDS, GROUP_BYTES = 50, 32 << 20  # sounds that one start of ffmpeg converts, and how much PCM they may have
+ATRAC_FRAME, ATRAC_DELAY = 1024, 1162  # samples; the delay is that of ffmpeg's decoder against the PC's files, the same for all sounds
+ATRAC_PADDING = 2048     # the encoder adds at least this many samples in total (up to a frame more, unknown which)
+INVERT = bytes(range(255, -1, -1))
 PREFETCH_SECONDS = 1.0   # PC prefetch: Ogg header pages + about this much audio
 
 
@@ -137,13 +146,22 @@ def bao_head_to_pc(h: bytes) -> bytes:
     return h[:3] + bytes([PC_VERSION]) + swap32(h[4:8]) + h[8:24] + swap32(h[24:40])
 
 
+# New sounds for which the rule below is wrong: BAO id -> dB. Read from the PS3's Epilogue (notes/ps3.md), whose levels are the PC's in
+# 4,007 of the 4,015 sounds that it shares with the PC game.
+LEVEL_RAISE = {**dict.fromkeys((0x45EEB6, 0x4779AE, 0x477A01, 0x477A04, 0x477A07, 0x477A11, 0x477A25, 0x477A36, 0x477A58, 0x477A68, 0x477A75,
+                                0x477A76), 3), 0x47E190: 0}
+
+
 def pc_level_raise(h: bytes, lang: int) -> int:
     """dB that the PC version adds to the level (+0x3c, 16.16 dB) of a 360 sound header.
 
     PC plays a part of its sounds louder than the 360; the headers do not say which.  The rule comes from the 38,784 sounds that both
     versions of the base game have, for the kinds of sound the DLC adds (per language): voice with +0x98 = 0: +3 in 5,620 of 5,678;
     voice with +0x98 = 7 at -7 dB: 52 of 52; other sounds with +0x98 = 0 at -9 dB: 1,155 of 1,165; containers of subtype 4 at -3 dB:
-    387 of 388; subtype 5: 171 of 178.  The other groups of new sounds are mostly equal on both, or too mixed to tell: left alone."""
+    387 of 388; subtype 5: 171 of 178.  The other groups of new sounds are mostly equal on both, or too mixed to tell: left alone.
+    Checked against the PS3's Epilogue: right for 3,389 of 3,402 (per language), the others are in LEVEL_RAISE."""
+    if (bao := be32(h, 0x28)) in LEVEL_RAISE:
+        return LEVEL_RAISE[bao]
     kind, group, level = be32(h, 0x2C), be32(h, 0x98), struct.unpack_from(">i", h, 0x3C)[0] / 65536
     if kind == 1:
         up = (group == 0 and (lang != 0 or level == -9)) or (group == 7 and lang != 0 and level == -7)
@@ -236,7 +254,35 @@ def stream_forges(game_dir: str):
             yield forge.Forge.open(path)
 
 
-# ---------------------------------------------------------------- XMA / Ogg
+# ---------------------------------------------------------------- XMA / ATRAC3 / Ogg
+
+class Atrac:
+    """Format of the PS3's codec 7, whose data has none"""
+    def __init__(self, ch: int, rate: int, samples: int, loop: bool):
+        self.ch, self.rate, self.samples, self.loop = ch, rate, samples, loop
+
+    def riff(self, data: bytes) -> bytes:
+        """WAV file for ffmpeg; a loop twice, because only its second round starts with the end of the first"""
+        frame = len(data) * ATRAC_FRAME // self.samples
+        if self.samples % ATRAC_FRAME or frame * self.samples != len(data) * ATRAC_FRAME or frame % self.ch:
+            raise ValueError(f"ATRAC3: {len(data)} bytes for {self.samples} samples")
+        fmt = struct.pack("<HHIIHHHHIHHHH", 0x270, self.ch, self.rate, frame * self.rate // ATRAC_FRAME, frame, 0, 14, 1, 4096, 0, 0, 1, 0)
+        data *= 2 if self.loop else 1
+        return (b"RIFF" + struct.pack("<I", 4 + 8 + len(fmt) + 8 + len(data)) + b"WAVE" + b"fmt " + struct.pack("<I", len(fmt)) + fmt
+                + b"data" + struct.pack("<I", len(data)) + data)
+
+    def finish(self, pcm: bytes) -> bytes:
+        """What ffmpeg decoded -> the sound: without the decoder's delay and the padding, and not upside down"""
+        size = 2 * self.ch
+        if len(pcm) != self.samples * size * (2 if self.loop else 1):
+            raise ValueError(f"ATRAC3: decoded {len(pcm)} bytes, not {self.samples} samples")
+        if self.loop:
+            pcm = pcm[len(pcm) // 2:]
+            pcm = pcm[ATRAC_DELAY * size:] + pcm[:ATRAC_DELAY * size]
+        else:
+            pcm = pcm[ATRAC_DELAY * size:(self.samples - ATRAC_PADDING + ATRAC_DELAY) * size]
+        return pcm.translate(INVERT)  # -x - 1 for each sample
+
 
 class Codec:
     """ffmpeg wrappers with an on-disk cache keyed by the input bytes.
@@ -303,8 +349,15 @@ class Codec:
         """-> (options of the input, options of the output)"""
         return ["-f", "wav"], ["-f", "s16le", "-ac", str(ch)]
 
-    def xma_to_pcm(self, xma: bytes, fmt360: bytes | None = None):
-        """360 XMA1 data -> (pcm s16le, rate, channels)"""
+    def to_pcm(self, xma: bytes, fmt360=None):
+        """Data of a sound -> (pcm s16le, rate, channels). fmt360: None or the XMAWAVEFORMAT of 360 data, Atrac, or (channels, rate) for Ubi IMA"""
+        if isinstance(fmt360, tuple):
+            ch, rate = fmt360
+            return ubi_ima.decode(xma, ch), rate, ch
+        if isinstance(fmt360, Atrac):
+            riff, (before, after) = fmt360.riff(xma), self._decode_args(fmt360.ch)
+            return (self._cached(riff + b"loop" * fmt360.loop, ".pcm",
+                                 lambda: fmt360.finish(self._ffmpeg([*before, "-i", "pipe:0", *after, "pipe:1"], riff))), fmt360.rate, fmt360.ch)
         riff, rate, ch = self._riff(xma, fmt360)
         before, after = self._decode_args(ch)
         return self._cached(riff, ".pcm", lambda: self._ffmpeg([*before, "-i", "pipe:0", *after, "pipe:1"], riff)), rate, ch
@@ -359,14 +412,17 @@ class Codec:
             each(futs[f])
 
     def prepare(self, sounds, jobs: int, progress):
-        """sounds: [(XMA data, its format or None, encode it as well?)]; progress(done, total) counts files."""
-        decode, encode = {}, {}
+        """sounds: [(data, its format as for to_pcm, encode it as well?)]; progress(done, total) counts files."""
+        decode, encode, finish = {}, {}, {}
         for xma, fmt, ogg in sounds:
+            if isinstance(fmt, tuple):
+                continue  # not for ffmpeg
+            atrac = isinstance(fmt, Atrac)
             try:
-                riff, rate, ch = self._riff(xma, fmt)
+                riff, rate, ch = (fmt.riff(xma), fmt.rate, fmt.ch) if atrac else self._riff(xma, fmt)
             except (ValueError, struct.error):
                 continue  # reported when it is converted alone
-            pcm = self._path(riff, ".pcm")
+            pcm = self._path(riff + b"loop" * (atrac and fmt.loop), ".pcm")
             name = os.path.basename(pcm)
             if ogg:
                 encode[name, rate, ch] = pcm
@@ -374,7 +430,9 @@ class Codec:
                 with open(pcm + ".wav", "wb") as fh:
                     fh.write(riff)
                 samples = len(riff) * 8  # about: XMA is 8 to 12 times smaller
-                decode[name] = (samples, name + ".wav", name, *self._decode_args(ch))
+                decode[name] = (samples, name + ".wav", name + ".raw" if atrac else name, *self._decode_args(ch))
+                if atrac:
+                    finish[name] = fmt
         done, total = 0, len(decode) + len(encode)
 
         def each(n):
@@ -392,8 +450,25 @@ class Codec:
             ogg = self._path(data + key, ".ogg")
             return None if os.path.exists(ogg) else (len(data), name, os.path.basename(ogg), before, after)
 
+        def finishing(item):
+            name, fmt = item
+            path = os.path.join(self.cache, name)
+            if not os.path.exists(path + ".raw"):
+                return
+            with open(path + ".raw", "rb") as fh:
+                raw = fh.read()
+            os.remove(path + ".raw")
+            try:
+                data = fmt.finish(raw)
+            except ValueError:
+                return  # reported when it is converted alone
+            with open(path + ".part", "wb") as fh:
+                fh.write(data)
+            os.replace(path + ".part", path)
+
         with cf.ThreadPoolExecutor(max_workers=jobs) as ex:
             self._groups(ex, decode, each)
+            list(ex.map(finishing, finish.items()))
             for name in decode:
                 os.remove(os.path.join(self.cache, name + ".wav"))
             todo = {x[2]: x for x in ex.map(encoding, encode.items()) if x}
@@ -492,13 +567,17 @@ class Sounds:
         self.from_pc = set()        # overrides whose BAOs come from the PC game
         self.pc_original = set()    # overrides that are the whole PC object (already PC ids)
         self.stream_override = {}   # (forge file, entry name) -> raw PC entry
-        self.silent = set()         # (BAO id, language prefix) of streams that would need whispers.zip
+        self.silent = set()         # (BAO id, language prefix) of streams that would need sfx-gaps.zip
         self.added = {}             # DLC stream forge file -> [forge.Entry] it gets from the base game
+        self.ps3 = conv.ps3 is not None
+        self.forges = {}            # name of the 360's forge -> name of the one that is read
+        self.resources = {}         # object id -> (id, object) of the resource that its sounds need and the files do not have
 
     # -- input
 
     def collect(self, dlc_dir: str, names):
         for n in names:
+            self.forges[ps3.x360_name(n) if self.ps3 else n] = n
             fg = forge.Forge.open(os.path.join(dlc_dir, n))
             for e in fg.entries:
                 raw = fg.read(e)
@@ -515,11 +594,20 @@ class Sounds:
                 for oid, obj in df.objects:
                     cid, name, flag, bs = objindex.envelope(obj, ">")
                     if cid == SOUNDBAO:
-                        self.bodies[oid] = (name, obj[bs:])
+                        body = obj[bs:]
+                        if self.ps3:
+                            oid, body = self.conv.ps3.get(oid), self._x360_ids(body)
+                        self.bodies[oid] = (name, body)
         for oid, (name, _) in self.bodies.items():
             if name.startswith("BAO_0x"):
                 self.by_bao[int(name[6:], 16)] = oid
         log(f"sounds: {len(self.bodies)} SoundBao objects, {len(self.streams)} stream files")
+
+    def _x360_ids(self, body: bytes) -> bytes:
+        """The object ids at the start of a PS3 body -> the 360's"""
+        n = be32(body, 12)
+        ids = struct.unpack_from(f">{4 + n}I", body)
+        return struct.pack(f">{4 + n}I", self.conv.ps3.get(ids[0]), *ids[1:4], *map(self.conv.ps3.get, ids[4:])) + body[16 + 4 * n:]
 
     # -- PC originals
 
@@ -618,6 +706,8 @@ class Sounds:
         put(0x8C, 4)
         for o in (0x90, 0x94, 0x98):
             put(o, be32(h, o))
+        put(0x50, 1)
+        put(0x58, 1)
         put(0xA0, 1)
         put(0xA4, 0xFFFFFFFF)
         self.conv.stats["soundbao_sound_pc_stream"] += 1
@@ -691,7 +781,7 @@ class Sounds:
                     self.stream_override[stream[0]] = stream[1]
         for (oid, k), pc in pc_baos.items():
             lang, bao = parsed[oid][2][k]
-            if bao and bao[0x20] == 0x20 and (up := pc_level_raise(bao, lang)):
+            if bao and bao[0x20] == 0x20 and not self.ps3 and (up := pc_level_raise(bao, lang)):
                 pc_baos[oid, k] = pc[:0x3C] + struct.pack("<i", struct.unpack_from("<i", pc, 0x3C)[0] + (up << 16)) + pc[0x40:]
                 self.conv.stats["soundbao_level_raised"] += 1
         # assemble every object whose BAOs were all converted
@@ -706,22 +796,52 @@ class Sounds:
                 if kinds == {0x30}:
                     self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: resource entries {miss} not used by any converted sound")
 
+        if self.ps3:
+            self.link_resources()
+
+    def link_resources(self):
+        """Sounds whose PC header has data in memory, but whose object does not name the resource: the PS3 streams them. They get the
+        PC game's resource object (Converter.entry adds it before the sound).  In the 360's files 161 sounds of WorldSection01 are
+        like that too (notes/world.md); they are left as they are."""
+        need = {}
+        for oid, body in self.override.items():
+            head, _, entries = parse(body, "<")
+            for _, h in entries:
+                if h and h[0x23] == 0x20 and le32(h, 0x2C) == 1 and (le32(h, 0x9C) or not le32(h, 0x50)):
+                    if le32(head, 12) == 0:
+                        need[oid] = le32(h, 0x44)
+        if not need:
+            return
+        names = {f"BAO_0x{rid:08x}" for rid in need.values()}
+        found = {}
+        rows = [r for r in objindex.load(self.index_dir, "pc", self.tag) if r.get("c") == SOUNDBAO and r["name"] in names]
+        for r, body in objindex.sound_bodies(self.index_dir, self.tag, rows):
+            name = r["name"].encode()
+            found.setdefault(r["name"], (le32(body, 0), struct.pack("<III", SOUNDBAO, len(body), len(name)) + name + b"\0" + body))
+        for oid, rid in need.items():
+            if (res := found.get(f"BAO_0x{rid:08x}")) is None:
+                self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: resource {rid:#x} is neither in the DLC nor in the PC game")
+            else:
+                self.resources[oid] = res
+        self.conv.stats["soundbao_resource_added"] = len(self.resources)
+
     def _base_streams(self):
-        """Stream files that neither the DLC nor the PC game has, only the 360 main game: taken from whispers.zip (tools/whispers.py),
-        into the DLC's forge of the same language.  Without that file the sound is silence of the same length."""
+        """Stream files that neither the DLC nor the PC game has, only a main game on a console: taken from sfx-gaps.zip
+        (tools/sfx_gaps.py), into the DLC's forge of the same language.  Without that file the sound is silence of the same length."""
         pack = {}
-        if os.path.exists(portdata.WHISPERS):
-            with zipfile.ZipFile(portdata.WHISPERS) as z:
+        if os.path.exists(portdata.SFX_GAPS):
+            with zipfile.ZipFile(portdata.SFX_GAPS) as z:
                 pack = {n: z.read(n) for n in z.namelist()}
-        for t in self.tables["streams"]:
+        for t in self.tables["streams"] + (self.tables["ps3_streams"] if self.ps3 else []):
             pre, _, rid = t["name"].partition("_BAO_0x")
             raw = pack.get(t["name"])
             if raw is None:
                 raw = bytes.fromhex(t["head"])
                 self.silent.add((int(rid, 16), pre))
             self.conv.stats["stream_files_silent" if (int(rid, 16), pre) in self.silent else "stream_files_from_base"] += 1
-            self.streams[int(rid, 16), pre] = (t["forge"], t["name"], raw)
-            self.added.setdefault(t["forge"], []).append(forge.Entry(
+            fname = self.forges.get(t["forge"], t["forge"])
+            self.streams[int(rid, 16), pre] = (fname, t["name"], raw)
+            self.added.setdefault(fname, []).append(forge.Entry(
                 0, t["id"], 0, t["name"], t["hash"], bytes.fromhex(t["unk16"]), 0, 0, t["c"], t["timestamp"], bytes.fromhex(t["tail"])))
 
     def _layers_from_pc(self, oid: int, lang, h: bytes) -> bytes | None:
@@ -748,7 +868,7 @@ class Sounds:
         samples = samples.pop()
 
         def encode(k):
-            pcm, rate, ch = self.codec.xma_to_pcm(xma[k])
+            pcm, rate, ch = self.codec.to_pcm(xma[k], self._format(h, 0xA4 + 0x28 * k))
             if len(pcm) != samples * 2 * ch or (rate, ch) != (be32(h, 0xA4 + 0x28 * k), be32(h, 0xA8 + 0x28 * k)):
                 raise ValueError(f"layer {k}: {len(pcm)} bytes, {rate} Hz, {ch} channels")
             return self.codec.pcm_to_ogg(pcm, rate, ch, LAYER_PAGE_US)
@@ -774,9 +894,15 @@ class Sounds:
         roid = self.by_bao.get(rid)
         return (roid is None or roid in self.from_pc) and (rid, LANG_PREFIX.get(lang)) not in self.streams
 
+    @staticmethod
+    def _format(h: bytes, o: int):
+        """The format of a layer (its fields are at o), None if it is in the data"""
+        rate, ch, codec = struct.unpack_from(">3I", h, o)
+        return (ch, rate) if codec == 3 else None
+
     def _xma(self, parsed, lang, h: bytes):
         """-> (entry in the resource object, resource BAO, XMA data, its format if the data does not have it) of a sound header"""
-        rid, pf, memory = be32(h, 0x44), be32(h, 0x9C), is_memory_header(h)
+        rid, pf, memory = be32(h, 0x44), be32(h, 0x9C), self._memory(h)
         roid, stream = self.by_bao.get(rid), self.streams.get((rid, LANG_PREFIX.get(lang)))
         res = rk = None
         if roid is not None:
@@ -792,36 +918,48 @@ class Sounds:
                 raise ValueError(f"memory sound without resource {rid:#x}")
             xma = res[40:]
             # usually bare packets; some resources carry their own format + seek table
-            fmt = None if xma[:2] == b"\x01\x65" else h[0xA4:0xC4]
+            fmt = None if xma[:2] == b"\x01\x65" or self.ps3 else h[0xA4:0xC4]
         else:
             head = res[40:40 + pf] if (pf and res is not None) else b""
             tail = stream[2][0x1B8 + 40:] if stream else b""
             xma = head + tail
             fmt = None
+        if self.ps3 and xma[:2] != b"\x01\x65":  # the two streams of _base_streams are the 360's
+            codec, ch, rate = be32(h, 0x8C), be32(h, 0x6C), be32(h, 0x74)
+            if codec == 7:
+                fmt = Atrac(ch, rate, be32(h, 0x7C) or be32(h, 0x84), not be32(h, 0x7C))
+            elif codec == 3:
+                fmt = ch, rate
+            else:
+                raise ValueError(f"codec {codec} not converted")
         return rk, res, xma, fmt
+
+    def _memory(self, h: bytes) -> bool:
+        """The sound's data is in its resource"""
+        return be32(h, 0x50) == 0 if self.ps3 else is_memory_header(h)
 
     def _prepare(self, parsed, tasks, jobs: int):
         """The sounds of all tasks into the codec's cache. What cannot be read is left out: _sound says why."""
         sounds = []
         for _, _, lang, h in tasks:
             rid = be32(h, 0x44)
-            if be32(h, 0x8C) != 5 or self._uses_base_data(rid, lang) or (rid, LANG_PREFIX.get(lang)) in self.silent:
+            if (be32(h, 0x8C) != 5 and not self.ps3) or self._uses_base_data(rid, lang) or (rid, LANG_PREFIX.get(lang)) in self.silent:
                 continue
             try:
                 _, _, xma, fmt = self._xma(parsed, lang, h)
             except ValueError:
                 continue
-            if is_memory_header(h) or len(xma) == be32(h, 0x30):
-                sounds.append((xma, fmt, not is_memory_header(h)))
+            if self._memory(h) or len(xma) == be32(h, 0x30):
+                sounds.append((xma, fmt, not self._memory(h)))
         self.codec.prepare(sounds, jobs, lambda done, total: log(f"  {len(tasks) * done // max(total, 1)}/{len(tasks)}"))
 
     def _sound(self, parsed, lang, h: bytes):
         """One 360 subtype-1 header -> (PC header, (resource oid, entry, PC BAO) or None, stream or None)."""
         g = lambda o: be32(h, o)
         size, rid, codec, pf = g(0x30), g(0x44), g(0x8C), g(0x9C)
-        if codec != 5:
+        if codec != 5 and not self.ps3:
             raise ValueError(f"codec {codec} (only XMA converted)")
-        memory = is_memory_header(h)
+        memory = self._memory(h)
         roid = self.by_bao.get(rid)
         stream = self.streams.get((rid, LANG_PREFIX.get(lang)))
         if self._uses_base_data(rid, lang):
@@ -833,6 +971,8 @@ class Sounds:
             # the data is the base game's: take the PC header's audio fields
             out = bytearray(bao_head_to_pc(h[:40]) + swap32(h[40:0xA0]) + pc[0xA0:])
             out[0x30:0x34] = pc[0x30:0x34]
+            if self.ps3:
+                out[0x50:0x5C] = pc[0x50:0x5C]  # the PC may have in memory what the PS3 streams
             out[0x6C:0x90] = pc[0x6C:0x90]
             out[0x9C:0xA0] = pc[0x9C:0xA0]      # +0x90 to +0x98 belong to the sound: +0x98 is the same on both platforms in all 36,902 pairs
             self.conv.stats["soundbao_sound_base_data"] += 1
@@ -842,9 +982,9 @@ class Sounds:
             rate, ch = g(0x74), g(0x6C)
             pcm = bytes(2 * ch * g(0x7C))
         else:
-            if len(xma) != size and not memory:
+            if len(xma) != size and not memory and not (self.ps3 and xma[:2] == b"\x01\x65"):
                 raise ValueError(f"XMA data {len(xma)} bytes, header says {size}")
-            pcm, rate, ch = self.codec.xma_to_pcm(xma, fmt)
+            pcm, rate, ch = self.codec.to_pcm(xma, fmt)
         samples = len(pcm) // (2 * ch)
         if memory:
             data, pc_codec, pc_pf = pcm, 1, 0
@@ -873,6 +1013,9 @@ class Sounds:
             put(0x88, 0)
         put(0x8C, pc_codec)
         put(0x9C, pc_pf)
+        if self.ps3:
+            put(0x54, int(0 < pc_pf < len(data)))
+            put(0x58, 0 if memory else 1)
         resource = None
         if memory or pc_pf:
             if res is None:

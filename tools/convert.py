@@ -33,6 +33,8 @@ Object conversion:
              ids and the u32 id fields the game reads through sub_8217EDD8
              (tools/research/idfields.py) are rewritten.
 
+  PS3        files of the PS3 version are turned into the form of the 360 first (ps3.py)
+
   wrapping   (--wrap-absent, default on) objects whose class the PC exe lacks
              (data/tables.json) get a length prefix so the PC loader can skip
              them without a Serialize: objId, classId, u32 len, rest (len bytes).  Top-level
@@ -43,7 +45,7 @@ Object conversion:
 
 Inputs: the DLC's files (--dlc-dir), the PC game (--pc-dir; indexed on the first run, tools/objindex.py) and data/, where
 tools/gen_port_data.py keeps the results of tracemap.py, idfields.py and nestmap.py.  Two whispers in the
-Ballroom come from out/build/whispers.zip (tools/whispers.py); without it they are silent.
+Ballroom, and from PS3 files three clash sounds, come from out/build/sfx-gaps.zip (tools/sfx_gaps.py); without it they are silent.
 
 Usage: python tools/convert.py [--dlc-dir DIR] [--pc-dir DIR] [--out out/pc] [--forge NAME ...]
 """
@@ -65,8 +67,9 @@ import datafile
 import forge
 import objindex
 import portdata
+import ps3
 from convert_handlers import (BLOB, ENTITY, HANDLERS, MESH, mesh_trailer, convert_blobs, convert_env_object,
-                              grass_instances, convert_split_blobs, swap_runs)
+                              grass_instances, convert_split_blobs, swap_runs, TEXTUREMAP)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DLC_DIR = os.path.join(ROOT, "assets", "epilogue")
@@ -191,6 +194,7 @@ class Converter:
         self.wrapped = Counter()             # class -> objects wrapped
         self.extents = []                    # extents.jsonl rows
         self.forge_name = ""
+        self.ps3 = None                      # ps3.Ids when the files are the PS3's
 
     def problem(self, msg):
         self.stats["problems"] += 1
@@ -227,6 +231,20 @@ class Converter:
         elif bs != 13 + nl:
             raise ValueError(f"{oid:#x}: flag {flag} with {bs - 13 - nl} extra bytes")
         body = obj[bs:]
+        texture = None
+        if self.ps3:
+            if cid == TEXTUREMAP:
+                texture = ps3.texturemap(body)
+                self.stats["texture_" + texture[1]] += 1
+            elif cid != audio.SOUNDBAO:
+                m = self.maps.by_id.get(oid, (0, None))[1]
+                if cid == ps3.LOCALIZATION:
+                    self.maps.by_id[oid] = (len(body), m := ps3.localization_map(body))
+                body = ps3.to_x360(cid, body, m)
+                if m:
+                    body = self.ps3.body(cid, body, m, self.id_fields.get(oid, ()))
+                size = len(body)
+                struct.pack_into("<I", head, 4, size)
         m = self.maps.get(oid, len(body))
         self.stats["objects"] += 1
         snd = self.sounds.override.get(oid) if self.sounds else None
@@ -234,6 +252,12 @@ class Converter:
             out = bytearray(snd)
             if oid not in self.sounds.pc_original:
                 self.remap_prefix(out)
+            if oid in self.sounds.resources:
+                out[12:16] = struct.pack("<II", 1, self.sounds.resources[oid][0])
+        elif texture:
+            out = bytearray(texture[0])
+            struct.pack_into("<I", out, 0, oid)
+            self.apply_remap(oid, cid, out)
         elif m is None:
             self.problem(f"{oid:#x} class {cid:#x}: no map for body of {len(body)} bytes")
             self.stats["no_map"] += 1
@@ -297,13 +321,28 @@ class Converter:
         df = datafile.DataFile.parse(raw)
         if df.endian != ">":
             raise ValueError("entry is not big-endian")
+        if self.ps3:
+            df.objects = [(self.ps3.get(oid), obj) for oid, obj in df.objects]
         objs = [(self.remap.get(oid, oid), self.object(oid, obj)) for oid, obj in df.objects]
+        if self.sounds and self.sounds.resources:
+            have, objs, old = {oid for oid, _ in objs}, [], objs
+            for (oid, _), new in zip(df.objects, old):
+                res = self.sounds.resources.get(oid)
+                if res and res[0] not in have:
+                    have.add(res[0])
+                    objs.append(res)
+                objs.append(new)
         return write_filedata(df.header, objs)
 
 
 # ---------------------------------------------------------------- forge writer
 
+META_MAIN = 0x25B  # in GlobalMetaFile, from the start of its header
+
+
 def pc_name(name: str) -> str:
+    if ps3.is_ps3(name):
+        name = ps3.x360_name(name)
     return name.replace("Data360", "DataPC", 1)
 
 
@@ -339,6 +378,13 @@ def convert_forge(conv: Converter, src: str, dst: str):
             except Exception as ex:
                 conv.problem(f"{os.path.basename(src)} {e.name}: {ex!r}; copied")
                 data = raw
+            if conv.ps3 and data[:8] == b"FILEDATA":  # the entry has the id of its main object, by which the game and the loader find it
+                data = bytearray(data)
+                struct.pack_into("<I", data, 0x187, conv.ps3.get(e.id))
+                if e.name == "GlobalMetaFile":  # names the entry that the game loads first
+                    main, = struct.unpack_from("<I", data, META_MAIN)
+                    if main in {x.id for x in fg.entries}:
+                        struct.pack_into("<I", data, META_MAIN, conv.ps3.get(main))
             pad = (-pos) % ALIGN
             out.write(b"\0" * pad)
             pos += pad
@@ -351,7 +397,7 @@ def convert_forge(conv: Converter, src: str, dst: str):
         for i in range(count):
             off, eid, _ = struct.unpack_from("<QII", prefix, idx_off + 16 * i)
             npos, size = new[eid, off]
-            struct.pack_into("<QII", prefix, idx_off + 16 * i, npos, eid, size)
+            struct.pack_into("<QII", prefix, idx_off + 16 * i, npos, conv.ps3.get(eid) if conv.ps3 else eid, size)
             struct.pack_into("<I", prefix, name_off + 188 * i, size)
         extra = conv.sounds.added.get(os.path.basename(src), []) if conv.sounds else []
         if extra:
@@ -422,9 +468,12 @@ def main(argv):
     if not os.path.exists(objindex.index_path(a.index, "pc", tag)) or not os.path.exists(objindex.sounds_dir(a.index, tag)):
         objindex.main(["--only", "pc", "--pc-dir", a.pc_dir, "--pc-tag", tag, "--out", a.index])
     tables = portdata.tables()
-    names = a.forge or sorted(n for n in os.listdir(a.dlc_dir) if n.startswith("Data360") and n.endswith(".forge"))
+    names = a.forge or sorted(n for n in os.listdir(a.dlc_dir) if n.endswith(".forge") and (n.startswith("Data360") or ps3.is_ps3(n)))
     maps = Maps()
     conv = Converter(maps, None if a.no_remap else build_remap(a.index, tag), maps.id_fields)
+    if all(map(ps3.is_ps3, names)):
+        conv.ps3 = ps3.Ids()
+        log("these are the PS3's files")
     if a.wrap_absent:
         cls_names = {int(c, 16): n for c, n in tables["missing_classes"].items()}
         conv.nest, conv.absent = maps.nest, set(cls_names)

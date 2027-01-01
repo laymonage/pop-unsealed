@@ -7,7 +7,7 @@ import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.path.join(ROOT, "data")
-WHISPERS = os.path.join(ROOT, "data" if os.path.isdir(os.path.join(ROOT, "files")) else r"out\build", "whispers.zip")  # tools/whispers.py; release: data
+SFX_GAPS = os.path.join(ROOT, "data" if os.path.isdir(os.path.join(ROOT, "files")) else r"out\build", "sfx-gaps.zip")  # tools/sfx_gaps.py; release: data
 
 
 def lines(name):

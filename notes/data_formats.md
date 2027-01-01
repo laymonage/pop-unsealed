@@ -36,5 +36,6 @@ not written there.
 473787 and 473ccd are 2 of the 20 random whispers after the King's last arena. The DLC refers to them, but their files are only among the streams of the 360 **main game**: it has 3,009 stream files
 (593 per language, 44 without language) that neither PC build has; the PC has none that the 360 lacks. No sound header of the 360 main game uses the two, so there they are leftovers that nothing
 plays. 2,708 of the other 3,007 are in use on the 360; the PC has headers for those, but no separate file. They are short (median 1.3 s, 95 % under 2.4 s). How the PC build decided what to
-leave out is not known. The converter takes the two from `out/build/whispers.zip`
-(10 stream files as they are on the 360, 2 in each of 5 languages, 0.3 MB) or writes silence of the same length. `tools/whispers.py` makes that file from the 360 disc's files or downloads it.
+leave out is not known. The converter takes the two from `out/build/sfx-gaps.zip`
+(10 stream files as they are on the 360, 2 in each of 5 languages, 0.3 MB) or writes silence of the same length. `tools/sfx_gaps.py` makes that file from the main games' files or downloads it.
+It also has three sounds that only the PS3's Epilogue lacks (`ps3.md`).

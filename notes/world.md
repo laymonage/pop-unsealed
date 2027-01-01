@@ -88,3 +88,20 @@ Both were data that stayed big-endian: a black square, and a crash on the way do
 
 `DuelTick` kept raw pointers to spawners and read them later; moving on unloads the old area, and the pointers dangled (crash near the end of the Water Tank). A tracked
 spawner is looked up again through its entity's id before each read (`duel.cpp`). `UNSEALED_TEST_TRACKALL=1` tracks every spawner to provoke this.
+
+## WorldSection01: main-game content in the DLC (2026-12-31, only the files were compared)
+
+`DataPC_DLCWorld.forge` has the DLC world itself (`DLCWorld`), the eleven areas `DLC_01` to `DLC_11`, and `WorldSection01_LU` (b726c8ed), the largest of all: 10,360 objects, 165 MB unpacked.
+
+* **Mostly the main game:** 9,437 objects are in no other file of the DLC, and 9,414 of these have the id of an object of the PC's main game. They come from all over it, most from the
+  `DE3` and `DE3C` areas (desert, temple). 4,722 are sounds, 2,325 animations, and 852 entities: story scenes (`*_SCE_SE_*`, `*_SCE_CIN_*`), tutorials (`TUT`, `*_SCE_TUTO_*`), and effects (`GFX`).
+  Examples: `ACT3_SCE_SE_AhrimanWhisperings_DesertTree1`, `DE3A_A3_SCE_SE_KillSacredTree`, `LR3_CIN_005_DeathOfWarriorKing`.
+* **Not only leftovers:** 23 objects are new. Besides the section and eight `CameraEditorHelper`: `PWR_Rebound_006` to `_009`, `_011`, `_012`, `World_Achivement_LDD_1` and `_2` (named by `Ach_LDD_2` and `Ach_LDD_3`
+  in `DLCWorld`), `DLC_01_CIN_LO_First_fight_intro_PoseRef`, `DLC_04_ReverbPortal_CaveWide_Out`, `DLC_05_Reverb_Tunnel_In`, `GFX_DLC_Sand_SmallZone_1direction_011`, `DLC08_OBJ_Band_01_004`,
+  and `JumpHelper_001`.
+* **What it is (guess):** the part of the world that belongs to no area. The DLC's world was made from a copy of the main game's, whose scenes stayed in it, and the 23 were put there by hand or by mistake.
+* `DLCWorld` names the section, so the game knows it. Not known: whether and when it is loaded (our log does not say), and whether the Epilogue can start any of its main-game scenes.
+* **161 sounds in it have no data in our port:** the PC's header has them in memory (159 have a version for each language, so mostly voices), the 360 streams them, and the converted object does not name the resource. No entity
+  was found that uses 155 of them; the others belong to main-game scenes like the examples above. If one of these scenes ever plays, they would probably be silent (guess). `link_resources` in
+  `tools/audio.py` could add the data, as it does for the PS3's files.
+* To look into: log when b726c8ed is loaded, start one of its scenes with `UNSEALED_TEST_SCENE`, and compare its entities with the PC's to see what the DLC changed in them.

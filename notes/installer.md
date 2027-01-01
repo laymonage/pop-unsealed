@@ -7,24 +7,28 @@
 | `tools/steam_overlay.py` | allows Steam's overlay for the game (`disableoverlay` in Steam's local data), used by `setup.py overlay` |
 | `tools/setup_linux.py`, `src/setup/setup.sh` | Linux and Steam Deck: opens `Setup.exe` with the Proton and the prefix of the game |
 | `tools/stfs.py` | reads the Xbox 360 package of the DLC |
-| `tools/whispers.py` | the two whispers that only the 360 disc has: packs or downloads `whispers.zip` |
+| `tools/ps3pkg.py` | reads the PS3 package of the DLC |
+| `tools/sfx_gaps.py` | sounds that the Epilogue lacks and only a console's main game has: packs or downloads `sfx-gaps.zip` |
 | `tools/buttons.py` | the PlayStation and Xbox button icons: packs or downloads `buttons.zip` |
-| `tools/preflight.py` | checks before a release that checksums, whispers and ffmpeg are there and up to date |
-| `tools/ffmpeg/build.sh` | small ffmpeg.exe (2.7 MB): XMA, PCM and Vorbis only, plain C |
+| `tools/preflight.py` | checks before a release that checksums, `sfx-gaps.zip`, and ffmpeg are there and up to date |
+| `tools/ffmpeg/build.sh` | small ffmpeg.exe (2.7 MB): XMA, ATRAC3, PCM, and Vorbis only, plain C |
 | `tools/build_release.py` | packs everything with a cut-down Python: `out/release/pop-unsealed-V.zip`, 11 MB |
 
-Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffmpeg` (Linux or WSL, about a minute), `tools\native\build.bat`, `python tools/shaders.py host`, `python tools/whispers.py fetch`, `python tools/preflight.py`,
+Build a release: `tools\build_pc.bat`, `tools/ffmpeg/build.sh WORK out/build/ffmpeg` (Linux or WSL, about a minute), `tools\native\build.bat`, `python tools/shaders.py host`, `python tools/sfx_gaps.py fetch`, `python tools/preflight.py`,
 `python tools/build_release.py --version V`. The release must have `ffmpeg-source.tar` beside the zip (LGPL). New parts by others go into `THIRD-PARTY.md`. No game files are needed. `.github/workflows/build.yml` does the same on GitHub; a tag `v...` makes a **draft** release, marked as a pre-release if the tag has a hyphen (`v1.0.0-rc2`).
 
-**buttons.zip** (icons of the PS3 and the Xbox 360 version) works like `whispers.zip` below: attached to `build-files`, address and SHA-256 in `tools/buttons.py`, `python tools/buttons.py fetch` before building. Setup puts the icons
+**buttons.zip** (icons of the PS3 and the Xbox 360 version) works like `sfx-gaps.zip` below: attached to `build-files`, address and SHA-256 in `tools/buttons.py`, `python tools/buttons.py fetch` before building. Setup puts the icons
 into `unsealed\buttons\PlayStation` and `Xbox` and lists them; a changed icon and other packs belong to the player: they are neither overwritten nor removed. They do not count for `converter_id`.
 
-**whispers.zip** is game content, so it is not in git: it is attached to the pre-release `build-files` on GitHub (keep that release and its tag), and `tools/whispers.py` has its address (`URL`) and SHA-256. `whispers.py pack` makes the same file, byte for
-byte, from the 360 disc's files. **Preflight** stops the build of a tag; on other pushes it only warns.
+**sfx-gaps.zip** (two whispers in five languages, and three clash sounds for the PS3's files) is game content, so it is not in git: it is attached to the pre-release `build-files` on GitHub (keep that release and its tag), and `tools/sfx_gaps.py` has its address (`URL`) and SHA-256. `sfx_gaps.py pack --ps3-dir DIR` makes the same file, byte for
+byte, from the files of the 360's and the PS3's main game. Up to v1.0.0 it was `whispers.zip`, without the clash sounds; that file has to stay attached, builds of older versions fetch it.
+Without the file Setup works too: the sounds are silent, and as the file is part of `converter_id`, the result is not compared with `expected.json`. **Preflight** stops the build of a tag; on other pushes it only warns.
 
 ## How it behaves
 
-* One folder for the player's files, `assets` next to `Setup.exe` unless another one is chosen. It is searched with its subfolders for the package or its 11 files. The Epilogue's files are checked by SHA-256 (`dlc_files` in `data/tables.json`).
+* One folder for the player's files, `assets` next to `Setup.exe` unless another one is chosen. It is searched with its subfolders for a package (Xbox 360 or PS3) or its files. The Epilogue's files are checked by SHA-256 (`dlc_files` and `ps3_dlc_files` in `data/tables.json`).
+  With both consoles' files there Setup takes the Xbox 360's, with which the port was made and tried. The PS3 packages for Europe and the USA have the same files. The main game's package from the PS3 store has
+  another build of the Epilogue: it does not convert without errors (tried) and is not accepted.
 * The player chooses between "Epilogue and improvements" and "Improvements only" (`--improvements`: the two DLLs and `unsealed.ini`). Setup presets what is installed, and the Epilogue
   for a new installation; it never installs less than what was chosen, it says what is missing. Going back to only the improvements removes the Epilogue's files, after a question (`--remove-epilogue`).
 * By hand: the release's folder `files` is laid out like the game folder and has nothing else in it; copying its content there does the same as "Improvements only". The loader then leaves out everything that belongs to the Epilogue.
@@ -110,9 +114,12 @@ times. The window counts the seconds while a step reports nothing.
 
 * Same files from the Steam and the GOG game, and in repeated runs from nothing. Two threads could once collide in the sound cache and lose a sound: fixed, and any
   problem ends the conversion now.
-* `data/expected.json` has the SHA-256 of the result and the id of the converter that made it (`converter_id` in `setup.py`: scripts, `data/`, ffmpeg, whispers). Setup only prints a note when the
-  files differ. **Renew it when the converter changes:** `python tools/setup.py install --game DIR --files assets/packages`, try it in the game, then
-  `python tools/build_release.py expected DIR`. It refuses an installation from another converter.
+* The object index has the forges in the order in which its processes finish, and for seven sounds in memory that the PS3's conversion takes from the PC game the forges have copies that differ in one
+  byte (19 in DE, 18 in HC, 15 in LR, ...: probably the area, a guess). So the PS3's result was not always the same. `objindex.load` sorts by forge since 2027-01-01: two installations, from the European and the American
+  package, are equal, and the 360's result stayed the same. The 360's own files have 15 or 20 there; what the byte does is not known.
+* `data/expected.json` has the SHA-256 of the result and the id of the converter that made it (`converter_id` in `setup.py`: scripts, `data/`, ffmpeg, `sfx-gaps.zip`). Setup only prints a note when the
+  files differ. There are two sets, `files` (from the Xbox 360's Epilogue) and `ps3_files`; `files.json` in the game folder says which one was installed (`epilogue`). **Renew it when the converter changes:** `python tools/setup.py install --game DIR --files assets/packages`, try it in the game, then
+  `python tools/build_release.py expected DIR`; the same again with the PS3's package as `--files`. It refuses an installation from another converter.
 * Another ffmpeg gives other bytes. Against the full build of 9.0.2: samples differ by 1 at most (60 files), Ogg quality by 0.02 dB at most (39 files), same lengths.
 * About 2 minutes with 16 threads. Memory: about 1 GB all the time (object maps, sounds), 2.2 GB for a moment while the largest entry of the world (174 MB) is put together.
 

@@ -9,8 +9,8 @@ Usage: python tools/setup.py find
        python tools/setup.py overlay --game DIR [--set allow|restore]
        python tools/setup.py uninstall --game DIR [--restore-overlay]
 
-  --files   a folder (default: assets, next to Setup.exe) that has, anywhere in it, the Epilogue for Xbox 360: the downloaded package (one
-            file without extension) or its files
+  --files   a folder (default: assets, next to Setup.exe) that has, anywhere in it, the Epilogue for Xbox 360 or PS3: the downloaded package (one
+            file) or its files
   --improvements  without the Epilogue: only what the mod adds to the main game (cutscene skip, launcher skip, window modes). If the
             Epilogue is installed this is refused, unless --remove-epilogue says to remove it
   state     what is installed: "state TAB epilogue|improvements|none TAB version"
@@ -40,6 +40,7 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import games  # noqa: E402
 import portdata  # noqa: E402
+import ps3pkg  # noqa: E402
 import steam_overlay  # noqa: E402
 import stfs  # noqa: E402
 
@@ -53,6 +54,7 @@ else:
     OWN = {"dinput8.dll": os.path.join(BUILD, "dinput8.dll"), r"Launcher\d3d9.dll": os.path.join(BUILD, "launcher", "d3d9.dll")}
     TEMPLATE = os.path.join(ROOT, "src", "unsealed.ini")
 EXPECTED = os.path.join(portdata.DIR, "expected.json")  # converter_id and {file: sha256} of the converted files that were tried in the game
+EXPECTED_KEYS = {"x360": "files", "ps3": "ps3_files"}  # platform of the Epilogue -> where its hashes are
 FFMPEG = os.path.join(ROOT, "ffmpeg" if os.path.isdir(RELEASE) else r"out\build\ffmpeg", "ffmpeg.exe")
 OWN_DIR = "unsealed"  # the mod's folder in the game folder
 ICONS = os.path.join(OWN_DIR, "buttons")  # folder with one folder per icon pack, see src/extras/buttons.cpp; ours comes from tools/buttons.py
@@ -71,6 +73,7 @@ D3DX_SHA256 = "5d29988cad858f754ecc62c3d30de555f82cc21b5b26c448b890295e9b7bee82"
 LINUX_SETUP, LINUX_FIX = "setup.sh", "fix_steam_overlay.sh"  # from src/setup
 LAUNCH_OPTION = 'WINEDLLOVERRIDES="dinput8=n,b" %command%'
 TITLE = 0x5553080C
+PS3_CONTENT = "-POP0DLCEPILOGUE1"  # end of the content ID, in Europe and the USA
 GB = 1 << 30
 
 
@@ -189,11 +192,12 @@ def intact(game, m, names):
     return True
 
 
-# ---------------------------------------------------------------- the player's Xbox 360 files
+# ---------------------------------------------------------------- the player's files of the Epilogue
 
 def known_files():
-    """{name: sha256} of the DLC's files"""
-    return portdata.tables()["dlc_files"]
+    """{"x360" or "ps3": {name: sha256}} of the DLC's files"""
+    t = portdata.tables()
+    return {"x360": t["dlc_files"], "ps3": t["ps3_dlc_files"]}
 
 
 def magic(path, n):
@@ -204,11 +208,27 @@ def magic(path, n):
         return b""
 
 
+def open_package(path):
+    """-> (platform, package, {name in known_files: its entry}), or None if it is not one of the Epilogue"""
+    m = magic(path, 4)
+    if m in (b"LIVE", b"PIRS", b"CON "):
+        p, platform = stfs.Package(path), "x360"
+        ours = p.title_id == TITLE
+    elif m == ps3pkg.MAGIC:  # the main game's package from the store has another build of the Epilogue in it
+        p, platform = ps3pkg.Package(path), "ps3"
+        ours = p.content_id.endswith(PS3_CONTENT)
+    else:
+        return None
+    files = {n.rpartition("/")[2]: e for n, e in p.files.items()}
+    return (platform, p, files) if ours and set(known_files()[platform]) <= set(files) else None
+
+
 def scan(path):
-    """-> None or what get_dlc takes. path: a folder, searched with its subfolders, or one file."""
+    """-> None or (platform, package or {name: path}), what get_dlc takes. path: a folder, searched with its subfolders, or one file.
+    With the files of both consoles there it is the Xbox 360's: the port was made and tried with those."""
     known = known_files()
-    names = {n.lower(): n for n in known}
-    loose, package, archives = {}, None, []
+    names = {n.lower(): (platform, n) for platform, files in known.items() for n in files}
+    loose, packages, archives = {platform: {} for platform in known}, {}, []
     if os.path.isdir(path):
         walk = ((d, files) for d, _, files in os.walk(path))
     else:
@@ -217,34 +237,40 @@ def scan(path):
         for f in files:
             p = os.path.join(d, f)
             if f.lower() in names:
-                loose.setdefault(names[f.lower()], p)
+                platform, n = names[f.lower()]
+                loose[platform].setdefault(n, p)
             elif f.lower().endswith((".zip", ".7z", ".rar")):
                 archives.append(p)
-            elif not package and magic(p, 4) in (b"LIVE", b"PIRS", b"CON "):
+            else:
                 try:
-                    x = stfs.Package(p)
-                    if x.title_id == TITLE and set(known) <= set(x.files):
-                        package = p
-                except (stfs.PackageError, OSError) as e:
+                    if found := open_package(p):
+                        packages.setdefault(found[0], p)
+                except (stfs.PackageError, ps3pkg.PackageError, OSError) as e:
                     say(f"note: {p}: {e}")
-    if not package and set(loose) != set(known) and archives:
+    for platform in known:
+        if platform in packages:
+            return platform, packages[platform]
+        if set(loose[platform]) == set(known[platform]):
+            return platform, loose[platform]
+    if archives:
         say("note: there are packed files here that have to be unpacked first: " + ", ".join(os.path.basename(a) for a in archives[:3]))
-    return package or (loose if set(loose) == set(known) else None)
+    return None
 
 
-def get_dlc(source, out):
-    """Put the DLC's files into the folder `out`, checked. source: from scan()."""
+def get_dlc(found, out):
+    """Put the DLC's files into the folder `out`, checked. found: from scan()."""
+    platform, source = found
     try:
-        package = stfs.Package(source) if isinstance(source, str) else None
-        for n, want in known_files().items():
+        _, package, entries = open_package(source) if isinstance(source, str) else (None, None, None)
+        for n, want in known_files()[platform].items():
             path = os.path.join(out, n)
             if package:
-                package.extract(package.files[n], path)
+                package.extract(entries[n], path)
             else:
                 shutil.copyfile(source[n], path)
             if sha256(path) != want:
                 raise Problem(f"{n if package else source[n]} is damaged or from a different version of the Epilogue")
-    except stfs.PackageError as e:
+    except (stfs.PackageError, ps3pkg.PackageError) as e:
         raise Problem(f"{source}: {e}")
 
 
@@ -253,10 +279,10 @@ def get_dlc(source, out):
 def converter_id():
     """Changes with everything that can change the converted files."""
     h = hashlib.sha256()
-    names = ["convert", "convert_handlers", "audio", "shaders", "objindex", "portdata", "datafile", "forge", "x360tex"]
+    names = ["convert", "convert_handlers", "audio", "shaders", "objindex", "portdata", "datafile", "forge", "x360tex", "ps3", "ubi_ima"]
     files = [os.path.join(TOOLS, n + ".py") for n in names] + [os.path.join(portdata.DIR, n) for n in sorted(os.listdir(portdata.DIR))
-                                                                           if n not in ("expected.json", "tu_functions.tsv", "whispers.zip")]  # whispers.zip: below
-    for p in files + [f for f in (FFMPEG, portdata.WHISPERS) if os.path.exists(f)]:
+                                                                           if n not in ("expected.json", "tu_functions.tsv", "sfx-gaps.zip")]  # sfx-gaps.zip: below
+    for p in files + [f for f in (FFMPEG, portdata.SFX_GAPS) if os.path.exists(f)]:
         with open(p, "rb") as fh:
             h.update(fh.read().replace(b"\r\n", b"\n"))
     return h.hexdigest()[:16]
@@ -408,27 +434,25 @@ def convert(game, dlc, tmp, log):
 
 
 def expected():
-    """{file: sha256} of what this converter makes, {} if data/expected.json is from another one (a checkout)"""
+    """[{file: sha256}] of what this converter makes from the Xbox 360's and the PS3's files, [] if data/expected.json is from another one (a checkout)"""
     try:
         with open(EXPECTED, encoding="utf-8") as fh:
             e = json.load(fh)
     except OSError:
-        return {}
-    return e["files"] if e["converter"] == converter_id() else {}
+        return []
+    return [e[k] for k in EXPECTED_KEYS.values() if k in e] if e["converter"] == converter_id() else []
 
 
 def up_to_date(game, m):
     """Would converting again give the same files? Then the player does not need the Epilogue's package for an update."""
     if not intact(game, m, CONVERTED):
         return False
-    return m.get("converter") == converter_id() or {f: m["files"][f]["sha256"] for f in CONVERTED} == expected()
+    return m.get("converter") == converter_id() or {f: m["files"][f]["sha256"] for f in CONVERTED} in expected()
 
 
 def verify_result(hashes):
-    want = expected()
-    if not want:
-        return
-    if wrong := [f for f in CONVERTED if hashes[f]["sha256"] != want[f]]:
+    # the set it is nearest to: the two have only a few files in common
+    if wrong := min(([f for f in CONVERTED if hashes[f]["sha256"] != want[f]] for want in expected()), key=len, default=[]):
         say("note: these files differ from the ones that were tested: " + ", ".join(wrong))
 
 
@@ -454,21 +478,21 @@ def install(game, source, epilogue=True, remove_epilogue=False):
     try:
         with open(log_path, "w", encoding="utf-8") as log:
             log.write(f"pop-unsealed Setup {version()}, {'Epilogue' if epilogue else 'improvements only'}, before: {before}\n")
-            files, out, converter = {}, None, None
+            files, out, converter, platform = {}, None, None, None
             progress(1, "Checking what is installed")
             if epilogue:
-                files, converter = dict(m["files"]), converter_id()
+                files, converter, platform = dict(m["files"]), converter_id(), m.get("epilogue", "x360")
                 if up_to_date(game, m):
                     say("The Epilogue's files are complete, only the mod itself is renewed.")
                 else:
-                    out = make_epilogue(game, source, m, before, tmp, log)
+                    out, platform = make_epilogue(game, source, m, before, tmp, log)
                     progress(94, "Checking the result")
                     for f in CONVERTED:
                         p = os.path.join(out, f)
                         files[f] = {"size": os.path.getsize(p), "sha256": sha256(p)}
                     verify_result(files)
             progress(97, "Installing")
-            place(game, tmp, out, files, m, loader, converter)
+            place(game, tmp, out, files, m, loader, converter, platform)
             if not epilogue:  # the world first: without it the loader leaves the rest alone
                 for f in [f for f in CONVERTED if f in ours]:
                     os.remove(os.path.join(game, f))
@@ -492,24 +516,25 @@ def install(game, source, epilogue=True, remove_epilogue=False):
 
 
 def make_epilogue(game, source, m, before, tmp, log):
-    """-> the folder with the converted files"""
+    """-> the folder with the converted files, and which console's Epilogue they are from"""
     dlc = scan(source)
     if not dlc:
         if before != "epilogue":
-            raise NoEpilogue(f"The Epilogue for Xbox 360 was not found in {source}\n\nCopy it there or choose its folder. "
+            raise NoEpilogue(f"The Epilogue for Xbox 360 or PS3 was not found in {source}\n\nCopy it there or choose its folder. "
                              'Without it, choose "Improvements only".')
         why = "This version of the mod converts the Epilogue differently" if intact(game, m, CONVERTED) else \
             "Files of the installed Epilogue are missing or damaged"
-        raise NoEpilogue(f"{why}, so it has to be converted again. That needs the Epilogue for Xbox 360, which was not found in {source}\n\n"
+        raise NoEpilogue(f"{why}, so it has to be converted again. That needs the Epilogue for Xbox 360 or PS3, which was not found in {source}\n\n"
                          "Copy it there or choose its folder. Your installation was not changed.")
     if shutil.disk_usage(game).free < 4 * GB:
         raise Problem("Not enough space on the game's drive: 4 GB are needed while installing, 1.2 GB afterwards.")
     find_compiler(game, source, tmp)
-    x360 = os.path.join(tmp, "dlc")
-    os.makedirs(x360)
+    log.write(f"Epilogue: {dlc[0]}\n")
+    files = os.path.join(tmp, "dlc")
+    os.makedirs(files)
     progress(3, "Unpacking the Epilogue")
-    get_dlc(dlc, x360)
-    return convert(game, x360, tmp, log)
+    get_dlc(dlc, files)
+    return convert(game, files, tmp, log), dlc[0]
 
 
 def ini_sections(lines):
@@ -565,7 +590,7 @@ def add_settings(path, tmp):
         say("New settings in unsealed.ini: " + ", ".join(added))
 
 
-def place(game, tmp, out, files, old, loader, converter):
+def place(game, tmp, out, files, old, loader, converter, platform):
     """Copies aside first, then renames: the loader comes last, so a stop half way leaves a game that starts."""
     global changing
     changing = True
@@ -610,7 +635,7 @@ def place(game, tmp, out, files, old, loader, converter):
         add_settings(settings, tmp)
     listing = os.path.join(tmp, os.path.basename(MANIFEST))
     with open(listing, "w", encoding="utf-8") as fh:
-        json.dump({"version": version(), "converter": converter, "settings": template, "files": files,
+        json.dump({"version": version(), "converter": converter, "epilogue": platform, "settings": template, "files": files,
                    "steam_overlay": old.get("steam_overlay")}, fh, indent=1)
     os.replace(listing, os.path.join(game, MANIFEST))
     for new, dst in ready:
@@ -750,7 +775,8 @@ def main():
         return
     if a.command == "scan":
         if found := scan(a.files):
-            say(f"epilogue\t{found if isinstance(found, str) else os.path.dirname(next(iter(found.values())))}")
+            platform, files = found
+            say(f"epilogue\t{files if isinstance(files, str) else os.path.dirname(next(iter(files.values())))}\t{platform}")
         return
     if not a.game:
         ap.error("--game is needed")

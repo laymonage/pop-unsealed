@@ -34,7 +34,7 @@ mkdir -p "$work/build"; cd "$work/build"
 flags=(--arch=x86_64 --target-os=mingw32 --cross-prefix=$H- --enable-cross-compile --cc=$H-clang --pkg-config="$work/pkg-config"
   --disable-everything --disable-autodetect --disable-network --disable-doc --disable-ffprobe --disable-ffplay --disable-asm
   --disable-debug --enable-small --enable-static --disable-shared --enable-libvorbis
-  --enable-decoder=xma1,xma2,pcm_s16le --enable-encoder=libvorbis,pcm_s16le --enable-demuxer=wav,pcm_s16le --enable-muxer=ogg,pcm_s16le
+  --enable-decoder=xma1,xma2,atrac3,pcm_s16le --enable-encoder=libvorbis,pcm_s16le --enable-demuxer=wav,pcm_s16le --enable-muxer=ogg,pcm_s16le
   --enable-parser=xma --enable-protocol=pipe,file --enable-filter=aresample,aformat,anull,atrim
   --extra-cflags="-I$P/include -ffp-contract=off -ffile-prefix-map=$work=." --extra-ldflags="-L$P/lib -static -Wl,--no-insert-timestamp" --extra-libs="-lvorbisenc -lvorbis -logg -lm")
 [ -f ffbuild/config.mak ] || "$work/ffmpeg-9.0.2/configure" "${flags[@]}" || { tail -30 ffbuild/config.log; exit 1; }

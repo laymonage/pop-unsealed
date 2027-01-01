@@ -2,9 +2,10 @@
 
 Usage: python tools/build_release.py [--version V]              -> out/release/pop-unsealed-V/ and .zip, ffmpeg-source.tar
        python tools/build_release.py expected GAME_DIR
-           writes data/expected.json: SHA-256 of the converted files in a game folder, installed by this setup.py and tried in the game
+           writes data/expected.json: SHA-256 of the converted files in a game folder, installed by this setup.py and tried in the game;
+           once with the Epilogue for Xbox 360 and once with the one for PS3
 
-Before: tools\\build_pc.bat, tools/ffmpeg/build.sh (-> out/build/ffmpeg), tools/whispers.py, tools/buttons.py and once python tools/shaders.py (builds fxhost.exe).
+Before: tools\\build_pc.bat, tools/ffmpeg/build.sh (-> out/build/ffmpeg), tools/sfx_gaps.py, tools/buttons.py and once python tools/shaders.py (builds fxhost.exe).
 Python itself is copied from the installation that runs this script; only the parts that the converter needs.
 """
 import argparse
@@ -25,7 +26,7 @@ import shaders
 ROOT = setup.ROOT
 BUILD = os.path.join(ROOT, "out", "build")
 SCRIPTS = ["setup", "steam_overlay", "steam_overlay_linux", "setup_linux", "games", "portdata", "stfs", "convert", "convert_handlers", "audio", "shaders", "objindex", "datafile", "forge",
-           "lzo2a", "x360tex"]
+           "lzo2a", "x360tex", "ps3", "ps3pkg", "ubi_ima"]
 NO_LIB = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "pydoc_data", "venv", "lib2to3", "__pycache__", "msilib",
           "sqlite3", "curses", "dbm", "unittest", "wsgiref", "_pyrepl"}
 EXTENSIONS = ["_ctypes.pyd", "libffi-8.dll", "_lzma.pyd", "_bz2.pyd", "_multiprocessing.pyd", "_queue.pyd", "_socket.pyd", "select.pyd",
@@ -35,8 +36,8 @@ REPOSITORY = "https://github.com/laymonage/pop-unsealed/blob/main/"
 
 ASSETS = """Copy these into this folder, then start Setup.exe:
 
-- The Epilogue for Xbox 360: the downloaded package (one large file with a long name and no extension), or the files from it. Folders
-  around it do not matter.
+- The Epilogue for Xbox 360 or PS3: the downloaded package (one large file; the Xbox 360's has a long name and no extension, the PS3's
+  ends with .pkg), or the files from it. Folders around it do not matter.
 
 Without the Epilogue, choose "Improvements only" in Setup.
 """
@@ -110,7 +111,8 @@ def build(version):
     python(os.path.join(out, "python"))
     for s in SCRIPTS:
         copy(os.path.join(ROOT, "tools", s + ".py"), out, "tools", s + ".py")
-    copy(os.path.join(ROOT, "tools", "native", "lzo2a.dll"), out, "tools", "native", "lzo2a.dll")
+    for dll in ("lzo2a.dll", "ubi_ima.dll"):
+        copy(os.path.join(ROOT, "tools", "native", dll), out, "tools", "native", dll)
     copy(shaders.HOST_EXE, out, "out", "build", "fxhost", "fxhost.exe")
     for f in os.listdir(portdata.DIR):
         if f == "tu_functions.tsv": continue  # for developers
@@ -123,10 +125,10 @@ def build(version):
     with open(os.path.join(BUILD, "pc", "dinput8.dll"), "rb") as fh:
         if f"pop-unsealed {version} log".encode() not in fh.read():
             print(f"warning: dinput8.dll was not built as {version} (set UNSEALED_VERSION before tools\\build_pc.bat), unsealed.log will show another version")
-    if os.path.exists(portdata.WHISPERS):
-        copy(portdata.WHISPERS, out, "data", "whispers.zip")
+    if os.path.exists(portdata.SFX_GAPS):
+        copy(portdata.SFX_GAPS, out, "data", "sfx-gaps.zip")
     else:
-        print("warning: no whispers.zip (tools/whispers.py), two whispers in the Ballroom will be silent")
+        print("warning: no sfx-gaps.zip (tools/sfx_gaps.py), two whispers in the Ballroom (and three clash sounds from PS3 files) will be silent")
     if os.path.isdir(buttons.DIR):
         for d in buttons.ICONS:
             shutil.copytree(os.path.join(buttons.DIR, d), os.path.join(out, "files", setup.ICONS, d))
@@ -145,7 +147,7 @@ def build(version):
     # ffmpeg's license wants its source offered in the same place as the program: a second download of the release
     copy(os.path.join(BUILD, "ffmpeg", "ffmpeg-source.tar"), os.path.dirname(out), "ffmpeg-source.tar")
     os.makedirs(os.path.join(out, "assets"))
-    with open(os.path.join(out, "assets", "Put your Xbox 360 files here.txt"), "w", newline="\r\n") as fh:
+    with open(os.path.join(out, "assets", "Put your Epilogue files here.txt"), "w", newline="\r\n") as fh:
         fh.write(ASSETS)
     path = pack(out)
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
@@ -156,15 +158,19 @@ def expected(game):
     m = setup.manifest(game)
     if m.get("converter") != setup.converter_id():
         sys.exit(f"installed by converter {m.get('converter')}, this is {setup.converter_id()}: run tools/setup.py install first")
-    if not os.path.exists(portdata.WHISPERS) or not os.path.exists(setup.FFMPEG):
-        sys.exit("whispers.zip or our ffmpeg is missing, the result would not be that of a release")
+    if not os.path.exists(portdata.SFX_GAPS) or not os.path.exists(setup.FFMPEG):
+        sys.exit("sfx-gaps.zip or our ffmpeg is missing, the result would not be that of a release")
     if not setup.intact(game, m, setup.CONVERTED):
         sys.exit("the converted files in this folder are not those that Setup installed")
-    data = {"converter": m["converter"], "files": {f: m["files"][f]["sha256"] for f in setup.CONVERTED}}
+    with open(setup.EXPECTED, encoding="utf-8") as fh:
+        old = json.load(fh)
+    data = old if old["converter"] == m["converter"] else {"converter": m["converter"]}  # the other console's stay if they are of this converter
+    platform = m.get("epilogue", "x360")
+    data[setup.EXPECTED_KEYS[platform]] = {f: m["files"][f]["sha256"] for f in setup.CONVERTED}
     with open(setup.EXPECTED, "w", newline="\n") as fh:
         json.dump(data, fh, indent=1)
         fh.write("\n")
-    print("wrote", setup.EXPECTED)
+    print("wrote", setup.EXPECTED, "for the Epilogue of", platform)
 
 
 if __name__ == "__main__":

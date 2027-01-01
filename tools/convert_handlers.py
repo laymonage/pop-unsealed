@@ -274,14 +274,8 @@ def grass_pattern(conv, oid, body, m):
 COMPILED_GRASS_INSTANCE = 0xF3B66E22
 
 
-def convert_grass_instance(b: bytes) -> bytes:
-    """CompiledGrassInstance (inside an Entity's GrassInstanceData), traced as a byte array:
-      u32 2, u32 nrec, u32 bytes (= blob size - 12), then nrec records:
-      112-byte header of u32/f32 (+0 a value shared by all records, +12 a marker shared too, +16 index bytes),
-      vertices {u32, 2 x f16, u32 packed colour}, then 16-bit indices.
-    The 360 draws quads; the PC gets triangles (q3, q1, q2, q3, q0, q1), so the index bytes grow by half. Checked on 4
-    base-game pairs (LR3, HC6): same length; left are a float per record header (+8, a bound, within 0.5%) and 20% of
-    the f16 pairs, which the PC cooked differently (e.g. 0.64, 0.32 vs 0.36, 0.71) - kept from the 360."""
+def grass_records(b: bytes):
+    """CompiledGrassInstance: (start, vertices, indices, end) of every record, as offsets"""
     ver, nrec, nbytes, first = struct.unpack_from(">4I", b, 0)
     if ver != 2 or nbytes != len(b) - 12 or nrec == 0:
         raise ValueError(f"CompiledGrassInstance header {ver, nrec, nbytes} for {len(b)} bytes")
@@ -294,13 +288,29 @@ def convert_grass_instance(b: bytes) -> bytes:
                 q += 4
             p = q
     starts.append(len(b))
-    out = bytearray(struct.pack("<3I", ver, nrec, 0))
+    out = []
     for r in range(nrec):
         s, e = starts[r], starts[r + 1]
         ib = be32(b, s + 16)
         vs, ve = s + 112, e - ib
         if ve < vs or (ve - vs) % 12 or ib % 8:
             raise ValueError(f"CompiledGrassInstance record {r}: {ve - vs} vertex bytes, {ib} index bytes")
+        out.append((s, vs, ve, e))
+    return out
+
+
+def convert_grass_instance(b: bytes) -> bytes:
+    """CompiledGrassInstance (inside an Entity's GrassInstanceData), traced as a byte array:
+      u32 2, u32 nrec, u32 bytes (= blob size - 12), then nrec records:
+      112-byte header of u32/f32 (+0 a value shared by all records, +12 a marker shared too, +16 index bytes),
+      vertices {u32, 2 x f16, u32 packed colour}, then 16-bit indices.
+    The 360 draws quads; the PC gets triangles (q3, q1, q2, q3, q0, q1), so the index bytes grow by half. Checked on 4
+    base-game pairs (LR3, HC6): same length; left are a float per record header (+8, a bound, within 0.5%) and 20% of
+    the f16 pairs, which the PC cooked differently (e.g. 0.64, 0.32 vs 0.36, 0.71) - kept from the 360."""
+    records = grass_records(b)
+    out = bytearray(struct.pack("<3I", 2, len(records), 0))
+    for s, vs, ve, e in records:
+        ib = e - ve
         head = bytearray(swap32(b[s:vs]))
         struct.pack_into("<I", head, 16, ib * 3 // 2)
         out += head

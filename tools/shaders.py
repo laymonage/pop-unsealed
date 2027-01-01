@@ -40,6 +40,7 @@ import portdata
 from objindex import DLC_DIR, PC_DIR, ROOT
 
 PC_CACHE, X360_CACHE, DLC_CACHE = "ekshaderspccompress.bin", "ekshadersxenoncompress.bin", "ekshadersxenoncompress_dlc.bin"
+PS3_DLC_CACHE = "ekshadersps3compress_dlc.bin"  # has 3 keys less than the 360's; the shaders built from it are the same
 HOST_SRC = os.path.join(ROOT, "tools", "native", "fxhost.cpp")
 HOST_EXE = os.path.join(ROOT, "out", "build", "fxhost", "fxhost.exe")
 OUT = os.path.join(ROOT, "out", "pc", "EKShadersPC_dlc.bin")
@@ -375,7 +376,8 @@ def main():
         print("verify:", dict(r), "of", len(keys))
         sys.exit(r["same"] != len(keys))
 
-    dlc = Cache(os.path.join(a.dlc_dir, DLC_CACHE))
+    path = os.path.join(a.dlc_dir, DLC_CACHE)
+    dlc = Cache(path if os.path.exists(path) else os.path.join(a.dlc_dir, PS3_DLC_CACHE))
     keys = wanted_keys(pc, dlc, [int(k, 16) for k in portdata.tables()["scene_keys"]])
     print("building %d shaders (%d of the %d DLC keys, the rest are PC-only variants)" % (
         len(keys), len(set(dlc.index) & keys), len(dlc.index)))

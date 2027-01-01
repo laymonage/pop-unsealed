@@ -173,18 +173,19 @@ static void OnState(const std::wstring& answer) {
   if (!g_chosen) Choose(state != L"improvements");
 }
 
-// Shows what is in the folder with the Xbox 360 files.
+// Shows what is in the folder with the Xbox 360 or PS3 files.
 static void Scan() {
   SetWindowTextW(g_found, L"Searching...");
   SetBusy(true);
   std::thread([args = L"scan --files " + Quote(Text(g_files))] {
-    bool epilogue = false;
+    const wchar_t* found = L"The Epilogue is not in this folder.";
     std::wstring notes;
     int code = Run(args, [&](const std::wstring& l) {
-      if (l.rfind(L"epilogue\t", 0) == 0) epilogue = true;
+      if (l.rfind(L"epilogue\t", 0) == 0)
+        found = l.substr(l.rfind(L'\t') + 1) == L"ps3" ? L"Found: the Epilogue for PS3." : L"Found: the Epilogue for Xbox 360.";
       if (l.rfind(L"note: ", 0) == 0) notes += L" " + l.substr(6);
     });
-    auto* s = new std::wstring(epilogue ? L"Found: the Epilogue." : L"The Epilogue is not in this folder.");
+    auto* s = new std::wstring(found);
     *s += notes;
     if (code == -1) *s = L"Files of Setup are missing. Unpack the whole zip file first.";
     PostMessageW(g_wnd, kScanned, 0, (LPARAM)s);
@@ -277,7 +278,7 @@ static void Install() {
     if (InstalledState(game) == L"epilogue") {
       if (!Confirm(L"The Epilogue is installed. Remove it and keep only the improvements?\n\n"
                    L"Your saved games are kept, but do not load a save of the Epilogue while it is not installed. To install it again you "
-                   L"need its Xbox 360 files."))
+                   L"need its Xbox 360 or PS3 files."))
         return;
       args += L" --remove-epilogue";
     }
@@ -292,7 +293,7 @@ static void Uninstall() {
           InstalledState(game) == L"epilogue"
               ? L"Remove pop-unsealed, with the Epilogue, from the game?\n\n"
                 L"Your saved games are kept, but do not load a save of the Epilogue while it is not installed. To install it again you "
-                L"need its Xbox 360 files."
+                L"need its Xbox 360 or PS3 files."
               : L"Remove pop-unsealed from the game? Your saved games are kept."))
     return;
   if (OverlayState(game, error) == L"ours") {
@@ -361,8 +362,8 @@ static void Create() {
   Add(WC_BUTTONW, L"Folder...", tab, 420, 31, 84, 26, kGameBrowse);
   g_state = Add(WC_STATICW, L"", SS_ENDELLIPSIS, 14, 60, 490, 18, kState);
   Add(WC_BUTTONW, L"Epilogue and improvements", tab | WS_GROUP | BS_AUTORADIOBUTTON, 14, 88, 490, 20, kEpilogue);
-  Add(WC_BUTTONW, L"Improvements only (no Xbox 360 files needed)", BS_AUTORADIOBUTTON, 14, 110, 490, 20, kImprovements);
-  Add(WC_STATICW, L"Folder with your Xbox 360 files (the Epilogue):", WS_GROUP, 14, 142, 490, 18, -1);
+  Add(WC_BUTTONW, L"Improvements only (no Xbox 360 or PS3 files needed)", BS_AUTORADIOBUTTON, 14, 110, 490, 20, kImprovements);
+  Add(WC_STATICW, L"Folder with your Xbox 360 or PS3 files (the Epilogue):", WS_GROUP, 14, 142, 490, 18, -1);
   g_files = Add(WC_EDITW, (g_dir + L"assets").c_str(), tab | ES_AUTOHSCROLL, 14, 162, 400, 24, kFiles);
   Add(WC_BUTTONW, L"Folder...", tab, 420, 161, 84, 26, kFilesBrowse);
   g_found = Add(WC_STATICW, L"", 0, 14, 190, 490, 34, kFound);
