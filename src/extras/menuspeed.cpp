@@ -21,6 +21,7 @@
 #include <windows.h>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 
 namespace {
 
@@ -141,6 +142,34 @@ bool PatchFilmStart() {
   return true;
 }
 
+// The mouse: the start screen acts when its button goes down, the lines of a page when it comes up, whether it went down on them or not.
+// So one click on "Press any key" also chose the line under the pointer. The release of a button that was down when the page
+// opened is left out. The game can hand one release to several menus, so it is only forgotten at the next press.
+typedef bool(__thiscall* MouseButtonFn)(void* lines, uint32_t* event);  // event[0]: 1 = left button, 2 = right
+MouseButtonFn g_mousePress, g_mouseRelease;
+uint32_t g_mouseDown, g_mouseIgnored;
+bool __fastcall MousePressHook(void* lines, void*, uint32_t* event) {
+  g_mouseDown |= event[0];
+  g_mouseIgnored &= ~event[0];
+  return g_mousePress(lines, event);
+}
+bool __fastcall MouseReleaseHook(void* lines, void*, uint32_t* event) {
+  g_mouseDown &= ~event[0];
+  event[0] &= ~g_mouseIgnored;
+  return event[0] && g_mouseRelease(lines, event);
+}
+
+bool HookMouse() {
+  uintptr_t press = Sym("Menu_MousePress"), release = Sym("Menu_MouseRelease");
+  static const uint8_t kProlog[] = {0x6A, 0xFF, 0x68};  // push -1; push handler (differs between the builds)
+  constexpr size_t kStolen = 7;
+  for (uintptr_t at : {press, release})
+    if (!at || memcmp((void*)at, kProlog, sizeof kProlog)) return false;
+  g_mousePress = (MouseButtonFn)Detour(press, (void*)&MousePressHook, kStolen, nullptr);
+  g_mouseRelease = (MouseButtonFn)Detour(release, (void*)&MouseReleaseHook, kStolen, nullptr);
+  return true;
+}
+
 constexpr uint32_t kDlcPageClass = 0x35f0eb94, kDlcPageOpen = 45;  // Bonus content: has no stop of its own, see bonus.cpp
 constexpr int kMaxFrames = 300;                                    // no page takes longer to open: 210 on the start screen, else 45 or 60
 
@@ -164,6 +193,7 @@ void __fastcall AdvanceHook(uint8_t* menu, void*, uint32_t ms) {
     // The button that opened it may still be down. Some pages act when it is released: forget it (0xAB8E40 takes only the release of
     // the button remembered here). Without this the Enter of the start screen also chose New game.
     *(int*)(*(uint8_t**)Sym("g_MenuMgrPtr") + 0x94) = -1;
+    g_mouseIgnored = g_mouseDown;
   }
   last = menu;
   lastTime = time;
@@ -191,6 +221,6 @@ void InstallMenuSpeed() {
   if (g_advance) g_setTime = (SetTimeFn)Detour(Sym("Menu_SetTime"), (void*)&SetTimeHook, sizeof kSetTime, kSetTime);
   if (g_setTime && FindDrawFlag()) g_update = (MoviesFn)Detour(Sym("Movies_Update"), (void*)&UpdateHook, sizeof kUpdate, kUpdate);
   if (g_update) g_endLoop = (MoviesFn)Detour(Sym("MenuVideo_EndLoop"), (void*)&EndLoopHook, sizeof kProlog, kProlog);
-  if (level > 1 && g_endLoop) g_openFast = PatchFilmStart();
+  if (level > 1 && g_endLoop) g_openFast = HookMouse() && PatchFilmStart();
   Log("menu: fast transitions %s, pages open at once: %s", g_endLoop ? "on" : "FAILED", g_openFast ? "on" : level > 1 ? "FAILED" : "off");
 }
