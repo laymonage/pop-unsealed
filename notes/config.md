@@ -247,9 +247,42 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
   * The whole Epilogue (`route.py test epilogue all`, three times as fast, cutscenes skipped) at 164 fps with the fix: all 20 parts passed with the first version. With `cloth.cpp` and `pendulum.cpp` all 20 came to their end without a crash;
     parts 1, 16, 17, 18, 19, and 20 are known to have passed, the result of the others was not kept.
   * Final cutscene (d9d6ca85, GOG): pictures every 0.12 s from the cut on. The belt hangs, rises, and swings alike at 27, 29, and 30 fps and with the fix at 164 and 400. The user watched it too: looks a lot better.
-* **Open: the physics engine runs too fast above 60 fps** (Steam 0xA66DE0, GOG 0xA66A80; called once a frame; a fault of the game, not corrected). Its step is the average of the last 500 frame times, at least 1/60 s and at most 1/20 s.
-  Counted on GOG with a temporary probe (2027-01-02, slide to the King): at 164 fps 5.4 s of physics in 2.0 s, 2.7 times too fast; it should be right up to 60 fps. Which objects on the screen it moves was not looked at.
-  * Skipping a cutscene (ours) makes long frames, and they stay in the average: for up to 500 frames afterwards the step is 1/20 s. Counted: 15.3 s of physics in 2.0 s at 164 fps, and 3.0 s in 2.0 s at 30 fps. No visible effect is known.
+* **The physics engine** (Havok 4.6.1; `physics.cpp`; step 0xA66A80, called once a frame at 0x93F5D9, GOG). The game steps it by the average of the last 500 frame times, at least 1/60 s and at most 1/20 s: right up to 60 fps, 2.7 times too
+  fast at 164. With the fix the least step is half of the frame's time, which at 30 fps is the 1/60 s of the original. At 30 fps and below nothing changes, also not in slow motion.
+  * The average starts as 500 frames of 1/30 s (constructor, 0xAABD58), and skipping a cutscene (ours) puts frames of up to 0.5 s into it. At 164 fps both took about 3 s to wear off, and after a skip at 30 fps the step was still 1/20 s.
+    Now the average starts anew after both: for 500 frames each step is the frame's own time. With 30 frames, as at first, the slow ones right after a skip stayed in the average: 1.3 times too fast for 2 s at 430 fps.
+  * Measured (GOG, windowed, slide to the King, one run each): seconds of physics per real second, after the cutscene had been skipped.
+
+| | 30 fps | 60 fps | 164 fps | limit 500 (about 440 reached) |
+|---|---|---|---|---|
+| FixHighFPS=0 | 1.5 | not run | 2.7 (7.9 right after the skip) | not run |
+| FixHighFPS=1 | 1.0 | 1.0 | 1.0 | 1.0 |
+
+  * The 1.5 at 30 fps is only the skip's rest, without one it is 1. In the main game's desert, 164 fps with the fix, it was 1.0 too. `UNSEALED_TEST_STEPS=1` logs the seconds ("steps: physics").
+  * With the final version (500 frames) 30, 164, and 500 were measured again: 1.0, also in the first 2 s after the skip. 60, and 45 and 120 (1.0 too), were measured with 30 frames.
+
+  * **What physics moves: very little** (all `RigidBody` objects in the forges of the main game and the Epilogue were read, 2,984):
+
+| Motion type in the file | Bodies | What they are |
+|---|---|---|
+| 2 (fixed, by the objects that have it) | 2,453 | level geometry, grips, helpers |
+| 4, keyframed | 286 | doors, elevators, rotating towers, cups, beams, the rising goo of the Hammam |
+| 0, free | 245 | 182 swords of one enemy (`ACT_monster_x_sword*`), 63 swarm traps (`TRP_Swarm`) |
+
+  * Keyframed bodies are not moved by physics, by the code: the game puts them at the place of their object (0x8BA690), and their speed is set to 0 when they become keyframed (0x8B09A0). So elevators and platforms should not depend on the step.
+    None was watched while it moved.
+  * The swarm traps can kill the Prince. They have a character controller of their own (`CharacterComponent`, `BhvSwarm`), so it is a guess that their body only follows it. None was met in the game: neither the canyon nor the temple save of the
+    main game gets to one by teleporting, and the Epilogue has none.
+  * Bodies get a speed from the game in 0x68B1F0 and 0x7C3CC0 (something that is let go of and flies on; which objects was not looked at). `GroupFractureComponent`, `PidControllerAction`, and `PhysicsImpulseClip`, which push bodies too,
+    are in the exe but in no object of any forge (searched by class id).
+  * Nothing else reads the step: the constant 1/60 is used only there, and the game's own forces use the frame's real time (0xA754AB).
+  * Seen in the Epilogue with a temporary probe (parts 1, 2, 5 to 10, 18, and 20 of the route): at most two bodies that are not fixed, in and around the Hammam, keyframed and never moving. In the main game none in the desert or at the temple.
+    So no difference on the screen is known, and no problem with movement that came from the step.
+  * Route of the Epilogue at 164 fps (`--speed 3 --fastfights`): parts 1 and 20 passed with the final version, 7 and 18 with the one that started the average anew for 30 frames, 2, 5, 6, and 8 to 10 with the one before, which did not. The others were not run.
+  * Not tested: Steam, a soldier's swords coming loose, swarm traps, and moving platforms of the main game.
+* **Other places that take 30 x the frame's time** were read (2027-01-02) and are right as they are, without a least step: 6389D7 (time left of an action), 922722, 94BC71, 94BCD4, 94C609 (close 20 % of the way per 1/30 s).
+* **Open: PhysicReaderBoneModifier** (A74350, GOG; read in code) averages the speed of a bone over its last 10 frames, so above 30 fps over a shorter time. The speed itself is right (movement x frame rate, 0xE44FB0), and it does not use the
+  physics engine's step. The Hunter, the Alchemist, the Concubine, the Warrior (`Big_Diffense`), the `Guard`, and `GFX_VelocityBone` have one. What uses the value, and whether a difference can be seen, is not known.
 * **Left alone on purpose:**
   * 6BC53B and 6BC56C are the meter of the struggles (button mashing, `src/fight/struggle.cpp`). Part 18 of the Epilogue needs the same number of steps of the meter at 30 and at 164 fps (47 and 45 for three won struggles), so it does not depend
     on the frame rate there. With the step scaled by s the Prince lost every attack at 164 fps.
