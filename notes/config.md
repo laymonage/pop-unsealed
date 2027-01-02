@@ -247,6 +247,9 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
   * The whole Epilogue (`route.py test epilogue all`, three times as fast, cutscenes skipped) at 164 fps with the fix: all 20 parts passed with the first version. With `cloth.cpp` and `pendulum.cpp` all 20 came to their end without a crash;
     parts 1, 16, 17, 18, 19, and 20 are known to have passed, the result of the others was not kept.
   * Final cutscene (d9d6ca85, GOG): pictures every 0.12 s from the cut on. The belt hangs, rises, and swings alike at 27, 29, and 30 fps and with the fix at 164 and 400. The user watched it too: looks a lot better.
+* **Open: the physics engine runs too fast above 60 fps** (Steam 0xA66DE0, GOG 0xA66A80; called once a frame; a fault of the game, not corrected). Its step is the average of the last 500 frame times, at least 1/60 s and at most 1/20 s.
+  Counted on GOG with a temporary probe (2027-01-02, slide to the King): at 164 fps 5.4 s of physics in 2.0 s, 2.7 times too fast; it should be right up to 60 fps. Which objects on the screen it moves was not looked at.
+  * Skipping a cutscene (ours) makes long frames, and they stay in the average: for up to 500 frames afterwards the step is 1/20 s. Counted: 15.3 s of physics in 2.0 s at 164 fps, and 3.0 s in 2.0 s at 30 fps. No visible effect is known.
 * **Left alone on purpose:**
   * 6BC53B and 6BC56C are the meter of the struggles (button mashing, `src/fight/struggle.cpp`). Part 18 of the Epilogue needs the same number of steps of the meter at 30 and at 164 fps (47 and 45 for three won struggles), so it does not depend
     on the frame rate there. With the step scaled by s the Prince lost every attack at 164 fps.
