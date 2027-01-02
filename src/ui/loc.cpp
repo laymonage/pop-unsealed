@@ -1,6 +1,7 @@
 // Localization diagnostics / DLC string fallback (see notes/pc_engine_map.md section 7).
 #include "ui/loc.h"
 #include "ui/hints.h"
+#include "input/controllerview.h"
 #include "dlc/dlcworld.h"
 #include "core/engine.h"
 #include "dlc/forgeread.h"
@@ -258,7 +259,7 @@ constexpr uint32_t kTutorialDomain = 0x9f36e49d;  // LocMagmaTutorials: tutorial
 constexpr uint32_t kIntoTheStorm = 0x7985954b;  // "Into The Storm", the loading screen's title for a new game
 
 void* __fastcall NameFindHook(void* self, void*, const uint32_t* key) {
-  void* r = g_nameFind(self, key);
+  void* r = ControllerMenuText(key, g_nameFind(self, key));
   if (r && key[0] == kPregameDomain && key[1] == kIntoTheStorm && EpilogueActive()) {
     void* e = FakeEntry(self, key[1], EpilogueWord());
     return e ? e : r;

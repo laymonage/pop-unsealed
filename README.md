@@ -163,6 +163,7 @@ If Unsealed is updated, your settings will be kept. Setup only adds new ones tha
 |---|---|---|
 | `Controller.ButtonIcons` | empty | Icons of the controller's buttons. If empty, the game's built-in Xbox textures are used. Otherwise, use the name of your own icon pack in `buttons/`. The mod ships with `PlayStation` and `Xbox` textures that you can use or swap. See below section on custom button prompts. |
 | `Controller.ButtonPrompts` | `0` | Shows the controller's buttons instead of the icons for the actions (jump, sword, gauntlet, Elika, and so on), as on the consoles: in the prompts of fights, hints, the combo list, and menus. They are also shown when you play with the keyboard; hints then name the key as well, which they leave out while a controller is connected. Uses the icons of `Controller.ButtonIcons`, or the `Xbox` ones if that is empty. |
+| `Controller.ControllerView` | `0` | Shows a picture of the controller with its buttons in Options > Controls > Xbox 360 Controller, as on the consoles, instead of a list. Uses the picture of `Controller.ButtonIcons`, or the game's own Xbox one if that is empty. With the PlayStation picture the menu item says "PlayStation" instead of "Xbox 360". The labels are for the default buttons. |
 | `Steam.Overlay` | `0` | Starts the Steam overlay (<kbd>Shift + Tab</kbd>), which Steam switches off for this game. If you use the Home/Guide button on a controller, apply the fix from Setup (see install step 4). Also set it to `1` if you add the GOG version to Steam as a non-Steam game, otherwise the controls stop working when the overlay is closed. In `fullscreen`, the colours may go wrong if Discord's overlay is on as well. |
 
 ### Extras
@@ -199,6 +200,8 @@ Icons of 128x128 pixels are enough. Empty borders are cut off, and a
 missing file uses the game's own icon as fallback. The game shows these icons only while a controller is connected, next to the key. With `Controller.ButtonPrompts=1` they also take the place of the icons for the actions, with or without a controller.
 
 If you have remapped your controller's buttons, for example with Steam Input, copy icons from the `Xbox` or `PlayStation` folder into your own folder and rename them. The file name is the button that the game expects, and the picture is the button that you press. For example, if you have swapped A and B, copy `Xbox\b.png` as `a.png` and `Xbox\a.png` as `b.png`.
+
+For `Controller.ControllerView=1`, the folder can also have a picture of the whole controller. Copy `Xbox\controller.png` or `PlayStation\controller_ps.png` and change it. The file name decides where the game places the labels: as for the Xbox controller or as for the PlayStation controller. If the folder has both, `controller.png` is used. The size is 512x256 pixels, or 2 or 4 times that.
 
 The game's prompts use the same icon for LB as for LT, and the same for RB as for RT, so `lt.png` and `rt.png` change both. The `Xbox` and `PlayStation` folders also have `lb.png` and `rb.png` (L1 and R1). They are used with `Controller.ButtonPrompts=1`; without it they are only there for you to copy under another name. For example, if you press LB to jump, copy `Xbox\lb.png` as `a.png`.
 

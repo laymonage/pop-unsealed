@@ -379,6 +379,9 @@ static const SigDef kSigs[] = {
     { "ControlsPage_Open", "55 8B EC 83 E4 F8 83 EC 6C 53 56 8B F1", 0, 0 },
     { "ControlsPage_RowText", "B8 18 10 00 00 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ??", 0, 0 },
     { "Input_AddController", "55 8B EC 83 E4 F8 81 EC 5C 07 00 00 8B 0D ?? ?? ?? ??", 0, 0 },
+    { "ControlsPage_Close", "56 8B F1 83 7E 20 00 57 74 36", 0, 0 },
+    { "MagmaArea_SetText", "50 83 EC 18 53 55 56 57 A1 ?? ?? ?? ?? 33 C4 50 8D 44 24 2C 64 A3 00 00 00 00 8B F9", 0, -13 },
+    { "g_MagmaAreaType", "74 7D 8B 11 A1 ?? ?? ?? ?? 8B 52 08", 1, 5 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -753,3 +756,6 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // ControlsPage_Open                  0x5ed5a0    0x5ecfc0
 // ControlsPage_RowText               0x5ce000    0x5cdb90
 // Input_AddController                0x85da60    0x85dbc0
+// ControlsPage_Close                 0x5eb2f0    0x5ead10
+// MagmaArea_SetText                  0xc3cac0    0xc3cbc0
+// g_MagmaAreaType                    0xddb9c8    0xddb850
