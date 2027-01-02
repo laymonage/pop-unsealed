@@ -10,8 +10,10 @@
 #include "core/log.h"
 #include "core/patch.h"
 #include "input/buttons.h"
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cwchar>
 #include <initializer_list>
 
 namespace {
@@ -125,7 +127,58 @@ void __fastcall SerializeHook(uint8_t* self, void*, void* serializer) {
   if (done) Log("controller view: labels moved for the PS3's controller in %u of %u layouts", done, n);
 }
 
+// ---- "Xbox 360 Controller", the menu item
+
+// Only the name is replaced, so the rest stays as it is in any language, also in translations by fans. "Xbox 360", with (R) or TM after either word.
+bool ReplaceName(const wchar_t* in, size_t len, wchar_t* out, size_t size) {
+  static const wchar_t kName[] = L"PlayStation";
+  auto mark = [&](size_t i) { return i < len && (in[i] == 0xAE || in[i] == 0x2122) ? i + 1 : i; };
+  for (size_t i = 0; i + 4 <= len; i++) {
+    if (_wcsnicmp(in + i, L"Xbox", 4)) continue;
+    size_t end = mark(i + 4);
+    while (end < len && (in[end] == L' ' || in[end] == 0xA0)) end++;
+    if (end + 3 > len || wcsncmp(in + end, L"360", 3)) continue;
+    end = mark(end + 3);
+    if (i + _countof(kName) + len - end > size) return false;
+    swprintf_s(out, size, L"%.*s%s%.*s", (int)i, in, kName, (int)(len - end), in + end);
+    return true;
+  }
+  return false;
+}
+
+// An entry of the game's text map: a std::wstring at +8 (text or pointer to it at +0xC, length, capacity), the id at +0x24
+struct TextEntry {
+  uint8_t r00[0xC];
+  union {
+    wchar_t text[8];
+    const wchar_t* ptr;
+  };
+  uint32_t length, capacity;
+  uint8_t rest[0x40 - 0x24];
+};
+static_assert(offsetof(TextEntry, length) == 0x1C);
+
+typedef void*(__thiscall* NameFindFn)(void* self, const uint32_t* key);
+NameFindFn g_nameFind;
+void* __fastcall NameFindHook(void* self, void*, const uint32_t* key) { return ControllerMenuText(key, g_nameFind(self, key)); }
+
 }  // namespace
+
+void* ControllerMenuText(const uint32_t* key, void* found) {
+  if (!found || key[0] != kXbox.domain || key[1] != kXbox.id || !g_close || PackController() != ControllerPicture::kPlayStation)
+    return found;
+  // The pages keep the pointer, so there is one entry for good: the language does not change while the game runs.
+  static TextEntry entry;
+  static wchar_t text[128];
+  static const bool replaced = [&] {
+    memcpy(&entry, found, sizeof entry);
+    bool ok = ReplaceName(entry.capacity < 8 ? entry.text : entry.ptr, entry.length, text, _countof(text));
+    Log(ok ? "controller view: the menu item is \"%ls\" now" : "controller view: no \"Xbox 360\" in the menu item, it stays", text);
+    entry.ptr = text, entry.length = (uint32_t)wcslen(text), entry.capacity = _countof(text) - 1;
+    return ok;
+  }();
+  return replaced ? &entry : found;
+}
 
 void ShowControllerView(void* p) {
   auto* page = (Page*)p;
@@ -142,7 +195,8 @@ void ShowControllerView(void* p) {
     key = {kPregame, t.text};
     ((void(__thiscall*)(void*, uint32_t, const Key*))Sym("MagmaArea_SetText"))(area, t.element, &key);
   }
-  if (PackController() != ControllerPicture::kPlayStation) SetTitle(page, kXbox);  // else it stays "Controls"
+  if (PackController() != ControllerPicture::kPlayStation)
+    SetTitle(page, kXbox);  // else it stays "Controls": "PlayStation Controller" is too wide
   SetVisible(page->element, false);
   SetVisible(picture, true);
   Log("controller view: shown");
@@ -163,5 +217,10 @@ void InstallControllerView() {
     void* hook = (void*)&SerializeHook;
     WriteMem((uintptr_t)slot, &hook, sizeof hook);
   }
+  // push ebx; push ebp; push esi; mov esi, [ecx + 8]. With the Epilogue installed loc.cpp has hooked it already and calls ControllerMenuText.
+  static const uint8_t kFind[] = {0x53, 0x55, 0x56, 0x8B, 0x71, 0x08};
+  uintptr_t find = Sym("NameMapFind");
+  if (g_close && find && !memcmp((void*)find, kFind, sizeof kFind))
+    g_nameFind = (NameFindFn)Detour(find, (void*)&NameFindHook, sizeof kFind, kFind);
   Log(g_close ? "controller view: ok" : "controller view: FAILED, the list stays");
 }
