@@ -209,7 +209,7 @@ FUNCS = {
     "DuelBehavior_StanceEnter": 0x7CEDF0, "DuelPack_FindDefence": 0x7DF1B0, "DuelGoal_MayChangeMode": 0x7EF4D0, "DuelMgr_CreateInteraction": 0x7D5980, "DuelMgr_StartInteraction": 0x7DE130, "DuelMgr_SendEvent": 0x7E8290, "Action_IsDone": 0xA576F0, "Action_Time": 0xA57A80, "Action_Ratio": 0xA57EC0,
     "ParseCmdline": 0x406CB0, "PlatformString": 0x5202A0, "Alloc": 0x4E9D70, "Alloc2": 0x522AC0, "Logo_Play": 0x93D490, "Movie_Stop": 0x4163F0,
 }
-CALLSITES = {"RegisterClasses_ValidateCall": (0x855477, "RegisterClasses"), "WorldRegionMount_Call": (0x894e1c, "WorldRegionMount"), "LoadWorlds_Call": (0x4026BE, "LoadWorlds"), "TimeMgr_UpdateCall": (0x84643E, "Engine_UpdateTime"), "LogoName_Call": (0x93D558, "Logo_Play"),
+CALLSITES = {"RegisterClasses_ValidateCall": (0x855477, "RegisterClasses"), "WorldRegionMount_Call": (0x894e1c, "WorldRegionMount"), "LoadWorlds_Call": (0x4026BE, "LoadWorlds"), "TimeMgr_UpdateCall": (0x84643E, "Engine_UpdateTime"), "LogoName_Call": (0x93D558, "Logo_Play"), "Logo_StopCall": (0x90EA83, None),
              "Camera_ToViewCall": (0x9F617B, "Camera_PlaceViews"), "Input_UpdateCall": (0x846229, "Engine_FrameInput"),
              "PostEffects_DepthOfFieldTest": (0xAFB518, "PostEffects_Count")}  # not a call: `cmp byte [ebx+0x4fc], 0` in the function that draws the effects
 # not calls either: instructions in the middle of functions that have no name here (src/extras/framesteps.cpp)

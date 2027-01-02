@@ -32,6 +32,13 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Startup] SkipLogo** (`cutscene.cpp`; off by default, `pctest.py` turns it on): the logo is a movie played before the worlds are loaded
   (0x93D490). The game has no option for it: the only condition is the flag for the whole start menu ([0xF0E828]+2 bit 1). If the file is missing the
   game goes on at once, so the name (0x928FA0, call 0x93D558) is changed to one that does not exist.
+  **Black picture at the start (issue 24, 2027-01-02, always on).** A key or button during the logo ends it: 0x90E9D0, in every frame, sends the movie (+0x4c of the StartupVideoManager) the command to stop
+  (0x4163F0). The player deletes a movie that is over (0x4548F0), and +0x4c is only cleared when the movie's last event is handled (0x93D5D0). A press in between writes into freed memory on one of the job threads. The game
+  does not end then: the main thread waits for the frame for ever. With SkipLogo the movie is over before the first frame, so a press that is there in the first frames is enough. Without it the gap is only at the end of the logo (read in code).
+  Now the command is only sent while the movie is still in the player's list ([player]+0x20), under the lock under which the player deletes it (+4).
+  Seen on Steam in a window: with SkipLogo and a stand-in controller that presses buttons quickly all 5 starts hung, with Enter, Space, and E 2 of 4, with mouse buttons none of 4, with an idle controller none of 3;
+  without SkipLogo none of 4. With the fix none of 13 starts, in the log "it was over already" where it would have hung, exit code 0 in the two that were closed, and the logo can still be skipped.
+  **Not tested:** GOG (the pattern matches), full screen, a real controller. That the reporter's hang is this one is a guess: their settings and log are not known.
 * **[Menu] FastTransitions** (`menuspeed.cpp`; off by default): 1 = the pages of the main menu close at once, 2 = they open at once too. Our own addition, see "Fast menu".
 * **Controllers connected after the start** (`hotplug.cpp`; always on, 2027-01-01): they get their buttons as if they had been there from the start. Our own fix, see `controller.md`.
 * **[Controller] ButtonIcons** (`buttons.cpp`; empty = off by default, 2026-12-27): PlayStation or other icons for the controller's buttons. Our own addition, see "Button icons".
