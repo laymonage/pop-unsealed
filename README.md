@@ -141,7 +141,7 @@ If Unsealed is updated, your settings will be kept. Setup only adds new ones tha
 | `Display.FixHighFPS` | `1` | Above 30 fps, some cameras, hair, and loose cloth move too fast in the original game, and the Prince slides down slopes too slowly. With `1` they move as at 30 fps; `0` = as the game does. |
 | `Display.AnisotropicFiltering` | `0` | Sharper ground and walls seen at an angle: `2`, `4`, `8` or `16`; `0` = default (`4`, not on all surfaces). |
 | `Display.FOVScale` | `100` | Field of view (in percent) of the game's angle, `50` to `200`. Cutscenes, fights, and fixed cameras keep theirs. |
-| `Display.DrawDistance` | `100` | Draw distance (in percent) of the game's distances, `100` to `1000`. With `400`, for example, grass and smaller objects no longer appear while you come closer. |
+| `Display.DrawDistance` | `100` | Draw distance (in percent) of the game's distances, `100` to `1000`. With `400`, for example, grass and smaller objects no longer appear while you come closer. Note: the game hasn't been fully tested with high draw distances, expect visual glitches. |
 | `Display.ShadowResolution` | `1024` | Sharper shadows, most visible in the distance: `2048` or `4096`; `1024` = default. |
 | `Engine.*` | empty | The launcher's settings: resolution, aspect ratio, vertical sync, antialiasing and so on, explained in the file. Empty = as set in the launcher. |
 
