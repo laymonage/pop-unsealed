@@ -2,7 +2,7 @@
 //
 // The PC game still has the picture and its place on the page (element 03AF654A of P_OptionsControls), but hides it (0x59FBF0), and the code that writes
 // its ten texts is missing. On the 360 that is 0x8261BBE8 in the main menu and 0x82666730 in the game. The list is on a page of its own that covers
-// P_OptionsControls. So when it is opened we hide it, show the picture behind it, and write the title and the texts. Everything else, such as going back,
+// P_OptionsControls. So when it is opened we hide it, show the picture behind it, and write the texts. The title stays "Controls". Everything else, such as going back,
 // stays with the hidden page. Findings: notes/controller.md, "The consoles' controller view".
 #include "input/controllerview.h"
 #include "core/config.h"
@@ -31,8 +31,8 @@ struct Page {
 };
 static_assert(offsetof(Page, element) == 0x14 && offsetof(Page, keyboard) == 0x48);
 
-constexpr uint32_t kPicture = 0x03af654a, kPregame = 0xbaef29d8;               // LocMagmaPregame
-const Key kControls = {kPregame, 0x3d87fad3}, kXbox = {kPregame, 0x2060b165};  // the titles
+constexpr uint32_t kPicture = 0x03af654a, kPregame = 0xbaef29d8;  // LocMagmaPregame
+const Key kXbox = {kPregame, 0x2060b165};                         // "Xbox 360 Controller"
 const struct {
   uint32_t element, text;
 } kTexts[] = {
@@ -55,13 +55,11 @@ uint8_t* Picture(Page* page) {
   return page->parent ? ((uint8_t*(__cdecl*)(void*, uint32_t))Sym("Menu_FindWidget"))(page->parent, kPicture) : nullptr;
 }
 
-void SetTitle(Page* page, Key title) { ((void(__cdecl*)(void*, Key))Sym("MenuText_SetTitle"))(page->parent, title); }
-
 void SetVisible(uint8_t* element, bool on) { element[0x20] = (uint8_t)((element[0x20] & ~1) | (on ? 1 : 0)); }
 
 void __fastcall CloseHook(Page* page, void*, void* arg) {
   uint8_t* picture = page->keyboard ? nullptr : Picture(page);
-  if (picture && picture[0x20] & 1) SetVisible(picture, false), SetTitle(page, kControls);
+  if (picture) SetVisible(picture, false);
   g_close(page, arg);
 }
 
@@ -116,14 +114,52 @@ bool MoveLabels(uint8_t* data, uint32_t count) {
   return true;
 }
 
+// ---- the place of the picture on the page
+
+// The consoles have the options above the picture, on the same page. We hide them, so the picture is moved up, about to the middle between the title and the
+// bottom. MagmaPregame_MGB and MagmaInGame_MGB have the element several times, in layouts 960 and 720 units high, and only we show it: all are moved.
+// The element has a position for each step of the page's animations: crc, 11 bytes, number of steps (u32), then 42 bytes per step.
+constexpr int16_t kUp = 60;
+struct Place {  // at +0x16 of a step
+  int16_t w, h, x, y;
+  float scaleX, scaleY;
+};
+static_assert(sizeof(Place) == 16);
+bool MoveUp(uint8_t* data, uint32_t size) {
+  constexpr uint32_t kCount = 0xF, kSteps = 0x13, kStep = 42, kPlaceInStep = 0x16;
+  uint8_t* end = data + size;
+  bool done = false;
+  for (uint8_t* p = data; (p = Find(p, end, &kPicture, 4)) && p + kSteps <= end; p += 4) {
+    uint32_t n;
+    memcpy(&n, p + kCount, 4);
+    if (!n || n > 16 || p + kSteps + n * kStep > end) continue;
+    Place places[16];
+    bool ok = true;
+    for (uint32_t i = 0; i < n; i++) {
+      Place& q = places[i];
+      memcpy(&q, p + kSteps + i * kStep + kPlaceInStep, sizeof q);
+      ok &= q.w == 640 && q.h == 360 && q.x == 0 && q.scaleX == 1 && q.scaleY == 1;
+      q.y -= kUp;
+    }
+    for (uint32_t i = 0; ok && i < n; i++) memcpy(p + kSteps + i * kStep + kPlaceInStep, &places[i], sizeof(Place));
+    done |= ok;
+  }
+  return done;
+}
+
 typedef void(__thiscall* SerializeFn)(uint8_t* self, void* serializer);
 SerializeFn g_serialize;
 void __fastcall SerializeHook(uint8_t* self, void*, void* serializer) {
   g_serialize(self, serializer);
-  if (PackController() != ControllerPicture::kPlayStation) return;
+  const bool playstation = PackController() == ControllerPicture::kPlayStation;
   Entry* e = *(Entry**)(self + 8);
-  uint32_t n = *(uint32_t*)(self + 0xC) & 0x3FFF, done = 0;
-  for (uint32_t i = 0; e && i < n; i++) done += e[i].data && MoveLabels(e[i].data, e[i].count);
+  uint32_t n = *(uint32_t*)(self + 0xC) & 0x3FFF, done = 0, up = 0;
+  for (uint32_t i = 0; e && i < n; i++) {
+    if (!e[i].data) continue;
+    up += MoveUp(e[i].data, e[i].count);
+    done += playstation && MoveLabels(e[i].data, e[i].count);
+  }
+  if (up) Log("controller view: picture moved up in %u of %u layouts", up, n);
   if (done) Log("controller view: labels moved for the PS3's controller in %u of %u layouts", done, n);
 }
 
@@ -195,8 +231,6 @@ void ShowControllerView(void* p) {
     key = {kPregame, t.text};
     ((void(__thiscall*)(void*, uint32_t, const Key*))Sym("MagmaArea_SetText"))(area, t.element, &key);
   }
-  if (PackController() != ControllerPicture::kPlayStation)
-    SetTitle(page, kXbox);  // else it stays "Controls": "PlayStation Controller" is too wide
   SetVisible(page->element, false);
   SetVisible(picture, true);
   Log("controller view: shown");
@@ -207,7 +241,7 @@ void InstallControllerView() {
   // push esi; mov esi, ecx; cmp dword ptr [esi + 0x20], 0
   static const uint8_t kProlog[] = {0x56, 0x8B, 0xF1, 0x83, 0x7E, 0x20, 0x00};
   uintptr_t close = Sym("ControlsPage_Close");
-  for (const char* s : {"MagmaArea_SetText", "MenuText_SetTitle", "g_MagmaAreaType", "Menu_FindWidget"})
+  for (const char* s : {"MagmaArea_SetText", "g_MagmaAreaType", "Menu_FindWidget"})
     if (!Sym(s)) close = 0;
   if (close) g_close = (CloseFn)Detour(close, (void*)&CloseHook, sizeof kProlog, kProlog);
   uintptr_t vtable = Sym("MagmaMgbFile_Vtbl");
