@@ -138,7 +138,7 @@ If Unsealed is updated, your settings will be kept. Setup only adds new ones tha
 | `Display.PauseInBackground` | `1` | `borderless` and `windowed`: the game stops and is silent when the window is inactive; with 0 it goes on. |
 | `Display.KeepUIShape` | `1` | Menus, HUD and subtitles keep their shape on screens that are not 16:9 (21:9, 16:10); with 0 they are stretched to the whole picture. |
 | `Display.MaxFPS` | `0` | Highest frame rate, `20` to `1000`. Setting it to `0` removes the limiter. |
-| `Display.FixHighFPS` | `1` | Above 30 fps, some cameras, hair, and loose cloth move too fast in the original game. With `1` they move as at 30 fps; `0` = as the game does. |
+| `Display.FixHighFPS` | `1` | Above 30 fps, some cameras, hair, and loose cloth move too fast in the original game, and the Prince slides down slopes too slowly. With `1` they move as at 30 fps; `0` = as the game does. |
 | `Display.AnisotropicFiltering` | `0` | Sharper ground and walls seen at an angle: `2`, `4`, `8` or `16`; `0` = default (`4`, not on all surfaces). |
 | `Display.FOVScale` | `100` | Field of view (in percent) of the game's angle, `50` to `200`. Cutscenes, fights, and fixed cameras keep theirs. |
 | `Display.DrawDistance` | `100` | Draw distance (in percent) of the game's distances, `100` to `1000`. With `400`, for example, grass and smaller objects no longer appear while you come closer. |

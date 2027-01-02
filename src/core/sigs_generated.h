@@ -9,6 +9,8 @@
 struct SigDef { const char* name; const char* pattern; int kind; int operand_off; };
 
 static const SigDef kSigs[] = {
+    { "PendulumBone_Update", "81 EC ?? ?? ?? ?? 53 56 57 8B F9 0F 28 87 ?? ?? ?? ??", 0, -6 },
+    { "SkinnedSoftBody_Step", "53 56 8B F1 80 BE F8 01 00 00 00", 0, -12 },
     { "ClassManager_RegisterClass", "53 55 56 8B 74 24 20 8B D9", 0, -3 },
     { "ClassManager_Validate", "55 8B EC 83 E4 F8 83 EC 58 53 55 56 8B F1", 0, 0 },
     { "RegisterClasses", "8B 09 8B 11 F7 D8 56 1B C0 25 ?? ?? ?? ?? 57 50 8B 42 2C FF D0 E8 ?? ?? ?? ??", 0, -11 },
@@ -126,6 +128,8 @@ static const SigDef kSigs[] = {
     { "FX_Stop", "8B 44 24 08 85 C0 56 57 74 05", 0, 0 },
     { "Entity_GetActor", "56 8B F1 80 BE F5 00 00 00 FE", 0, 0 },
     { "Actor_MoveMode", "8B 44 24 04 69 C0 B8 00 00 00 8D 4C 08 44", 0, 0 },
+    { "PrinceMove_Reset", "8B F1 8B 06 8B 50 64 FF D2 8B C8", 0, -1 },
+    { "Prince_OnSaveMe", "83 E4 F0 81 EC ?? ?? ?? ?? 53 56 8B 71 04", 0, -3 },
     { "PopGamePlayMgr_Get", "E8 ?? ?? ?? ?? 85 C0 74 41 56 57 68 2A 6A A5 C3", 0, 0 },
     { "PowersMgr_Get", "8B 44 24 04 85 C0 75 09 E8 ?? ?? ?? ?? 85 C0 74 41 56 57 68 B5 B4 90 E8", 0, 0 },
     { "Power_SetEnabled", "8B 5C 24 08 56 8B F1 38 5E 18", 0, -1 },
@@ -173,10 +177,13 @@ static const SigDef kSigs[] = {
     { "Movies_Draw", "83 E4 F0 8B 45 08 8B 40 2C", 0, -3 },
     { "Menu_Advance", "51 53 55 8B D9 8A 43 3C", 0, 0 },
     { "Menu_SetTime", "8B 44 24 04 53 55 56 8B D9", 0, 0 },
+    { "MenuElement_Advance", "56 8B F1 F6 46 20 01 74 37", 0, 0 },
     { "World_RequestReset", "A1 ?? ?? ?? ?? 80 88 E0 00 00 00 10", 0, 0 },
     { "SaveDevice_Write", "B8 94 2A 00 00 E8 ?? ?? ?? ?? 56 57", 0, 0 },
     { "SaveDevice_Delete", "57 8B 7C 24 08 85 FF 7C 46", 0, 0 },
     { "Menu_ReadInput", "83 E4 F0 8B 45 08 81 EC A4 00 00 00 53", 0, -3 },
+    { "Menu_MousePress", "8B 4A 0C 89 7C 24 34 E8 ?? ?? ?? ??", 3, 7 },
+    { "Menu_MouseRelease", "E8 ?? ?? ?? ?? 33 C0 EB 03 8B 7D 08", 3, 0 },
     { "Magma_FindMapSpec", "57 89 46 1C E8 ?? ?? ?? ?? 83 C4 10", 3, 4 },
     { "Game_IsCompleted", "8B 00 85 C0 74 04 8A 40 33", 0, -24 },
     { "LoadPage_Picture", "83 EC 3C 83 79 74 00 53", 0, 0 },
@@ -243,6 +250,12 @@ static const SigDef kSigs[] = {
     { "LoadingScreen_Setup", "83 EC 08 53 56 57 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
     { "DuelFighter_OnDamage", "56 8B F1 8B 8E 04 09 00 00 85 C9 74 67", 0, 0 },
     { "DuelGoal_OnDamage", "53 56 57 8B 7C 24 10 8B 47 14", 0, 0 },
+    { "DuelGoal_ApplyDamage", "53 8B 5C 24 08 57 8B F9 8B 47 14", 0, 0 },
+    { "DuelFighter_HitEnter", "83 EC 60 53 55 56 8B F1", 0, 0 },
+    { "DuelFighter_LookBehind", "83 EC 34 53 56 8B 71 6C", 0, -6 },
+    { "PrinceHealth_Hit", "56 57 8B F9 8B 47 04 BE 00 00 00 10", 0, 0 },
+    { "PrinceHealth_SetWounded", "8B 46 04 F7 40 08 ?? ?? ?? ?? 74 55", 0, -3 },
+    { "ElikaDuel_OnEvent", "81 EC F4 00 00 00 53 8B 5D 08 8B 43 14", 0, -6 },
     { "EnemyBar_Update", "83 EC 0C 56 8B F1 83 7E 54 00", 0, 0 },
     { "Prince_PushFromWalls", "53 56 8B F1 8B 46 04 8B 0D ?? ?? ?? ??", 0, -12 },
     { "DuelMgr_AttackRoom", "53 8B D9 8B 8B F0 04 00 00", 0, 0 },
@@ -258,7 +271,23 @@ static const SigDef kSigs[] = {
     { "Scene_Update", "56 8B F1 F7 46 14 ?? ?? ?? ?? 0F 87 ?? ?? ?? ?? 80 BE A8 00 00 00 00", 0, 0 },
     { "Scene_SetState", "8B 44 24 04 56 8B F1 80 BE 98 00 00 00 00", 0, 0 },
     { "Engine_UpdateTime", "83 EC 0C 53 56 8B F1 8B 0D ?? ?? ?? ??", 0, 0 },
+    { "Engine_SetFrameTime", "83 EC 0C D9 44 24 10 F3 0F 10 0D ?? ?? ?? ??", 0, 0 },
     { "Input_Held", "8B 41 08 85 C0 74 06 39 44 24 08 75 36", 0, 0 },
+    { "Input_Axis", "8B 41 08 85 C0 74 06 39 44 24 08 75 39", 0, 0 },
+    { "Input_AssignDevice", "83 EC 34 53 8B 5C 24 48", 0, 0 },
+    { "Input_FindMap", "56 57 8B 7C 24 0C 83 FF FF 74 23", 0, 0 },
+    { "Input_HasController", "8B 41 04 85 C0 53 56 57", 0, 0 },
+    { "Devices_Count", "51 56 57 33 F6 8B F9 66 39 B7 BC 00 00 00", 0, 0 },
+    { "Devices_Id", "51 53 55 56 57 33 FF 8B F1 66 39 BE BC 00 00 00", 0, 0 },
+    { "Text_AddKeys", "55 8B EC 83 E4 F8 B8 44 30 00 00", 0, 0 },
+    { "ControlsPage_Open", "55 8B EC 83 E4 F8 83 EC 6C 53 56 8B F1", 0, 0 },
+    { "ControlsPage_RowText", "B8 18 10 00 00 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ??", 0, 0 },
+    { "ControlsPage_Close", "56 8B F1 83 7E 20 00 57 74 36", 0, 0 },
+    { "MagmaArea_SetText", "50 83 EC 18 53 55 56 57 A1 ?? ?? ?? ?? 33 C4 50 8D 44 24 2C 64 A3 00 00 00 00 8B F9", 0, -13 },
+    { "Input_AddController", "55 8B EC 83 E4 F8 81 EC 5C 07 00 00 8B 0D ?? ?? ?? ??", 0, 0 },
+    { "Controllers_Update", "A1 ?? ?? ?? ?? 83 EC 0C 80 B8 C1 00 00 00 00", 0, 0 },
+    { "Camera_PlaceViews", "53 56 57 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? A1 ?? ?? ?? ?? 8B 40 4C", 0, -12 },
+    { "Engine_FrameInput", "83 EC 20 55 56 8B F1 8D 8E E4 00 00 00", 0, 0 },
     { "Game_WndProc", "83 EC 10 53 8B 5C 24 20 55 8B 6C 24 28", 0, 0 },
     { "SoundMgr_Stop", "80 3D ?? ?? ?? ?? 00 53 8B D9 0F 84 ?? ?? ?? ??", 0, 0 },
     { "Graph_RemoveRuleBook", "51 56 89 4C 24 04 57 B9 ?? ?? ?? ??", 0, 0 },
@@ -266,6 +295,7 @@ static const SigDef kSigs[] = {
     { "Samplers_SetDefaults", "83 EC 0C 53 55 56 57 8B F1 68 00 05 00 00", 0, 0 },
     { "Samplers_SetMaximum", "80 7C 24 04 00 56 57 8B F9", 0, 0 },
     { "Sampler_Apply", "53 56 8B 74 24 10 8B 06 57", 0, 0 },
+    { "PostEffects_Count", "56 57 8B 7C 24 0C 83 CE FF", 0, 0 },
     { "Camera_ToView", "83 EC 0C 56 8B F1 80 7E 34 00", 0, -6 },
     { "CameraTransition_Blend", "81 EC F4 00 00 00 D9 45 08", 0, -6 },
     { "Curve_Evaluate", "F3 0F 10 15 ?? ?? ?? ?? 83 EC 14 0F 2F C8", 0, -9 },
@@ -275,11 +305,41 @@ static const SigDef kSigs[] = {
     { "ObjectManager_IdOf", "85 DB 57 8B F9 74 62 B9 ?? ?? ?? ??", 0, -5 },
     { "Array_Reserve", "53 55 8B 6C 24 10 56 8B 74 24 10 0F AF F5 85 F6 8B D9 74 64", 0, 0 },
     { "MenuMgr_Update", "A1 ?? ?? ?? ?? 81 EC 98 00 00 00 56", 0, 0 },
+    { "Subtitles_Update", "57 8B F9 80 7F 68 00 0F 84 ?? ?? ?? ??", 0, 0 },
+    { "LODSelector_Select", "83 E4 F0 8B 45 08 8B 90 1C 02 00 00", 0, -3 },
+    { "Grass_Make", "83 EC 28 53 55 56 8B F1 33 DB 57", 0, 0 },
+    { "Object_Draw", "55 8B EC 83 E4 F0 81 EC 94 00 00 00 0F 28 0D ?? ?? ?? ?? 0F 57 C0", 0, 0 },
+    { "Shadow_DrawCascade", "81 EC 94 00 00 00 0F 28 0D ?? ?? ?? ?? 53", 0, -6 },
+    { "Shadow_FitCascade", "55 8B EC 83 E4 F0 81 EC 5C 01 00 00 D9 45 08", 0, 0 },
+    { "Shadow_ViewCorners", "55 8B EC 83 E4 F0 81 EC 14 02 00 00 53 56 57", 0, 0 },
+    { "Shadow_Scissor", "83 E4 F0 83 EC 24 53 8B 5D 08 56 57 8B F9", 0, -3 },
+    { "Shadow_Setup", "55 8B EC 83 E4 F0 81 EC 54 01 00 00 8B 45 0C", 0, 0 },
+    { "Renderer_GetTarget", "83 EC 44 53 55 33 ED 56", 0, 0 },
+    { "PixelShader_Create", "81 EC 80 00 00 00 53 55 56 57 8B BC 24 9C 00 00 00", 0, 0 },
+    { "TextLanguage_Get", "C7 44 24 4C 12 A9 23 18 E8 ?? ?? ?? ??", 3, 8 },
     { "RegisterClasses_ValidateCall", "83 C4 08 3B F0 75 DF B9 ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 12 },
     { "WorldRegionMount_Call", "E8 ?? ?? ?? ?? 83 C4 04 8B E8 8B 0D ?? ?? ?? ??", 2, 0 },
     { "LoadWorlds_Call", "E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 52 E8 ?? ?? ?? ?? 83 C4 0C", 2, 0 },
     { "TimeMgr_UpdateCall", "57 E8 ?? ?? ?? ?? 8B 86 D0 00 00 00", 2, 1 },
     { "LogoName_Call", "6A 00 8D 54 24 48 52 8B CE E8 ?? ?? ?? ??", 2, 9 },
+    { "Camera_ToViewCall", "E8 ?? ?? ?? ?? 8D 44 24 70 50 8D 4C 24 24", 2, 0 },
+    { "Input_UpdateCall", "6A 0A FF 15 ?? ?? ?? ?? EB 6C 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 16 },
+    { "PostEffects_DepthOfFieldTest", "80 BB FC 04 00 00 00 74 27", 2, 0 },
+    { "Step_Camera1", "F3 0F 10 0D ?? ?? ?? ?? 0F 2F C8 73 0D F3 0F 10 0D ?? ?? ?? ?? 0F 2F C8", 2, 0 },
+    { "Step_Camera2", "F3 0F 10 15 ?? ?? ?? ?? 0F 29 4C 24 20", 2, 0 },
+    { "Step_Camera3", "0F 2F E1 F3 0F 10 39 F3 0F 10 00", 2, 0 },
+    { "Step_Slide", "0F 28 44 24 10 F3 0F 10 15 ?? ?? ?? ??", 2, 5 },
+    { "Step_Camera5", "0F C6 D8 00 F3 0F 10 05 ?? ?? ?? ??", 2, 4 },
+    { "Step_Camera6", "0F 59 DA F3 0F 10 15 ?? ?? ?? ?? 0F 5C C3", 2, 3 },
+    { "Step_Camera7", "F3 0F 11 54 24 20 0F 28 44 24 20 EB 25 F3 0F 10 05 ?? ?? ?? ??", 2, 13 },
+    { "Step_CameraMax", "D9 1C 24 E8 ?? ?? ?? ?? D9 5C 24 14 83 C4 08", 2, 3 },
+    { "Step_Turn1", "F3 0F 10 05 ?? ?? ?? ?? 0F 2F C2 72 03", 2, 0 },
+    { "Step_Turn2", "F3 0F 59 0D ?? ?? ?? ?? F3 0F 10 05 ?? ?? ?? ?? 0F 2F C1 72 03", 2, 8 },
+    { "Step_Turn3", "F3 0F 10 05 ?? ?? ?? ?? 0F 2F C1 73 13", 2, 0 },
+    { "Step_Pendulum", "F3 0F 10 4F 3C 0F 28 D1", 2, 0 },
+    { "g_GameOptionsPtr", "FF D0 8B 0D ?? ?? ?? ?? F3 0F 10 41 34", 1, 4 },
+    { "g_FrameSeconds", "D9 05 ?? ?? ?? ?? 8B 4D 14 8B 0C B9", 1, 2 },
+    { "g_ClockPtr", "A1 ?? ?? ?? ?? 8A 80 E0 00 00 00 D0 E8", 1, 1 },
     { "g_ClassManager", "00 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 68 AE F6 E7 A9", 1, 2 },
     { "g_ObjectManagerPtr", "0D ?? ?? ?? ?? 6A 00 68 DD 1C 62 04", 1, 1 },
     { "g_LoadedObjRegistry", "6A 00 B9 ?? ?? ?? ?? 89 86 14 01 00 00", 1, 3 },
@@ -310,82 +370,22 @@ static const SigDef kSigs[] = {
     { "g_OnDemandMgrPtr", "0D ?? ?? ?? ?? 5F 5E 88 59 28 5B C3", 1, 1 },
     { "g_ShaderMgrPtr", "0D ?? ?? ?? ?? 6A 00 83 C6 10 56 50", 1, 1 },
     { "g_InputMgrPtr", "8B 0D ?? ?? ?? ?? 8B 11 8B 42 14 56", 1, 2 },
+    { "g_InputDevicesPtr", "74 43 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04", 1, 3 },
+    { "g_ButtonTables", "68 ?? ?? ?? ?? 57 8B 7C 24 24 8B CF", 1, 1 },
     { "g_MenuMgrPtr", "8B 15 ?? ?? ?? ?? C6 82 9C 00 00 00 01", 1, 2 },
     { "g_MenuPagesPtr", "A1 ?? ?? ?? ?? 8B 48 18 53 57 8B 78 14", 1, 1 },
     { "g_PauseMgrPtr", "8B 45 14 8B 2C B8 74 3F 8B 0D ?? ?? ?? ??", 1, 10 },
     { "g_FrontEndObjectsPtr", "8B 0D ?? ?? ?? ?? 8B 51 0C 8B 52 0C", 1, 2 },
     { "g_MagmaListType", "0D ?? ?? ?? ?? 8B 07 8B 50 08 51 8B CF", 1, 1 },
-    { "MagmaMgbFile_Vtbl", "8D 4F 10 C7 07 ?? ?? ?? ?? E8 ?? ?? ?? ?? 89 6F 1C", 1, 5 },
-    { "PostEffects_Count", "56 57 8B 7C 24 0C 83 CE FF", 0, 0 },
-    { "PostEffects_DepthOfFieldTest", "80 BB FC 04 00 00 00 74 27", 2, 0 },
-    { "OutlineExtend_Vtbl", "0F 57 C0 C7 06 ?? ?? ?? ?? C6 46 48 00", 1, 5 },
-    { "LODSelector_Select", "83 E4 F0 8B 45 08 8B 90 1C 02 00 00", 0, -3 },
-    { "Grass_Make", "83 EC 28 53 55 56 8B F1 33 DB 57", 0, 0 },
-    { "Object_Draw", "55 8B EC 83 E4 F0 81 EC 94 00 00 00 0F 28 0D ?? ?? ?? ?? 0F 57 C0", 0, 0 },
-    { "Subtitles_Update", "57 8B F9 80 7F 68 00 0F 84 ?? ?? ?? ??", 0, 0 },
-    { "Shadow_DrawCascade", "81 EC 94 00 00 00 0F 28 0D ?? ?? ?? ?? 53", 0, -6 },
-    { "Shadow_FitCascade", "55 8B EC 83 E4 F0 81 EC 5C 01 00 00 D9 45 08", 0, 0 },
-    { "Shadow_ViewCorners", "55 8B EC 83 E4 F0 81 EC 14 02 00 00 53 56 57", 0, 0 },
-    { "Shadow_Scissor", "83 E4 F0 83 EC 24 53 8B 5D 08 56 57 8B F9", 0, -3 },
-    { "Shadow_Setup", "55 8B EC 83 E4 F0 81 EC 54 01 00 00 8B 45 0C", 0, 0 },
-    { "Renderer_GetTarget", "83 EC 44 53 55 33 ED 56", 0, 0 },
-    { "PixelShader_Create", "81 EC 80 00 00 00 53 55 56 57 8B BC 24 9C 00 00 00", 0, 0 },
-    { "TextLanguage_Get", "C7 44 24 4C 12 A9 23 18 E8 ?? ?? ?? ??", 3, 8 },
-    { "DuelGoal_ApplyDamage", "53 8B 5C 24 08 57 8B F9 8B 47 14", 0, 0 },
-    { "DuelFighter_HitEnter", "83 EC 60 53 55 56 8B F1", 0, 0 },
-    { "DuelFighter_LookBehind", "83 EC 34 53 56 8B 71 6C", 0, -6 },
-    { "PrinceHealth_Hit", "56 57 8B F9 8B 47 04 BE 00 00 00 10", 0, 0 },
-    { "PrinceHealth_SetWounded", "8B 46 04 F7 40 08 ?? ?? ?? ?? 74 55", 0, -3 },
-    { "PrinceHealth_Kill", "56 8B F1 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B CE", 0, 0 },
-    { "ElikaDuel_OnEvent", "81 EC F4 00 00 00 53 8B 5D 08 8B 43 14", 0, -6 },
-    { "Input_Axis", "8B 41 08 85 C0 74 06 39 44 24 08 75 39", 0, 0 },
-    { "Camera_PlaceViews", "53 56 57 B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? A1 ?? ?? ?? ?? 8B 40 4C", 0, -12 },
-    { "Engine_FrameInput", "83 EC 20 55 56 8B F1 8D 8E E4 00 00 00", 0, 0 },
-    { "Camera_ToViewCall", "E8 ?? ?? ?? ?? 8D 44 24 70 50 8D 4C 24 24", 2, 0 },
-    { "Input_UpdateCall", "6A 0A FF 15 ?? ?? ?? ?? EB 6C 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??", 2, 16 },
-    { "g_GameOptionsPtr", "FF D0 8B 0D ?? ?? ?? ?? F3 0F 10 41 34", 1, 4 },
-    { "Engine_SetFrameTime", "83 EC 0C D9 44 24 10 F3 0F 10 0D ?? ?? ?? ??", 0, 0 },
-    { "PrinceMove_Reset", "8B F1 8B 06 8B 50 64 FF D2 8B C8", 0, -1 },
-    { "Prince_OnSaveMe", "83 E4 F0 81 EC ?? ?? ?? ?? 53 56 8B 71 04", 0, -3 },
-    { "Step_Camera1", "F3 0F 10 0D ?? ?? ?? ?? 0F 2F C8 73 0D F3 0F 10 0D ?? ?? ?? ?? 0F 2F C8", 2, 0 },
-    { "Step_Camera2", "F3 0F 10 15 ?? ?? ?? ?? 0F 29 4C 24 20", 2, 0 },
-    { "Step_Camera3", "0F 2F E1 F3 0F 10 39 F3 0F 10 00", 2, 0 },
-    { "Step_Camera4", "0F 28 44 24 10 F3 0F 10 15 ?? ?? ?? ??", 2, 5 },
-    { "Step_Camera5", "0F C6 D8 00 F3 0F 10 05 ?? ?? ?? ??", 2, 4 },
-    { "Step_Camera6", "0F 59 DA F3 0F 10 15 ?? ?? ?? ?? 0F 5C C3", 2, 3 },
-    { "Step_Camera7", "F3 0F 11 54 24 20 0F 28 44 24 20 EB 25 F3 0F 10 05 ?? ?? ?? ??", 2, 13 },
-    { "Step_CameraMax", "D9 1C 24 E8 ?? ?? ?? ?? D9 5C 24 14 83 C4 08", 2, 3 },
-    { "Step_Turn1", "F3 0F 10 05 ?? ?? ?? ?? 0F 2F C2 72 03", 2, 0 },
-    { "Step_Turn2", "F3 0F 59 0D ?? ?? ?? ?? F3 0F 10 05 ?? ?? ?? ?? 0F 2F C1 72 03", 2, 8 },
-    { "Step_Turn3", "F3 0F 10 05 ?? ?? ?? ?? 0F 2F C1 73 13", 2, 0 },
-    { "Step_Pendulum", "F3 0F 10 4F 3C 0F 28 D1", 2, 0 },
-    { "g_FrameSeconds", "D9 05 ?? ?? ?? ?? 8B 4D 14 8B 0C B9", 1, 2 },
-    { "g_ClockPtr", "A1 ?? ?? ?? ?? 8A 80 E0 00 00 00 D0 E8", 1, 1 },
-    { "PendulumBone_Update", "81 EC ?? ?? ?? ?? 53 56 57 8B F9 0F 28 87 ?? ?? ?? ??", 0, -6 },
-    { "SkinnedSoftBody_Step", "53 56 8B F1 80 BE F8 01 00 00 00", 0, -12 },
-    { "MenuElement_Advance", "56 8B F1 F6 46 20 01 74 37", 0, 0 },
-    { "Menu_MousePress", "8B 4A 0C 89 7C 24 34 E8 ?? ?? ?? ??", 3, 7 },
-    { "Menu_MouseRelease", "E8 ?? ?? ?? ?? 33 C0 EB 03 8B 7D 08", 3, 0 },
-    { "Input_AssignDevice", "83 EC 34 53 8B 5C 24 48", 0, 0 },
-    { "Input_FindMap", "56 57 8B 7C 24 0C 83 FF FF 74 23", 0, 0 },
-    { "Input_HasController", "8B 41 04 85 C0 53 56 57", 0, 0 },
-    { "Devices_Count", "51 56 57 33 F6 8B F9 66 39 B7 BC 00 00 00", 0, 0 },
-    { "Devices_Id", "51 53 55 56 57 33 FF 8B F1 66 39 BE BC 00 00 00", 0, 0 },
-    { "g_InputDevicesPtr", "74 43 A1 ?? ?? ?? ?? 8A 49 10 8B 40 04", 1, 3 },
-    { "g_ButtonTables", "68 ?? ?? ?? ?? 57 8B 7C 24 24 8B CF", 1, 1 },
-    { "Controllers_Update", "A1 ?? ?? ?? ?? 83 EC 0C 80 B8 C1 00 00 00 00", 0, 0 },
-    { "Text_AddKeys", "55 8B EC 83 E4 F8 B8 44 30 00 00", 0, 0 },
-    { "Input_KeyName", "53 8B 5C 24 08 85 DB 0F 84 ?? ?? ?? ??", 0, 0 },
-    { "ControlsPage_Open", "55 8B EC 83 E4 F8 83 EC 6C 53 56 8B F1", 0, 0 },
-    { "ControlsPage_RowText", "B8 18 10 00 00 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ??", 0, 0 },
-    { "Input_AddController", "55 8B EC 83 E4 F8 81 EC 5C 07 00 00 8B 0D ?? ?? ?? ??", 0, 0 },
-    { "ControlsPage_Close", "56 8B F1 83 7E 20 00 57 74 36", 0, 0 },
-    { "MagmaArea_SetText", "50 83 EC 18 53 55 56 57 A1 ?? ?? ?? ?? 33 C4 50 8D 44 24 2C 64 A3 00 00 00 00 8B F9", 0, -13 },
     { "g_MagmaAreaType", "74 7D 8B 11 A1 ?? ?? ?? ?? 8B 52 08", 1, 5 },
+    { "MagmaMgbFile_Vtbl", "8D 4F 10 C7 07 ?? ?? ?? ?? E8 ?? ?? ?? ?? 89 6F 1C", 1, 5 },
+    { "OutlineExtend_Vtbl", "0F 57 C0 C7 06 ?? ?? ?? ?? C6 46 48 00", 1, 5 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
 // name                              steam_va    gog_va
+// PendulumBone_Update                0xa819f0    0xa81ab0
+// SkinnedSoftBody_Step               0x8fe260    0x8fe900
 // ClassManager_RegisterClass         0x50a2b0    0x509df0
 // ClassManager_Validate              0x50f0b0    0x50ebf0
 // RegisterClasses                    0x855400    0x8552a0
@@ -503,6 +503,8 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // FX_Stop                            0x7ee500    0x7ee0e0
 // Entity_GetActor                    0x86a820    0x86a910
 // Actor_MoveMode                     0x9d3770    0x9d3500
+// PrinceMove_Reset                   0x72ec90    0x72e970
+// Prince_OnSaveMe                    0x69cf70    0x69c950
 // PopGamePlayMgr_Get                 0x6c83e0    0x6c79a0
 // PowersMgr_Get                      0x6cae20    0x6ca3e0
 // Power_SetEnabled                   0x68e1b0    0x68dbd0
@@ -550,10 +552,13 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Movies_Draw                        0x4e7840    0x4e7750
 // Menu_Advance                       0xc36ad0    0xc36dc0
 // Menu_SetTime                       0xc36a40    0xc36d30
+// MenuElement_Advance                0xc391a0    0xc393f0
 // World_RequestReset                 0x8462e0    0x8460d0
 // SaveDevice_Write                   0x8ef270    0x8efa40
 // SaveDevice_Delete                  0x8e3800    0x8e4170
 // Menu_ReadInput                     0xab8e40    0xab90e0
+// Menu_MousePress                    0xc3ad90    0xc3b010
+// Menu_MouseRelease                  0xc3af80    0xc3b200
 // Magma_FindMapSpec                  0xc2d340    0xc2d510
 // Game_IsCompleted                   0x6c9bf0    0x6c91b0
 // LoadPage_Picture                   0x6e6d30    0x6e6730
@@ -620,6 +625,12 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // LoadingScreen_Setup                0x6ed7b0    0x6ed140
 // DuelFighter_OnDamage               0x74c350    0x74bef0
 // DuelGoal_OnDamage                  0x7ff340    0x7fefc0
+// DuelGoal_ApplyDamage               0x7f8cc0    0x7f8900
+// DuelFighter_HitEnter               0x802eb0    0x802bc0
+// DuelFighter_LookBehind             0x8222b0    0x822020
+// PrinceHealth_Hit                   0x7ce4c0    0x7cde90
+// PrinceHealth_SetWounded            0x7ce410    0x7cdde0
+// ElikaDuel_OnEvent                  0x77efe0    0x77ed50
 // EnemyBar_Update                    0x7d1380    0x7d0d30
 // Prince_PushFromWalls               0x7e08f0    0x7e0380
 // DuelMgr_AttackRoom                 0x7def80    0x7dea10
@@ -635,7 +646,23 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Scene_Update                       0x8e3f40    0x8e48b0
 // Scene_SetState                     0x8aa440    0x8aa7a0
 // Engine_UpdateTime                  0x846430    0x846230
+// Engine_SetFrameTime                0x4e9f20    0x4e9de0
 // Input_Held                         0x5287b0    0x5282e0
+// Input_Axis                         0x528760    0x528290
+// Input_AssignDevice                 0x840030    0x83fd30
+// Input_FindMap                      0x5255f0    0x525150
+// Input_HasController                0x528f00    0x528a30
+// Devices_Count                      0x4ec930    0x4ec7b0
+// Devices_Id                         0x4ec980    0x4ec800
+// Text_AddKeys                       0x879670    0x8796f0
+// ControlsPage_Open                  0x5ed5a0    0x5ecfc0
+// ControlsPage_RowText               0x5ce000    0x5cdb90
+// ControlsPage_Close                 0x5eb2f0    0x5ead10
+// MagmaArea_SetText                  0xc3cac0    0xc3cbc0
+// Input_AddController                0x85da60    0x85dbc0
+// Controllers_Update                 0x4fae90    0x4faf00
+// Camera_PlaceViews                  0x9f6050    0x9f5c70
+// Engine_FrameInput                  0x8460f0    0x845ee0
 // Game_WndProc                       0x4015d0    0x4015d0
 // SoundMgr_Stop                      0x8f20a0    0x8f28b0
 // Graph_RemoveRuleBook               0x9bd8a0    0x9bd5f0
@@ -643,6 +670,7 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Samplers_SetDefaults               0x487120    0x487220
 // Samplers_SetMaximum                0x48c950    0x48cb90
 // Sampler_Apply                      0x481550    0x481720
+// PostEffects_Count                  0xaedbc0    0xaedd70
 // Camera_ToView                      0x9df5e0    0x9df420
 // CameraTransition_Blend             0x8e0400    0x8e0d70
 // Curve_Evaluate                     0x7f3b90    0x7f3770
@@ -652,11 +680,41 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // ObjectManager_IdOf                 0x53d790    0x53d300
 // Array_Reserve                      0x4f86f0    0x4f8800
 // MenuMgr_Update                     0xaba8b0    0xabab50
+// Subtitles_Update                   0x7c35f0    0x7c2f40
+// LODSelector_Select                 0x41b790    0x41b800
+// Grass_Make                         0x4b88e0    0x4b8430
+// Object_Draw                        0x46b170    0x46b4c0
+// Shadow_DrawCascade                 0xaf14f0    0xaf15a0
+// Shadow_FitCascade                  0x4901b0    0x4903f0
+// Shadow_ViewCorners                 0x4984e0    0x498780
+// Shadow_Scissor                     0x498ad0    0x498d70
+// Shadow_Setup                       0x4a4250    0x4a3fc0
+// Renderer_GetTarget                 0x4aa3b0    0x4a9f20
+// PixelShader_Create                 0x4e4a00    0x4e4900
+// TextLanguage_Get                   0x51f210    0x51ed50
 // RegisterClasses_ValidateCall       0x855477    0x855317
 // WorldRegionMount_Call              0x894e1c    0x8951bc
 // LoadWorlds_Call                    0x4026be    0x40268e
 // TimeMgr_UpdateCall                 0x84643e    0x84623e
 // LogoName_Call                      0x93d558    0x93d3a8
+// Camera_ToViewCall                  0x9f617b    0x9f5d9b
+// Input_UpdateCall                   0x846229    0x846019
+// PostEffects_DepthOfFieldTest       0xafb518    0xafb708
+// Step_Camera1                       0x5b4f0a    0x5b4a9a
+// Step_Camera2                       0x6326c2    0x632142
+// Step_Camera3                       0x5e55fb    0x5e501b
+// Step_Slide                         0x62386a    0x6232ea
+// Step_Camera5                       0x5e5462    0x5e4e82
+// Step_Camera6                       0x5e846b    0x5e7e8b
+// Step_Camera7                       0x5e84c8    0x5e7ee8
+// Step_CameraMax                     0x620196    0x61fc16
+// Step_Turn1                         0x7441ed    0x743d6d
+// Step_Turn2                         0x7432af    0x742e2f
+// Step_Turn3                         0x7a4f3b    0x7a4beb
+// Step_Pendulum                      0xa81f2f    0xa81fef
+// g_GameOptionsPtr                   0xf30d34    0xf30d34
+// g_FrameSeconds                     0xe44eac    0xe44eac
+// g_ClockPtr                         0xf38694    0xf38694
 // g_ClassManager                     0xe48380    0xe48380
 // g_ObjectManagerPtr                 0xf0e864    0xf0e864
 // g_LoadedObjRegistry                0xe483b0    0xe483b0
@@ -687,75 +745,13 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_OnDemandMgrPtr                   0xf0e82c    0xf0e82c
 // g_ShaderMgrPtr                     0xf2f2e8    0xf2f2e8
 // g_InputMgrPtr                      0xf37f30    0xf37f30
+// g_InputDevicesPtr                  0xf0e804    0xf0e804
+// g_ButtonTables                     0xe8fb20    0xe8fb20
 // g_MenuMgrPtr                       0xf0e808    0xf0e808
 // g_MenuPagesPtr                     0xf3819c    0xf3819c
 // g_PauseMgrPtr                      0xf0e860    0xf0e860
 // g_FrontEndObjectsPtr               0xf0e868    0xf0e868
 // g_MagmaListType                    0xdda658    0xdda4d8
-// MagmaMgbFile_Vtbl                  0xd9cd38    0xd9cd10
-// PostEffects_Count                  0xaedbc0    0xaedd70
-// PostEffects_DepthOfFieldTest       0xafb518    0xafb708
-// OutlineExtend_Vtbl                 0xda1678    0xda14f8
-// LODSelector_Select                 0x41b790    0x41b800
-// Grass_Make                         0x4b88e0    0x4b8430
-// Object_Draw                        0x46b170    0x46b4c0
-// Subtitles_Update                   0x7c35f0    0x7c2f40
-// Shadow_DrawCascade                 0xaf14f0    0xaf15a0
-// Shadow_FitCascade                  0x4901b0    0x4903f0
-// Shadow_ViewCorners                 0x4984e0    0x498780
-// Shadow_Scissor                     0x498ad0    0x498d70
-// Shadow_Setup                       0x4a4250    0x4a3fc0
-// Renderer_GetTarget                 0x4aa3b0    0x4a9f20
-// PixelShader_Create                 0x4e4a00    0x4e4900
-// TextLanguage_Get                   0x51f210    0x51ed50
-// DuelGoal_ApplyDamage               0x7f8cc0    0x7f8900
-// DuelFighter_HitEnter               0x802eb0    0x802bc0
-// DuelFighter_LookBehind             0x8222b0    0x822020
-// PrinceHealth_Hit                   0x7ce4c0    0x7cde90
-// PrinceHealth_SetWounded            0x7ce410    0x7cdde0
-// PrinceHealth_Kill                  0x7df510    0x7defa0
-// ElikaDuel_OnEvent                  0x77efe0    0x77ed50
-// Input_Axis                         0x528760    0x528290
-// Camera_PlaceViews                  0x9f6050    0x9f5c70
-// Engine_FrameInput                  0x8460f0    0x845ee0
-// Camera_ToViewCall                  0x9f617b    0x9f5d9b
-// Input_UpdateCall                   0x846229    0x846019
-// g_GameOptionsPtr                   0xf30d34    0xf30d34
-// Engine_SetFrameTime                0x4e9f20    0x4e9de0
-// PrinceMove_Reset                   0x72ec90    0x72e970
-// Prince_OnSaveMe                    0x69cf70    0x69c950
-// Step_Camera1                       0x5b4f0a    0x5b4a9a
-// Step_Camera2                       0x6326c2    0x632142
-// Step_Camera3                       0x5e55fb    0x5e501b
-// Step_Camera4                       0x62386a    0x6232ea
-// Step_Camera5                       0x5e5462    0x5e4e82
-// Step_Camera6                       0x5e846b    0x5e7e8b
-// Step_Camera7                       0x5e84c8    0x5e7ee8
-// Step_CameraMax                     0x620196    0x61fc16
-// Step_Turn1                         0x7441ed    0x743d6d
-// Step_Turn2                         0x7432af    0x742e2f
-// Step_Turn3                         0x7a4f3b    0x7a4beb
-// Step_Pendulum                      0xa81f2f    0xa81fef
-// g_FrameSeconds                     0xe44eac    0xe44eac
-// g_ClockPtr                         0xf38694    0xf38694
-// PendulumBone_Update                0xa819f0    0xa81ab0
-// SkinnedSoftBody_Step               0x8fe260    0x8fe900
-// MenuElement_Advance                0xc391a0    0xc393f0
-// Menu_MousePress                    0xc3ad90    0xc3b010
-// Menu_MouseRelease                  0xc3af80    0xc3b200
-// Input_AssignDevice                 0x840030    0x83fd30
-// Input_FindMap                      0x5255f0    0x525150
-// Input_HasController                0x528f00    0x528a30
-// Devices_Count                      0x4ec930    0x4ec7b0
-// Devices_Id                         0x4ec980    0x4ec800
-// g_InputDevicesPtr                  0xf0e804    0xf0e804
-// g_ButtonTables                     0xe8fb20    0xe8fb20
-// Controllers_Update                 0x4fae90    0x4faf00
-// Text_AddKeys                       0x879670    0x8796f0
-// Input_KeyName                      0x402c30    0x402c00
-// ControlsPage_Open                  0x5ed5a0    0x5ecfc0
-// ControlsPage_RowText               0x5ce000    0x5cdb90
-// Input_AddController                0x85da60    0x85dbc0
-// ControlsPage_Close                 0x5eb2f0    0x5ead10
-// MagmaArea_SetText                  0xc3cac0    0xc3cbc0
 // g_MagmaAreaType                    0xddb9c8    0xddb850
+// MagmaMgbFile_Vtbl                  0xd9cd38    0xd9cd10
+// OutlineExtend_Vtbl                 0xda1678    0xda14f8

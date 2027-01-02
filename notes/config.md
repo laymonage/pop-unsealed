@@ -199,7 +199,7 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
 |---|---|---|
 | 632142 | camera, closes 33 % of the way per frame | everywhere |
 | 5B4A9A | camera, 20 % | Epilogue, parts 3, 6, 7, and 15 |
-| 6232EA | camera, least step | Epilogue, part 1 and the slide to the King |
+| 6232EA | slide down a slope, least factor of the speed; not a per-frame step, see "The slide" | Epilogue, part 1 and the slide to the King |
 | 5E501B (75 %), 61FC16 (20 %), 5E4E82* (20 %) | cameras, always the three together | Steam: from the first launch from an Energize plate on, later too |
 | 5E7E8B* (7.5 %), 5E7EE8* (20 %) | cameras | Steam: for about a minute in the Ballroom |
 | 743D6D, 742E2F | turning, least step; that they turn something is LuisText's description | Steam: once, for a moment, in the Ballroom |
@@ -207,6 +207,17 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
 | 8FE900* | SkinnedSoftBody, loose cloth (Elika's belt and sleeve, parts of the Prince and the Corrupted King): one step of 1/30 s in every frame, whatever its time is | everywhere |
 | A81AB0* | PendulumBoneModifier (hair, straps, other loose cloth): counts frames in several places, one of them found by LuisText (A81FEF) | everywhere |
 
+* **The slide** (6232EA, `Step_Slide`; corrected 2027-01-02). The speed down a slope is multiplied by 30 x the frame's seconds, at least 0.666 and at most 2. That is 1 at 30 fps, and 0.666 from 45 fps on: the original PC game slides at two thirds
+  of the speed there. The 360 has the same code (TU 825BC508, read only). At first we took the 0.666 for a step per frame of a camera and scaled it by s, which made the slide slower the higher the frame rate was.
+  Now the factor is 1 above 30 fps. Measured on the slide to the King (GOG, windowed, from x = -69 to -88, one run each, m/s):
+
+| | 30 fps | 60 fps | 164 fps | limit 500 (about 420 reached) |
+|---|---|---|---|---|
+| FixHighFPS=0 | 7.9 | 5.3 | 5.3 | 5.3 |
+| FixHighFPS=1, before | 7.9 | 3.9 | 1.5 | 0.6 |
+| FixHighFPS=1, now | not run again | 7.8 | 7.8 | 7.8 |
+
+  Not tested: Steam, slides of the main game, and whether the 360 reaches 7.8 m/s (not measured there). 743D6D, 742E2F, and 7A4BEB were read again: they are steps per frame.
 * **Cloth and pendulums run in steps of 1/30 s**, and the frames in between show a pose between the last two steps (`cloth.cpp`, `pendulum.cpp`). At 30 fps and below the original code runs as it is.
   * The cloth (8FE900) ignores the time it is given and uses the constant 0.033333: 5.5 times too fast at 164 fps, 13 times at 400. Seen in the final cutscene: after the cut before "Go where you will." Elika's belt takes 0.7 s to rise
     at 30 fps, with the pendulum alone it was up in under 0.15 s at 164 and 400 fps and hardly moved afterwards. In the frames between two steps
@@ -236,6 +247,9 @@ Found by Luis Teherán (LuisText), https://github.com/laymonage/pop-unsealed/iss
   * The whole Epilogue (`route.py test epilogue all`, three times as fast, cutscenes skipped) at 164 fps with the fix: all 20 parts passed with the first version. With `cloth.cpp` and `pendulum.cpp` all 20 came to their end without a crash;
     parts 1, 16, 17, 18, 19, and 20 are known to have passed, the result of the others was not kept.
   * Final cutscene (d9d6ca85, GOG): pictures every 0.12 s from the cut on. The belt hangs, rises, and swings alike at 27, 29, and 30 fps and with the fix at 164 and 400. The user watched it too: looks a lot better.
+* **Open: the physics engine runs too fast above 60 fps** (Steam 0xA66DE0, GOG 0xA66A80; called once a frame; a fault of the game, not corrected). Its step is the average of the last 500 frame times, at least 1/60 s and at most 1/20 s.
+  Counted on GOG with a temporary probe (2027-01-02, slide to the King): at 164 fps 5.4 s of physics in 2.0 s, 2.7 times too fast; it should be right up to 60 fps. Which objects on the screen it moves was not looked at.
+  * Skipping a cutscene (ours) makes long frames, and they stay in the average: for up to 500 frames afterwards the step is 1/20 s. Counted: 15.3 s of physics in 2.0 s at 164 fps, and 3.0 s in 2.0 s at 30 fps. No visible effect is known.
 * **Left alone on purpose:**
   * 6BC53B and 6BC56C are the meter of the struggles (button mashing, `src/fight/struggle.cpp`). Part 18 of the Epilogue needs the same number of steps of the meter at 30 and at 164 fps (47 and 45 for three won struggles), so it does not depend
     on the frame rate there. With the step scaled by s the Prince lost every attack at 164 fps.
