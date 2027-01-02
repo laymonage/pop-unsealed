@@ -376,7 +376,7 @@ void ReplaceController(TextureMap* map) {
 void __cdecl UploadHook(TextureMap* map, void* out) {
   bool font = map->width == kTexW && map->height == kTexH;
   bool action = *g_actionDir && map->width == kActionSize && map->height == kActionSize && map->format == kDxt1;
-  bool controller = *g_dir && ConfigOn("Controller", "ControllerView") && map->width == kControllerW && map->height == kControllerH;
+  bool controller = *g_dir && map->width == kControllerW && map->height == kControllerH && ConfigOn("Controller", "ControllerView");
   if (map->compiled && (font || action || controller)) {
     uint32_t id = ((IdOfFn)Sym("ObjectManager_IdOf"))(*(void**)E.ObjMgrPtr, map, 1, 0);
     if (font && (id == kPc32Map || id == kInput28Map)) ReplaceGlyphs(map, id);
