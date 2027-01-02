@@ -51,6 +51,13 @@ Without the file Setup works too: the sounds are silent, and as the file is part
 * `glob` takes `[2008]` in a folder's name for a wildcard, and the converter found no files of the game. Setup starts it in the game's folder with relative paths, so the converter and its id stay the same.
 * Checked with `tools/setup.py` on a copy of the GOG game in `Prince of Persia [2008]`, all files and the folder read-only: Epilogue installed with the hashes of `expected.json`, installed again, uninstalled,
   the game's files untouched. **Not checked:** the packed release, Linux, the result in the game.
+* A game without the voice files of some languages (`DataPC_StreamedSoundsFre.forge`, ...) could not get the Epilogue: "data ... is neither in the DLC nor in the PC game", 72 problems with only the English file.
+  DLC sounds play 93 stream files of the main game (18 in each language, 3 common ones), and the converter read their size, sample rate, channels, and samples from them. These numbers are now in `data/tables.json`
+  (`pc_streams`), so the converter does not open these files and the result is the same without them. Checked with only the common and the English file: Setup with the Xbox 360's and the PS3's files on copies of the GOG
+  game gives the hashes of `expected.json`; opening and the King's first fight in English (GOG). **Not checked:** whether the reused voices are heard, and Steam in the game.
+* Such copies show in the logs: `unsealed.log` names those of the game's 18 forges that are missing ("game files: ...") at each start, and the voice file of the game's language if it is not there ("streams: ... not present").
+  `setup.log` names them too, and Setup's window says it in one line without the names. Steam, GOG, and Ubisoft Connect have the same 18. Only their existence is checked. Seen on GOG: with English only, complete (nothing is logged), and
+  without the file of the game's own language, where the Epilogue starts as well. **Not checked:** the retail version's files, the note in Setup's window, and Steam.
 
 ## Linux and Steam Deck (2026-12-27)
 

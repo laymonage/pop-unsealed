@@ -60,7 +60,10 @@ OWN_DIR = "unsealed"  # the mod's folder in the game folder
 ICONS = os.path.join(OWN_DIR, "buttons")  # folder with one folder per icon pack, see src/input/buttons.cpp; ours comes from tools/buttons.py
 ICONS_FROM = os.path.join(RELEASE if os.path.isdir(RELEASE) else os.path.join(ROOT, "out", "build"), ICONS)
 FXHOST = os.path.join(ROOT, "out", "build", "fxhost", "fxhost.exe")
-LANGUAGES = ("Eng", "Fre", "Ger", "Ita", "Spa")
+LANGUAGES = {"Eng": "English", "Fre": "French", "Ger": "German", "Ita": "Italian", "Spa": "Spanish"}
+# what every complete copy of the game has (Steam, GOG, and Ubisoft Connect); the same list is in src/core/main.cpp
+GAME_FILES = [f"DataPC{n}.forge" for n in ("", "_DE", "_Default", "_Ext", "_HC", "_JCT", "_lod", "_LR", "_OB", "_POP0WORLD", "_POP0WORLD_Ext", "_RC",
+                                           "_StreamedSounds", *("_StreamedSounds" + n for n in LANGUAGES))]
 SHADERS = "EKShadersPC_dlc.bin"
 LOADER, ASI = "dinput8.dll", "unsealed.asi"  # the second name when an ASI loader of another mod has the first
 CONVERTED = ["DataPC_DLCWorld.forge", "DataPC_DLCWorld_Ext.forge", "DataPC_lod_dlc.forge", "DataPC_StreamedSounds_dlc.forge"] + [
@@ -110,6 +113,20 @@ def version():
 
 
 # ---------------------------------------------------------------- the game folder
+
+def missing_files(game):
+    """Of the game's own forges: some copies have the voices of one language only. The Epilogue can be installed without those."""
+    return [f for f in GAME_FILES if not os.path.exists(os.path.join(game, f))]
+
+
+def missing_note(missing):
+    """Short, because Setup's window shows it in a message box. The names of the files are in the logs."""
+    voices = [name for n, name in LANGUAGES.items() if f"DataPC_StreamedSounds{n}.forge" in missing]
+    if len(voices) < len(missing):
+        return f"note: files of the game are missing ({len(missing)}), so parts of it may not work. unsealed.log lists them after the next start."
+    text = " or ".join(voices) if len(voices) < 3 else ", ".join(voices[:-1]) + ", or " + voices[-1]
+    return f"note: this copy of the game has no {text} voices."
+
 
 def check_game(game):
     if not all(os.path.exists(os.path.join(game, f)) for f in ("DataPC.forge", "ekshaderspccompress.bin")):
@@ -484,6 +501,9 @@ def install(game, source, epilogue=True, remove_epilogue=False):
     try:
         with open(log_path, "w", encoding="utf-8") as log:
             log.write(f"pop-unsealed Setup {version()}, {'Epilogue' if epilogue else 'improvements only'}, before: {before}\n")
+            if missing := missing_files(game):
+                log.write("files of the game are missing: " + ", ".join(missing) + "\n")
+                say(missing_note(missing))
             files, out, converter, platform = {}, None, None, None
             progress(1, "Checking what is installed")
             if epilogue:

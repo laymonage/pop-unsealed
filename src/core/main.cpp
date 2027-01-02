@@ -49,6 +49,8 @@
 #include "core/routelog.h"
 #include <windows.h>
 #include <intrin.h>
+#include <cstring>
+#include <string>
 
 namespace {
 
@@ -94,8 +96,43 @@ void InstallImprovements() {
   InstallRoutePlay();
 }
 
+// Copies of the game without some of its files exist, for example with the voices of one language only. Every complete copy has these
+// (Steam, GOG, and Ubisoft Connect; the same list is in tools/setup.py).
+void LogMissingFiles() {
+  static const char* const kFiles[] = {"",
+                                       "_DE",
+                                       "_Default",
+                                       "_Ext",
+                                       "_HC",
+                                       "_JCT",
+                                       "_lod",
+                                       "_LR",
+                                       "_OB",
+                                       "_POP0WORLD",
+                                       "_POP0WORLD_Ext",
+                                       "_RC",
+                                       "_StreamedSounds",
+                                       "_StreamedSoundsEng",
+                                       "_StreamedSoundsFre",
+                                       "_StreamedSoundsGer",
+                                       "_StreamedSoundsIta",
+                                       "_StreamedSoundsSpa"};
+  char dir[MAX_PATH];
+  DWORD n = GetModuleFileNameA(nullptr, dir, MAX_PATH);
+  char* slash = n && n < MAX_PATH ? strrchr(dir, '\\') : nullptr;
+  if (!slash) return;
+  slash[1] = 0;
+  std::string missing;
+  for (const char* f : kFiles) {
+    std::string name = std::string("DataPC") + f + ".forge";
+    if (GetFileAttributesA((dir + name).c_str()) == INVALID_FILE_ATTRIBUTES) missing += " " + name;
+  }
+  if (!missing.empty()) Log("game files: the game is not complete, missing:%s", missing.c_str());
+}
+
 void Init() {
   Log("init: exe timestamp %08x", ExeTimestamp());
+  LogMissingFiles();
   if (!ResolveEngine()) {
     Log("init: engine not resolved, mod disabled");
     return;

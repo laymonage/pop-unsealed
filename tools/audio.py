@@ -61,8 +61,6 @@ import threading
 import zipfile
 from collections import defaultdict
 
-import glob
-
 import datafile
 import forge
 import objindex
@@ -246,12 +244,6 @@ def pc_variants(index_dir: str, tag: str, want) -> dict:
         out[r["name"]][r["forge"].replace("DataPC", ""), r["entry"]] = body
     log(f"sounds: loaded variants of {len(out)} names")
     return dict(out)
-
-
-def stream_forges(game_dir: str):
-    for path in sorted(glob.glob(os.path.join(game_dir, "DataPC_StreamedSounds*.forge"))):
-        if not objindex.is_ours(path):
-            yield forge.Forge.open(path)
 
 
 # ---------------------------------------------------------------- XMA / ATRAC3 / Ogg
@@ -559,7 +551,7 @@ class Sounds:
         self.codec = Codec(os.path.join(cache_dir, "audio"))
         self.cache_dir = cache_dir
         self.tag = tag or objindex.pc_tag(pc_dir)
-        self.index_dir, self.pc_dir, self.tables = index_dir, pc_dir, tables
+        self.index_dir, self.tables = index_dir, tables
         self.bodies = {}            # DLC SoundBao: object id -> (name, body)
         self.by_bao = {}            # BAO id -> object id
         self.streams = {}           # (BAO id, language prefix) -> (forge file, entry name, raw)
@@ -685,24 +677,24 @@ class Sounds:
         return out
 
     def _header_from_pc_stream(self, h: bytes, rid: int, lang: int):
-        """Audio fields for a sound whose data is a PC stream file (no prefetch)."""
-        hit = self.pc_streams.get((rid, LANG_PREFIX.get(lang)))
+        """Audio fields for a sound whose data is a PC stream file (no prefetch). What they say about the file is in data/tables.json, so
+        a game without the voice files of some languages gives the same result."""
+        hit = self.tables["pc_streams"].get(f"{LANG_PREFIX.get(lang)}_BAO_0x{rid:08x}")
         if hit is None:
             return None
-        data = hit[0].read(hit[1])[0x1B8 + 40:]
-        rate, ch, samples = ogg_info(data)
+        size, rate, ch, samples = hit
         out = bytearray(0xA8)
         put = lambda o, v: struct.pack_into("<I", out, o, v)
-        put(0x30, len(data))
+        put(0x30, size)
         put(0x6C, ch)
         put(0x74, rate)
-        put(0x78, int(len(data) * rate / samples) if samples else 0)
+        put(0x78, int(size * rate / samples) if samples else 0)
         if be32(h, 0x84) and not be32(h, 0x7C):
             put(0x84, samples)
-            put(0x88, len(data))
+            put(0x88, size)
         else:
             put(0x7C, samples)
-            put(0x80, len(data))
+            put(0x80, size)
         put(0x8C, 4)
         for o in (0x90, 0x94, 0x98):
             put(o, be32(h, o))
@@ -754,12 +746,6 @@ class Sounds:
                 elif kind != 0x30:          # resources are written with the header that uses them
                     self.conv.problem(f"SoundBao {oid:#x} {self.bodies[oid][0]}: BAO kind {kind:#x} not handled")
         self.pc_headers = self.pc_sound_headers()
-        self.pc_streams = {}
-        for fg in stream_forges(self.pc_dir):
-            for e in fg.entries:
-                pre, _, r = e.name.partition("_BAO_0x")
-                if r:
-                    self.pc_streams[int(r, 16), pre] = (fg, e)
         self._base_streams()
         log(f"sounds: converting {len(tasks)} XMA sounds with {jobs} jobs ...")
         self._prepare(parsed, tasks, jobs)

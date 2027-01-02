@@ -72,6 +72,7 @@ void* __fastcall StreamMgrCtorHook(void* self, void*) {
   if (!g_dlc.bf[0] && !g_dlc.bf[2]) {  // once per process (the manager is only rebuilt at shutdown)
     char lang[0x100] = "";
     ((LangPathFn)Sym("StreamLangPath"))(lang, 0);  // "DataPC_StreamedSounds<Lang>.forge"
+    if (GetFileAttributesA(lang) == INVALID_FILE_ATTRIBUTES) Log("streams: %s not present, the game's voices in its language", lang);
     char* ext = strstr(lang, ".forge");
     OpenDlcSlot(0, "DataPC_StreamedSounds_dlc.forge");
     if (ext && ext - lang + sizeof "_dlc.forge" < sizeof lang) {
