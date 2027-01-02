@@ -168,6 +168,7 @@ void __fastcall ClockHook(void* speeds, void*) {
   next = now + 2000;
   Log("steps: mode %d, %u frames, real %.5f, game %.5f, speed %.2f, step %.3f", *(int*)time, frames, seconds, *g_gameSeconds,
       *(float*)(time + 8), FrameStep());
+  Log("steps: physics %.3f s", PhysicsSeconds());
   frames = 0;
   auto show = [](Place& p) {
     if (p.hits) Log("steps:   %-28s %6u, %g", p.name, p.hits, p.last);
@@ -196,5 +197,6 @@ void InstallFrameSteps() {
   for (auto& p : g_places) ok += Install(p, code);
   if (g_on && !InstallPendulum()) Log("frame steps: pendulum FAILED");
   if (g_on && !InstallCloth()) Log("frame steps: cloth FAILED");
+  if (!InstallPhysics(g_on)) Log("frame steps: physics FAILED");
   Log("frame steps: %d of %d places%s", ok, (int)(sizeof g_places / sizeof *g_places) + 1, g_on ? "" : ", only counted");
 }

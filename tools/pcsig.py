@@ -217,7 +217,7 @@ CALLSITES.update({n: (va, None) for n, va in {
     "Step_Camera1": 0x5B4F0A, "Step_Camera2": 0x6326C2, "Step_Camera3": 0x5E55FB, "Step_Slide": 0x62386A, "Step_Camera5": 0x5E5462,
     "Step_Camera6": 0x5E846B, "Step_Camera7": 0x5E84C8, "Step_CameraMax": 0x620196, "Step_Turn1": 0x7441ED, "Step_Turn2": 0x7432AF,
     "Step_Turn3": 0x7A4F3B,
-    "Step_Pendulum": 0xA81F2F,
+    "Step_Pendulum": 0xA81F2F, "Physics_StepCall": 0x93F789, "Physics_LeastStep": 0xA66F32,
 }.items()})
 GLOBALS = {
     "g_GameOptionsPtr": 0xF30D34, "g_FrameSeconds": 0xE44EAC, "g_ClockPtr": 0xF38694,

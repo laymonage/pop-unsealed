@@ -380,6 +380,8 @@ static const SigDef kSigs[] = {
     { "g_MagmaAreaType", "74 7D 8B 11 A1 ?? ?? ?? ?? 8B 52 08", 1, 5 },
     { "MagmaMgbFile_Vtbl", "8D 4F 10 C7 07 ?? ?? ?? ?? E8 ?? ?? ?? ?? 89 6F 1C", 1, 5 },
     { "OutlineExtend_Vtbl", "0F 57 C0 C7 06 ?? ?? ?? ?? C6 46 48 00", 1, 5 },
+    { "Physics_StepCall", "8B 0E D9 1C 24 8B 49 74 E8 ?? ?? ?? ??", 2, 8 },
+    { "Physics_LeastStep", "F3 0F 10 86 00 08 00 00 F3 0F 59 05 ?? ?? ?? ?? F3 0F 10 0D ?? ?? ?? ??", 2, 16 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -755,3 +757,5 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // g_MagmaAreaType                    0xddb9c8    0xddb850
 // MagmaMgbFile_Vtbl                  0xd9cd38    0xd9cd10
 // OutlineExtend_Vtbl                 0xda1678    0xda14f8
+// Physics_StepCall                   0x93f789    0x93f5d9
+// Physics_LeastStep                  0xa66f32    0xa66bd2

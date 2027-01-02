@@ -16,7 +16,7 @@ add_library(dinput8 SHARED
   ui/loc.cpp ui/font.cpp ui/credits.cpp ui/hints.cpp ui/bonus.cpp
   graphics/display.cpp graphics/framelimit.cpp graphics/texfilter.cpp graphics/posteffects.cpp graphics/fov.cpp graphics/drawdistance.cpp graphics/shadows.cpp graphics/pageshape.cpp
   input/buttons.cpp input/controllerview.cpp input/hotplug.cpp
-  extras/enginecfg.cpp extras/menuclock.cpp extras/savenotice.cpp extras/cutscene.cpp extras/gog.cpp extras/steam.cpp extras/steamlinux.cpp extras/menuspeed.cpp extras/gametitle.cpp extras/framesteps.cpp extras/pendulum.cpp extras/cloth.cpp
+  extras/enginecfg.cpp extras/menuclock.cpp extras/savenotice.cpp extras/cutscene.cpp extras/gog.cpp extras/steam.cpp extras/steamlinux.cpp extras/menuspeed.cpp extras/gametitle.cpp extras/framesteps.cpp extras/pendulum.cpp extras/cloth.cpp extras/physics.cpp
   trainer/trainer.cpp trainer/onehitkill.cpp trainer/fightcheats.cpp trainer/noclip.cpp trainer/freecam.cpp trainer/controls.cpp
   core/dinput8.def)
 target_include_directories(dinput8 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})  # includes name the folder: "core/log.h"

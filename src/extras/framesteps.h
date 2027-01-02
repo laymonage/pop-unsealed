@@ -11,3 +11,7 @@ void PendulumForget();
 // cloth.cpp
 bool InstallCloth();
 void ClothForget();
+
+// physics.cpp
+bool InstallPhysics(bool fix);  // false: only counted
+float PhysicsSeconds();         // how far physics has gone since the last call
