@@ -14,6 +14,7 @@
 #include "core/routelog.h"
 #include "core/testinput.h"
 #include <windows.h>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
 
@@ -357,8 +358,32 @@ char** __fastcall LogoNameHook(void* host, void*, char** out) {
   return r;
 }
 
+// A key or button during the logo ends it (0x90E9D0, every frame): the game tells the logo's movie to stop. But the player deletes a movie that is over
+// (0x4548F0; one without a file at once), and the game only forgets it when it handles the movie's last event, a little later. A press in between made it
+// write into freed memory, and the start hung with a black picture. So the movie is only told to stop while it is still in the player's list, from which
+// it is deleted under the same lock.
+struct MoviePlayer {
+  void* vtable;
+  CRITICAL_SECTION* lock;
+  uint8_t pad[0x20 - 8];
+  Array movies;
+};
+static_assert(offsetof(MoviePlayer, movies) == 0x20);
+typedef void(__thiscall* StopMovieFn)(MoviePlayer*, void* movie);
+StopMovieFn g_stopLogo;
+void __fastcall StopLogoHook(MoviePlayer* player, void*, void* movie) {
+  bool there = false;
+  EnterCriticalSection(player->lock);
+  for (uint32_t i = 0; i < player->movies.size(); i++) there |= player->movies.data[i] == movie;
+  if (there) g_stopLogo(player, movie);
+  LeaveCriticalSection(player->lock);
+  Log("startup: key or button at the logo, %s", there ? "stopped" : "it was over already");
+}
+
 void InstallCutsceneSkip() {
   char v[32];
+  g_stopLogo = (StopMovieFn)RedirectCall(Sym("Logo_StopCall"), (void*)&StopLogoHook);
+  if (!g_stopLogo) Log("startup: fix for a key at the end of the logo FAILED");
   if (ConfigOn("Startup", "SkipLogo")) {
     g_logoName = (LogoNameFn)RedirectCall(Sym("LogoName_Call"), (void*)&LogoNameHook);
     if (!g_logoName) Log("startup: SkipLogo FAIL");
