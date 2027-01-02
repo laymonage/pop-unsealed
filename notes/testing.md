@@ -92,7 +92,7 @@ What made parts fail although the game was fine:
 | `UNSEALED_TEST_TELEPORT="s:x,y,z;s:@entity;s:!entity"` | moves the Prince s seconds after he exists; `!`: starts the scene of that entity instead. `+s`: s seconds after the stop before it or the end of the last cutscene, whichever is later (the first one after New game waits for the opening); better than fixed times. In the main game too, with `UNSEALED_MANUAL_MENU=1`; the area around the target loads by itself, but he falls until it is there: repeat the stop |
 | `UNSEALED_TEST_SCENE=s:entity` | starts the scene of an entity |
 | `UNSEALED_TEST_SKIP=ms` | as if the skip key was held from that long after a cutscene's start; 0 = at once |
-| `UNSEALED_TEST_CLIPS=1`, `UNSEALED_TEST_DUELLOG=1` | more log: clips of cutscenes, fights |
+| `UNSEALED_TEST_CLIPS=1`, `UNSEALED_TEST_DUELLOG=1` | more log: clips of cutscenes; fights and every change of a spawner (`spawner` lines) |
 | `UNSEALED_TEST_DAMAGE=N` | damage to enemies times N |
 | `UNSEALED_TEST_HIT=ms` | hits the enemy of a fight that often, without the Prince; meant for `Trainer.OneHitKill=1`, without it 10 damage each |
 | `UNSEALED_TEST_ELIKAUP=1`, `UNSEALED_TEST_GOTOELIKA=dist` | Elika does not start a fight knocked down; go to her |

@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 
 namespace {
 
@@ -79,6 +80,7 @@ void* NPCSpawnerOf(void* entity) {
   return ((GetComponentFn)Sym("Entity_GetComponent"))(entity, d);
 }
 
+bool g_duelLog;  // UNSEALED_TEST_DUELLOG
 void LogSpawner(const char* tag, uint8_t* sp);
 
 void LogMgr(const char* tag) {
@@ -171,7 +173,10 @@ void __fastcall RequestSpawnHook(uint8_t* sp, void*) {
   g_requestSpawn(sp);
 }
 void __fastcall ResetHook(uint8_t* sp, void*) {
-  LogSpawner("reset", sp);
+  // Loading an area resets its spawners too, before they have an NPC.
+  if (void* npc = SlotObj(sp + 0x5c))
+    Log("duel: NPCSpawner of %08x reset, npc %p ret=%08x", ObjId(*(void**)(sp + 8)), npc, (unsigned)(uintptr_t)_ReturnAddress());
+  if (g_duelLog) LogSpawner("reset", sp);
   g_reset(sp);
 }
 
@@ -430,37 +435,27 @@ void TeleportTick() {
 }
 
 // Spawner tick list (world +0x74 -> +8): a spawner spawns from its tick (0x944840) while enabled (+0xc == 0xff) and
-// pending (+0x55 & 2), automatically when +0x54 & 1, else on request (+0x58).
+// pending (+0x55 & 2), automatically when +0x54 & 1, else on request (+0x58). Logged with UNSEALED_TEST_DUELLOG only: loading
+// an area adds dozens of spawners.
 struct SpawnerState {
-  uint8_t* sp;
   uint8_t en, d, f54, f55;
   uint32_t req;
   void* npc;
 };
-SpawnerState g_spState[64];
-int g_spStates, g_spLogged;
+std::map<uint8_t*, SpawnerState> g_spState;
 void LogSpawner(const char* tag, uint8_t* sp) {
-  SpawnerState n = {sp,
-                    sp[0xc],
-                    sp[0xd],
-                    (uint8_t)(sp[0x54] & 1),
-                    (uint8_t)(sp[0x55] & 2),
-                    *(uint32_t*)(sp + 0x58),
+  SpawnerState n = {sp[0xc],           sp[0xd], (uint8_t)(sp[0x54] & 1), (uint8_t)(sp[0x55] & 2), *(uint32_t*)(sp + 0x58),
                     SlotObj(sp + 0x5c)};  // other bits are junk
-  int i = 0;
-  while (i < g_spStates && g_spState[i].sp != sp) i++;
-  if (i == 64 || g_spLogged > 200) return;
-  bool same = i < g_spStates && !memcmp(&g_spState[i].en, &n.en, 4) && g_spState[i].req == n.req && g_spState[i].npc == n.npc;
-  if (i == g_spStates) g_spStates++;
-  g_spState[i] = n;
+  auto it = g_spState.find(sp);
+  bool same = it != g_spState.end() && !memcmp(&it->second.en, &n.en, 4) && it->second.req == n.req && it->second.npc == n.npc;
+  g_spState[sp] = n;
   if (same && tag[0] == 't') return;
-  g_spLogged++;
   Log("spawner %s: entity %08x (%p) enabled %02x d %02x auto %u pending %u req %u npc %p", tag, ObjId(*(void**)(sp + 8)), sp, n.en, n.d,
       n.f54, n.f55 >> 1, n.req, n.npc);
 }
 VoidFn g_spTick;
 void __fastcall SpawnerTickHook(uint8_t* sp, void*) {
-  LogSpawner("tick", sp);
+  if (g_duelLog) LogSpawner("tick", sp);
   if (g_trackAll) Track(sp);
   g_spTick(sp);
 }
@@ -477,7 +472,6 @@ void* g_lastArena;
 
 // Test only (UNSEALED_TEST_DUELLOG): enemy health and distance, when they change. DuelActor = mgr+0x2a0 (enemy), +0x40 (Prince);
 // actor+0x254 = health interface (vtbl+0x14: u8 health, see EnemyLifeCondition 0x7EBA10).
-bool g_duelLog;
 bool g_testElikaUp;  // UNSEALED_TEST_ELIKAUP: Elika does not start the duel knocked down
 int g_testDamage;    // UNSEALED_TEST_DAMAGE=N: enemy damage times N
 // The enemy's health interface: vtbl+8 = current, +0xc = set, +0x10 = max, +0x20 = subtract.
@@ -833,8 +827,8 @@ void InstallDuelHooks() {
   g_requestSpawn = (VoidFn)Detour(Sym("NPCSpawner_RequestSpawn"), (void*)&RequestSpawnHook, 5, nullptr);
   g_reset = (VoidFn)Detour(Sym("NPCSpawner_Reset"), (void*)&ResetHook, 6, nullptr);
   g_npcSpawned = (NpcSpawnedFn)Detour(Sym("DuelMgr_OnNPCSpawned"), (void*)&NpcSpawnedHook, 10, nullptr);
-  g_spTick = (VoidFn)Detour(Sym("Spawner_Tick"), (void*)&SpawnerTickHook, 6, nullptr);
-  g_listAdd = (ListAddFn)Detour(Sym("SpawnerList_Add"), (void*)&SpawnerListAddHook, 10, nullptr);
+  if (g_duelLog || g_trackAll) g_spTick = (VoidFn)Detour(Sym("Spawner_Tick"), (void*)&SpawnerTickHook, 6, nullptr);
+  if (g_duelLog) g_listAdd = (ListAddFn)Detour(Sym("SpawnerList_Add"), (void*)&SpawnerListAddHook, 10, nullptr);
   InstallStruggleHooks();
   InstallClashHooks();
   InstallShapeShiftHooks();
