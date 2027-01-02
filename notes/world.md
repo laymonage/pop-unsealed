@@ -12,7 +12,8 @@ What was wrong with these on PC, how the 360 does it and what the port does. Fig
   after screenshots: Water Tank save (goo) and the hallway after the first cutscene (black areas behind the gate and the
   window) on Steam. New game on GOG with `out/pc` runs with the same shaders. The pack built from the GOG cache is
   byte-identical.
-- Keys 0x1a-0x27 are logged as MISSING at startup. The base game without the pack asks for them too and no cache has them: ignore.
+- Keys 0x1a-0x27 are asked for at startup, by the base game without the pack too, and no cache has them: ignore. They are the 14 `EKFramejob...` shaders (Blend to DynamicAO). Their sources in the PC's
+  cache have render states only and no code (read in the cache, 2027-01-02), so there is nothing to compile. The log has one line for all of them; up to v1.0.0-rc4 it had a `MISSING` line for each. Any other `MISSING` key is a fault.
 - Base game with the DLL: only checked up to the main menu and load list.
 
 ## Goo in the Hammam, grass in the Garden

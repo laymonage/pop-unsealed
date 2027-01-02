@@ -28,6 +28,9 @@ std::set<uint64_t> g_seen;                         // keys already logged
 std::map<uint64_t, std::vector<uint8_t>> g_built;  // compiled here (the engine may keep pointers into a blob)
 std::map<uint64_t, const char*> g_own;             // AddShader
 int g_missing;
+bool g_frameJobs;  // logged
+// EKFramejobBlend to EKFramejobDynamicAO: asked for at the start, but their sources in the cache have render states and no code.
+constexpr uint64_t kFrameJobFirst = 0x1a, kFrameJobLast = 0x27;
 FindShaderFn g_find;
 BuildShaderFn g_build;
 
@@ -75,8 +78,15 @@ bool __fastcall LoadHook(void* db, void*, uint32_t lo, uint32_t hi) {
       uint32_t t = GetTickCount();
       auto own = g_own.find(id);
       auto b = own != g_own.end() ? BuildOwn(own->second) : g_build ? g_build(lo, hi) : std::vector<uint8_t>();
-      if (b.empty()) Log("shaders: %08x%08x MISSING (%d)", hi, lo, ++g_missing);
-      else Log("shaders: %08x%08x compiled, %u ms", hi, lo, GetTickCount() - t), g_built[id] = std::move(b);
+      if (!b.empty()) {
+        Log("shaders: %08x%08x compiled, %u ms", hi, lo, GetTickCount() - t);
+        g_built[id] = std::move(b);
+      } else if (id < kFrameJobFirst || id > kFrameJobLast) {
+        Log("shaders: %08x%08x MISSING (%d)", hi, lo, ++g_missing);
+      } else if (!g_frameJobs) {
+        g_frameJobs = true;
+        Log("shaders: the frame job shaders (1a to 27) have no code, as in the original game");
+      }
     }
     auto it = g_built.find(id);
     if (it != g_built.end()) blob = it->second.data();
