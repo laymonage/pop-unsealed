@@ -114,9 +114,9 @@ picture, and the code that writes the labels is missing.** With `[Controller] Co
   page object), and the picture and a title are shown on `P_OptionsControls`. Input, such as going back, still goes to the hidden page. Closing it (0x5EB2F0) hides the picture and puts the title "Controls" back.
 * The labels are written with 0xC3CAC0 (area, crc, {domain, id}), the PC's version of the 360's 0x82A160D8. The texts of the main menu are used in the game as well: the in-game ones are the same in the first language, and the page shows them there (seen).
 * **PlayStation picture:** the PC and the 360 have the labels in the same places in all layouts, the PS3 has them up to 26 units beside that, with one set of differences for English and one for the other languages. They are added when `MagmaCommon_MGB` is
-  loaded (the hook of `gametitle.cpp`), if the pack has `controller_ps.png`. The title stays "Controls" then, because the game has no text for a PlayStation controller.
+  loaded (the hook of `gametitle.cpp`), if the pack has a `controller_ps.png` that can be read and no `controller.png`, which goes first. The title stays "Controls" then, because the game has no text for a PlayStation controller.
 * **Seen** (GOG, stand-in controller, exit code 0): main menu with the game's picture and the PlayStation one, in English and French; pause menu in the canyon with the game's picture; going back with B, Escape, and a click; the keyboard's page
-  unchanged; together with `GhostsFromThePast`; the `Xbox` pack, and an own pack with a 1024 x 512 `controller.png`; with 0 the list as before. **Not tested:** Steam, Ubisoft Connect, a real controller, the other languages.
+  unchanged; together with `GhostsFromThePast`; the `Xbox` pack, and own packs with a 1024 x 512 `controller.png`, with both files, and with a broken `controller_ps.png` (the game's picture and its label places stay); with 0 the list as before. **Not tested:** Steam, Ubisoft Connect, a real controller, the other languages.
 * The labels are fixed: they would be wrong once buttons can be reassigned.
 
 ## Testing without a controller

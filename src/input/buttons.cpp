@@ -330,23 +330,38 @@ void ReplaceAction(TextureMap* map, const Action& action) {
   Log("button icons: action picture %08x is %ls now, %d x %d", action.texture, kFiles[action.button], size, size);
 }
 
-const wchar_t* ControllerFile() { return PackController() == ControllerPicture::kPlayStation ? L"controller_ps" : L"controller"; }
+struct Controller {
+  ControllerPicture picture = ControllerPicture::kNone;
+  const wchar_t* file = L"controller";
+  Image png;
+};
+Controller LoadController() {
+  Controller c;
+  wchar_t path[MAX_PATH + 80], ps[MAX_PATH + 80];
+  swprintf_s(path, L"%s\\controller.png", g_dir);
+  swprintf_s(ps, L"%s\\controller_ps.png", g_dir);
+  const bool xbox = GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES, playstation = GetFileAttributesW(ps) != INVALID_FILE_ATTRIBUTES;
+  if (!xbox && !playstation) return c;
+  if (xbox && playstation) Log("button icons: the folder has controller.png and controller_ps.png, controller.png is used");
+  if (!xbox) c.file = L"controller_ps";
+  Gdiplus::GdiplusStartupInput input;
+  ULONG_PTR token;
+  if (Gdiplus::GdiplusStartup(&token, &input, nullptr) != Gdiplus::Ok) return c;
+  if (LoadPng(xbox ? path : ps, c.png)) c.picture = xbox ? ControllerPicture::kXbox : ControllerPicture::kPlayStation;
+  else Log("button icons: %ls.png cannot be read or is larger than 2048 pixels, the game's picture of the controller stays", c.file);
+  Gdiplus::GdiplusShutdown(token);
+  return c;
+}
+const Controller& PackPicture() {
+  static const Controller c = LoadController();
+  return c;
+}
 
 // controller.png or controller_ps.png of the pack. Not trimmed: the lines to the labels have to stay where they are.
 void ReplaceController(TextureMap* map) {
-  wchar_t path[MAX_PATH + 80];
   if (PackController() == ControllerPicture::kNone) return;
-  swprintf_s(path, L"%s\\%s.png", g_dir, ControllerFile());
-  Gdiplus::GdiplusStartupInput input;
-  ULONG_PTR token;
-  if (Gdiplus::GdiplusStartup(&token, &input, nullptr) != Gdiplus::Ok) return;
-  Image png, img;
-  bool ok = LoadPng(path, png);
-  Gdiplus::GdiplusShutdown(token);
-  if (!ok) {
-    Log("button icons: %ls.png cannot be read or is larger than 2048 pixels", ControllerFile());
-    return;
-  }
+  const Image& png = PackPicture().png;
+  Image img;
   const int scale = png.w <= kControllerW && png.h <= kControllerH ? 1 : png.w <= 2 * kControllerW && png.h <= 2 * kControllerH ? 2 : 4;
   img.w = kControllerW * scale, img.h = kControllerH * scale;
   img.px.resize(img.w * img.h);
@@ -355,7 +370,7 @@ void ReplaceController(TextureMap* map) {
   std::vector<uint8_t> dxt(img.w * img.h);
   for (int i = 0; i < img.w * img.h / 16; i++) EncodeBlock(img, i % (img.w / 4), i / (img.w / 4), &dxt[i * 16]);
   SetTexture(map, dxt, img.w, img.h);
-  Log("button icons: %ls.png is the picture of the controller now, %d x %d", ControllerFile(), img.w, img.h);
+  Log("button icons: %ls.png is the picture of the controller now, %d x %d", PackPicture().file, img.w, img.h);
 }
 
 void __cdecl UploadHook(TextureMap* map, void* out) {
@@ -409,14 +424,7 @@ bool FindPack(const char* name, Folder& dir) {
 
 }  // namespace
 
-ControllerPicture PackController() {
-  if (!*g_dir) return ControllerPicture::kNone;
-  wchar_t path[MAX_PATH + 80];
-  swprintf_s(path, L"%s\\controller.png", g_dir);
-  if (GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES) return ControllerPicture::kXbox;
-  swprintf_s(path, L"%s\\controller_ps.png", g_dir);
-  return GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES ? ControllerPicture::kPlayStation : ControllerPicture::kNone;
-}
+ControllerPicture PackController() { return *g_dir && g_upload ? PackPicture().picture : ControllerPicture::kNone; }
 
 void InstallButtonIcons() {
   char name[64];

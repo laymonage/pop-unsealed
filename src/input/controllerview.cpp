@@ -118,6 +118,7 @@ typedef void(__thiscall* SerializeFn)(uint8_t* self, void* serializer);
 SerializeFn g_serialize;
 void __fastcall SerializeHook(uint8_t* self, void*, void* serializer) {
   g_serialize(self, serializer);
+  if (PackController() != ControllerPicture::kPlayStation) return;
   Entry* e = *(Entry**)(self + 8);
   uint32_t n = *(uint32_t*)(self + 0xC) & 0x3FFF, done = 0;
   for (uint32_t i = 0; e && i < n; i++) done += e[i].data && MoveLabels(e[i].data, e[i].count);
@@ -156,7 +157,7 @@ void InstallControllerView() {
     if (!Sym(s)) close = 0;
   if (close) g_close = (CloseFn)Detour(close, (void*)&CloseHook, sizeof kProlog, kProlog);
   uintptr_t vtable = Sym("MagmaMgbFile_Vtbl");
-  if (g_close && vtable && PackController() == ControllerPicture::kPlayStation) {
+  if (g_close && vtable) {
     auto* slot = (uintptr_t*)vtable + 2;  // Serialize, or the hook of gametitle.cpp
     g_serialize = (SerializeFn)*slot;
     void* hook = (void*)&SerializeHook;
