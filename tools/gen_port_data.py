@@ -10,7 +10,8 @@ Writes
   data/ids.jsonl.xz       [class, name, 360 id] of the main game's objects whose id differs on PC (convert.build_remap)
   data/tables.json        classes the PC exe lacks; sounds: values that the DLC changed ("changes": [entry, offset, old, new]),
                           layered sounds to copy from the PC game ("layers": the original's name), files that only the 360 main game has ("streams": forge entry and headers without the sound itself),
-                          and those that the PS3's DLC needs besides, from the PS3's main game ("ps3_streams"); one shader key for each
+                          those that the PS3's DLC needs besides, from the PS3's main game ("ps3_streams"), and the PC game's stream files that
+                          DLC sounds play ("pc_streams": bytes, sample rate, channels, samples); one shader key for each
                           scene setup that only the 360 main game has ("scene_keys"); SHA-256 of the DLC's files ("dlc_files" and "ps3_dlc_files", for tools/setup.py)
 
 Inputs: out/traces (tracemap.py, nestmap.py, idfields.py), out/index (objindex.py, for both PC builds), out/x360/classes_tu.json,
@@ -21,6 +22,7 @@ Usage: python tools/gen_port_data.py STEAM_DIR GOG_DIR [PS3_DLC1_DIR PS3_MAIN_DI
 from __future__ import annotations
 
 import concurrent.futures as cf
+import glob
 import hashlib
 import json
 import lzma
@@ -133,10 +135,32 @@ def layers(snd, base_rows, on_pc):
     return out
 
 
+def stream_entries(pc_dir):
+    """{entry name: (forge, entry)} of the PC game's stream files"""
+    return {e.name: (f, e) for path in sorted(glob.glob(os.path.join(glob.escape(pc_dir), "DataPC_StreamedSounds*.forge"))) if not objindex.is_ours(path)
+            for f in [forge.Forge.open(path)] for e in f.entries if "_BAO_0x" in e.name}
+
+
+def pc_streams(snd, pc_dir, on_pc):
+    """What the converter has to know about the PC game's stream files that DLC sounds play and that no sound of the PC game describes"""
+    have, headers, out = stream_entries(pc_dir), snd.pc_sound_headers(), {}
+    for oid, (_, body) in snd.bodies.items():
+        if oid in on_pc:
+            continue
+        for lang, b in audio.parse(body)[2]:
+            if b and b[0x20] == 0x20 and audio.be32(b, 0x2C) == 1:
+                rid, pre = audio.be32(b, 0x44), audio.LANG_PREFIX.get(lang)
+                name = f"{pre}_BAO_0x{rid:08x}"
+                if (rid not in snd.by_bao or snd.by_bao[rid] in on_pc) and (rid, pre) not in snd.streams and (rid, lang) not in headers and name in have:
+                    f, e = have[name]
+                    data = f.read(e)[0x1B8 + 40:]
+                    out[name] = [len(data), *audio.ogg_info(data)]
+    return out
+
+
 def streams(snd, pc_dir, on_pc, base_dir, known=()):
     """Stream files that DLC sounds use and that only the console's main game has. known: names that are not needed again"""
-    have = {(int(e.name.partition("_BAO_0x")[2], 16), e.name.partition("_BAO_0x")[0])
-            for f in audio.stream_forges(pc_dir) for e in f.entries if "_BAO_0x" in e.name}
+    have = {(int(rid, 16), pre) for pre, _, rid in (n.partition("_BAO_0x") for n in stream_entries(pc_dir))}
     forges = {pre: fname for (_, pre), (fname, _, _) in snd.streams.items()}
     x360 = {ours: name for name, ours in snd.forges.items()}
     used = set()
@@ -163,12 +187,14 @@ def streams(snd, pc_dir, on_pc, base_dir, known=()):
 
 
 def ps3_streams(dlc, base, pc_dir, known):
+    """-> "ps3_streams", "pc_streams" of the PS3's DLC"""
     conv = Conv()
     conv.ps3 = ps3.Ids()
     snd = audio.Sounds(conv, INDEX, pc_dir, os.path.join(ROOT, "out", "cache"), None)
     snd.collect(dlc, sorted(n for n in os.listdir(dlc) if n.endswith(".forge")))
     names = {r["name"] for r in rows("pc", objindex.pc_tag(pc_dir)) if r["c"] == audio.SOUNDBAO}
-    return streams(snd, pc_dir, {oid for oid, (name, _) in snd.bodies.items() if name in names}, base, known)
+    on_pc = {oid for oid, (name, _) in snd.bodies.items() if name in names}
+    return streams(snd, pc_dir, on_pc, base, known), pc_streams(snd, pc_dir, on_pc)
 
 
 def scene_keys(pc_dir):
@@ -216,11 +242,13 @@ def main(argv):
         sys.exit("the changed values differ between the two PC builds")
     on_pc = {oid for oid, (name, _) in snd.bodies.items() if name in pc_v[0]}
     gaps = streams(snd, argv[0], on_pc, objindex.X360_DIR)
+    ps3_gaps, ps3_pc = ps3_streams(*ps3_dirs, argv[0], {t["name"] for t in gaps}) if ps3_dirs else (old["sounds"]["ps3_streams"], old["sounds"]["pc_streams"])
     tables = {"missing_classes": missing_classes(objs, dlc),
               "sounds": {"changes": {str(k): v for k, v in sorted(ch[0].items())},
                          "layers": {str(k): v for k, v in sorted(layers(snd, base, on_pc).items())},
                          "streams": gaps,
-                         "ps3_streams": ps3_streams(*ps3_dirs, argv[0], {t["name"] for t in gaps}) if ps3_dirs else old["sounds"]["ps3_streams"]},
+                         "ps3_streams": ps3_gaps,
+                         "pc_streams": dict(sorted((ps3_pc | pc_streams(snd, argv[0], on_pc)).items()))},
               "scene_keys": scene_keys(argv[0]),
               "dlc_files": dlc_files(objindex.DLC_DIR),
               "ps3_dlc_files": dlc_files(ps3_dirs[0]) if ps3_dirs else old["ps3_dlc_files"]}
