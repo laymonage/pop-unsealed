@@ -354,6 +354,13 @@ Three things appear or change while the Prince comes closer. DrawDistance multip
   Before the objects were added also 1000, and 400 in the Epilogue's area 5: no crash. As smooth as with 100 in a recording at 60 frames a second, as much address space free.
 * **Not seen:** a model that changes (no goo or such object was in the picture). **Not tested:** GOG (the patterns match and the patched instructions are the same), the frame rate without a limit, slow computers.
 
+* **Room for the draws** (2027-01-02, issue 24). The renderer has stores of a fixed size, made by 0x4D0420 and emptied for every picture: 8192 draw commands (renderer +0x800, capacity +0x804, used +0x808; 128
+  bytes each) and 4096 packets (+0x8a0, +0x8a4, +0x8a8; 0xE0 bytes). When one is full, all further draws get the same spare entry and vanish or are drawn wrongly. Above 100 the loader makes both four times
+  as large, about 6 MB more memory.
+  Seen on Steam in the healed Construction Yard, camera tilted towards the balloons, 1920 x 1080: at 500 the commands were full at some angles, with a white patch in the sky and the ground without its
+  grass; with the larger store only 8918 were used and the picture was right, in eight directions, also at 1000 (8970). At 100 up to 6971 were used. The packets reached 4019 of 4096, so their larger store has
+  not been needed yet. The reporter's missing shadows are probably the same, but were not reproduced. GOG: same numbers in the code, not run.
+
 Not covered by the setting:
 * **Whole regions.** While the Prince is at the temple, the rocks with the gate across the desert are a simple stand-in; the real ones replace it when he comes past the end of the stairs. Seen in three recordings,
   always at the same place (43.55 s). The log has loads from PC_lod during these runs; which of them is this one was not looked up. More loaded regions would need address space.

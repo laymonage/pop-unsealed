@@ -11,6 +11,10 @@
 //
 // Grass: every GrassPattern has the distances at which its grass begins to fade and is gone (+0x2c, +0x30; 60 and 80 m unless the data says
 // otherwise). 0x4B88E0 copies them (+0x28, +0x2c) when it makes the grass that is drawn.
+//
+// Room: the renderer has stores of a fixed size for what it draws in a picture, among them 8192 draw commands of 128 bytes (+0x800) and 4096 packets of
+// 0xE0 bytes (+0x8a0). When one is full, all further draws share one spare entry: they vanish or are drawn wrongly (issue 24: at 500 in the healed
+// Construction Yard, at some angles of the camera). 0x4D0420 makes the stores; with farther distances both get four times the room.
 #include "graphics/drawdistance.h"
 #include "core/config.h"
 #include "core/engine.h"
@@ -43,6 +47,30 @@ uint8_t* __fastcall MakeGrassHook(uint8_t* grass, void*, void* context, void* pa
   *(float*)(grass + 0x28) *= g_scale;
   *(float*)(grass + 0x2c) *= g_scale;
   return grass;
+}
+
+constexpr uint32_t kCommands = 0x2000, kPackets = 0x1000, kMoreRoom = 4;
+// The numbers in the code of Renderer_MakeStores: capacities, and the sizes in bytes with the header of the array.
+bool EnlargeStores() {
+  static const struct {
+    int at;
+    uint32_t own, larger;
+  } kNumbers[] = {
+      {0x1D, kCommands, kCommands * kMoreRoom},
+      {0x2A, kCommands * 0x80 + 4, kCommands * kMoreRoom * 0x80 + 4},
+      {0x3D, kCommands, kCommands * kMoreRoom},
+      {0x62, kPackets, kPackets * kMoreRoom},
+      {0x70, kPackets * 0xE0 + 0x10, kPackets * kMoreRoom * 0xE0 + 0x10},
+      {0x90, kPackets * 0xE0 + 0x10, kPackets * kMoreRoom * 0xE0 + 0x10},
+      {0x9D, kPackets, kPackets * kMoreRoom},
+      {0xA7, kPackets, kPackets * kMoreRoom},
+  };
+  uintptr_t make = Sym("Renderer_MakeStores");
+  if (!make) return false;
+  for (auto& n : kNumbers)
+    if (*(uint32_t*)(make + n.at) != n.own) return false;
+  for (auto& n : kNumbers) WriteMem(make + n.at, &n.larger, sizeof n.larger);
+  return true;
 }
 
 }  // namespace
@@ -85,6 +113,7 @@ void InstallDrawDistance() {
   }
   static const uint8_t kProlog[] = {0x83, 0xEC, 0x28, 0x53, 0x55};
   if (uintptr_t make = Sym("Grass_Make")) g_makeGrass = (MakeGrassFn)Detour(make, (void*)&MakeGrassHook, sizeof kProlog, kProlog);
-  Log("draw distance: %d %%, objects %s, models %s, grass %s", percent, objects ? "changed" : "NOT changed",
-      models ? "changed" : "NOT changed", g_makeGrass ? "changed" : "NOT changed");
+  bool room = EnlargeStores();
+  Log("draw distance: %d %%, objects %s, models %s, grass %s, room for draws %s", percent, objects ? "changed" : "NOT changed",
+      models ? "changed" : "NOT changed", g_makeGrass ? "changed" : "NOT changed", room ? "changed" : "NOT changed");
 }
