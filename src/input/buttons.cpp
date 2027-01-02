@@ -13,16 +13,26 @@
 // There the characters U+0116..011B, 011E, 011F, 0122, 0123, 012A, and 012B are buttons (font "Eng XBOX 32"), in "Eng PC 32" they are the actions; and the
 // pages (prompts of the quick-time events, combo list) have the textures PC_button_a_Map and so on in the same places. Both get the pictures of the pack, or of
 // the folder Xbox if there is none. Then "Tap (A) [SPACE / (A)]" says the same twice, so while a controller is connected the keys are left out of the texts.
+//
+// [Controller] ButtonPrompts = 2: these buttons while a controller was used last (lastdevice.cpp), the game's own icons and the keys after keyboard or mouse.
+// * Pictures: each texture is handed to the render thread twice, as in the game and with the buttons. What draws it reads the number of the Direct3D texture
+//   from a small object of the TextureMap (+0x58) every time, so the two numbers are exchanged to switch.
+// * Texts: the game adds the keys once, when it writes a hint. The text without them is kept, and written again while the hint is on the screen.
 #include "input/buttons.h"
 #include "core/config.h"
 #include "core/engine.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "input/lastdevice.h"
 #include <windows.h>
 #include <objidl.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
+#include <memory>
+#include <mutex>
+#include <string>
 #include <vector>
 namespace Gdiplus {  // its headers use min and max of windows.h
 using std::max;
@@ -76,6 +86,7 @@ const Action kActions[] = {{0x0c8bc016, kA},  {0x0c8bc025, kB},  {0x0c8bc034, kX
 
 typedef wchar_t Folder[MAX_PATH + 64];
 Folder g_dir, g_actionDir;  // empty: these pictures stay as they are
+bool g_follow;              // ButtonPrompts=2
 
 // ---- pictures
 
@@ -242,8 +253,17 @@ struct TextureMap {
   void* vtable;
   uint32_t r04, width, height, depth, format, r18, r1c, mips, r24[10];
   CompiledTexture* compiled;
+  uint32_t r50, flags;
+  struct DrawnTexture* drawn;
+  uint32_t uploaded, r60;
 };
 static_assert(offsetof(CompiledTexture, format) == 0x2C && offsetof(TextureMap, mips) == 0x20 && offsetof(TextureMap, compiled) == 0x4C);
+static_assert(offsetof(TextureMap, drawn) == 0x58 && sizeof(TextureMap) == 0x64);
+struct DrawnTexture {  // counted references; what is drawn with a TextureMap
+  void* vtable;
+  volatile long references;
+  uint32_t number;  // of the Direct3D texture, 0 until the render thread has made it
+};
 
 typedef uint32_t(__thiscall* IdOfFn)(void* objects, void* obj, int, int);
 typedef void(__thiscall* ReserveFn)(void* array, uint32_t count, int elementSize, void* heap, int);
@@ -292,23 +312,82 @@ void SetTexture(TextureMap* map, const std::vector<uint8_t>& dxt, int w, int h) 
   map->format = c->format = kDxt3, map->mips = c->mips = 1;
 }
 
+// ---- ButtonPrompts=2: a second texture with the buttons
+
+struct Second {
+  TextureMap map;
+  uint8_t compiled[0x50];  // a CompiledTexture with all its fields
+  std::vector<uint8_t> dxt;
+  DrawnTexture ours;
+  DrawnTexture* games;  // null: replaced by a later one
+  struct {
+    DrawnTexture* drawn;
+    uint32_t uploaded;
+  } out;
+  bool shown;
+};
+std::vector<std::unique_ptr<Second>> g_seconds;  // never freed: the render thread keeps the TextureMap
+std::mutex g_secondsLock;
+
+// To be called before the game's texture is handed over
+void AddSecond(const TextureMap* map, std::vector<uint8_t> dxt, int w, int h) {
+  if (!map->drawn) return;
+  auto s = std::make_unique<Second>();
+  s->dxt = std::move(dxt);
+  s->map = *map;
+  memcpy(s->compiled, map->compiled, sizeof s->compiled);
+  auto* c = (CompiledTexture*)s->compiled;
+  s->map.compiled = c;
+  c->data = s->dxt.data(), c->size = c->capacity = (uint32_t)s->dxt.size();
+  s->map.width = c->width = w, s->map.height = c->height = h;
+  s->map.format = c->format = kDxt3, s->map.mips = c->mips = 1;
+  s->ours = {nullptr, 1, 0};  // one reference stays, so the vtable is never used
+  s->out = {&s->ours, 0};
+  s->map.drawn = &s->ours;
+  s->games = map->drawn;
+  InterlockedIncrement(&s->games->references);  // stays valid when the game frees its texture; the number is 0 then
+  g_upload(&s->map, &s->out);
+  std::lock_guard lock(g_secondsLock);
+  for (auto& old : g_seconds)
+    if (old->games == s->games) old->games = nullptr;
+  g_seconds.push_back(std::move(s));
+}
+
+void ShowSeconds(bool on) {
+  std::lock_guard lock(g_secondsLock);
+  for (auto& s : g_seconds)
+    if (s->games && s->shown != on && s->games->number && s->ours.number) std::swap(s->games->number, s->ours.number), s->shown = on;
+}
+
 void ReplaceGlyphs(TextureMap* map, uint32_t id) {
   CompiledTexture* c = map->compiled;
   if (map->format != kDxt3 || map->mips != 1 || c->size != kTexW * kTexH) {
     Log("button icons: font texture %08x is not the one of the game, left as it is", id);
     return;
   }
-  std::vector<Placed> icons;
-  auto add = [&icons](const Folder& dir, auto& glyphs) {
+  std::vector<Placed> icons, second;
+  auto add = [](std::vector<Placed>& icons, const Folder& dir, auto& glyphs) {
     if (!*dir) return;
     const Pack& p = LoadPack(dir);
     for (const Glyph& g : glyphs)
       if (p.icons[g.button].w) icons.push_back({&p.icons[g.button], g.v, g.w});
   };
-  if (id == kInput28Map) add(g_dir, kInput28);
-  else add(g_dir, kPc32), add(g_actionDir, kPc32Actions);
-  if (icons.empty()) return;
+  if (id == kInput28Map) {
+    add(icons, g_dir, kInput28);
+  } else {
+    add(icons, g_dir, kPc32);
+    std::vector<Placed>& actions = g_follow ? second : icons;
+    if (g_follow) second = icons;
+    add(actions, g_actionDir, kPc32Actions);
+  }
   std::vector<uint8_t> dxt(c->data, c->data + c->size);
+  if (second.size() > icons.size()) {
+    std::vector<uint8_t> copy = dxt;
+    int scale = DrawIcons(second, copy);
+    AddSecond(map, std::move(copy), kTexW * scale, kTexH * scale);
+    Log("button icons: %d drawn into a second font texture %08x, %d x %d", (int)second.size(), id, kTexW * scale, kTexH * scale);
+  }
+  if (icons.empty()) return;
   int scale = DrawIcons(icons, dxt);
   SetTexture(map, dxt, kTexW * scale, kTexH * scale);
   Log("button icons: %d drawn into font texture %08x, now %u x %u", (int)icons.size(), id, map->width, map->height);
@@ -326,8 +405,10 @@ void ReplaceAction(TextureMap* map, const Action& action) {
     for (int x = 0; x < size; x++) img.At(x, size - 1 - y) = Fitted(icon, x - border + 0.5f, y - border + 0.5f, circle, circle);
   std::vector<uint8_t> dxt(size * size);
   for (int i = 0; i < size * size / 16; i++) EncodeBlock(img, i % (size / 4), i / (size / 4), &dxt[i * 16]);
-  SetTexture(map, dxt, size, size);
-  Log("button icons: action picture %08x is %ls now, %d x %d", action.texture, kFiles[action.button], size, size);
+  if (g_follow) AddSecond(map, std::move(dxt), size, size);
+  else SetTexture(map, dxt, size, size);
+  Log("button icons: action picture %08x is %ls %s, %d x %d", action.texture, kFiles[action.button], g_follow ? "with a controller" : "now",
+      size, size);
 }
 
 struct Controller {
@@ -387,23 +468,98 @@ void __cdecl UploadHook(TextureMap* map, void* out) {
   g_upload(map, out);
 }
 
+// Whether the texts are for a controller
+typedef uint8_t(__thiscall* HasControllerFn)(void* manager);
+uint8_t __fastcall ForController(void* manager, void*) {
+  return ((HasControllerFn)Sym("Input_HasController"))(manager) && (!g_follow || ControllerUsedLast());
+}
+
 // Writes the keys behind the icons of a text, "[SPACE / (A)]". It gives back the text itself if the game has no input devices.
 typedef const wchar_t*(__thiscall* AddKeysFn)(void* settings, const wchar_t* text);
 AddKeysFn g_addKeys;
-const wchar_t* __fastcall AddKeysHook(void* settings, void*, const wchar_t* text) {
+const wchar_t* AddKeys(void* settings, const wchar_t* text) {
   static const struct {
     wchar_t icon;
     Button button;
   } kIcons[] = {{0x116, kBack}, {0x117, kStart}, {0x118, kLb}, {0x119, kRb}, {0x11a, kLt}, {0x11b, kRt},
                 {0x11e, kLs},   {0x11f, kRs},    {0x122, kY},  {0x123, kX},  {0x12a, kB},  {0x12b, kA}};
   auto* manager = *(void**)Sym("g_InputDevicesPtr");
-  if (!manager || !(((uint8_t(__thiscall*)(void*))Sym("Input_HasController"))(manager))) return g_addKeys(settings, text);
+  if (!manager || !ForController(manager, nullptr)) return g_addKeys(settings, text);
   const Pack& p = LoadPack(g_actionDir);
   for (const wchar_t* c = text; *c; c++)
     for (auto& i : kIcons)
       if (*c == i.icon && !p.icons[i.button].w)
         return g_addKeys(settings, text);  // still the icon of the action: its button has to be named
   return text;
+}
+
+// ButtonPrompts=2: the texts as they were before the keys were added, by the text element that they were written to
+struct Written {
+  void* element;
+  void* settings;
+  std::wstring text;
+};
+Written g_written[4], g_next;  // g_next: keys added, not written yet
+const wchar_t* g_nextResult;   // the text with the keys
+int g_writtenAt;
+bool g_writtenForController;
+
+const wchar_t* __fastcall AddKeysHook(void* settings, void*, const wchar_t* text) {
+  if (!g_follow) return AddKeys(settings, text);
+  g_next = {nullptr, settings, text};
+  return g_nextResult = AddKeys(settings, text);
+}
+
+typedef void(__thiscall* SetTextFn)(void* element, const wchar_t* text);
+SetTextFn g_setText;
+void __fastcall SetTextHook(void* element, void*, const wchar_t* text) {
+  for (Written& w : g_written)
+    if (w.element == element) w.element = nullptr;
+  if (g_nextResult && text == g_nextResult) {
+    g_next.element = element;
+    std::swap(g_written[g_writtenAt++ % _countof(g_written)], g_next);
+    g_nextResult = nullptr;
+  }
+  g_setText(element, text);
+}
+
+struct Hint {  // the hint on the screen
+  uint8_t pad[0x54];
+  void* info;  // null: none
+  uint8_t pad2[0x84 - 0x58];
+  void* elements[2];
+};
+static_assert(offsetof(Hint, info) == 0x54 && offsetof(Hint, elements) == 0x84);
+typedef void(__thiscall* HintUpdateFn)(Hint* hint, int, int);
+HintUpdateFn g_hintUpdate;
+void __fastcall HintUpdateHook(Hint* hint, void*, int a, int b) {
+  const bool controller = ControllerUsedLast();
+  if (controller != g_writtenForController) {
+    g_writtenForController = controller;
+    for (void* element : hint->elements)
+      for (Written& w : g_written)
+        if (hint->info && element && w.element == element) {
+          g_setText(element, AddKeys(w.settings, w.text.c_str()));
+          static int logged;  // the first ones are enough to see that it works
+          if (logged++ < 4) Log("button icons: hint written again for the %s", controller ? "controller" : "keyboard");
+        }
+  }
+  g_hintUpdate(hint, a, b);
+}
+
+void InstallFollow() {
+  // The game asks in 0x879670 whether there is a controller: then it adds its buttons
+  uintptr_t keys = Sym("Text_AddKeys"), ask = 0;
+  for (uintptr_t a = keys; keys && a < keys + 0x80 && !ask; a++)
+    if (*(uint8_t*)a == 0xE8 && a + 5 + *(int32_t*)(a + 1) == Sym("Input_HasController")) ask = a;
+  static const uint8_t kSetText[] = {0x8B, 0x54, 0x24, 0x04, 0x56};             // mov edx, [esp+4]; push esi
+  static const uint8_t kUpdate[] = {0x83, 0xEC, 0x38, 0x53, 0x55, 0x56, 0x57};  // sub esp, 38h; push ebx; push ebp; push esi; push edi
+  if (ask) RedirectCall(ask, (void*)&ForController);
+  if (Sym("TextElement_Set")) g_setText = (SetTextFn)Detour(Sym("TextElement_Set"), (void*)&SetTextHook, sizeof kSetText, kSetText);
+  if (g_setText && Sym("Hint_Update"))
+    g_hintUpdate = (HintUpdateFn)Detour(Sym("Hint_Update"), (void*)&HintUpdateHook, sizeof kUpdate, kUpdate);
+  Log("button icons: the prompts follow the device used last%s%s", ask ? "" : ", keys in the texts FAILED",
+      g_hintUpdate ? "" : ", a hint on the screen does NOT change");
 }
 
 // -> whether there is such a folder in unsealed\buttons
@@ -424,12 +580,19 @@ bool FindPack(const char* name, Folder& dir) {
 
 }  // namespace
 
+void UpdateButtonPrompts() {
+  if (g_follow) ShowSeconds(ControllerUsedLast());
+}
+
 ControllerPicture PackController() { return *g_dir && g_upload ? PackPicture().picture : ControllerPicture::kNone; }
 
 void InstallButtonIcons() {
   char name[64];
   ConfigText("Controller", "ButtonIcons", name, sizeof name);
-  bool actions = ConfigOn("Controller", "ButtonPrompts");
+  char prompts[8];
+  ConfigText("Controller", "ButtonPrompts", prompts, sizeof prompts);
+  const bool actions = atoi(prompts) != 0;
+  g_follow = atoi(prompts) == 2;
   if (*name) FindPack(name, g_dir);
   if (actions) FindPack(*g_dir ? name : "Xbox", g_actionDir);
   if (!*g_dir && !*g_actionDir) return;
@@ -448,6 +611,7 @@ void InstallButtonIcons() {
     if (keys && Sym("g_InputDevicesPtr") && Sym("Input_HasController"))
       g_addKeys = (AddKeysFn)Detour(keys, (void*)&AddKeysHook, sizeof kAddKeys, kAddKeys);
     if (!g_addKeys) Log("button icons: hook of the texts FAILED, the keys stay in them");
+    if (g_follow) InstallFollow();
   }
   Log("button icons: %s%s%s", *g_dir ? name : "the game's", *g_actionDir ? ", also for the actions" : "",
       g_upload ? "" : ", hook FAILED, icons NOT changed");

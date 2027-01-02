@@ -42,7 +42,7 @@ Template `src/unsealed.ini`; `tools/install_pc.py` copies it to the game folder 
 * **[Menu] FastTransitions** (`menuspeed.cpp`; off by default): 1 = the pages of the main menu close at once, 2 = they open at once too. Our own addition, see "Fast menu".
 * **Controllers connected after the start** (`hotplug.cpp`; always on, 2027-01-01): they get their buttons as if they had been there from the start. Our own fix, see `controller.md`.
 * **[Controller] ButtonIcons** (`buttons.cpp`; empty = off by default, 2026-12-27): PlayStation or other icons for the controller's buttons. Our own addition, see "Button icons".
-* **[Controller] ButtonPrompts** (`buttons.cpp`; off by default, 2027-01-01): the controller's buttons in place of the PC's icons for the actions, as on the 360. See "Button icons".
+* **[Controller] ButtonPrompts** (`buttons.cpp`; off by default, 2027-01-01): the controller's buttons in place of the PC's icons for the actions, as on the 360; with 2 (`lastdevice.cpp`, 2027-01-02) they follow the device used last. See "Button icons".
 * **[Controller] ControllerView** (`controllerview.cpp`; off by default, 2027-01-01): a picture of the controller instead of the list in Controls > Xbox 360 Controller, as on the consoles. Our own addition, see `controller.md`.
 * **[Cutscenes] HoldToSkip, SkipKey** (`cutscene.cpp`): hold jump (button 0 of any device) or SkipKey for 0.5 s. Our own addition, see "Skipping a
   cutscene". Works in the main game too, **hardly tested there**.
@@ -462,12 +462,24 @@ Ideas for later: hide the keys, or the controller's part; change the controller'
   actions: so the PC only got other pictures. "Eng Input 28" has letters in these places and is left alone.
 * **On pages** (prompts of the quick-time events, combo list, "Select" and "Back") they are the textures `PC_button_a_Map` and so on, see `controller.md`. 64 x 64 DXT1 with 7 mips, the picture a circle of 50 pixels; they become DXT3
   without mips, 2 or 4 times as large for larger icons.
-* Without `ButtonIcons` the pictures come from the folder `Xbox`, not from the game's own `Xbox_button_*_Map`. The pictures are changed when they are loaded, so they do not follow the controller.
+* Without `ButtonIcons` the pictures come from the folder `Xbox`, not from the game's own `Xbox_button_*_Map`. The pictures are changed when they are loaded, so they do not follow the controller (1; for 2 see below).
 * **Seen** (GOG): sprint hint "Tap (A) [SPACE / (A)]" and the prompt (B) in the King's first fight; main menu and Options with PlayStation icons; combo list with Xbox icons, and as before with 0; the same with a pack of three 128 pixel icons: sharp, the missing ones stay as they are. Steam, by the user with PlayStation icons and a controller: main menu, combo list and its tree view, hints without keys, R2 as the deflect prompt. **Not tested:** Ubisoft Connect,
   other languages.
 * **Keys in the texts:** "(A) [SPACE / (A)]" says the same twice, so while the game sees a controller (0x528F00) the text stays without the part in brackets (hook of 0x879670). Without a controller it is "(A) [SPACE]". If the pack lacks
   a button that the text needs, the brackets stay. Seen on GOG: "Tap (A) Repeatedly" with the stand-in controller, "Tap (A) [Space] Repeatedly" without one. A hint on the screen is not written again when a controller is connected (seen), the next one
   is right.
+
+**Following the device used last (2027-01-02, `ButtonPrompts=2`, `lastdevice.cpp` and `buttons.cpp`):** our own addition.
+
+* **Which device:** the game measures for each device how long it has been idle (method 9 of its group: 0 while a button is down, the mouse moves or a stick or trigger is out of the game's dead zone). The shortest time wins; while both are in
+  use nothing changes. No controller, or the last one unplugged: keyboard. At the start: the controller if one is connected.
+* **Pictures:** what draws a texture reads the number of its Direct3D texture from a small object of the TextureMap each time (+0x58, its +8; read in code at all places found). So "Eng PC 32" and the twelve `PC_*` textures are handed to the render thread
+  twice, as in the game and with the buttons, and a switch exchanges the two numbers. Nothing is uploaded while playing.
+* **Texts:** the hint's object has a method that runs every frame (0x7BBDD0), +0x54 is not 0 while a hint is shown, and its two text elements are at +0x84 and +0x88. The texts are kept as they were before 0x879670 added the keys, and written again with
+  0x6B3B30 when the device changes. 0x879670 asks for a controller at +0x48; that answer is no after keyboard or mouse, so the brackets name only the key. Its third caller (0x6E7909) writes random tips that change by themselves: the next one is right.
+* **Seen** (GOG, stand-in controller, keys and mouse from the test input, exit code 0): sprint hint in the King's first fight, rewritten several times while it is on the screen, "Tap (cross) Repeatedly" <-> "Tap (jump) [SPACE] Repeatedly"; the same after
+  the controller is unplugged; "Select" and "Back" in the main menu, Options, and pause menu, and the pop-up of Bonus content, after a key, a mouse click, and the controller. The textures are loaded once, also when going from the main menu into the Epilogue and back to the main game.
+  1 and 0 as before. **Not tested:** a second visit to the Epilogue in one run, Steam, Ubisoft Connect, a real controller, Steam Input, prompts of fights and the combo list with 2, full screen with Alt+Tab.
 
 ## Ghosts from the Past (2026-12-27, `gametitle.cpp`)
 `[Extras] GhostsFromThePast` (off by default), our own addition: shows an unused picture of the game on the title screen.

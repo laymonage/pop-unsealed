@@ -9,7 +9,9 @@
 // The page Controls > Xbox 360 Controller lists the controller's buttons, but the game fills it only when the menu is loaded, so for a later controller
 // its column is empty. Here it is filled again whenever the page is opened.
 #include "input/hotplug.h"
+#include "input/buttons.h"
 #include "input/controllerview.h"
+#include "input/lastdevice.h"
 #include "core/engine.h"
 #include "core/log.h"
 #include "core/patch.h"
@@ -142,6 +144,8 @@ void __fastcall InputHook(uint8_t* manager, void*) {
   for (int i = 0; group < 0 && i < devices->groupCount; i++)
     if ((*(uintptr_t**)devices->groups[i])[1] == Sym("Controllers_Update")) group = i;
   if (group >= 0) LogSlots(devices->groups[group]);
+  UpdateLastDevice(devices->groups, devices->groupCount);
+  UpdateButtonPrompts();
   if (g_testLog) LogActions(manager);
 }
 

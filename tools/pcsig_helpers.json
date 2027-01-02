@@ -237,6 +237,8 @@
   "Devices_Count": "0x4EC930",
   "Devices_Id": "0x4EC980",
   "Text_AddKeys": "0x879670",
+ "Hint_Update": "0x7BBDD0",
+ "TextElement_Set": "0x6B3B30",
   "ControlsPage_Open": "0x5ED5A0",
   "ControlsPage_RowText": "0x5CE000",
   "ControlsPage_Close": "0x5EB2F0",

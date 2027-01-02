@@ -384,6 +384,8 @@ static const SigDef kSigs[] = {
     { "Physics_LeastStep", "F3 0F 10 86 00 08 00 00 F3 0F 59 05 ?? ?? ?? ?? F3 0F 10 0D ?? ?? ?? ??", 2, 16 },
     { "Renderer_MakeStores", "55 56 8B F1 33 DB 57 88 9E 0C 08 00 00", 0, -4 },
     { "Logo_StopCall", "8B 46 4C 8B 4E 54 50 E8 ?? ?? ?? ??", 2, 7 },
+    { "Hint_Update", "83 EC 38 53 55 56 57 8B F1", 0, 0 },
+    { "TextElement_Set", "8B 54 24 04 56 8B C2 57 8B F1 8D 78 02 8D 49 00 66 8B 08 83 C0 02 66 85 C9 75 F5 2B C7 D1 F8 50 52 8D 4E 14", 0, 0 },
 };
 static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 
@@ -763,3 +765,5 @@ static const int kSigCount = sizeof kSigs / sizeof kSigs[0];
 // Physics_LeastStep                  0xa66f32    0xa66bd2
 // Renderer_MakeStores                0x4d0420    0x4d0190
 // Logo_StopCall                      0x90ea83    0x90f153
+// Hint_Update                        0x7bbdd0    0x7bb850
+// TextElement_Set                    0x6b3b30    0x6b3420
