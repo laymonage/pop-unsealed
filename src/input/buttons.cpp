@@ -9,12 +9,12 @@
 // stays as it is. Letters have their size in the font's table, apart from the texture, so with larger icons the whole texture is made 2 or 4 times
 // as large. No game file is changed.
 //
-// [Controller] ButtonPrompts = 1: buttons instead of the PC's icons for the actions (jump, sword ..), as on the Xbox 360.
+// [Controller] ButtonPrompts = controller: buttons instead of the PC's icons for the actions (jump, sword ..), as on the Xbox 360.
 // There the characters U+0116..011B, 011E, 011F, 0122, 0123, 012A, and 012B are buttons (font "Eng XBOX 32"), in "Eng PC 32" they are the actions; and the
 // pages (prompts of the quick-time events, combo list) have the textures PC_button_a_Map and so on in the same places. Both get the pictures of the pack, or of
 // the folder Xbox if there is none. Then "Tap (A) [SPACE / (A)]" says the same twice, so while a controller is connected the keys are left out of the texts.
 //
-// [Controller] ButtonPrompts = 2: these buttons while a controller was used last (lastdevice.cpp), the game's own icons and the keys after keyboard or mouse.
+// [Controller] ButtonPrompts = auto: these buttons while a controller was used last (lastdevice.cpp), the game's own icons and the keys after keyboard or mouse.
 // * Pictures: each texture is handed to the render thread twice, as in the game and with the buttons. What draws it reads the number of the Direct3D texture
 //   from a small object of the TextureMap (+0x58) every time, so the two numbers are exchanged to switch.
 // * Texts: the game adds the keys once, when it writes a hint. The text without them is kept, and written again while the hint is on the screen.
@@ -86,7 +86,7 @@ const Action kActions[] = {{0x0c8bc016, kA},  {0x0c8bc025, kB},  {0x0c8bc034, kX
 
 typedef wchar_t Folder[MAX_PATH + 64];
 Folder g_dir, g_actionDir;  // empty: these pictures stay as they are
-bool g_follow;              // ButtonPrompts=2
+bool g_follow;              // ButtonPrompts=auto
 
 // ---- pictures
 
@@ -312,7 +312,7 @@ void SetTexture(TextureMap* map, const std::vector<uint8_t>& dxt, int w, int h) 
   map->format = c->format = kDxt3, map->mips = c->mips = 1;
 }
 
-// ---- ButtonPrompts=2: a second texture with the buttons
+// ---- ButtonPrompts=auto: a second texture with the buttons
 
 struct Second {
   TextureMap map;
@@ -493,7 +493,7 @@ const wchar_t* AddKeys(void* settings, const wchar_t* text) {
   return text;
 }
 
-// ButtonPrompts=2: the texts as they were before the keys were added, by the text element that they were written to
+// ButtonPrompts=auto: the texts as they were before the keys were added, by the text element that they were written to
 struct Written {
   void* element;
   void* settings;
@@ -589,10 +589,11 @@ ControllerPicture PackController() { return *g_dir && g_upload ? PackPicture().p
 void InstallButtonIcons() {
   char name[64];
   ConfigText("Controller", "ButtonIcons", name, sizeof name);
-  char prompts[8];
+  char prompts[16];
   ConfigText("Controller", "ButtonPrompts", prompts, sizeof prompts);
-  const bool actions = atoi(prompts) != 0;
-  g_follow = atoi(prompts) == 2;
+  g_follow = !_stricmp(prompts, "auto");
+  const bool actions = g_follow || !_stricmp(prompts, "controller");
+  if (!actions && *prompts && _stricmp(prompts, "original")) Log("button icons: unknown ButtonPrompts \"%s\", original", prompts);
   if (*name) FindPack(name, g_dir);
   if (actions) FindPack(*g_dir ? name : "Xbox", g_actionDir);
   if (!*g_dir && !*g_actionDir) return;

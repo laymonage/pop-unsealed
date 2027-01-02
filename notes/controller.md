@@ -1,7 +1,7 @@
 # Controller and input
 
 Connecting a controller while the game runs is done (2027-01-01, `src/input/hotplug.cpp`), prompts that follow the device used last
-too (2027-01-02, `ButtonPrompts=2`). Still wanted: other buttons for the actions. Addresses are Steam's; "seen" means in the game (GOG), everything else was read in code.
+too (2027-01-02, `ButtonPrompts=auto`). Still wanted: other buttons for the actions. Addresses are Steam's; "seen" means in the game (GOG), everything else was read in code.
 
 ## Actions and default buttons
 The game asks for actions, not for buttons: `Input_Held` (0x5287B0), `Input_Pressed` (0x528800), `Input_Released` (0x528860), `Input_Axis` (0x528760). They take a small device object whose +0x10 is the
@@ -67,7 +67,7 @@ Our own fix, always on. Without it a controller that appears after the start is 
 * 0x879670 writes the text of an action: it goes through the current list and then, if 0x528F00 finds a controller among the player's devices, through the controller's table, and joins the names with " / " in
   "[SPACE / (A)]". The table 0xD74BD8 (12 bytes: character in the text, action, flag) says which icon character is which action.
 * **Only the controller:** done with `ButtonPrompts` ("Button icons" in `config.md`): the text goes without the keys while 0x528F00 is true.
-* **By last device:** done with `ButtonPrompts=2`, see "Button icons" in `config.md`. The game makes the text only when a hint is written (seen), so we write it again. It knows how long each device has been idle.
+* **By last device:** done with `ButtonPrompts=auto`, see "Button icons" in `config.md`. The game makes the text only when a hint is written (seen), so we write it again. It knows how long each device has been idle.
 * 0x602372 (in 0x6021A0) asks 0x528F00 as well: very likely what greys out "Xbox 360 Controller" in the Controls options (code only).
 * That page says "LT / LT" for Talk and "RT / RT" for Block: LB and RB have the characters of LT and RT (table 0xD29F6C). Its font "Eng Input 28" has no other pictures for them: U+0118 and 0119, the shoulder buttons in
   "Eng PC 32", are letters there (tried, seen), and its texture has no free place. It would need a new layout of the texture, so it stays as in the game.

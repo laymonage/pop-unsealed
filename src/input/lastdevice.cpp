@@ -1,4 +1,4 @@
-// The device that the player used last, for the prompts ([Controller] ButtonPrompts=2, buttons.cpp).
+// The device that the player used last, for the prompts ([Controller] ButtonPrompts=auto, buttons.cpp).
 //
 // The game measures for each input device how long it has been idle: 0 while a key or button is down, the mouse moves, or a stick or trigger is out of its
 // dead zone (0x4FAE90 for controllers), otherwise the seconds since then. So the device with the shortest time is the one used last. While both are in use
