@@ -1,4 +1,4 @@
-// Movements that run too fast above 30 fps. Found by Luis Teheran (LuisText), https://github.com/laymonage/pop-unsealed/issues/2; some
+// Movements that run too fast above 30 fps, and the slide down slopes, which is too slow there. Found by Luis Teheran (LuisText), https://github.com/laymonage/pop-unsealed/issues/2; some
 // places are our own finds. Our own addition; notes/config.md, "Movements that count frames", lists the places and what was measured.
 //
 // The game multiplies nearly everything by the time of the frame, but some places count frames, as on the 360 with its 30 a second: a camera never
@@ -24,6 +24,7 @@ enum Kind {
   kFloor,  // the register holds the least step in frames: a whole one, or a part. k = the part of the way that is then made in one step, 0: none
   kFloorMax,  // the same where the register with the step is used instead (5E501B)
   kLoss,      // the register holds the part that is lost, or made up, in one frame
+  kWhole,     // the register holds the least factor of a speed, which is 1 at 30 fps: 1, whatever the frame's time is
   kHold,      // ... one of two angles per frame, the other is at edi + 0x1A0: both 0 while PendulumHolds
 };
 
@@ -44,7 +45,7 @@ Place g_places[] = {
     {"Step_Camera1", "camera 5B4A9A", kFloor, 1, 0.2f, 8, {0xF3, 0x0F, 0x10, 0x0D}, 4},
     {"Step_Camera2", "camera 632142", kFloor, 2, 0.33f, 8, {0xF3, 0x0F, 0x10, 0x15}, 4},
     {"Step_Camera3", "camera 5E501B", kFloorMax, 1, 0.75f, 7, {0x0F, 0x2F, 0xE1, 0xF3, 0x0F, 0x10, 0x39}, 7},
-    {"Step_Camera4", "camera 6232EA", kFloor, 2, 0, 8, {0xF3, 0x0F, 0x10, 0x15}, 4},
+    {"Step_Slide", "slide 6232EA", kWhole, 2, 0, 8, {0xF3, 0x0F, 0x10, 0x15}, 4},
     {"Step_Camera5", "camera 5E4E82", kLoss, 0, 0, 8, {0xF3, 0x0F, 0x10, 0x05}, 4},
     {"Step_Camera6", "camera 5E7E8B", kLoss, 2, 0, 8, {0xF3, 0x0F, 0x10, 0x15}, 4},
     {"Step_Camera7", "camera 5E7EE8", kLoss, 0, 0, 8, {0xF3, 0x0F, 0x10, 0x05}, 4},
@@ -101,6 +102,7 @@ void __cdecl Adjust(Place* p, Frame* f) {
       break;
     }
     case kLoss: x = 1 - Power(1 - x, s); break;
+    case kWhole: x = 1; break;
   }
 }
 
